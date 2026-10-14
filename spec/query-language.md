@@ -115,36 +115,50 @@ attribute  = name "=" 1*%x20-10FFFF  ; in a notification
 ## Types
 
 Values are typed: strings, paths, dates, times of day, datetimes and
-booleans. An
-implementation may support only strings.
+booleans. An implementation may support only strings.
 
 A type belongs to an attribute name, never to a single value or
 constraint, so nothing in a filter or a notification spells it out.
 Names' types are declared outside the query language (`date` as a date,
 `time` as a time of day, `path` as a path); a name without a declared type
-is a string. Classification attributes are strings: foci name categories, which are
+is a string. Classification attributes are strings: foci name
+categories, which are
 [nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and need no
 order. A value that doesn't fit its name's type is an error, in a filter
 and in a notification.
 
-Datetimes are `YYYY-MM-DDTHH:MM`, the
-[ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) form without seconds
-or offset, and ordered: `deadline<2026-10-15T09:00`. The `T` keeps the
-value free of spaces. Dates, times of day and datetimes share one
-timezone, which is not part of the query language.
+Dates, times of day and datetimes are written as in
+[TOML 1.1.0](https://toml.io/en/v1.1.0#local-date)[^toml], which builds
+on [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6) and has
+parsers in most languages. All three are ordered.
 
-Booleans are `true` and `false`.
+| type | TOML type | example |
+|---|---|---|
+| date | local date | `2026-10-15` |
+| time of day | local time | `22:00`, `22:00:30` |
+| datetime | local or offset date-time | `2026-10-15T09:00`, `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
 
-Dates are `YYYY-MM-DD` and ordered. A memo valid from one date until
-another constrains `date`: `date>=2026-10-01 date<=2026-12-31`.
+- Seconds may be omitted (`:00` is assumed), and fractional seconds
+  follow TOML.
+- A value without an offset is local time, in a timezone that is not part
+  of the query language. Someone who never writes an offset never needs
+  to know about timezones; `Z` or an offset is the escape hatch when it
+  matters. A local and an offset value compare as instants, with the local
+  one read in that timezone.
+- Only an uppercase `T` and `Z`, and no space in place of `T`, though
+  TOML and RFC 3339 allow both: a space would need escaping, and lowercase
+  adds nothing.
 
-Times of day are `HH:MM` and ordered. A window across midnight is two
+A memo valid from one date until another constrains `date`:
+`date>=2026-10-01 date<=2026-12-31`. A window across midnight is two
 filters:
 
 ```
 time>=22:00
 time<06:00
 ```
+
+Booleans are `true` and `false`.
 
 Paths: a notification's path value under `$HOME` is written with `~` before
 matching (`/home/u/src` becomes `~/src`, `/home/u` becomes `~`), since
@@ -245,6 +259,10 @@ Siena's string operators: `a*` is prefix, `*a` suffix, `*a*` substring and
     since context means the model's context window here. Ranganathan's
     Space and Time facets are the subject's place and time, not the
     reader's.
+
+[^toml]: TOML v1.1.0, published 2025-12-18, sections Offset Date-Time,
+    Local Date-Time, Local Date and Local Time. 1.1.0 made seconds
+    optional; 1.0.0 required them.
 
 [^ranganathan]: S. R. Ranganathan, *Prolegomena to Library Classification*
     (3rd ed., 1967). Not yet read; definitions here follow secondary
