@@ -83,8 +83,40 @@ language.
 
 ## Requirements
 
-**Open**: draft list (locality, open facets, on-demand gating,
-no combinatorial memos or calls, union, monotonicity, two relations).
+Why the language is shaped the way it is. Each requirement names the
+rules that meet it.
+
+1. **Locality.** A memo states only the conditions it cares about; every
+   other *attribute* of the session is irrelevant to it. (Matching 4:
+   *attributes* a *filter* doesn't constrain are ignored.)
+2. **Open vocabulary.** Anyone can add a *facet* or an *injected*
+   *attribute* without a registry, and a new *attribute* never stops memos
+   written before it existed from matching. (Model; Matching 4.)
+3. **Gating on demand.** A memo about a *facet* applies only when the
+   session names that *facet*; otherwise every memo about some topic would
+   apply in every session. A *constraint* on a *name* the *notification*
+   has no *attribute* of is never met, `!=` included. (Matching 4.)
+4. **No combinatorial writing.** Neither a memo nor a call spells out
+   combinations: alternatives within a *name* go in a *set constraint*,
+   alternatives across *names* in separate *filters*, and a *notification*
+   lists each *focus* once. (Matching 1, 3 and 4.)
+5. **Monotonicity.** Adding an *attribute* to a *notification* never stops
+   a memo from *covering* it, so the outcome stays predictable as a
+   session's description grows. (Matching 3 and 4; no operator tests for
+   the absence of a value, Matching 7.) An *explicit* *attribute*
+   replacing an *injected* one is a replacement, not an addition.
+   *Overlaps* is not monotone: more *attributes* leave fewer *completions*,
+   which is the point.
+6. **Union.** A memo *covers* a *notification* exactly when it *covers*
+   one of its *single-valued notifications*, so results for each *focus*
+   can be computed on their own and combined. (Matching 3.)
+7. **Could apply as well as applies.** Besides whether a memo applies to a
+   session, the language answers whether it could apply to a session like
+   it. (Overlaps.)
+8. **No surprises.** Someone who knows shell globs, gitignore and RFC 3339
+   can read and write *filters* without this spec: borrowed standards are
+   used as written, notation is never ambiguous, there is no quoting, and
+   a *notification* holds only concrete data. (Grammar, Types, Globs.)
 
 ## Grammar
 
