@@ -70,6 +70,9 @@ escape     = "\" ( VCHAR / WSP )
 attribute  = name "=" 1*%x20-10FFFF  ; in a notification
 ```
 
+- Notation is never ambiguous: a character with a meaning is always
+  escaped where it stands for itself, wherever it appears. New operators
+  and special characters follow the same rule.
 - The operator ends the name, so a value may contain `=`, `!`, `<` and
   `>`.
 - A backslash makes the next character literal: a space, a backslash, a
