@@ -32,9 +32,13 @@ aspect of the work, orthogonal to the others.
   in the publish/subscribe sense.
 - Facets are open. A store may introduce one without a registry, so they
   are not collectively exhaustive.
-- `store`, `sort-key`, `state`, `hook`, `valid-after` and `valid-until` use
-  the KEY=VALUE notation but are not facets. **Open**: what to call them
-  and how the grammar sets them apart.
+- **Event attribute**: an attribute describing the moment the notification
+  is sent rather than an aspect of the work: `hook` (`hook=startup`) and
+  `date` (today). Filters constrain event attributes like facets; they are
+  not facets.
+- Call parameters (which stores to search, how to order the results) and
+  memo metadata (whether a memo is enabled) are not part of the query
+  language.
 
 ## Requirements
 
@@ -47,9 +51,11 @@ no combinatorial memos or calls, union, monotonicity, two relations).
 
 ## Types
 
-Values are typed: strings, paths, dates and booleans. An implementation may support
-only strings. **Open**: where a type is declared, and whether dates get
-ordering operators.
+Values are typed: strings, paths, dates and booleans. An implementation may
+support only strings. **Open**: where a type is declared.
+
+Dates are `YYYY-MM-DD` and ordered. A memo valid from one date until
+another constrains `date`: `date>=2026-10-01 date<=2026-12-31`.
 
 Paths: a call's `path` value under `$HOME` is written with `~` before
 matching (`/home/u/src` becomes `~/src`, `/home/u` becomes `~`), since
@@ -73,6 +79,8 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
    - `KEY!=VALUE`: it has a focus in KEY, and the value isn't VALUE.
    - Set constraint: its focus in KEY has one of the set's values.
      **Open**: syntax.
+   - `KEY<VALUE`, `KEY<=VALUE`, `KEY>VALUE`, `KEY>=VALUE`, for ordered
+     types: its focus in KEY compares so with VALUE.
 
    A constraint on a facet the notification has no focus in is not met,
    whatever its operator (superset matching).
