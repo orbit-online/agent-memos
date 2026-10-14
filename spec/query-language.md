@@ -310,7 +310,11 @@ literal (`\*`).
 
 ## Conformance cases
 
-**Open**: whether they go here or in tests.
+The examples in this spec are its conformance cases, as in
+[CommonMark](https://github.com/commonmark/commonmark-spec): tests of the
+query language extract them from this document and run them, and every
+example refers back to the rule it tests. **Open**: the example format and
+how rules are labelled, settled with the first implementation.
 
 [^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and
     Evaluation of a Wide-Area Event Notification Service", *ACM
