@@ -42,6 +42,21 @@ what they say.
   instruction for a path holds for whatever is at that path (`path=/tmp`);
   an instruction for a repo goes with the repo.
 
+Attributes also differ in who supplies them:
+
+- **Explicit**: passed by whoever calls memo (`topic=memos`, `hook=startup`,
+  `path=~/src/app`).
+- **Injected**: added to the notification by memo itself, without the
+  caller naming them: values memo can determine on its own, such as
+  `date` and `time`, and values describing the environment it runs in.
+  Siena does the same with the timestamp it adds to every
+  notification.[^siena]
+
+An explicit attribute replaces every injected attribute of the same name,
+so a caller can override what memo would inject. Classification attributes
+are always explicit; situation attributes can be either. How memo obtains
+injected values is not part of the query language.
+
 Call parameters (which stores to search, how to order the results) and
 memo metadata (whether a memo is enabled) are not part of the query
 language.
@@ -88,10 +103,20 @@ attribute  = name "=" 1*%x20-10FFFF  ; in a notification
 
 ## Types
 
-Values are typed: strings, paths, dates, times of day and booleans. An implementation may
-support only strings. **Open**: where a type is declared, and, decided
-with it, whether strings and paths collapse into one type (simplicity
-against correctness).
+Values are typed: strings, paths, dates, times of day and booleans. An
+implementation may support only strings.
+
+A type belongs to an attribute name, never to a single value or
+constraint, so nothing in a filter or a notification spells it out. This
+spec fixes `date` (date), `time` (time of day) and `path` (path). An
+injected attribute has the type its source declares; how is not part of
+the query language. Every other name is a string, classification
+attributes included: foci name categories, which are
+[nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and need no
+order. A value that doesn't fit its name's type is an error, in a filter
+and in a notification.
+
+Booleans are `true` and `false`.
 
 Dates are `YYYY-MM-DD` and ordered. A memo valid from one date until
 another constrains `date`: `date>=2026-10-01 date<=2026-12-31`.
@@ -174,11 +199,14 @@ Siena's string operators: `a*` is prefix, `*a` suffix, `*a*` substring and
 
 ## Deviations from the literature
 
-1. A focus is `KEY=VALUE`. In Ranganathan's facet analysis a focus is the
+1. A type belongs to an attribute name. In Siena every attribute and
+   constraint carries its own type; memo would need it spelled out on
+   every constraint.
+2. A focus is `KEY=VALUE`. In Ranganathan's facet analysis a focus is the
    value, one division within a facet; his foci come from schedules that
    belong to one facet, so the facet is implied. memo's values repeat
    across facets, so the name is written.[^raghavan]
-2. Facets are open, so they are not collectively exhaustive.
+3. Facets are open, so they are not collectively exhaustive.
 
 ## Conformance cases
 
