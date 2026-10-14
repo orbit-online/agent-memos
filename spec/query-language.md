@@ -178,8 +178,9 @@ since shells expand an unquoted `path=~/...`. Values of other types keep
 3. A *notification* with several *attributes* of one *name* stands for the
    set of its **single-valued notifications**, one for each combination
    across *names*. A *filter* *covers* the *notification* when it *covers*
-   one of them. Multiple *foci* are therefore alternatives; restricting a
-   memo to the *foci* it applies to is SCOPE's job.
+   one of them. Multiple *foci* are therefore alternatives. Telling the
+   reader of an instruction which of them it applies to is not part of the
+   query language.
 4. *Constraints*, met by a *single-valued notification* when:
    - `NAME=VALUE`: its *attribute* NAME has VALUE.
    - `NAME!=VALUE`: it has an *attribute* NAME, and its value isn't VALUE.
@@ -263,10 +264,6 @@ literal (`\*`).
 - Dates, times of day, datetimes and booleans take no globs; a glob
   character in one is an error.
 - Ordering *constraints* take no globs.
-
-## Scope
-
-**Open**: call side, memo side or a mix, especially with `!=`.
 
 ## Deviations from the literature
 
