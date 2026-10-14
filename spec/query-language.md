@@ -30,7 +30,7 @@ no combinatorial memos or calls, union, monotonicity, two relations).
 
 ## Types
 
-Values are typed: strings, paths and dates. An implementation may support
+Values are typed: strings, paths, dates and booleans. An implementation may support
 only strings. **Open**: where a type is declared, and whether dates get
 ordering operators.
 
@@ -42,13 +42,17 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
 
 1. Multiple foci in one facet mean alternatives (disjunction). Restricting
    a memo to the foci it applies to is SCOPE's job.
-2. A memo matches only if the call names every facet the memo names
+2. A facet whose foci would be a set the session has (capabilities) is
+   modelled as one boolean facet per member, under a common prefix
+   (`capability.shell=no`). The component that knows the whole set, a
+   detector, states each member's absence; memos never negate a set.
+3. A memo matches only if the call names every facet the memo names
    (superset matching).
-3. A memo's `!=` focus fails when the call has no focus in that facet.
-4. **Open**: `!=` with multiple foci
+4. A memo's `!=` focus fails when the call has no focus in that facet.
+5. **Open**: `!=` with multiple foci
    ([universal or existential](https://en.wikipedia.org/wiki/Quantifier_(logic))),
    `!=` in calls, `=` and `!=` mixed in one facet.
-5. **Open**: strict matching (assembly) and lenient matching (maintenance)
+6. **Open**: strict matching (assembly) and lenient matching (maintenance)
    as certain and possible answers over the call's completions.
 
 ## Scope
