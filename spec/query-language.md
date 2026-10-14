@@ -24,10 +24,11 @@ aspect of what an instruction is about, orthogonal to the others.
   per line.
 - **Constraint**: an attribute name, an operator and a value
   (`topic=memos`, `topic!=finance`, `date>=2026-10-01`).
-- **Covers**: a filter covers a notification when it matches it (strict
-  matching, used to assemble).
+- **Covers**: a filter covers a notification when the notification meets
+  it: the memo applies to the session described (see Matching).
 - **Overlaps**: a filter overlaps a notification when it covers some
-  completion of it (lenient matching, used for maintenance).
+  completion of it: the memo could apply to a session that agrees with
+  the notification on every name the notification has (see Overlaps).
 
 Attributes come in two kinds. Matching treats them alike; they differ in
 what they say.
@@ -201,10 +202,12 @@ literal.
 
 ## Overlaps
 
-Covers asks whether a memo applies to this session. Overlaps asks whether
-it could apply to a session like this one, which is what maintenance
-needs: a call naming only `topic=memos` should list every memo about
-memos, whatever else they constrain.
+Covers asks whether a memo applies to the session a notification
+describes. Overlaps asks whether it could apply to a session that agrees
+with the notification on every name the notification has, whatever the
+session's other attributes are: with `topic=memos`, every memo about
+memos overlaps, whatever else it constrains. Which of the two a use of
+memo needs is not part of the query language.
 
 1. A **completion** of a single-valued notification adds attributes for
    names it has no attribute of, each with a value of the name's type. It
