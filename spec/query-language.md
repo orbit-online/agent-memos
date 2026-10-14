@@ -32,6 +32,10 @@ no combinatorial memos or calls, union, monotonicity, two relations).
 Strings and dates; paths are under discussion. **Open**: where a type is
 declared, and whether dates get ordering operators.
 
+Paths: a call's `path` value under `$HOME` is written with `~` before
+matching (`/home/u/src` becomes `~/src`, `/home/u` becomes `~`), since
+shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
+
 ## Matching
 
 1. A call with several foci for one facet means alternatives
