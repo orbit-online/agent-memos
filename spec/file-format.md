@@ -130,11 +130,13 @@ written.
 `pragmas` and `annotations` hold properties, one `KEY=VALUE` per line.
 The first `=` ends the key.
 
-1. A line ending in a single backslash continues on the next line. The
-   backslash, the line break and the whitespace on either side of them
-   are replaced by one space, so a value is always one line of text.
-2. `\\` at the end of a line is a literal backslash and ends the value.
-   There are no other escapes.
+1. A value that is exactly `<<WORD` opens a here-document: the value is
+   the lines that follow, up to the first line that is exactly `WORD`.
+   The line break before that line is not part of the value. Nothing in
+   a here-document is expanded or escaped, and `WORD` is the author's
+   choice, so any text fits. There is no way to write the literal value
+   `<<WORD`.
+2. A txtar marker line inside a here-document still ends the entry.
 3. A key may repeat.
 4. Blank lines are dropped when parsing.
 
@@ -156,8 +158,7 @@ Properties memo acts on.
 Properties about the instructions, for the people and tools maintaining
 the memo. memo never prints them.
 
-- `rationale`: why the instructions exist, one paragraph per property. A
-  memo may give several.
+- `rationale`: why the instructions exist. A memo may give several.
 - `kind`: `fact`, `directive` or `procedure`. A memo may give several.
 - `origin`: `correction` (written after a failure), `request` (a stated
   preference) or `convention` (bookkeeping).
@@ -169,8 +170,10 @@ the memo. memo never prints them.
 -- go-errors/annotations --
 kind=directive
 origin=request
-rationale=The call site's context ends up in the message, so a failure \
-  deep in a call chain still says where it started.
+rationale=<<EOF
+The call site's context ends up in the message, so a failure deep in a
+call chain still says where it started.
+EOF
 ```
 
 ## References
