@@ -56,6 +56,16 @@ An explicit attribute replaces every injected attribute of the same name,
 so a caller can override what memo would inject. How memo obtains
 injected values is not part of the query language.
 
+The two distinctions run parallel without lining up. In practice most
+classification attributes are explicit and most situation attributes are
+injected, but they answer different questions: classification or
+situation is what an attribute says, explicit or injected is who supplies
+it. `path` and `hook` are situation passed explicitly, an explicit
+attribute can replace an injected one of any kind, and nothing stops a
+source from injecting a classification attribute it can determine, such
+as the repo checked out at the session's path. Matching treats all four
+combinations alike.
+
 Call parameters (which stores to search, how to order the results) and
 memo metadata (whether a memo is enabled) are not part of the query
 language.
@@ -107,9 +117,9 @@ implementation may support only strings.
 
 A type belongs to an attribute name, never to a single value or
 constraint, so nothing in a filter or a notification spells it out. This
-spec fixes `date` (date), `time` (time of day) and `path` (path). An
-injected attribute has the type its source declares; how is not part of
-the query language. Every other name is a string, classification
+spec fixes `date` (date), `time` (time of day) and `path` (path).
+**Open**: how other names get a non-string type (`capability.*` as
+booleans). Every other name is a string, classification
 attributes included: foci name categories, which are
 [nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and need no
 order. A value that doesn't fit its name's type is an error, in a filter
