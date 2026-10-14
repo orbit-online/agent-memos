@@ -13,7 +13,7 @@ stores, evaluates calls and prints results is not part of this spec.
   metadata.
 - **Memo**: one entry in a store, identified by its *slug*.
 - **Slug**: the name of a memo, unique within its store.
-- **Section**: one part of a memo (its *filters*, its instruction) or of
+- **Section**: one part of a memo (its *filters*, its instructions) or of
   the store's metadata (its name, its imports).
 - **Reference**: how one memo names another, in its own store or in an
   imported one.
@@ -119,30 +119,55 @@ activity=coding language=go
 activity=reviewing language=go
 ```
 
-### `instruction`
+### `instructions`
 
 The text memo prints for the memo. Optional: absent means empty. Leading
 and trailing blank lines are trimmed; everything between them is kept as
 written.
 
-### `rationale`
+### Properties
 
-Why the memo exists, for the people maintaining it. memo never prints it.
-Optional, trimmed as `instruction` is.
+`pragmas` and `annotations` hold properties, one `KEY=VALUE` per line.
+The first `=` ends the key.
+
+1. A line ending in a single backslash continues on the next line. The
+   backslash, the line break and the whitespace on either side of them
+   are replaced by one space, so a value is always one line of text.
+2. `\\` at the end of a line is a literal backslash and ends the value.
+   There are no other escapes.
+3. A key may repeat.
+4. Blank lines are dropped when parsing.
+
+**Open**: the key grammar. It is not the query language's: keys may
+contain `/`.
+
+### `pragmas`
+
+Properties memo acts on.
+
+**Open**: the vocabulary (proposed so far: `before` and `after` taking
+*references*, `state`).
 
 ### `annotations`
 
-One query-language *attribute* per line, in notification syntax
-(`NAME=VALUE`, query language, Grammar). A name may repeat. Blank lines
-are dropped when parsing.
+Properties about the instructions, for the people and tools maintaining
+the memo. memo never prints them.
+
+- `rationale`: why the instructions exist, one paragraph per property. A
+  memo may give several.
+- `kind`: `fact`, `directive` or `procedure`. A memo may give several.
+- `origin`: `correction` (written after a failure), `request` (a stated
+  preference) or `convention` (bookkeeping).
+
+**Open**: whether `origin` may repeat; keys from other tools.
 
 ```
 -- go-errors/annotations --
-after=go-style
+kind=directive
+origin=request
+rationale=The call site's context ends up in the message, so a failure \
+  deep in a call chain still says where it started.
 ```
-
-**Open**: the vocabulary (proposed so far: `before` and `after` taking
-*references*, `origin`, `kind`, `state`).
 
 ## References
 
@@ -161,8 +186,9 @@ Slugs can't contain `/`, so the two forms never overlap.
 team "github.com/example/team/conventions.memo"
 -- go-errors/filters --
 activity=coding language=go
--- go-errors/instruction --
+-- go-errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
--- go-errors/rationale --
-The call site's context ends up in the message.
+-- go-errors/annotations --
+kind=directive
+rationale=The call site's context ends up in the message.
 ```
