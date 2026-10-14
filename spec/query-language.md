@@ -63,7 +63,7 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
    detector, states each member's absence; memos never negate a set.
 3. A memo matches only if the call names every facet the memo names
    (superset matching).
-4. A memo's `!=` focus fails when the call has no focus in that facet.
+4. A `!=` constraint fails when the notification has no focus in that facet.
 5. **Open**: `!=` with multiple foci
    ([universal or existential](https://en.wikipedia.org/wiki/Quantifier_(logic))),
    `!=` in calls, `=` and `!=` mixed in one facet.
