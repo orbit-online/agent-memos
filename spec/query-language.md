@@ -142,10 +142,6 @@ All three are ordered.
 - A datetime always carries `Z` or an offset, so it names one instant. A
   date or a time of day carries none: it is local, in a timezone that is
   not part of the query language.
-- Only an uppercase `T` and `Z`, no space in place of `T`, and no `-00:00`
-  offset, though RFC 3339 allows all three: a space would need escaping,
-  lowercase adds nothing, and `-00:00` means an unknown local offset,
-  which memo never has.
 
 A memo valid from one date until another constrains `date`:
 `date>=2026-10-01 date<=2026-12-31`. A window across midnight is two
