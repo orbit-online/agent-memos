@@ -138,8 +138,7 @@ The first `=` ends the key.
    `<<WORD`.
 2. A txtar marker line inside a here-document still ends the entry.
 3. A key may repeat.
-4. Blank lines are dropped when parsing.
-
+4. Blank lines outside here-documents are dropped when parsing.
 5. A key without a dot must be one this spec defines for the section;
    any other is an error. A key with a dot is namespaced: it belongs to
    whoever owns the part before the dot, and memo ignores it.
