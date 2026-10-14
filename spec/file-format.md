@@ -163,7 +163,7 @@ the memo. memo never prints them.
   preference) or `convention` (bookkeeping).
 
 **Open**: the `kind` and `origin` values, and whether `origin` may repeat
-(to be workshopped); where a rationale's sources go.
+(to be workshopped).
 
 ```
 -- go-errors/annotations --
