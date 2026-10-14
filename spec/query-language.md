@@ -128,35 +128,32 @@ order. A value that doesn't fit its name's type is an error, in a filter
 and in a notification.
 
 Dates, times of day and datetimes are written as in
-[RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with the
-offset and the seconds optional. Both relaxations are
-[ISO 8601](https://en.wikipedia.org/wiki/ISO_8601): a time without an
-offset is local time, and leaving out the seconds is reduced
-precision.[^iso8601] All three types are ordered.
+[RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), a profile
+of [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601), with no extensions.
+All three are ordered.
 
 | type | RFC 3339 rule | example |
 |---|---|---|
 | date | `full-date` | `2026-10-15` |
-| time of day | `partial-time`, seconds optional, no offset | `22:00`, `22:00:30` |
-| datetime | `date-time`, seconds and offset optional | `2026-10-15T09:00`, `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
+| time of day | `partial-time` | `22:00:00` |
+| datetime | `date-time` | `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
 
-- Omitted seconds are `:00`. Fractional seconds follow RFC 3339.
-- A value without an offset is local time, in a timezone that is not part
-  of the query language. Someone who never writes an offset never needs
-  to know about timezones; `Z` or an offset is the escape hatch when it
-  matters. A local and an offset value compare as instants, with the local
-  one read in that timezone.
-- Only an uppercase `T` and `Z`, and no space in place of `T`, though
-  RFC 3339 allows both: a space would need escaping, and lowercase
-  adds nothing.
+- Seconds are required, as in RFC 3339; fractional seconds are allowed.
+- A datetime always carries `Z` or an offset, so it names one instant. A
+  date or a time of day carries none: it is local, in a timezone that is
+  not part of the query language.
+- Only an uppercase `T` and `Z`, no space in place of `T`, and no `-00:00`
+  offset, though RFC 3339 allows all three: a space would need escaping,
+  lowercase adds nothing, and `-00:00` means an unknown local offset,
+  which memo never has.
 
 A memo valid from one date until another constrains `date`:
 `date>=2026-10-01 date<=2026-12-31`. A window across midnight is two
 filters:
 
 ```
-time>=22:00
-time<06:00
+time>=22:00:00
+time<06:00:00
 ```
 
 Booleans are `true` and `false`.
@@ -260,10 +257,6 @@ Siena's string operators: `a*` is prefix, `*a` suffix, `*a*` substring and
     since context means the model's context window here. Ranganathan's
     Space and Time facets are the subject's place and time, not the
     reader's.
-
-[^iso8601]: ISO 8601-1:2019, *Date and time — Representations for
-    information interchange*. Not read (paywalled); the two relaxations
-    follow its well-documented local time and reduced-precision rules.
 
 [^ranganathan]: S. R. Ranganathan, *Prolegomena to Library Classification*
     (3rd ed., 1967). Not yet read; definitions here follow secondary
