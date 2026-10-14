@@ -11,34 +11,40 @@ matched against every filter.[^siena] The words below come from Siena;
 facet and focus come from
 [faceted classification](https://en.wikipedia.org/wiki/Faceted_classification),[^ranganathan]
 which also gives the discipline for choosing facets: each facet is one
-aspect of the work, orthogonal to the others.
+aspect of what an instruction is about, orthogonal to the others.
 
+- **Attribute**: a name and a value, written `NAME=VALUE`.
 - **Notification**: the description of the session a memo call passes, a
-  set of foci. A notification is data: every value in it is concrete. The
-  query is in the filters.
-- **Facet**: an attribute name naming one aspect of the work (`topic`,
-  `activity`).
-- **Focus**: an attribute, a facet with one of its values, written
-  `KEY=VALUE` (`topic=memos`). Plural foci.
+  set of attributes. A notification is data: every value in it is
+  concrete. The query is in the filters.
 - **Filter**: a set of constraints. A memo has one or more filters, one
   per line.
-- **Constraint**: a facet, an operator and a value (`topic=memos`,
-  `topic!=finance`).
+- **Constraint**: an attribute name, an operator and a value
+  (`topic=memos`, `topic!=finance`, `date>=2026-10-01`).
 - **Covers**: a filter covers a notification when it matches it (strict
   matching, used to assemble).
 - **Overlaps**: a filter overlaps a notification when it covers some
   completion of it (lenient matching, used for maintenance).
-- `topic` is a facet like any other; memo has no topic-based subscription
-  in the publish/subscribe sense.
-- Facets are open. A store may introduce one without a registry, so they
-  are not collectively exhaustive.
-- **Event attribute**: an attribute describing the moment the notification
-  is sent rather than an aspect of the work: `hook` (`hook=startup`) and
-  `date` (today). Filters constrain event attributes like facets; they are
-  not facets.
-- Call parameters (which stores to search, how to order the results) and
-  memo metadata (whether a memo is enabled) are not part of the query
-  language.
+
+Attributes come in two kinds. Matching treats them alike; they differ in
+what they say.
+
+- **Classification**: what an instruction is about. The name of a
+  classification attribute is a **facet**, the attribute a **focus**
+  (plural foci): `topic=memos`, `activity=coding`, `command=plan`,
+  `repo=orbit-online/agent-memos`. Facets are open: a store may introduce one
+  without a registry, so they are not collectively exhaustive. `topic` is
+  a facet like any other; memo has no topic-based subscription in the
+  publish/subscribe sense.
+- **Situation**: where and when an instruction is delivered, independent
+  of what it is about:[^dey] `arch`, `machine`, `environment`,
+  `capability.*`, `session-phase`, `path`, `hook`, `date`, `time`. An
+  instruction for a path holds for whatever is at that path (`path=/tmp`);
+  an instruction for a repo goes with the repo.
+
+Call parameters (which stores to search, how to order the results) and
+memo metadata (whether a memo is enabled) are not part of the query
+language.
 
 ## Requirements
 
@@ -51,15 +57,23 @@ no combinatorial memos or calls, union, monotonicity, two relations).
 
 ## Types
 
-Values are typed: strings, paths, dates and booleans. An implementation may
+Values are typed: strings, paths, dates, times of day and booleans. An implementation may
 support only strings. **Open**: where a type is declared.
 
 Dates are `YYYY-MM-DD` and ordered. A memo valid from one date until
 another constrains `date`: `date>=2026-10-01 date<=2026-12-31`.
 
-Paths: a call's `path` value under `$HOME` is written with `~` before
+Times of day are `HH:MM` and ordered. A window across midnight is two
+filters:
+
+```
+time>=22:00
+time<06:00
+```
+
+Paths: a notification's `path` value under `$HOME` is written with `~` before
 matching (`/home/u/src` becomes `~/src`, `/home/u` becomes `~`), since
-shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
+shells expand an unquoted `path=~/...`. Other attributes keep `~` literal.
 
 ## Matching
 
@@ -68,30 +82,31 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
    condition in
    [disjunctive normal form](https://en.wikipedia.org/wiki/Disjunctive_normal_form).
 2. A filter covers a notification when the notification meets every
-   constraint in it, constraints on the same facet included.[^siena]
-3. A notification with several foci in a facet stands for the set of its
-   single-focus notifications, one for each combination of foci across
-   facets. A filter covers the notification when it covers one of them.
+   constraint in it, constraints on the same attribute name
+   included.[^siena]
+3. A notification with several attributes of one name stands for the set
+   of its single-valued notifications, one for each combination across
+   names. A filter covers the notification when it covers one of them.
    Multiple foci are therefore alternatives; restricting a memo to the
    foci it applies to is SCOPE's job.
-4. Constraints, met by a single-focus notification when:
-   - `KEY=VALUE`: its focus in KEY has VALUE.
-   - `KEY!=VALUE`: it has a focus in KEY, and the value isn't VALUE.
-   - Set constraint: its focus in KEY has one of the set's values.
+4. Constraints, met by a single-valued notification when:
+   - `NAME=VALUE`: its attribute NAME has VALUE.
+   - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
+   - Set constraint: its attribute NAME has one of the set's values.
      **Open**: syntax.
-   - `KEY<VALUE`, `KEY<=VALUE`, `KEY>VALUE`, `KEY>=VALUE`, for ordered
-     types: its focus in KEY compares so with VALUE.
+   - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for
+     ordered types: its attribute NAME compares so with VALUE.
 
-   A constraint on a facet the notification has no focus in is not met,
-   whatever its operator (superset matching).
-5. Two `=` constraints with different values on one facet can't be met
+   A constraint on a name the notification has no attribute of is not
+   met, whatever its operator (superset matching).
+5. Two `=` constraints with different values on one name can't be met
    together; write them as two filters or as a set constraint.
-6. A notification holds foci with concrete values only: no `!=`, no set
-   constraints and no globs. A notification describes a session; it never
-   asks a question.
-7. A facet whose foci would be a set the session has (capabilities) is
-   modelled as one boolean facet per member, under a common prefix
-   (`capability.shell=no`). The component that knows the whole set, a
+6. A notification holds attributes with concrete values only: no `!=`, no
+   set constraints and no globs. A notification describes a session; it
+   never asks a question.
+7. An attribute whose values would be a set the session has
+   (capabilities) is modelled as one boolean situation attribute per
+   member, under a common prefix (`capability.shell=no`). The component that knows the whole set, a
    detector, states each member's absence; filters never negate a set.
 8. **Open**: glob semantics in filters.
 9. **Open**: exact definitions of overlaps and of a completion.
@@ -105,7 +120,7 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
 1. A focus is `KEY=VALUE`. In Ranganathan's facet analysis a focus is the
    value, one division within a facet; his foci come from schedules that
    belong to one facet, so the facet is implied. memo's values repeat
-   across facets, so the key is written.[^raghavan]
+   across facets, so the name is written.[^raghavan]
 2. Facets are open, so they are not collectively exhaustive.
 
 ## Conformance cases
@@ -116,6 +131,16 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
     Evaluation of a Wide-Area Event Notification Service", *ACM
     Transactions on Computer Systems* 19(3), 2001, sections 3.1-3.4.
     <https://www.cs.cornell.edu/people/egs/cs6460-spring10/siena-tocs.pdf>
+
+[^dey]: The literature calls this context: "any information that can be
+    used to characterize the situation of an entity" (A. K. Dey,
+    "Understanding and Using Context", *Personal and Ubiquitous
+    Computing* 5(1), 2001), as in context-aware recommender systems
+    (G. Adomavicius, A. Tuzhilin, "Context-Aware Recommender Systems",
+    *Recommender Systems Handbook*, Springer, 2011). memo says situation,
+    since context means the model's context window here. Ranganathan's
+    Space and Time facets are the subject's place and time, not the
+    reader's.
 
 [^ranganathan]: S. R. Ranganathan, *Prolegomena to Library Classification*
     (3rd ed., 1967). Not yet read; definitions here follow secondary
