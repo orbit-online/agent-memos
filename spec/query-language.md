@@ -53,7 +53,35 @@ no combinatorial memos or calls, union, monotonicity, two relations).
 
 ## Grammar
 
-**Open**.
+In [ABNF](https://www.rfc-editor.org/rfc/rfc5234), over Unicode code
+points:
+
+```abnf
+filter     = constraint *( 1*WSP constraint )
+constraint = name operator value
+name       = 1*( ALPHA / DIGIT / "_" / "." / "-" )
+operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
+value      = set / item
+set        = "{" [ item *( "," item ) ] "}"
+item       = 1*( char / escape )
+char       = %x21-2B / %x2D-5B / %x5D-7A / %x7C / %x7E / %x80-10FFFF
+escape     = "\" ( VCHAR / WSP )
+
+attribute  = name "=" 1*%x20-10FFFF  ; in a notification
+```
+
+- The operator ends the name, so a value may contain `=`, `!`, `<` and
+  `>`.
+- A backslash makes the next character literal: a space, a backslash, a
+  comma, a brace, or a glob character. There is no quoting.
+- Braces only ever form a set, and only as the whole value; a brace
+  anywhere else must be escaped. A set may have any number of members:
+  `{a}` means `a`, and `{}` can't be met.
+- A notification's values are concrete and taken as they are: no escapes,
+  no sets, no globs. How a notification and a memo's filters are stored
+  or passed is not part of the query language.
+- The grammar reads every value as text; its type decides what it means
+  (a glob, a date).
 
 ## Types
 
@@ -94,8 +122,9 @@ shells expand an unquoted `path=~/...`. Other attributes keep `~` literal.
 4. Constraints, met by a single-valued notification when:
    - `NAME=VALUE`: its attribute NAME has VALUE.
    - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
-   - Set constraint: its attribute NAME has one of the set's values.
-     **Open**: syntax.
+   - `NAME={A,B}` (a set constraint): its attribute NAME has one of the
+     set's values. `NAME!={A,B}`: it has an attribute NAME, and its value
+     is none of them.
    - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for
      ordered types: its attribute NAME compares so with VALUE.
 
