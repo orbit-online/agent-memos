@@ -114,7 +114,8 @@ attribute  = name "=" 1*%x20-10FFFF  ; in a notification
 
 ## Types
 
-Values are typed: strings, paths, dates, times of day and booleans. An
+Values are typed: strings, paths, dates, times of day, datetimes and
+booleans. An
 implementation may support only strings.
 
 A type belongs to an attribute name, never to a single value or
@@ -125,6 +126,12 @@ is a string. Classification attributes are strings: foci name categories, which 
 [nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and need no
 order. A value that doesn't fit its name's type is an error, in a filter
 and in a notification.
+
+Datetimes are `YYYY-MM-DDTHH:MM`, the
+[ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) form without seconds
+or offset, and ordered: `deadline<2026-10-15T09:00`. The `T` keeps the
+value free of spaces. Dates, times of day and datetimes share one
+timezone, which is not part of the query language.
 
 Booleans are `true` and `false`.
 
@@ -201,7 +208,7 @@ Siena's string operators: `a*` is prefix, `*a` suffix, `*a*` substring and
   treatment. Unlike gitignore, a pattern always matches the whole value:
   `foo` never matches `~/x/foo`. A directory and everything inside it is
   a set constraint of `~/x` and `~/x/**`.
-- Dates, times of day and booleans take no globs; a glob character in one
+- Dates, times of day, datetimes and booleans take no globs; a glob character in one
   is an error.
 - Ordering constraints take no globs.
 
