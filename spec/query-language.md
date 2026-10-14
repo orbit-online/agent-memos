@@ -60,10 +60,12 @@ The two distinctions run parallel without lining up. In practice most
 classification attributes are explicit and most situation attributes are
 injected, but they answer different questions: classification or
 situation is what an attribute says, explicit or injected is who supplies
-it. `path` and `hook` are situation passed explicitly, an explicit
-attribute can replace an injected one of any kind, and nothing stops a
-source from injecting a classification attribute it can determine, such
-as the repo checked out at the session's path. Matching treats all four
+it. Whether a situation attribute is explicit depends on what calls memo:
+a caller passing `path` and `hook` today could leave them to an
+integration that injects them. An explicit attribute can replace an
+injected one of either kind, and nothing stops a source from injecting a
+classification attribute it can determine, such as the repo checked out at
+the session's path. Matching treats all four
 combinations alike.
 
 Call parameters (which stores to search, how to order the results) and
@@ -117,10 +119,9 @@ implementation may support only strings.
 
 A type belongs to an attribute name, never to a single value or
 constraint, so nothing in a filter or a notification spells it out. This
-spec fixes `date` (date), `time` (time of day) and `path` (path).
-**Open**: how other names get a non-string type (`capability.*` as
-booleans). Every other name is a string, classification
-attributes included: foci name categories, which are
+names' types are declared outside the query language (`date` as a date,
+`time` as a time of day, `path` as a path); a name without a declared type
+is a string. Classification attributes are strings: foci name categories, which are
 [nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and need no
 order. A value that doesn't fit its name's type is an error, in a filter
 and in a notification.
@@ -138,9 +139,10 @@ time>=22:00
 time<06:00
 ```
 
-Paths: a notification's `path` value under `$HOME` is written with `~` before
+Paths: a notification's path value under `$HOME` is written with `~` before
 matching (`/home/u/src` becomes `~/src`, `/home/u` becomes `~`), since
-shells expand an unquoted `path=~/...`. Other attributes keep `~` literal.
+shells expand an unquoted `path=~/...`. Values of other types keep `~`
+literal.
 
 ## Matching
 
