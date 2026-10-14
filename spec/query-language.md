@@ -58,7 +58,9 @@ no combinatorial memos or calls, union, monotonicity, two relations).
 ## Types
 
 Values are typed: strings, paths, dates, times of day and booleans. An implementation may
-support only strings. **Open**: where a type is declared.
+support only strings. **Open**: where a type is declared, and, decided
+with it, whether strings and paths collapse into one type (simplicity
+against correctness).
 
 Dates are `YYYY-MM-DD` and ordered. A memo valid from one date until
 another constrains `date`: `date>=2026-10-01 date<=2026-12-31`.
