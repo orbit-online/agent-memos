@@ -14,7 +14,8 @@ which also gives the discipline for choosing facets: each facet is one
 aspect of the work, orthogonal to the others.
 
 - **Notification**: the description of the session a memo call passes, a
-  set of foci.
+  set of foci. A notification is data: every value in it is concrete. The
+  query is in the filters.
 - **Facet**: an attribute name naming one aspect of the work (`topic`,
   `activity`).
 - **Focus**: an attribute, a facet with one of its values, written
@@ -77,13 +78,14 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
    whatever its operator (superset matching).
 5. Two `=` constraints with different values on one facet can't be met
    together; write them as two filters or as a set constraint.
-6. A notification holds foci only, never constraints: no `!=` and no set
-   constraints.
+6. A notification holds foci with concrete values only: no `!=`, no set
+   constraints and no globs. A notification describes a session; it never
+   asks a question.
 7. A facet whose foci would be a set the session has (capabilities) is
    modelled as one boolean facet per member, under a common prefix
    (`capability.shell=no`). The component that knows the whole set, a
    detector, states each member's absence; filters never negate a set.
-8. **Open**: globs, today matched both ways round (in notifications too).
+8. **Open**: glob semantics in filters.
 9. **Open**: exact definitions of overlaps and of a completion.
 
 ## Scope
