@@ -14,6 +14,9 @@ which also gives the discipline for choosing facets: each facet is one
 aspect of what an instruction is about, orthogonal to the others.
 
 - **Attribute**: a name and a value, written `NAME=VALUE`.
+- **Name**: what an attribute is called (`topic`, `date`). A notification
+  may have several attributes of one name. The name of a classification
+  attribute is a facet.
 - **Notification**: the description of the session a memo call passes, a
   set of attributes. A notification is data: every value in it is
   concrete. The query is in the filters.
@@ -214,10 +217,16 @@ memos, whatever else they constrain.
    notification has an attribute of every name a filter constrains, the
    two are the same.
 
-In practice a filter overlaps a notification when the constraints on
-names the notification has are met and the constraints on the other names
-could be met together: `topic=memos activity=coding` overlaps `topic=memos`;
-`topic=memos activity={}` doesn't.
+For example, `topic=memos activity=coding` overlaps `topic=memos`, and
+`topic=memos activity={}` doesn't: no value of `activity` is in an empty
+set.
+
+A shortcut for computing it: drop every constraint on a name the
+notification has no attribute of, and check whether what's left covers
+the notification. The shortcut is slightly wrong. It also accepts filters
+whose constraints on a missing name can't be met together
+(`activity={}`, or `date>2026-12-01 date<2026-11-01`), which the
+definition rejects. For every filter that can be met the two agree.
 
 The idea is the possible answer from databases with incomplete
 information: an answer in at least one of the complete databases an
