@@ -164,8 +164,9 @@ shells expand an unquoted `path=~/...`. Other attributes keep `~` literal.
    never asks a question.
 7. An attribute whose values would be a set the session has
    (capabilities) is modelled as one boolean situation attribute per
-   member, under a common prefix (`capability.shell=false`). The component that knows the whole set, a
-   detector, states each member's absence; filters never negate a set.
+   member, under a common prefix (`capability.shell=false`). The source
+   that knows the whole set injects each member, absent ones as `false`;
+   filters never negate a set.
 8. Values in `=`, `!=` and set constraints may be globs (see Globs).
 9. **Open**: exact definitions of overlaps and of a completion.
 
