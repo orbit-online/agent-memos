@@ -132,10 +132,17 @@ Optional, trimmed as `instruction` is.
 
 ### `annotations`
 
-**Open**: syntax (proposed: one query-language *attribute* per line,
-notification syntax, keys may repeat, blank lines dropped) and
-vocabulary (proposed: `before` and `after` taking *references*, `origin`,
-`kind`, `state`).
+One query-language *attribute* per line, in notification syntax
+(`NAME=VALUE`, query language, Grammar). A name may repeat. Blank lines
+are dropped when parsing.
+
+```
+-- go-errors/annotations --
+after=go-style
+```
+
+**Open**: the vocabulary (proposed so far: `before` and `after` taking
+*references*, `origin`, `kind`, `state`).
 
 ## References
 
