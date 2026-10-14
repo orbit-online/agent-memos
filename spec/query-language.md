@@ -19,7 +19,8 @@ aspect of the work, orthogonal to the others.
   `activity`).
 - **Focus**: an attribute, a facet with one of its values, written
   `KEY=VALUE` (`topic=memos`). Plural foci.
-- **Filter**: a memo's facet line, a set of constraints.
+- **Filter**: a set of constraints. A memo has one or more filters, one
+  per line.
 - **Constraint**: a facet, an operator and a value (`topic=memos`,
   `topic!=finance`).
 - **Covers**: a filter covers a notification when it matches it (strict
@@ -55,20 +56,35 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
 
 ## Matching
 
-1. Multiple foci in one facet mean alternatives (disjunction). Restricting
-   a memo to the foci it applies to is SCOPE's job.
-2. A facet whose foci would be a set the session has (capabilities) is
+1. A memo covers a notification when any of its filters does. A memo's
+   filters are ORed and the constraints in a filter ANDed, so a memo is a
+   condition in
+   [disjunctive normal form](https://en.wikipedia.org/wiki/Disjunctive_normal_form).
+2. A filter covers a notification when the notification meets every
+   constraint in it, constraints on the same facet included.[^siena]
+3. A notification with several foci in a facet stands for the set of its
+   single-focus notifications, one for each combination of foci across
+   facets. A filter covers the notification when it covers one of them.
+   Multiple foci are therefore alternatives; restricting a memo to the
+   foci it applies to is SCOPE's job.
+4. Constraints, met by a single-focus notification when:
+   - `KEY=VALUE`: its focus in KEY has VALUE.
+   - `KEY!=VALUE`: it has a focus in KEY, and the value isn't VALUE.
+   - Set constraint: its focus in KEY has one of the set's values.
+     **Open**: syntax.
+
+   A constraint on a facet the notification has no focus in is not met,
+   whatever its operator (superset matching).
+5. Two `=` constraints with different values on one facet can't be met
+   together; write them as two filters or as a set constraint.
+6. A notification holds foci only, never constraints: no `!=` and no set
+   constraints.
+7. A facet whose foci would be a set the session has (capabilities) is
    modelled as one boolean facet per member, under a common prefix
    (`capability.shell=no`). The component that knows the whole set, a
-   detector, states each member's absence; memos never negate a set.
-3. A memo matches only if the call names every facet the memo names
-   (superset matching).
-4. A `!=` constraint fails when the notification has no focus in that facet.
-5. **Open**: `!=` with multiple foci
-   ([universal or existential](https://en.wikipedia.org/wiki/Quantifier_(logic))),
-   `!=` in calls, `=` and `!=` mixed in one facet.
-6. **Open**: exact definitions of covers and overlaps, and of a
-   completion.
+   detector, states each member's absence; filters never negate a set.
+8. **Open**: globs, today matched both ways round (in notifications too).
+9. **Open**: exact definitions of overlaps and of a completion.
 
 ## Scope
 
