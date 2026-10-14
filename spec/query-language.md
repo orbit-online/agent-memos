@@ -108,8 +108,31 @@ shells expand an unquoted `path=~/...`. Other attributes keep `~` literal.
    (capabilities) is modelled as one boolean situation attribute per
    member, under a common prefix (`capability.shell=no`). The component that knows the whole set, a
    detector, states each member's absence; filters never negate a set.
-8. **Open**: glob semantics in filters.
+8. Values in `=`, `!=` and set constraints may be globs (see Globs).
 9. **Open**: exact definitions of overlaps and of a completion.
+
+## Globs
+
+A glob is a value pattern; filters only, never notifications. It covers
+Siena's string operators: `a*` is prefix, `*a` suffix, `*a*` substring and
+`*` any.[^siena] A backslash makes the next character literal (`\*`).
+
+- Strings follow
+  [POSIX pattern matching](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_19_14)
+  (sections 2.14.1 and 2.14.2): `*` matches any string, the empty one
+  included; `?` one character; `[...]` one character from a bracket
+  expression.
+- Paths follow
+  [gitignore's pattern format](https://git-scm.com/docs/gitignore#_pattern_format)
+  for `*` and `**`: `*` and `?` don't match `/`; a trailing `/**` matches
+  everything inside, at any depth, but not the directory itself; `/**/`
+  matches zero or more directories. A leading `.` gets no special
+  treatment. Unlike gitignore, a pattern always matches the whole value:
+  `foo` never matches `~/x/foo`. A directory and everything inside it is
+  a set constraint of `~/x` and `~/x/**`.
+- Dates, times of day and booleans take no globs; a glob character in one
+  is an error.
+- Ordering constraints take no globs.
 
 ## Scope
 
