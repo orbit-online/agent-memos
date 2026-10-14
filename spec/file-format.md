@@ -138,8 +138,11 @@ The first `=` ends the key.
 3. A key may repeat.
 4. Blank lines are dropped when parsing.
 
-**Open**: the key grammar. It is not the query language's: keys may
-contain `/`.
+5. A key without a dot must be one this spec defines for the section;
+   any other is an error. A key with a dot is namespaced: it belongs to
+   whoever owns the part before the dot, and memo ignores it.
+
+**Open**: the key grammar, and what a namespace looks like.
 
 ### `pragmas`
 
@@ -159,7 +162,8 @@ the memo. memo never prints them.
 - `origin`: `correction` (written after a failure), `request` (a stated
   preference) or `convention` (bookkeeping).
 
-**Open**: whether `origin` may repeat; keys from other tools.
+**Open**: the `kind` and `origin` values, and whether `origin` may repeat
+(to be workshopped); where a rationale's sources go.
 
 ```
 -- go-errors/annotations --
