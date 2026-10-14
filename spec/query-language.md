@@ -195,7 +195,35 @@ literal.
    that knows the whole set injects each member, absent ones as `false`;
    filters never negate a set.
 8. Values in `=`, `!=` and set constraints may be globs (see Globs).
-9. **Open**: exact definitions of overlaps and of a completion.
+
+## Overlaps
+
+Covers asks whether a memo applies to this session. Overlaps asks whether
+it could apply to a session like this one, which is what maintenance
+needs: a call naming only `topic=memos` should list every memo about
+memos, whatever else they constrain.
+
+1. A **completion** of a single-valued notification adds attributes for
+   names it has no attribute of, each with a value of the name's type. It
+   never adds to a name the notification already has. The notification is
+   a completion of itself.
+2. A filter **overlaps** a notification when it covers some completion of
+   one of the notification's single-valued notifications. A memo overlaps
+   a notification when any of its filters does.
+3. Every filter that covers a notification overlaps it. When the
+   notification has an attribute of every name a filter constrains, the
+   two are the same.
+
+In practice a filter overlaps a notification when the constraints on
+names the notification has are met and the constraints on the other names
+could be met together: `topic=memos activity=coding` overlaps `topic=memos`;
+`topic=memos activity={}` doesn't.
+
+The idea is the possible answer from databases with incomplete
+information: an answer in at least one of the complete databases an
+incomplete one stands for, where covers is the certain answer, true in
+all.[^certain] Siena calls the same shape relevance: two sets of
+notifications that intersect.[^siena]
 
 ## Globs
 
@@ -253,6 +281,11 @@ Siena's string operators: `a*` is prefix, `*a` suffix, `*a*` substring and
     since context means the model's context window here. Ranganathan's
     Space and Time facets are the subject's place and time, not the
     reader's.
+
+[^certain]: T. Imieliński, W. Lipski, "Incomplete Information in Relational
+    Databases", *Journal of the ACM* 31(4), 1984; possible answers as in
+    L. Libkin, "Incomplete Information", lecture slides, 2018.
+    <https://homepages.inf.ed.ac.uk/libkin/teach/beijing2018/incinf.pdf>
 
 [^ranganathan]: S. R. Ranganathan, *Prolegomena to Library Classification*
     (3rd ed., 1967). Not yet read; definitions here follow secondary
