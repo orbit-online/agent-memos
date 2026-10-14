@@ -5,14 +5,29 @@ with it is wrong. Sections marked **Open** have no agreed text yet.
 
 ## Model
 
-memo applies
-[faceted classification](https://en.wikipedia.org/wiki/Faceted_classification)[^ranganathan]
-in the information-filtering direction: each memo carries a standing
-condition, and a call describes the session that gets matched against it.
+memo matches memos to a session the way content-based filtering does:
+each memo carries a standing filter, and a description of the session is
+matched against every filter.[^siena] The words below come from Siena;
+facet and focus come from
+[faceted classification](https://en.wikipedia.org/wiki/Faceted_classification),[^ranganathan]
+which also gives the discipline for choosing facets: each facet is one
+aspect of the work, orthogonal to the others.
 
-- **Facet**: a key naming one aspect of the work (`topic`, `activity`).
-- **Focus**: a facet with one of its values, written `KEY=VALUE`
-  (`topic=memos`). Plural foci.
+- **Notification**: the description of the session a memo call passes, a
+  set of foci.
+- **Facet**: an attribute name naming one aspect of the work (`topic`,
+  `activity`).
+- **Focus**: an attribute, a facet with one of its values, written
+  `KEY=VALUE` (`topic=memos`). Plural foci.
+- **Filter**: a memo's facet line, a set of constraints.
+- **Constraint**: a facet, an operator and a value (`topic=memos`,
+  `topic!=finance`).
+- **Covers**: a filter covers a notification when it matches it (strict
+  matching, used to assemble).
+- **Overlaps**: a filter overlaps a notification when it covers some
+  completion of it (lenient matching, used for maintenance).
+- `topic` is a facet like any other; memo has no topic-based subscription
+  in the publish/subscribe sense.
 - Facets are open. A store may introduce one without a registry, so they
   are not collectively exhaustive.
 - `store`, `sort-key`, `state`, `hook`, `valid-after` and `valid-until` use
@@ -52,8 +67,8 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
 5. **Open**: `!=` with multiple foci
    ([universal or existential](https://en.wikipedia.org/wiki/Quantifier_(logic))),
    `!=` in calls, `=` and `!=` mixed in one facet.
-6. **Open**: strict matching (assembly) and lenient matching (maintenance)
-   as certain and possible answers over the call's completions.
+6. **Open**: exact definitions of covers and overlaps, and of a
+   completion.
 
 ## Scope
 
@@ -70,6 +85,11 @@ shells expand an unquoted `path=~/...`. Other keys keep `~` literal.
 ## Conformance cases
 
 **Open**: whether they go here or in tests.
+
+[^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and
+    Evaluation of a Wide-Area Event Notification Service", *ACM
+    Transactions on Computer Systems* 19(3), 2001, sections 3.1-3.4.
+    <https://www.cs.cornell.edu/people/egs/cs6460-spring10/siena-tocs.pdf>
 
 [^ranganathan]: S. R. Ranganathan, *Prolegomena to Library Classification*
     (3rd ed., 1967). Not yet read; definitions here follow secondary
