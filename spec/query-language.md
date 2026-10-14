@@ -118,8 +118,8 @@ Values are typed: strings, paths, dates, times of day and booleans. An
 implementation may support only strings.
 
 A type belongs to an attribute name, never to a single value or
-constraint, so nothing in a filter or a notification spells it out. This
-names' types are declared outside the query language (`date` as a date,
+constraint, so nothing in a filter or a notification spells it out.
+Names' types are declared outside the query language (`date` as a date,
 `time` as a time of day, `path` as a path); a name without a declared type
 is a string. Classification attributes are strings: foci name categories, which are
 [nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and need no
