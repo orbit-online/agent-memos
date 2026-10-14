@@ -128,25 +128,26 @@ order. A value that doesn't fit its name's type is an error, in a filter
 and in a notification.
 
 Dates, times of day and datetimes are written as in
-[TOML 1.1.0](https://toml.io/en/v1.1.0#local-date)[^toml], which builds
-on [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6) and has
-parsers in most languages. All three are ordered.
+[RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with the
+offset and the seconds optional. Both relaxations are
+[ISO 8601](https://en.wikipedia.org/wiki/ISO_8601): a time without an
+offset is local time, and leaving out the seconds is reduced
+precision.[^iso8601] All three types are ordered.
 
-| type | TOML type | example |
+| type | RFC 3339 rule | example |
 |---|---|---|
-| date | local date | `2026-10-15` |
-| time of day | local time | `22:00`, `22:00:30` |
-| datetime | local or offset date-time | `2026-10-15T09:00`, `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
+| date | `full-date` | `2026-10-15` |
+| time of day | `partial-time`, seconds optional, no offset | `22:00`, `22:00:30` |
+| datetime | `date-time`, seconds and offset optional | `2026-10-15T09:00`, `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
 
-- Seconds may be omitted (`:00` is assumed), and fractional seconds
-  follow TOML.
+- Omitted seconds are `:00`. Fractional seconds follow RFC 3339.
 - A value without an offset is local time, in a timezone that is not part
   of the query language. Someone who never writes an offset never needs
   to know about timezones; `Z` or an offset is the escape hatch when it
   matters. A local and an offset value compare as instants, with the local
   one read in that timezone.
 - Only an uppercase `T` and `Z`, and no space in place of `T`, though
-  TOML and RFC 3339 allow both: a space would need escaping, and lowercase
+  RFC 3339 allows both: a space would need escaping, and lowercase
   adds nothing.
 
 A memo valid from one date until another constrains `date`:
@@ -260,9 +261,9 @@ Siena's string operators: `a*` is prefix, `*a` suffix, `*a*` substring and
     Space and Time facets are the subject's place and time, not the
     reader's.
 
-[^toml]: TOML v1.1.0, published 2025-12-18, sections Offset Date-Time,
-    Local Date-Time, Local Date and Local Time. 1.1.0 made seconds
-    optional; 1.0.0 required them.
+[^iso8601]: ISO 8601-1:2019, *Date and time — Representations for
+    information interchange*. Not read (paywalled); the two relaxations
+    follow its well-documented local time and reduced-precision rules.
 
 [^ranganathan]: S. R. Ranganathan, *Prolegomena to Library Classification*
     (3rd ed., 1967). Not yet read; definitions here follow secondary
