@@ -1,6 +1,6 @@
 # memo file format
 
-Version: format 1.0.0. Status: draft. This spec is normative: an implementation that disagrees
+Version: format 1.0. Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. Sections marked **Open** have no agreed text yet.
 
 This spec says how memos are stored. What a memo's *filters* mean is the
@@ -33,23 +33,23 @@ linter.
 
 ## Versions
 
-This spec is versioned with
-[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), and
-`query` expects the query language's versions to follow the same rules.
+A version is `MAJOR.MINOR`, two decimal numbers without leading zeros,
+numbered as HTTP's are
+([RFC 9110, section 2.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.5)):
+a new major version for incompatible changes, a new minor version for
+additions. Corrections to the text that change no meaning get no new
+number.
 
 1. Within a major version, a new minor version only widens what is
    valid: a store valid under 1.1 is valid under 1.4, with the same
-   meaning. Anything else needs a new major version. A patch version
-   only fixes or clarifies the spec's text.
-2. Stores name a version by its major and minor numbers alone,
-   `MAJOR.MINOR` (`1.0`): a patch version never changes what a store
-   means.
-3. A store states the oldest format version it needs in `format`, and
-   the oldest query language version its *filters* need in `query`
-   (`store` section). An implementation that doesn't support that
+   meaning. Anything else needs a new major version.
+2. A store states the oldest format version it needs in `format`, and
+   the oldest query language version its *filters*, and the query
+   language's references in its instructions, need in `query` (`store`
+   section). An implementation that doesn't support that
    major version, or supports only an older minor version, rejects the
    store.
-4. The file format carries *filters* as single lines, so a query
+3. The file format carries *filters* as single lines, so a query
    language version whose *filters* can span lines needs a format
    version that can carry them. Format 1 carries query language 1.
 
@@ -153,7 +153,7 @@ Properties of the store itself. The section is required, and so are
 | Key | Repeats | Value |
 |---|---|---|
 | `format` | no | The oldest format version the store needs (Versions). |
-| `query` | no | The oldest query language version its *filters* need (Versions). |
+| `query` | no | The oldest query language version its *filters*, and the query language's references in its instructions, need (Versions). |
 | `name` | no | The store's name. |
 | `description` | no | What the store holds, as prose. memo never prints it. |
 
