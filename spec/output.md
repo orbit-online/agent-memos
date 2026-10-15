@@ -10,18 +10,23 @@ applies to. Which memos a call selects is the query language's
 file format's ([file-format.md](file-format.md)). Words set in italics
 carry the meaning those specs give them.
 
-It covers the answers to the query language's *lookups*
-(`` `memo:get:…` `` and `` `memo:list…` ``) and views (see Views).
-**Open**: what else it covers, and what it leaves to the implementation.
+It covers what the answer to a *lookup* (`` `memo:get:…` `` or
+`` `memo:list…` ``) contains and how it reads: everything a store's
+instructions could tell a reader about it, since stores are portable
+between implementations. How a *lookup* is carried out and how its
+answer reaches the reader are the implementation's (query language,
+Lookups 6), and so are flags, diagnostics outside the answer, other
+commands, and files that deliver answers ahead of time to a reader that
+can't carry out a *lookup*. An implementation that delivers answers
+some other way also provides the instruction for reading them.
 
 ## Model
 
-- **Reader**: whoever acts on the output, an agent or a person. A reader
-  may have no way to run memo and only read files (see Views).
+- **Reader**: whoever acts on the output, an agent or a person.
 - **Result**: the memos a *lookup* returns: for `` `memo:get:N` ``, the
   memos that *cover* N; for `` `memo:list…` ``, the *listed filters*
   (query language, Lookups). A memo with `state=disabled` (file format,
-  `pragmas`) is never in a result. **Open**: the result of a view.
+  `pragmas`) is never in a result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
@@ -33,12 +38,10 @@ It covers the answers to the query language's *lookups*
    since one call can return memos from several fields. (Scope.)
 2. **Context economy.** The output carries instructions and scope lines
    only: no memo names, stores, markers or *attributes* the reader can do
-   nothing with. (Layout 4, Scope 3.)
+   nothing with. (Layout 4, Scope 2.)
 3. **Determinism.** The same call over the same stores prints the same
    bytes, on every platform. (Order 3, Layout.)
-4. **Readers without memo.** A reader that can't run memo can rebuild what
-   a call would print from files written ahead of time. (Views.)
-5. **Versions.** Output has a version, so an implementation that meets
+4. **Versions.** Output has a version, so an implementation that meets
    output of an older version can migrate it, or fail when it can't.
    (Version.)
 
@@ -111,9 +114,7 @@ leave out part of why a memo matched.
 1. In a `get` answer, the scope is the call's *explicit* *attributes* that
    the memo matched, in the order the call gave them, separated by spaces.
    It is `general` when there are none.
-2. In a view, the scope is the memo's own *constraints* on *names* the
-   build's call has no *attribute* of, or `general` when there are none.
-3. *Injected* *attributes* never appear in a scope; they hold for the whole
+2. *Injected* *attributes* never appear in a scope; they hold for the whole
    session. A caller that passes one explicitly sees it.
 
 **Open**: the scope under the query language's *filters*, set
@@ -125,29 +126,3 @@ leave out part of why a memo matched.
    `activity=authoring` merged into one line read as "only when both").
 2. Whether a *filter*'s `!=` *constraints* on the shown *names* appear
    (`topic=a topic!=finance`).
-3. How a view's scope writes set *constraints*, globs and ordering
-   *constraints*.
-
-## Views
-
-A view is a file holding the output a reader without memo needs for one
-*focus*. `build` writes views for a target: its call is the target's
-*notification*, which fixes the *names* known ahead of time, and the result
-is the memos that call returns.
-
-1. For each `NAME=VALUE` that a result memo's `=` *constraint* names on a
-   *name* the call has no *attribute* of, `OUT/NAME=VALUE.md` holds the
-   memos naming it, laid out as in Layout, scoped as in Scope 2.
-2. Memos naming no such *name* go to `OUT/general.md`.
-3. For each such NAME, `OUT/list/NAME.md` holds the answer to `` `memo:list:NAME` ``.
-
-Where it would run a call, the reader reads the file for each *focus* its
-call names, plus `general.md`, and keeps the runs whose scope it meets.
-
-**Open**:
-
-1. A memo naming several *foci* is in several views, and a view doesn't
-   say which memo a block is, so the reader can't drop the duplicates.
-2. File names for values containing `/` (paths, repos), globs, set
-   *constraints*, `!=` and ordering *constraints*.
-3. Whether `general.md` is always written.
