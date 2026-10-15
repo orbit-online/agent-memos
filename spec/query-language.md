@@ -129,7 +129,8 @@ name       = 1*namechar
 namechar   = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B / %x40-5A
            / %x5E-7A / %x7C / %x7E-FF
 operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
-value      = set / item
+value      = set / ( first *( char / escape ) )
+first      = namechar / escape
 set        = "{" [ item *( "," item ) ] "}"
 item       = 1*( char / escape )
 char       = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
@@ -150,8 +151,10 @@ attribute  = name "=" 1*OCTET  ; in a notification
   stands for itself.
 - A *filter* is one line, so a line feed never appears in one.
 - A *name* has no escapes, so it contains none of the reserved bytes.
-- The operator ends the *name*, so a value may contain `=`, `!`, `<` and
-  `>`.
+- The operator is the whole run of `!`, `=`, `<` and `>` bytes after the
+  *name*, and must be one of the six: `a<>b` is an error (unknown
+  operator `<>`). A value that starts with one of those bytes
+  escapes it (`a<\=b`); after its first byte a value may contain them.
 - In a value, a backslash makes the next byte literal, whatever it is
   except a line feed. There is no quoting.
 - Braces only ever form a set, and only as the whole value; a brace
