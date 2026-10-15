@@ -215,8 +215,8 @@ import=github.com/example/handbook/best-practices.memo
    store's `name` satisfies is not an error in this spec; finding it is
    left to a linter, and a processor may treat it as an error.
 
-An alias never contains `/`, since it appears in *memo references*. An
-explicit alias is a key, so it doesn't start with `@`.
+An explicit alias is a key, so it doesn't start with `@`. It may
+contain `/` (Memo references).
 
 ## Memo sections
 
@@ -287,8 +287,10 @@ empty.
    own store.
 2. `ALIAS/SLUG` refers to the memo SLUG in the store imported as ALIAS.
 
-Slugs can't contain `/`, so the two forms never overlap. An `@` key's
-value may be a *memo reference*; it resolves the same way.
+Slugs can't contain `/`, so a *memo reference* without one is a bare
+slug, and in one with a `/`, the last `/` separates the alias from the
+slug (`company/team/errors`: alias `company/team`, slug `errors`). An `@`
+key's value may be a *memo reference*; it resolves the same way.
 
 A *memo reference* that resolves to no memo is not an error in this spec; a
 store may refer to memos in stores the caller didn't load. Finding such
