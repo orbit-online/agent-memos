@@ -129,9 +129,13 @@ rules that meet it.
 
 ## Versions
 
-A version is `MAJOR.MINOR`, two decimal numbers without leading zeros. One
-version covers everything this spec defines: *filters*, *notifications*
-and *references*.
+A version is `MAJOR.MINOR`, two decimal numbers without leading zeros,
+numbered as HTTP's are
+([RFC 9110, section 2.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.5)):
+a new major version for incompatible changes, a new minor version for
+additions. Corrections to the text that change no meaning get no new
+number. One version covers everything this spec defines: *filters*,
+*notifications* and *references*.
 
 1. Within a major version, a new minor version only widens what is
    valid: what is valid under 1.1 is valid under 1.4, with the same
