@@ -118,7 +118,10 @@ Every section uses one of two syntaxes: *properties* or *free-form*.
 
 ### Properties
 
-One `KEY=VALUE` per line. The first `=` ends the key.
+One `KEY=VALUE` per line. The first `=` ends the key. A key is one or
+more bytes other than `=` (0x3D), line feed (0x0A) and carriage return
+(0x0D), and doesn't start with `#` (0x23). A line outside a
+here-document with no `=`, or with nothing before it, is an error.
 
 1. A value that is exactly `<<WORD` opens a here-document: the value is
    the lines that follow, up to the first line that is exactly `WORD`.
@@ -128,8 +131,7 @@ One `KEY=VALUE` per line. The first `=` ends the key.
    `<<WORD`.
 2. A txtar marker line inside a here-document still ends the entry.
 3. Outside here-documents, a line starting with `#` is a comment and is
-   dropped when parsing. A line starting with `\#` stands for the same
-   line with the `\` removed. Inside a here-document, both are content.
+   dropped when parsing. Inside a here-document, it is content.
 4. Blank lines outside here-documents are dropped when parsing.
 5. A key that starts with `@` is not this spec's: it belongs to
    whoever uses it, and memo ignores it. Any other key must be one the
@@ -138,8 +140,6 @@ One `KEY=VALUE` per line. The first `=` ends the key.
 6. Each key a section defines says whether it repeats. A key that
    doesn't repeat given twice is an error. Whether an `@` key repeats
    is up to whoever uses it.
-
-**Open**: the key grammar.
 
 ### Free-form
 
