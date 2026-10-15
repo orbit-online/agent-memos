@@ -52,7 +52,9 @@ Entry names:
 
 1. A name is a sequence of elements separated by `/`. No element is
    empty, `.` or `..`, so a name never starts or ends with `/`.
-2. A name may not appear twice in a store.
+2. A name may not appear twice in a store, and may not be both an
+   entry and the leading elements of another (`a` beside `a/b`), so
+   every store can be extracted to a directory tree.
 3. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
 4. An entry whose name has no slash is a section of the store.
 5. A slug is a single element, so it never contains `/`. **Open**:
