@@ -141,18 +141,18 @@ team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
 ```
 
-1. The deduced alias is the name's last element without `.memo`:
-   `best-practices` above.
+1. The deduced alias is the name's last element up to its first dot:
+   `best-practices` above, `foo` for `foo.bar.memo`. No element of a
+   name starts with a dot, so it is never empty.
 2. Two imports with the same alias, deduced or not, are an error. So are
    two imports of the same name.
 3. An import names a store; it never loads one. An import that no loaded
    store's `name` satisfies is not an error in this spec; finding it is
    left to a linter, and a processor may treat it as an error.
 
-An alias never contains `/`, since it appears in *references*. An
-explicit alias is a key, so it follows the key grammar and has no dot.
-A deduced alias is not a key and may contain dots (`foo.bar` from
-`foo.bar.memo`).
+An alias never contains `/`, since it appears in *references*, and
+never contains `.`: an explicit alias is a key, and a dotted key is
+namespaced.
 
 ## Memo sections
 
