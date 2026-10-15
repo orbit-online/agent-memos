@@ -91,39 +91,41 @@ language.
 Why the language is shaped the way it is. Each requirement names the
 rules that meet it.
 
-1. **Locality.** A memo states only the conditions it cares about; every
+1. **Portability.** Instructions written for one implementation work in
+   another, whatever file format it stores them in. (Lookups, Versions.)
+2. **Locality.** A memo states only the conditions it cares about; every
    other *attribute* of the session is irrelevant to it. (Matching 4:
    *attributes* a *filter* doesn't constrain are ignored.)
-2. **Open vocabulary.** Anyone can add a *facet* or an *injected*
+3. **Open vocabulary.** Anyone can add a *facet* or an *injected*
    *attribute* without a registry, and a new *attribute* never stops memos
    written before it existed from matching. (Model; Matching 4.)
-3. **Gating on demand.** A memo about a *facet* applies only when the
+4. **Gating on demand.** A memo about a *facet* applies only when the
    session names that *facet*; otherwise every memo about some topic would
    apply in every session. A *constraint* on a *name* the *notification*
    has no *attribute* of is never met, `!=` included. (Matching 4.)
-4. **No combinatorial writing.** Neither a memo nor a call spells out
+5. **No combinatorial writing.** Neither a memo nor a call spells out
    combinations: *alternatives* within a *name* go in a *set constraint*,
    *alternatives* across *names* in separate *filters*, and a *notification*
    lists each *focus* once. (Matching 1, 3 and 4.)
-5. **Monotonicity.** Adding an *attribute* to a *notification* never stops
+6. **Monotonicity.** Adding an *attribute* to a *notification* never stops
    a memo from *covering* it, so the outcome stays predictable as a
    session's description grows. (Matching 3 and 4; no operator tests for
    the absence of a value, Matching 6.) An *explicit* *attribute*
    replacing an *injected* one is a replacement, not an addition.
    *Overlaps* is not monotone: more *attributes* leave fewer *completions*,
    which is the point.
-6. **Union.** A memo *covers* a *notification* exactly when it *covers*
+7. **Union.** A memo *covers* a *notification* exactly when it *covers*
    one of its *single-valued notifications*, so results for each *focus*
    can be computed on their own and combined. (Matching 3.)
-7. **Could apply as well as applies.** Besides whether a memo applies to a
+8. **Could apply as well as applies.** Besides whether a memo applies to a
    session, the language answers whether it could apply to a session like
    it. (Overlaps.)
-8. **No surprises.** Someone who knows shell globs, gitignore and RFC 3339
+9. **No surprises.** Someone who knows shell globs, gitignore and RFC 3339
    can read and write *filters* without this spec: borrowed standards are
    used as written, notation is never ambiguous, there is no quoting, and
    a *notification* holds only concrete data. (Grammar, Notifications,
    Types, Globs, Lookups.)
-9. **Versions.** Every *filter*, *notification* and *lookup* is read
+10. **Versions.** Every *filter*, *notification* and *lookup* is read
    at a known version, so a change to the language has a source and a
    target version and migrating to it is a job for tooling. (Versions.)
 
@@ -239,7 +241,7 @@ on as such instead of dropping it silently.
    - For *covers*, a malformed *attribute* is left out and the result
      reports it. When its *name* can be read, it still replaces the
      *injected* *attributes* of that *name*. By monotonicity
-     (Requirement 5), the result is then a subset of the correct one.
+     (Requirement 6), the result is then a subset of the correct one.
    - For *overlaps*, a malformed *attribute* is an error. *Overlaps* is
      not monotone, so leaving the *attribute* out would let memos
      *overlap* that the correct *notification* rules out.
