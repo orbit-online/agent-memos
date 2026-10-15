@@ -50,8 +50,9 @@ number.
    meaning. Anything else needs a new major version.
 2. A store states the oldest format version it needs in `format`, and
    the oldest query language version its *filters*, and the query
-   language's lookups in its instructions, need in `query` (`store`
-   section). An implementation that doesn't support that
+   language's lookups in its instructions, need in `query`, and the
+   oldest output version its instructions were written for in `output`
+   (`store` section). An implementation that doesn't support that
    major version, or supports only an older minor version, rejects the
    store.
 3. The file format carries *filters* as single lines, so a query
@@ -153,12 +154,13 @@ has no comments and no escapes.
 ### `store`
 
 Properties of the store itself. The section is required, and so are
-`format` and `query`.
+`format`, `query` and `output`.
 
 | Key | Repeats | Value |
 |---|---|---|
 | `format` | no | The oldest format version the store needs (Versions). |
 | `query` | no | The oldest query language version its *filters*, and the query language's lookups in its instructions, need (Versions). |
+| `output` | no | The oldest output version its instructions were written for ([output.md](output.md), Version). |
 | `name` | no | The store's name. |
 | `description` | no | What the store holds, as prose. memo never prints it. |
 
@@ -186,6 +188,7 @@ Go's module paths, without their version and platform rules.
 -- store --
 format=1.0
 query=1.0
+output=1.0
 name=github.com/example/handbook/best-practices.memo
 description=Engineering practices shared across the team's repos.
 ```
@@ -315,6 +318,7 @@ Notes for whoever maintains this store.
 -- store --
 format=1.0
 query=1.0
+output=1.0
 name=github.com/example/notes/go.memo
 description=Go conventions.
 -- imports --

@@ -1,6 +1,6 @@
 # memo output
 
-Status: draft. This spec is normative: an implementation that disagrees
+Version: output 1.0. Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. Sections marked **Open** have no agreed text yet.
 
 This spec says what memo prints for a reader to act on: which memos'
@@ -47,11 +47,17 @@ some other way also provides the instruction for reading them.
 
 ## Version
 
-This spec has a version, and output never prints it: a reader can't act
-on one. Instructions that tell a reader how to read output depend on
-the version they were written for, so a store may need to state it, as
-it states `format` and `query` (file format, Versions). **Open**: how
-the version is numbered, and whether stores state it.
+A version is `MAJOR.MINOR`, numbered as the file format's are (file
+format, Versions). Output never prints it: a reader can't act on one.
+
+1. Within a major version, a new minor version only changes output in
+   ways that instructions written for an older minor still read
+   correctly. Anything else needs a new major version.
+2. Instructions that tell a reader how to read output depend on the
+   version they were written for, so a store states the oldest output
+   version its instructions were written for (file format, `output`). An
+   implementation that doesn't print that major version, or prints only
+   an older minor version, rejects the store.
 
 ## Order
 
