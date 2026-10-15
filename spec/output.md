@@ -51,8 +51,8 @@ The result's memos are ordered as follows.
 
 1. A memo with `after=X` comes after the memo X refers to, and a memo
    with `before=X` before it, when both are in the result (file format,
-   `pragmas` and References). A *memo reference* to a memo not in the result
-   orders nothing.
+   `pragmas` and Memo references). A *memo reference* to a memo not in
+   the result orders nothing.
 2. Memos left unordered by 1 are ordered by the call's sort keys, then by
    slug, then by store name. **Open**: sort keys (a call parameter, not
    yet specified anywhere); whether comparison is by code point.
