@@ -198,13 +198,15 @@ this section. The section is optional.
 | `filter` | yes | A query-language *filter*. |
 | `before` | yes | A *reference* to a memo whose instructions this memo's come before. |
 | `after` | yes | A *reference* to a memo whose instructions this memo's come after. |
+| `state` | no | `enabled` or `disabled`. Absent means `enabled`. |
 
 1. A memo's *filters* are ORed (query language, Matching 1). No `filter`
    means zero *filters*, an empty disjunction: the memo never matches.
 2. The value after `filter=` is the *filter* exactly as the query
    language writes it; the first `=` on the line ends the key, so the
    *filter*'s own `=` signs are part of the value.
-3. How memo orders instructions is not part of this spec.
+3. How memo orders instructions, and what it does with a disabled
+   memo, is not part of this spec.
 
 ```
 -- go-errors/@pragmas --
@@ -214,7 +216,11 @@ after=go-style
 before=best-practices/errors
 ```
 
-**Open**: further keys (proposed so far: `state`).
+```
+-- go-errors/@pragmas --
+state=disabled
+filter=activity=coding language=go
+```
 
 ### `@annotations`
 
