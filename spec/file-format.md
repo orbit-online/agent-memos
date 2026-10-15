@@ -49,10 +49,10 @@ appear twice or be both an entry and the directory of another.
    selectors.
 5. Since entry names are unique, a slug can't be used twice in one store.
 
-A memo's sections may come in any order. Suggested: `pragmas`,
-`annotations`, `instructions`.
-
-**Open**: whether a memo's entries must be contiguous.
+Entries may come in any order. A memo's entries need not be adjacent,
+and the store's sections may come before, between or after memos.
+Suggested order within a memo: `pragmas`, `annotations`,
+`instructions`.
 
 **Open**: unknown entries, in a memo and at the store's root, including
 the test sections stores have today (tests are not part of this spec).
@@ -224,6 +224,17 @@ A reference that resolves to no memo is not an error in this spec; a
 store may refer to memos in stores the caller didn't load. Finding such
 references is left to a linter, and a processor may treat them as
 errors.
+
+## Linting
+
+Valid but likely mistakes, which this spec leaves to linters:
+
+1. A memo with no `filter`, which never matches.
+2. A memo with no `instructions`, or empty ones.
+3. A blank line in a properties section.
+4. An import that no loaded store satisfies.
+5. A *reference* that resolves to no memo.
+6. A memo whose entries are not adjacent.
 
 ## Example
 
