@@ -45,7 +45,7 @@ number.
    meaning. Anything else needs a new major version.
 2. A store states the oldest format version it needs in `format`, and
    the oldest query language version its *filters*, and the query
-   language's references in its instructions, need in `query` (`store`
+   language's lookups in its instructions, need in `query` (`store`
    section). An implementation that doesn't support that
    major version, or supports only an older minor version, rejects the
    store.
@@ -153,7 +153,7 @@ Properties of the store itself. The section is required, and so are
 | Key | Repeats | Value |
 |---|---|---|
 | `format` | no | The oldest format version the store needs (Versions). |
-| `query` | no | The oldest query language version its *filters*, and the query language's references in its instructions, need (Versions). |
+| `query` | no | The oldest query language version its *filters*, and the query language's lookups in its instructions, need (Versions). |
 | `name` | no | The store's name. |
 | `description` | no | What the store holds, as prose. memo never prints it. |
 
