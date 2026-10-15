@@ -59,16 +59,19 @@ Entry names:
    ignores, such as case or Unicode normalization, are valid; how an
    extractor handles them is up to it.
 3. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
-4. An entry whose name has no slash is a section of the store.
+4. An entry whose name has no slash is a section of the store. The
+   store's section names are upper case, which sets them apart from
+   memos at a glance.
 5. A slug is a single element, so it never contains `/`. **Open**:
    which characters a slug may contain, given that slugs also appear in
-   *references* and in `slug=` selectors.
+   *references* and in `slug=` selectors. Proposed: no upper-case
+   letters, so a slug can't equal a store section's name.
 6. Since entry names are unique, a slug can't be used twice in one store.
 
 Entries may come in any order. A memo's entries need not be adjacent,
 and the store's sections may come before, between or after memos.
 Suggested order: the store's sections first, right after the comment
-(`store`, then `imports`), then each memo's entries together as
+(`STORE`, then `IMPORTS`), then each memo's entries together as
 `pragmas`, `annotations`, `instructions`.
 
 **Open**: unknown entries, in a memo and at the store's root, including
@@ -112,7 +115,7 @@ has no comments and no escapes.
 
 ## Store sections
 
-### `store`
+### `STORE`
 
 Properties of the store itself. The section is optional, and so is each
 key in it.
@@ -143,12 +146,12 @@ controls, which keeps names unique without a registry. The rules follow
 Go's module paths, without their version and platform rules.
 
 ```
--- store --
+-- STORE --
 name=github.com/example/handbook/best-practices.memo
 description=Engineering practices shared across the team's repos.
 ```
 
-### `imports`
+### `IMPORTS`
 
 Properties, one per imported store. The value is the store's name.
 
@@ -158,7 +161,7 @@ Properties, one per imported store. The value is the store's name.
 | any other key | no | A store name, imported under the key as its alias. |
 
 ```
--- imports --
+-- IMPORTS --
 vendor=github.com/example/vendor-docs/product-details.memo
 team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
@@ -263,10 +266,10 @@ Valid but likely mistakes, which this spec leaves to linters:
 
 ```
 Notes for whoever maintains this store.
--- store --
+-- STORE --
 name=github.com/example/notes/go.memo
 description=Go conventions.
--- imports --
+-- IMPORTS --
 team=github.com/example/team/conventions.memo
 -- go-errors/pragmas --
 # Reviews get it too.
