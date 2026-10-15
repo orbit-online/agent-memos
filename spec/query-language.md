@@ -34,8 +34,8 @@ they carry that meaning.
   *completion* of it: the memo could apply to a session that agrees with
   the *notification* on every *name* the *notification* has (see
   Overlaps).
-- **Reference**: how an instruction asks for memos, or for the *names*
-  and values to find them with (see References).
+- **Lookup**: how an instruction asks for memos, or for the *names*
+  and values to find them with (see Lookups).
 - **Alternatives**: things of which one is enough: the values of a *set
   constraint*, a memo's *filters*, and a *notification*'s *attributes* of
   one *name* (see Matching).
@@ -122,8 +122,8 @@ rules that meet it.
    can read and write *filters* without this spec: borrowed standards are
    used as written, notation is never ambiguous, there is no quoting, and
    a *notification* holds only concrete data. (Grammar, Notifications,
-   Types, Globs, References.)
-9. **Versions.** Every *filter*, *notification* and *reference* is read
+   Types, Globs, Lookups.)
+9. **Versions.** Every *filter*, *notification* and *lookup* is read
    at a known version, so a change to the language has a source and a
    target version and migrating to it is a job for tooling. (Versions.)
 
@@ -135,7 +135,7 @@ numbered as HTTP's are
 a new major version for incompatible changes, a new minor version for
 additions. Corrections to the text that change no meaning get no new
 number. One version covers everything this spec defines: *filters*,
-*notifications* and *references*.
+*notifications* and *lookups*.
 
 1. Within a major version, a new minor version only widens what is
    valid: what is valid under 1.1 is valid under 1.4, with the same
@@ -146,9 +146,9 @@ number. One version covers everything this spec defines: *filters*,
 2. A store states the oldest version its *filters* need (file format,
    `query`). An implementation that doesn't support that major version,
    or supports only an older minor version, rejects the store.
-3. A *reference* in a memo's instructions is read at the query language
+3. A *lookup* in a memo's instructions is read at the query language
    version its store states in `query`, so migrating a store migrates its
-   *references* too.
+   *lookups* too.
 4. A caller may state the version its *notification* follows; how is a
    call parameter. A *notification* with no stated version is read at
    the implementation's own version. One with a stated version is
@@ -387,13 +387,13 @@ literal (`\*`).
   character in one is an error.
 - Ordering *constraints* take no globs.
 
-## References
+## Lookups
 
-A *reference* is written in an instruction, which is free-form text in
+A *lookup* is written in an instruction, which is free-form text in
 any format:
 
 ```abnf
-reference  = "`memo:" ( list / get ) "`"
+lookup     = "`memo:" ( list / get ) "`"
 list       = "list" [ ":" rname ]
 get        = "get:" written
 written    = wattr *( 1*WSP wattr )
@@ -406,7 +406,7 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            / %x5E-5F / %x61-7A / %x7C / %x7E-FF
 ```
 
-1. The backticks delimit the *reference*, so it ends unambiguously in
+1. The backticks delimit the *lookup*, so it ends unambiguously in
    prose and reads as code in markdown. A backtick (0x60) inside one is
    reserved: *names* contain none, and a value escapes it.
 2. `` `memo:get:N` `` asks for the memos that *cover* the *notification*
@@ -432,7 +432,7 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
    *filter* from matching, and neither does an ordering *constraint*.
    The listed values are the ones in use. A value that isn't listed is
    still valid; it matches no *listed filter*.
-6. An agent needs an instruction saying what to do with a *reference*.
+6. An agent needs an instruction saying what to do with a *lookup*.
    How it carries one out (a command, a tool call, a library call) is
    not part of the query language, and neither is how the answer is
    printed.
