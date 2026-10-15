@@ -34,8 +34,8 @@ they carry that meaning.
   *completion* of it: the memo could apply to a session that agrees with
   the *notification* on every *name* the *notification* has (see
   Overlaps).
-- **Reference**: how an instruction asks for memos, or for the *facets*
-  and *foci* to find them with (see References).
+- **Reference**: how an instruction asks for memos, or for the *names*
+  and values to find them with (see References).
 - **Alternatives**: things of which one is enough: the values of a *set
   constraint*, a memo's *filters*, and a *notification*'s *attributes* of
   one *name* (see Matching).
@@ -384,19 +384,25 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
    separators and escapes, no *set constraints*, no globs. Removing the
    escapes from each *constraint* gives an *attribute* of the
    *notification*, which Notifications then applies to.
-3. `` `memo:list` `` asks for the *facets* a session can name to find
-   memos: *explicit* *classification* *names*. `` `memo:list:F` `` asks
-   for the *foci* of the *facet* F. F runs to the closing backtick, so
-   it may contain `:`.
-4. An agent needs an instruction saying what to do with a *reference*.
+3. `` `memo:list` `` asks for the *names* a session passes to find memos:
+   every *name* a *listed filter* constrains that memo doesn't inject.
+   `` `memo:list:N` `` asks for the values *listed filters* name for the
+   *name* N. N runs to the closing backtick, so it may contain `:`.
+4. The **listed filters** are the *filters* that *overlap* the
+   *notification* of the session's *injected* *attributes*, so a listing
+   leaves out what can't apply to the session (another account, a date
+   that has passed). Each *filter* counts on its own: with the
+   *filters* `arch=amd64 topic=x` and `topic=y`, a session with
+   `arch=arm64` lists `y` and not `x`.
+5. The values a *filter* names for N are those of its `=` *constraints*
+   on N and the members of its *set constraints* on N. A glob is listed
+   as a pattern, marked as one: any value it matches can be passed. A
+   `!=` *constraint* names no values, since passing one would stop the
+   *filter* from matching, and neither does an ordering *constraint*.
+6. An agent needs an instruction saying what to do with a *reference*.
    How it carries one out (a command, a tool call, a library call) is
    not part of the query language, and neither is how the answer is
    printed.
-
-**Open**: how memo knows which *names* are *explicit* *classification*
-*names* (declared outside the query language, like types?); which values
-in *filters* count as a *facet*'s *foci* (globs, *set constraints*, `!=`
-values).
 
 ## Deviations from the literature
 
