@@ -7,6 +7,11 @@ This spec says how memos are stored. What a memo's *filters* mean is the
 query language's ([query-language.md](query-language.md)); how memo loads
 stores, evaluates calls and prints results is not part of this spec.
 
+The spec exists so that a store works the same in every implementation
+that follows it. Each store states the versions it was written for
+(Versions), so migrating it to a newer version has a known source and
+target and can be left to tools.
+
 ## Model
 
 - **Store**: one file holding zero or more memos and the store's own
