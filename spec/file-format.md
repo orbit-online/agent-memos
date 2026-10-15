@@ -15,7 +15,7 @@ stores, evaluates calls and prints results is not part of this spec.
 - **Slug**: the name of a memo, unique within its store.
 - **Section**: one part of a memo (its pragmas, its instructions) or of
   the store's metadata (its name and description, its imports).
-- **Reference**: how one memo names another, in its own store or in an
+- **Memo reference**: how one memo names another, in its own store or in an
   imported one.
 
 A file name has no meaning, its extension included. A caller that loads
@@ -210,7 +210,7 @@ import=github.com/example/handbook/best-practices.memo
    store's `name` satisfies is not an error in this spec; finding it is
    left to a linter, and a processor may treat it as an error.
 
-An alias never contains `/`, since it appears in *references*. An
+An alias never contains `/`, since it appears in *memo references*. An
 explicit alias is a key, so it doesn't start with `@`.
 
 ## Memo sections
@@ -223,8 +223,8 @@ this section. The section is optional.
 | Key | Repeats | Value |
 |---|---|---|
 | `filter` | yes | A query-language *filter*. |
-| `before` | yes | A *reference* to a memo whose instructions this memo's come before. |
-| `after` | yes | A *reference* to a memo whose instructions this memo's come after. |
+| `before` | yes | A *memo reference* to a memo whose instructions this memo's come before. |
+| `after` | yes | A *memo reference* to a memo whose instructions this memo's come after. |
 | `state` | no | `enabled` or `disabled`. Absent means `enabled`. |
 
 1. A memo's *filters* are ORed (query language, Matching 1). No `filter`
@@ -276,16 +276,16 @@ EOF
 Free-form: the text memo prints for the memo. Optional: absent means
 empty.
 
-## References
+## Memo references
 
 1. A bare slug refers to the memo with that slug in the referring memo's
    own store.
 2. `ALIAS/SLUG` refers to the memo SLUG in the store imported as ALIAS.
 
 Slugs can't contain `/`, so the two forms never overlap. An `@` key's
-value may be a *reference*; it resolves the same way.
+value may be a *memo reference*; it resolves the same way.
 
-A reference that resolves to no memo is not an error in this spec; a
+A *memo reference* that resolves to no memo is not an error in this spec; a
 store may refer to memos in stores the caller didn't load. Finding such
 references is left to a linter, and a processor may treat them as
 errors.
@@ -298,7 +298,7 @@ Valid but likely mistakes, which this spec leaves to linters:
 2. A memo with no `instructions`, or empty ones.
 3. A blank line in a properties section.
 4. An import that no loaded store satisfies.
-5. A *reference* that resolves to no memo.
+5. A *memo reference* that resolves to no memo.
 6. A memo whose entries are not adjacent.
 
 ## Example
