@@ -65,14 +65,18 @@ Entry names:
    extractor handles them is up to it.
 3. An entry whose name has no slash is a file of the store. An entry
    named `<slug>/<file>` is a file of the memo `<slug>`.
-4. A file whose name starts with `@` (0x40) is the author's, and memo
-   ignores it. Any other file is a section this spec defines: a store
-   section at the root, a memo section in a memo. A slug can't equal
-   the name of a file of the same store (rule 2).
-5. A slug contains no `/` (0x2F), line feed (0x0A) or carriage return
+4. An entry with any element that starts with `@` (0x40) is the
+   author's, at any depth (`@notes`, `go-errors/@notes`,
+   `go-errors/@drafts/v2`), and memo ignores it. A slug that starts
+   with `@` therefore names no memo.
+5. Every other entry is a section this spec defines: a store section
+   at the root, a memo section as `<slug>/<section>`. Any other entry
+   is an error. A slug can't equal the name of a store section in the
+   same store (rule 2).
+6. A slug contains no `/` (0x2F), line feed (0x0A) or carriage return
    (0x0D). Every other character is the author's choice, and two slugs
    are the same only if their bytes are.
-6. Since entry names are unique, a slug can't be used twice in one store.
+7. Since entry names are unique, a slug can't be used twice in one store.
 
 Entries may come in any order. A memo's entries need not be adjacent,
 and the store's sections may come before, between or after memos.
@@ -80,8 +84,6 @@ Suggested order: the store's sections first, right after the comment
 (`store`, then `imports`), then each memo's entries together as
 `pragmas`, `annotations`, `instructions`.
 
-**Open**: a file without `@` that this spec doesn't define, and an
-entry nested deeper than `<slug>/<file>`.
 
 ## Syntaxes
 
