@@ -33,8 +33,9 @@ linter.
 
 ## Layout
 
-A store is UTF-8. A file that isn't valid UTF-8 is not a store. Lines
-end in a line feed (0x0A); a carriage return (0x0D) right before a line
+A store is UTF-8. A file that isn't valid UTF-8 is not a store. A
+byte order mark (0xEF 0xBB 0xBF) at the very start of a store is
+ignored. Lines end in a line feed (0x0A); a carriage return (0x0D) right before a line
 feed is ignored, everywhere in a store.
 
 A store is a txtar archive. The rules below are txtar's, restated so
