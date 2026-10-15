@@ -177,8 +177,9 @@ lead       = %x00-20 / %x22-3B / %x3F-FF  ; not "!", "<", "=" or ">"
 ```
 
 How the list is delimited is up to the transport, such as one
-command-line argument per *attribute*. A transport that can't carry a
-byte rejects the *attribute* holding it.
+command-line argument per *attribute*. An *attribute* holding a byte
+the transport can't carry is malformed (6), and the transport passes it
+on as such instead of dropping it silently.
 
 1. A *notification* describes a session; it never asks a question. Its
    values are concrete and taken as they are: no escapes, no sets, no
