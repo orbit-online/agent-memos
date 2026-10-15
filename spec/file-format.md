@@ -23,36 +23,48 @@ several files loads several stores.
 
 ## Principle
 
+Every choice in this format serves readability and editability, for
+people and AI models alike: as little syntax as possible around the text
+that matters.
+
 The format rejects only what is ambiguous or harmful. What is merely
 pointless, such as a memo with no *filters*, is valid and left to a
 linter.
 
 ## Layout
 
-A store is a [txtar](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar)
-archive: file entries, each starting with a marker line
-`-- NAME --` and running to the next marker line. Entry names are
-slash-separated paths, read as
-[`txtar.FS`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar#FS)
-reads them: every name must satisfy
-[`fs.ValidPath`](https://pkg.go.dev/io/fs#ValidPath), and a name may not
-appear twice or be both an entry and the directory of another.
+A store is a txtar archive. The rules below are txtar's, restated so
+this spec stands on its own; they follow the
+[`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
+at v0.52.0.
 
-1. Text before the first marker line is the store's comment (txtar's
-   archive comment). It is free-form: any text is valid there, and memo
-   ignores it.
-2. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
-3. An entry whose name has no slash is a section of the store.
-4. A slug is a single path element, so it never contains `/`. **Open**:
-   which characters a slug may contain beyond what `fs.ValidPath`
-   allows, given that slugs also appear in *references* and in `slug=`
-   selectors.
-5. Since entry names are unique, a slug can't be used twice in one store.
+1. A marker line starts with `-- `, ends with ` --`, and has text
+   between the two. That text, with surrounding whitespace removed, is
+   the entry's name; if nothing is left, the line is not a marker line.
+   A carriage return before a marker line's line feed is ignored.
+2. An entry starts at its marker line and runs to the next marker line
+   or the end of the file. The lines in between are its content.
+3. Text before the first marker line is the store's comment. It is
+   free-form: any text is valid there, and memo ignores it.
+4. A file that doesn't end in a line feed is read as if it did.
+
+Entry names:
+
+1. A name is a sequence of elements separated by `/`. No element is
+   empty, `.` or `..`, so a name never starts or ends with `/`.
+2. A name may not appear twice in a store.
+3. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
+4. An entry whose name has no slash is a section of the store.
+5. A slug is a single element, so it never contains `/`. **Open**:
+   which characters a slug may contain, given that slugs also appear in
+   *references* and in `slug=` selectors.
+6. Since entry names are unique, a slug can't be used twice in one store.
 
 Entries may come in any order. A memo's entries need not be adjacent,
 and the store's sections may come before, between or after memos.
-Suggested order within a memo: `pragmas`, `annotations`,
-`instructions`.
+Suggested order: the store's sections first, right after the comment
+(`store`, then `imports`), then each memo's entries together as
+`pragmas`, `annotations`, `instructions`.
 
 **Open**: unknown entries, in a memo and at the store's root, including
 the test sections stores have today (tests are not part of this spec).
@@ -109,15 +121,21 @@ The name identifies the store wherever it is loaded; nothing resolves
 it to a location. A store without a name can't be imported. Two loaded
 stores with the same name are an error.
 
-A name is a module path as Go's
-[`module.CheckPath`](https://pkg.go.dev/golang.org/x/mod@v0.42.0/module#CheckPath)
-accepts it, without its second constraint (the `/vN` and `gopkg.in/`
-rules), and ends in `.memo`. In short: slash-separated elements of ASCII
-letters, digits, `-`, `.`, `_` and `~`; a first element of lower-case
-letters, digits, dots and dashes, with at least one dot and not starting
-with a dash; no element starting with a dot. The first element is by
-convention a domain the store's author controls, which keeps names
-unique without a registry.
+A name, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234):
+
+```abnf
+store-name = first *( "/" element )
+first      = 1*( %x61-7A / DIGIT / "-" / "." )
+element    = 1*( ALPHA / DIGIT / "-" / "." / "_" / "~" )
+```
+
+1. The first element contains a dot and doesn't start with `-`.
+2. No element starts or ends with `.`.
+3. The name ends in `.memo`.
+
+The first element is by convention a domain the store's author
+controls, which keeps names unique without a registry. The rules follow
+Go's module paths, without their version and platform rules.
 
 ```
 -- store --
