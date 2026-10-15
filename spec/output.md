@@ -94,6 +94,10 @@ language, Notifications 6) and what the report tells the reader to do,
 such as call again with the *attribute* fixed. Layout 4 allows nothing
 but blocks and scope lines today.
 
+**Open**: how a listing (query language, References) is printed: how a
+glob is marked as a pattern, and how types are shown (leaving out
+`string`, the default, would save context).
+
 ## Scope
 
 The scope exists only to give the reader the right context for an

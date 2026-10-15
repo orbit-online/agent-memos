@@ -384,10 +384,11 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
    separators and escapes, no *set constraints*, no globs. Removing the
    escapes from each *constraint* gives an *attribute* of the
    *notification*, which Notifications then applies to.
-3. `` `memo:list` `` asks for the *names* a session passes to find memos:
-   every *name* a *listed filter* constrains that memo doesn't inject.
-   `` `memo:list:N` `` asks for the values *listed filters* name for the
-   *name* N. N runs to the closing backtick, so it may contain `:`.
+3. `` `memo:list` `` asks for the *names* a session passes to find memos,
+   each with its type: every *name* a *listed filter* constrains that
+   memo doesn't inject. `` `memo:list:N` `` asks for N's type and the
+   values *listed filters* name for N. N runs to the closing backtick, so
+   it may contain `:`.
 4. The **listed filters** are the *filters* that *overlap* the
    *notification* of the session's *injected* *attributes*, so a listing
    leaves out what can't apply to the session (another account, a date
@@ -396,9 +397,11 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
    `arch=arm64` lists `y` and not `x`.
 5. The values a *filter* names for N are those of its `=` *constraints*
    on N and the members of its *set constraints* on N. A glob is listed
-   as a pattern, marked as one: any value it matches can be passed. A
+   as a pattern: any value it matches can be passed. A
    `!=` *constraint* names no values, since passing one would stop the
    *filter* from matching, and neither does an ordering *constraint*.
+   The listed values are the ones in use. A value that isn't listed is
+   still valid; it matches no *listed filter*.
 6. An agent needs an instruction saying what to do with a *reference*.
    How it carries one out (a command, a tool call, a library call) is
    not part of the query language, and neither is how the answer is
