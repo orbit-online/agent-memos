@@ -1,6 +1,6 @@
 # memo file format
 
-Status: draft. This spec is normative: an implementation that disagrees
+Version: format 1.0. Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. Sections marked **Open** have no agreed text yet.
 
 This spec says how memos are stored. What a memo's *filters* mean is the
@@ -30,6 +30,22 @@ that matters.
 The format rejects only what is ambiguous or harmful. What is merely
 pointless, such as a memo with no *filters*, is valid and left to a
 linter.
+
+## Versions
+
+A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
+
+1. Within a major version, a new minor version only widens what is
+   valid: a store valid under 1.1 is valid under 1.4, with the same
+   meaning. Anything else needs a new major version.
+2. A store states the oldest format version it needs in `format`, and
+   the oldest query language version its *filters* need in `query`
+   (`store` section). An implementation that doesn't support that
+   major version, or supports only an older minor version, rejects the
+   store.
+3. The file format carries *filters* as single lines, so a query
+   language version whose *filters* can span lines needs a format
+   version that can carry them. Format 1 carries query language 1.
 
 ## Layout
 
@@ -125,11 +141,13 @@ has no comments and no escapes.
 
 ### `store`
 
-Properties of the store itself. The section is optional, and so is each
-key in it.
+Properties of the store itself. The section is required, and so are
+`format` and `query`.
 
 | Key | Repeats | Value |
 |---|---|---|
+| `format` | no | The oldest format version the store needs (Versions). |
+| `query` | no | The oldest query language version its *filters* need (Versions). |
 | `name` | no | The store's name. |
 | `description` | no | What the store holds, as prose. memo never prints it. |
 
@@ -155,6 +173,8 @@ Go's module paths, without their version and platform rules.
 
 ```
 -- store --
+format=1.0
+query=1.0
 name=github.com/example/handbook/best-practices.memo
 description=Engineering practices shared across the team's repos.
 ```
@@ -280,6 +300,8 @@ Valid but likely mistakes, which this spec leaves to linters:
 ```
 Notes for whoever maintains this store.
 -- store --
+format=1.0
+query=1.0
 name=github.com/example/notes/go.memo
 description=Go conventions.
 -- imports --
