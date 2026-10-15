@@ -1,6 +1,6 @@
 # memo query language
 
-Status: draft. This spec is normative: an implementation that disagrees
+Version: query 1.0. Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. Sections marked **Open** have no agreed text yet.
 
 ## Model
@@ -123,6 +123,31 @@ rules that meet it.
    used as written, notation is never ambiguous, there is no quoting, and
    a *notification* holds only concrete data. (Grammar, Notifications,
    Types, Globs, References.)
+9. **Versions.** Every *filter*, *notification* and *reference* is read
+   at a known version, so a change to the language has a source and a
+   target version and migrating to it is a job for tooling. (Versions.)
+
+## Versions
+
+A version is `MAJOR.MINOR`, two decimal numbers without leading zeros. One
+version covers everything this spec defines: *filters*, *notifications*
+and *references*.
+
+1. Within a major version, a new minor version only widens what is
+   valid: what is valid under 1.1 is valid under 1.4, with the same
+   meaning. For a *filter*, the same meaning is *covering* and
+   *overlapping* the same *notifications*. Anything else needs a new
+   major version, a newly reserved byte included, since values that use
+   it unescaped would change meaning.
+2. A store states the oldest version its *filters* need (file format,
+   `query`). An implementation that doesn't support that major version,
+   or supports only an older minor version, rejects the store.
+3. A *reference* in a memo's instructions is read at its store's
+   version, so migrating a store migrates its *references* too.
+4. A caller may state the version its *notification* follows; how is a
+   call parameter. A *notification* with no stated version is read at
+   the implementation's own version. One with a stated version is
+   rejected as a store is under 2.
 
 ## Grammar
 
