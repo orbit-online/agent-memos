@@ -39,9 +39,10 @@ this spec stands on its own; they follow the
 at v0.52.0.
 
 1. A marker line starts with `-- `, ends with ` --`, and has text
-   between the two. That text, with surrounding whitespace removed, is
-   the entry's name; if nothing is left, the line is not a marker line.
-   A carriage return before a marker line's line feed is ignored.
+   between the two. That text, with leading and trailing spaces (0x20)
+   and tabs (0x09) removed, is the entry's name; if nothing is left,
+   the line is not a marker line. A carriage return (0x0D) before a
+   marker line's line feed (0x0A) is ignored.
 2. An entry starts at its marker line and runs to the next marker line
    or the end of the file. The lines in between are its content.
 3. Text before the first marker line is the store's comment. It is
@@ -62,10 +63,16 @@ Entry names:
    it apart from the names authors choose.
 4. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
 5. An entry whose name has no slash is a section of the store.
-6. A slug is a single element, so it never contains `/`, and it never
-   starts with `@`. **Open**: which characters a slug may contain,
-   given that slugs also appear in *references* and in `slug=`
-   selectors.
+6. A slug is a single element: one or more bytes, none of which is
+   - `/` (0x2F);
+   - one the query language gives a meaning in a value: `\` (0x5C),
+     `,` (0x2C), `{` (0x7B), `}` (0x7D), `*` (0x2A), `?` (0x3F), `[`
+     (0x5B) or `]` (0x5D);
+   - a space or control character (0x00-0x20, 0x7F).
+
+   Its first byte is not `@` (0x40). Bytes from 0x80 up carry no
+   meaning in this spec: the format requires no encoding, and two slugs
+   are the same only if their bytes are.
 7. Since entry names are unique, a slug can't be used twice in one store.
 
 Entries may come in any order. A memo's entries need not be adjacent,
@@ -261,6 +268,8 @@ Valid but likely mistakes, which this spec leaves to linters:
 4. An import that no loaded store satisfies.
 5. A *reference* that resolves to no memo.
 6. A memo whose entries are not adjacent.
+7. Slugs that differ in bytes but look alike to a reader: case, Unicode
+   normalization, confusable or invisible characters.
 
 ## Example
 
