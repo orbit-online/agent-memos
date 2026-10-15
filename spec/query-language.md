@@ -34,6 +34,9 @@ they carry that meaning.
   *completion* of it: the memo could apply to a session that agrees with
   the *notification* on every *name* the *notification* has (see
   Overlaps).
+- **Alternatives**: things of which one is enough: the values of a *set
+  constraint*, a memo's *filters*, and a *notification*'s *attributes* of
+  one *name* (see Matching).
 
 *Attributes* come in two kinds. Matching treats them alike; they differ in
 what they say.
@@ -97,8 +100,8 @@ rules that meet it.
    apply in every session. A *constraint* on a *name* the *notification*
    has no *attribute* of is never met, `!=` included. (Matching 4.)
 4. **No combinatorial writing.** Neither a memo nor a call spells out
-   combinations: alternatives within a *name* go in a *set constraint*,
-   alternatives across *names* in separate *filters*, and a *notification*
+   combinations: *alternatives* within a *name* go in a *set constraint*,
+   *alternatives* across *names* in separate *filters*, and a *notification*
    lists each *focus* once. (Matching 1, 3 and 4.)
 5. **Monotonicity.** Adding an *attribute* to a *notification* never stops
    a memo from *covering* it, so the outcome stays predictable as a
@@ -190,8 +193,8 @@ on as such instead of dropping it silently.
    an operator byte, so a *filter* value that does (`a=\=b`) never
    matches.
 3. A *notification* is a set: an *attribute* listed twice counts once.
-   Several *attributes* of one *name* are alternatives (Matching 3):
-   `topic=a topic=b`.
+   Several *attributes* of one *name* make several *single-valued
+   notifications* (Matching 3): `topic=a topic=b`.
 4. An *explicit* *attribute* replaces every *injected* *attribute* of
    the same *name*, so a caller can override what memo would inject.
 5. A path value under `$HOME` is written with `~` before matching
@@ -266,7 +269,7 @@ a *notification*'s paths are rewritten that way (Notifications 5).
 3. A *notification* with several *attributes* of one *name* stands for the
    set of its **single-valued notifications**, one for each combination
    across *names*. A *filter* *covers* the *notification* when it *covers*
-   one of them. Multiple *foci* are therefore alternatives. Telling the
+   one of them. Multiple *foci* are therefore *alternatives*. Telling the
    reader of an instruction which of them it applies to is not part of the
    query language.
 4. *Constraints*, met by a *single-valued notification* when:
