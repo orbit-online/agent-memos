@@ -33,6 +33,10 @@ linter.
 
 ## Layout
 
+A store is UTF-8. A file that isn't valid UTF-8 is not a store. Lines
+end in a line feed (0x0A); a carriage return (0x0D) right before a line
+feed is ignored, everywhere in a store.
+
 A store is a txtar archive. The rules below are txtar's, restated so
 this spec stands on its own; they follow the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
@@ -41,8 +45,7 @@ at v0.52.0.
 1. A marker line starts with `-- `, ends with ` --`, and has text
    between the two. That text, with leading and trailing spaces (0x20)
    and tabs (0x09) removed, is the entry's name; if nothing is left,
-   the line is not a marker line. A carriage return (0x0D) before a
-   marker line's line feed (0x0A) is ignored.
+   the line is not a marker line.
 2. An entry starts at its marker line and runs to the next marker line
    or the end of the file. The lines in between are its content.
 3. Text before the first marker line is the store's comment. It is
@@ -63,16 +66,11 @@ Entry names:
    it apart from the names authors choose.
 4. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
 5. An entry whose name has no slash is a section of the store.
-6. A slug is a single element: one or more bytes, none of which is
-   - `/` (0x2F);
-   - one the query language gives a meaning in a value: `\` (0x5C),
-     `,` (0x2C), `{` (0x7B), `}` (0x7D), `*` (0x2A), `?` (0x3F), `[`
-     (0x5B) or `]` (0x5D);
-   - a space or control character (0x00-0x20, 0x7F).
-
-   Its first byte is not `@` (0x40). Bytes from 0x80 up carry no
-   meaning in this spec: the format requires no encoding, and two slugs
-   are the same only if their bytes are.
+6. A slug is a single element, so it contains no `/` (0x2F), and it
+   contains no line feed (0x0A) or carriage return (0x0D). It doesn't
+   start with `@` (0x40), and it doesn't start or end with a space
+   (0x20) or tab (0x09). Every other character is the author's choice,
+   and two slugs are the same only if their bytes are.
 7. Since entry names are unique, a slug can't be used twice in one store.
 
 Entries may come in any order. A memo's entries need not be adjacent,
