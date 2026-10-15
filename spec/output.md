@@ -41,16 +41,17 @@ some other way also provides the instruction for reading them.
    nothing with. (Layout 4, Scope 2.)
 3. **Determinism.** The same call over the same stores prints the same
    bytes, on every platform. (Order 3, Layout.)
-4. **Versions.** Output has a version, so an implementation that meets
-   output of an older version can migrate it, or fail when it can't.
-   (Version.)
+4. **Versions.** This spec has a version, so instructions written for
+   one version of the output can be migrated to another, or rejected
+   when they can't. (Version.)
 
 ## Version
 
-Output has a version. **Open**: how it is numbered, and how the reader
-learns it. Instructions that tell a reader how to read output depend on
-its version, so a store may need to state the output version it was
-written for, as it states `format` and `query` (file format, Versions).
+This spec has a version, and output never prints it: a reader can't act
+on one. Instructions that tell a reader how to read output depend on
+the version they were written for, so a store may need to state it, as
+it states `format` and `query` (file format, Versions). **Open**: how
+the version is numbered, and whether stores state it.
 
 ## Order
 
