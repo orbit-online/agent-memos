@@ -231,15 +231,14 @@ the memo. memo never prints them. The section is optional.
 | Key | Repeats | Value |
 |---|---|---|
 | `rationale` | yes | Why the instructions exist, as prose. |
-| `kind` | yes | `fact`, `directive` or `procedure`. |
-| `origin` | no | `correction` (written after a failure), `request` (a stated preference) or `convention` (bookkeeping). |
 
-**Open**: the `kind` and `origin` values (to be workshopped).
+Other annotations are `@` keys, which this spec leaves to whoever uses
+them; `@owner` and `@since` below are an example.
 
 ```
 -- go-errors/annotations --
-kind=directive
-origin=request
+@owner=platform
+@since=1.4
 rationale=<<EOF
 The call site's context ends up in the message, so a failure deep in a
 call chain still says where it started.
@@ -292,6 +291,5 @@ after=team/go-style
 -- go-errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 -- go-errors/annotations --
-kind=directive
 rationale=The call site's context ends up in the message.
 ```
