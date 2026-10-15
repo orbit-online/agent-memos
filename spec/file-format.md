@@ -256,7 +256,8 @@ empty.
    own store.
 2. `ALIAS/SLUG` refers to the memo SLUG in the store imported as ALIAS.
 
-Slugs can't contain `/`, so the two forms never overlap.
+Slugs can't contain `/`, so the two forms never overlap. An `@` key's
+value may be a *reference*; it resolves the same way.
 
 A reference that resolves to no memo is not an error in this spec; a
 store may refer to memos in stores the caller didn't load. Finding such
