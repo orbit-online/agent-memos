@@ -13,7 +13,7 @@ stores, evaluates calls and prints results is not part of this spec.
   metadata.
 - **Memo**: one entry in a store, identified by its *slug*.
 - **Slug**: the name of a memo, unique within its store.
-- **Section**: one part of a memo (its *filters*, its instructions) or of
+- **Section**: one part of a memo (its pragmas, its instructions) or of
   the store's metadata (its name and description, its imports).
 - **Reference**: how one memo names another, in its own store or in an
   imported one.
@@ -55,10 +55,13 @@ section order is free.
 **Open**: unknown entries, in a memo and at the store's root, including
 the test sections stores have today (tests are not part of this spec).
 
-## Properties
+## Syntaxes
 
-The `store`, `pragmas` and `annotations` sections hold properties, one
-`KEY=VALUE` per line. The first `=` ends the key.
+Every section uses one of two syntaxes: *properties* or *free-form*.
+
+### Properties
+
+One `KEY=VALUE` per line. The first `=` ends the key.
 
 1. A value that is exactly `<<WORD` opens a here-document: the value is
    the lines that follow, up to the first line that is exactly `WORD`.
@@ -67,13 +70,26 @@ The `store`, `pragmas` and `annotations` sections hold properties, one
    choice, so any text fits. There is no way to write the literal value
    `<<WORD`.
 2. A txtar marker line inside a here-document still ends the entry.
-3. A key may repeat unless its section says otherwise.
+3. Outside here-documents, a line starting with `#` is a comment and is
+   dropped when parsing. A line starting with `\#` stands for the same
+   line with the `\` removed. Inside a here-document, both are content.
 4. Blank lines outside here-documents are dropped when parsing.
-5. A key without a dot must be one this spec defines for the section;
-   any other is an error. A key with a dot is namespaced: it belongs to
-   whoever owns the part before the dot, and memo ignores it.
+5. A section defines its keys, either as a fixed set or by a grammar.
+   A key without a dot that the section doesn't define is an error. A
+   key with a dot is namespaced: it belongs to whoever owns the part
+   before the dot, and memo ignores it.
+6. Each key a section defines says whether it repeats. A key that
+   doesn't repeat given twice is an error. Whether a namespaced key
+   repeats is up to its owner.
 
 **Open**: the key grammar, and what a namespace looks like.
+
+### Free-form
+
+Text whose form this spec leaves to the implementation and to whatever
+reads it: prose, Markdown, YAML or anything else. Leading and trailing
+blank lines are trimmed; everything between them is kept as written. It
+has no comments and no escapes.
 
 ## Store sections
 
@@ -82,11 +98,14 @@ The `store`, `pragmas` and `annotations` sections hold properties, one
 Properties of the store itself. The section is optional, and so is each
 key in it.
 
-- `name`: the store's name. It identifies the store wherever it is
-  loaded; nothing resolves it to a location. At most once. A store
-  without a name can't be imported. Two loaded stores with the same
-  name are an error.
-- `description`: what the store holds, as prose. memo never prints it.
+| Key | Repeats | Value |
+|---|---|---|
+| `name` | no | The store's name. |
+| `description` | no | What the store holds, as prose. memo never prints it. |
+
+The name identifies the store wherever it is loaded; nothing resolves
+it to a location. A store without a name can't be imported. Two loaded
+stores with the same name are an error.
 
 A name is a module path as Go's
 [`module.CheckPath`](https://pkg.go.dev/golang.org/x/mod@v0.42.0/module#CheckPath)
@@ -104,65 +123,58 @@ name=github.com/example/handbook/best-practices.memo
 description=Engineering practices shared across the team's repos.
 ```
 
-**Open**: whether `description` may repeat.
-
 ### `imports`
 
-One import per line: an optional alias, then a store name in double
-quotes, as in a Go import declaration.
+Properties, one per imported store. The value is the store's name.
+
+| Key | Repeats | Value |
+|---|---|---|
+| `import` | yes | A store name, imported under its deduced alias. |
+| any other key | no | A store name, imported under the key as its alias. |
 
 ```
 -- imports --
-vendor "github.com/example/vendor-docs/product-details.memo"
-team "github.com/example/handbook/team-details.memo"
-"github.com/example/handbook/best-practices.memo"
+vendor=github.com/example/vendor-docs/product-details.memo
+team=github.com/example/handbook/team-details.memo
+import=github.com/example/handbook/best-practices.memo
 ```
 
-1. Without an alias, the alias is the name's last element without
-   `.memo`: `best-practices` above.
-2. Go's `.` and `_` import forms don't exist.
-3. Two imports with the same alias, or with the same name, are an error.
-4. An import names a store; it never loads one. An import that no loaded
-   store's `name` satisfies is an error when the store is loaded.
+1. The deduced alias is the name's last element without `.memo`:
+   `best-practices` above.
+2. Two imports with the same alias, deduced or not, are an error. So are
+   two imports of the same name.
+3. An import names a store; it never loads one. An import that no loaded
+   store's `name` satisfies is not an error in this spec; finding it is
+   left to a linter, and a processor may treat it as an error.
+
+**Open**: the alias grammar. An alias can't contain `/`, since it
+appears in *references*, and a dotted key is namespaced, so an explicit
+alias can't contain `.`; a deduced one can (`foo.bar.memo`).
 
 ## Memo sections
-
-### `filters`
-
-One query-language *filter* per line. A memo's *filters* are ORed
-(query language, Matching 1).
-
-1. The section is optional. An absent or empty section means zero
-   *filters*, an empty disjunction: the memo never matches.
-2. Blank lines are dropped when parsing. A blank line is never an empty
-   *filter*, which would match every call.
-
-```
--- go-errors/filters --
-activity=coding language=go
-activity=reviewing language=go
-```
-
-### `instructions`
-
-The text memo prints for the memo. Optional: absent means empty. Leading
-and trailing blank lines are trimmed; everything between them is kept as
-written.
 
 ### `pragmas`
 
 Properties a processor acts on. Every such property of a memo goes in
-this section.
+this section. The section is optional.
 
-- `before`: a *reference* to a memo whose instructions this memo's come
-  before.
-- `after`: a *reference* to a memo whose instructions this memo's come
-  after.
+| Key | Repeats | Value |
+|---|---|---|
+| `filter` | yes | A query-language *filter*. |
+| `before` | yes | A *reference* to a memo whose instructions this memo's come before. |
+| `after` | yes | A *reference* to a memo whose instructions this memo's come after. |
 
-Both may repeat. How memo orders instructions is not part of this spec.
+1. A memo's *filters* are ORed (query language, Matching 1). No `filter`
+   means zero *filters*, an empty disjunction: the memo never matches.
+2. The value after `filter=` is the *filter* exactly as the query
+   language writes it; the first `=` on the line ends the key, so the
+   *filter*'s own `=` signs are part of the value.
+3. How memo orders instructions is not part of this spec.
 
 ```
 -- go-errors/pragmas --
+filter=activity=coding language=go
+filter=activity=reviewing language=go
 after=go-style
 before=best-practices/errors
 ```
@@ -172,15 +184,15 @@ before=best-practices/errors
 ### `annotations`
 
 Properties about the instructions, for the people and tools maintaining
-the memo. memo never prints them.
+the memo. memo never prints them. The section is optional.
 
-- `rationale`: why the instructions exist. A memo may give several.
-- `kind`: `fact`, `directive` or `procedure`. A memo may give several.
-- `origin`: `correction` (written after a failure), `request` (a stated
-  preference) or `convention` (bookkeeping).
+| Key | Repeats | Value |
+|---|---|---|
+| `rationale` | yes | Why the instructions exist, as prose. |
+| `kind` | yes | `fact`, `directive` or `procedure`. |
+| `origin` | no | `correction` (written after a failure), `request` (a stated preference) or `convention` (bookkeeping). |
 
-**Open**: the `kind` and `origin` values, and whether `origin` may repeat
-(to be workshopped).
+**Open**: the `kind` and `origin` values (to be workshopped).
 
 ```
 -- go-errors/annotations --
@@ -192,6 +204,11 @@ call chain still says where it started.
 EOF
 ```
 
+### `instructions`
+
+Free-form: the text memo prints for the memo. Optional: absent means
+empty.
+
 ## References
 
 1. A bare slug refers to the memo with that slug in the referring memo's
@@ -200,9 +217,10 @@ EOF
 
 Slugs can't contain `/`, so the two forms never overlap.
 
-A reference that resolves to no memo is not an error; a store may refer
-to memos in stores the caller didn't load. Finding such references is
-left to a linter.
+A reference that resolves to no memo is not an error in this spec; a
+store may refer to memos in stores the caller didn't load. Finding such
+references is left to a linter, and a processor may treat them as
+errors.
 
 ## Example
 
@@ -212,10 +230,11 @@ Notes for whoever maintains this store.
 name=github.com/example/notes/go.memo
 description=Go conventions.
 -- imports --
-team "github.com/example/team/conventions.memo"
--- go-errors/filters --
-activity=coding language=go
+team=github.com/example/team/conventions.memo
 -- go-errors/pragmas --
+# Reviews get it too.
+filter=activity=coding language=go
+filter=activity=reviewing language=go
 after=team/go-style
 -- go-errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
