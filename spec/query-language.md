@@ -142,8 +142,9 @@ and *references*.
 2. A store states the oldest version its *filters* need (file format,
    `query`). An implementation that doesn't support that major version,
    or supports only an older minor version, rejects the store.
-3. A *reference* in a memo's instructions is read at its store's
-   version, so migrating a store migrates its *references* too.
+3. A *reference* in a memo's instructions is read at the query language
+   version its store states in `query`, so migrating a store migrates its
+   *references* too.
 4. A caller may state the version its *notification* follows; how is a
    call parameter. A *notification* with no stated version is read at
    the implementation's own version. One with a stated version is
