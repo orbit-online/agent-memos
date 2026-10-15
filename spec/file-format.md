@@ -49,8 +49,10 @@ appear twice or be both an entry and the directory of another.
    selectors.
 5. Since entry names are unique, a slug can't be used twice in one store.
 
-**Open**: whether a memo's entries must be contiguous, and whether
-section order is free.
+A memo's sections may come in any order. Suggested: `pragmas`,
+`annotations`, `instructions`.
+
+**Open**: whether a memo's entries must be contiguous.
 
 **Open**: unknown entries, in a memo and at the store's root, including
 the test sections stores have today (tests are not part of this spec).
@@ -147,9 +149,10 @@ import=github.com/example/handbook/best-practices.memo
    store's `name` satisfies is not an error in this spec; finding it is
    left to a linter, and a processor may treat it as an error.
 
-**Open**: the alias grammar. An alias can't contain `/`, since it
-appears in *references*, and a dotted key is namespaced, so an explicit
-alias can't contain `.`; a deduced one can (`foo.bar.memo`).
+An alias never contains `/`, since it appears in *references*. An
+explicit alias is a key, so it follows the key grammar and has no dot.
+A deduced alias is not a key and may contain dots (`foo.bar` from
+`foo.bar.memo`).
 
 ## Memo sections
 
