@@ -63,10 +63,11 @@ Entry names:
    names byte for byte. Names that differ only in ways a file system
    ignores, such as case or Unicode normalization, are valid; how an
    extractor handles them is up to it.
-3. An entry named `@<slug>/<section>` is a section of the memo
-   `<slug>`. The `@` (0x40) marks the name as the author's; it is not
-   part of the slug.
-4. An entry whose name has no slash is a section of the store.
+3. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
+4. An entry whose name has no slash is a file of the store. One whose
+   name starts with `@` (0x40) is the author's, and memo ignores it;
+   any other is a store section this spec defines. A slug can't equal
+   the name of a file of the same store (rule 2).
 5. A slug contains no `/` (0x2F), line feed (0x0A) or carriage return
    (0x0D). Every other character is the author's choice, and two slugs
    are the same only if their bytes are.
@@ -206,7 +207,7 @@ this section. The section is optional.
    memo, is not part of this spec.
 
 ```
--- @go-errors/pragmas --
+-- go-errors/pragmas --
 filter=activity=coding language=go
 filter=activity=reviewing language=go
 after=go-style
@@ -214,7 +215,7 @@ before=best-practices/errors
 ```
 
 ```
--- @go-errors/pragmas --
+-- go-errors/pragmas --
 state=disabled
 filter=activity=coding language=go
 ```
@@ -233,7 +234,7 @@ the memo. memo never prints them. The section is optional.
 **Open**: the `kind` and `origin` values (to be workshopped).
 
 ```
--- @go-errors/annotations --
+-- go-errors/annotations --
 kind=directive
 origin=request
 rationale=<<EOF
@@ -280,14 +281,14 @@ name=github.com/example/notes/go.memo
 description=Go conventions.
 -- imports --
 team=github.com/example/team/conventions.memo
--- @go-errors/pragmas --
+-- go-errors/pragmas --
 # Reviews get it too.
 filter=activity=coding language=go
 filter=activity=reviewing language=go
 after=team/go-style
--- @go-errors/instructions --
+-- go-errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
--- @go-errors/annotations --
+-- go-errors/annotations --
 kind=directive
 rationale=The call site's context ends up in the message.
 ```
