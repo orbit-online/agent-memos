@@ -63,10 +63,11 @@ Entry names:
    names byte for byte. Names that differ only in ways a file system
    ignores, such as case or Unicode normalization, are valid; how an
    extractor handles them is up to it.
-3. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
-4. An entry whose name has no slash is a file of the store. One whose
-   name starts with `@` (0x40) is the author's, and memo ignores it;
-   any other is a store section this spec defines. A slug can't equal
+3. An entry whose name has no slash is a file of the store. An entry
+   named `<slug>/<file>` is a file of the memo `<slug>`.
+4. A file whose name starts with `@` (0x40) is the author's, and memo
+   ignores it. Any other file is a section this spec defines: a store
+   section at the root, a memo section in a memo. A slug can't equal
    the name of a file of the same store (rule 2).
 5. A slug contains no `/` (0x2F), line feed (0x0A) or carriage return
    (0x0D). Every other character is the author's choice, and two slugs
@@ -79,8 +80,8 @@ Suggested order: the store's sections first, right after the comment
 (`store`, then `imports`), then each memo's entries together as
 `pragmas`, `annotations`, `instructions`.
 
-**Open**: unknown entries, in a memo and at the store's root, including
-the test sections stores have today (tests are not part of this spec).
+**Open**: a file without `@` that this spec doesn't define, and an
+entry nested deeper than `<slug>/<file>`.
 
 ## Syntaxes
 
