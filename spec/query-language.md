@@ -125,30 +125,42 @@ In [ABNF](https://www.rfc-editor.org/rfc/rfc5234), over bytes:
 ```abnf
 filter     = constraint *( 1*WSP constraint )
 constraint = name operator value
-name       = 1*( ALPHA / DIGIT / "_" / "." / "-" )
+name       = 1*namechar
+namechar   = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B / %x40-5A
+           / %x5E-7A / %x7C / %x7E-FF
 operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
 value      = set / item
 set        = "{" [ item *( "," item ) ] "}"
 item       = 1*( char / escape )
-char       = %x21-2B / %x2D-5B / %x5D-7A / %x7C / %x7E / %x80-FF
-escape     = "\" ( VCHAR / WSP )
+char       = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
+           / %x5E-7A / %x7C / %x7E-FF
+escape     = "\" ( %x00-09 / %x0B-FF )
 
-attribute  = name "=" 1*%x20-FF  ; in a notification
+attribute  = name "=" 1*OCTET  ; in a notification
 ```
 
 - Notation is never ambiguous: a character with a meaning is always
-  escaped where it stands for itself, wherever it appears. New operators
-  and special characters follow the same rule.
+  escaped where it stands for itself, wherever it appears, and left out
+  where there are no escapes. New operators and special characters
+  follow the same rule.
+- Only the bytes the notation uses are reserved: space and tab separate
+  *constraints*, a line feed ends a *filter*, `=`, `!`, `<` and `>` form
+  operators, and `\`, `,`, `{`, `}`, `*`, `?`, `[` and `]` have a
+  meaning in values. Every other byte, control characters included,
+  stands for itself.
+- A *filter* is one line, so a line feed never appears in one.
+- A *name* has no escapes, so it contains none of the reserved bytes.
 - The operator ends the *name*, so a value may contain `=`, `!`, `<` and
   `>`.
-- A backslash makes the next character literal: a space, a backslash, a
-  comma, a brace, or a glob character. There is no quoting.
+- In a value, a backslash makes the next byte literal, whatever it is
+  except a line feed. There is no quoting.
 - Braces only ever form a set, and only as the whole value; a brace
   anywhere else must be escaped. A set may have any number of members:
   `{a}` means `a`, and `{}` can't be met.
-- A *notification*'s values are concrete and taken as they are: no
-  escapes, no sets, no globs. How a *notification* and a memo's *filters*
-  are stored or passed is not part of the query language.
+- A *notification*'s values are concrete and taken as they are, any
+  bytes: no escapes, no sets, no globs. How a *notification* and a
+  memo's *filters* are stored or passed is not part of the query
+  language.
 - Every byte with a meaning is ASCII. Bytes from 0x80 up carry none:
   the query language requires no encoding, and two values are the same
   only if their bytes are.
