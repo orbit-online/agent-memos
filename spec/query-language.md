@@ -34,6 +34,8 @@ they carry that meaning.
   *completion* of it: the memo could apply to a session that agrees with
   the *notification* on every *name* the *notification* has (see
   Overlaps).
+- **Reference**: how an instruction asks for memos, or for the *facets*
+  and *foci* to find them with (see References).
 - **Alternatives**: things of which one is enough: the values of a *set
   constraint*, a memo's *filters*, and a *notification*'s *attributes* of
   one *name* (see Matching).
@@ -120,7 +122,7 @@ rules that meet it.
    can read and write *filters* without this spec: borrowed standards are
    used as written, notation is never ambiguous, there is no quoting, and
    a *notification* holds only concrete data. (Grammar, Notifications,
-   Types, Globs.)
+   Types, Globs, References.)
 
 ## Grammar
 
@@ -354,6 +356,47 @@ literal (`\*`).
 - Dates, times of day, datetimes and booleans take no globs; a glob
   character in one is an error.
 - Ordering *constraints* take no globs.
+
+## References
+
+A *reference* is written in an instruction, which is free-form text in
+any format:
+
+```abnf
+reference  = "`memo:" ( list / get ) "`"
+list       = "list" [ ":" rname ]
+get        = "get:" written
+written    = wattr *( 1*WSP wattr )
+wattr      = rname "=" rfirst *( rchar / escape )
+rname      = 1*rnamechar
+rnamechar  = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B / %x40-5A
+           / %x5E-5F / %x61-7A / %x7C / %x7E-FF
+rfirst     = rnamechar / escape
+rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
+           / %x5E-5F / %x61-7A / %x7C / %x7E-FF
+```
+
+1. The backticks delimit the *reference*, so it ends unambiguously in
+   prose and reads as code in markdown. A backtick (0x60) inside one is
+   reserved: *names* contain none, and a value escapes it.
+2. `` `memo:get:N` `` asks for the memos that *cover* the *notification*
+   N. N is written as a *filter* of `=` *constraints* only: the same
+   separators and escapes, no *set constraints*, no globs. Removing the
+   escapes from each *constraint* gives an *attribute* of the
+   *notification*, which Notifications then applies to.
+3. `` `memo:list` `` asks for the *facets* a session can name to find
+   memos: *explicit* *classification* *names*. `` `memo:list:F` `` asks
+   for the *foci* of the *facet* F. F runs to the closing backtick, so
+   it may contain `:`.
+4. An agent needs an instruction saying what to do with a *reference*.
+   How it carries one out (a command, a tool call, a library call) is
+   not part of the query language, and neither is how the answer is
+   printed.
+
+**Open**: how memo knows which *names* are *explicit* *classification*
+*names* (declared outside the query language, like types?); which values
+in *filters* count as a *facet*'s *foci* (globs, *set constraints*, `!=`
+values).
 
 ## Deviations from the literature
 
