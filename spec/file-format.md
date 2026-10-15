@@ -268,8 +268,6 @@ Valid but likely mistakes, which this spec leaves to linters:
 4. An import that no loaded store satisfies.
 5. A *reference* that resolves to no memo.
 6. A memo whose entries are not adjacent.
-7. Slugs that differ in bytes but look alike to a reader: case, Unicode
-   normalization, confusable or invisible characters.
 
 ## Example
 

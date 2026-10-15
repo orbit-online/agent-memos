@@ -120,8 +120,7 @@ rules that meet it.
 
 ## Grammar
 
-In [ABNF](https://www.rfc-editor.org/rfc/rfc5234), over Unicode code
-points:
+In [ABNF](https://www.rfc-editor.org/rfc/rfc5234), over bytes:
 
 ```abnf
 filter     = constraint *( 1*WSP constraint )
@@ -131,10 +130,10 @@ operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
 value      = set / item
 set        = "{" [ item *( "," item ) ] "}"
 item       = 1*( char / escape )
-char       = %x21-2B / %x2D-5B / %x5D-7A / %x7C / %x7E / %x80-10FFFF
+char       = %x21-2B / %x2D-5B / %x5D-7A / %x7C / %x7E / %x80-FF
 escape     = "\" ( VCHAR / WSP )
 
-attribute  = name "=" 1*%x20-10FFFF  ; in a notification
+attribute  = name "=" 1*%x20-FF  ; in a notification
 ```
 
 - Notation is never ambiguous: a character with a meaning is always
@@ -150,8 +149,11 @@ attribute  = name "=" 1*%x20-10FFFF  ; in a notification
 - A *notification*'s values are concrete and taken as they are: no
   escapes, no sets, no globs. How a *notification* and a memo's *filters*
   are stored or passed is not part of the query language.
-- The grammar reads every value as text; its type decides what it means
-  (a glob, a date).
+- Every byte with a meaning is ASCII. Bytes from 0x80 up carry none:
+  the query language requires no encoding, and two values are the same
+  only if their bytes are.
+- The grammar reads every value as bytes; its type decides what it
+  means (a glob, a date).
 
 ## Types
 
@@ -283,8 +285,10 @@ literal (`\*`).
 - Strings follow
   [POSIX pattern matching](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_19_14)
   (sections 2.14.1 and 2.14.2): `*` matches any string, the empty one
-  included; `?` one character; `[...]` one character from a bracket
-  expression.
+  included; `?` one byte; `[...]` one byte from a bracket expression.
+  Patterns match byte by byte: a range in a bracket expression covers
+  the byte values between its ends, and a character class holds only
+  ASCII bytes.
 - Paths follow
   [gitignore's pattern format](https://git-scm.com/docs/gitignore#_pattern_format)
   for `*` and `**`: `*` and `?` don't match `/`; a trailing `/**` matches
