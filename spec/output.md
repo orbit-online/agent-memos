@@ -89,6 +89,11 @@ Answer in English.
 **Open**: an instruction with a line starting `SCOPE: ` reads as a scope
 line. The file format allows it, so the output is ambiguous.
 
+**Open**: how a call reports a malformed *attribute* it left out (query
+language, Notifications 6) and what the report tells the reader to do,
+such as call again with the *attribute* fixed. Layout 4 allows nothing
+but blocks and scope lines today.
+
 ## Scope
 
 The scope exists only to give the reader the right context for an

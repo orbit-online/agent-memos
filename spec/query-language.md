@@ -61,9 +61,9 @@ what they say.
   Siena does the same with the timestamp it adds to every
   notification.[^siena]
 
-An *explicit* *attribute* replaces every *injected* *attribute* of the same
-*name*, so a caller can override what memo would inject. How memo obtains
-*injected* values is not part of the query language.
+An *explicit* *attribute* replaces the *injected* ones of its *name* (see
+Notifications). How memo obtains *injected* values is not part of the
+query language.
 
 The two distinctions run parallel without lining up. In practice most
 *classification* *attributes* are *explicit* and most *situation*
@@ -103,7 +103,7 @@ rules that meet it.
 5. **Monotonicity.** Adding an *attribute* to a *notification* never stops
    a memo from *covering* it, so the outcome stays predictable as a
    session's description grows. (Matching 3 and 4; no operator tests for
-   the absence of a value, Matching 7.) An *explicit* *attribute*
+   the absence of a value, Matching 6.) An *explicit* *attribute*
    replacing an *injected* one is a replacement, not an addition.
    *Overlaps* is not monotone: more *attributes* leave fewer *completions*,
    which is the point.
@@ -116,7 +116,8 @@ rules that meet it.
 8. **No surprises.** Someone who knows shell globs, gitignore and RFC 3339
    can read and write *filters* without this spec: borrowed standards are
    used as written, notation is never ambiguous, there is no quoting, and
-   a *notification* holds only concrete data. (Grammar, Types, Globs.)
+   a *notification* holds only concrete data. (Grammar, Notifications,
+   Types, Globs.)
 
 ## Grammar
 
@@ -136,8 +137,6 @@ item       = 1*( char / escape )
 char       = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            / %x5E-7A / %x7C / %x7E-FF
 escape     = "\" ( %x00-09 / %x0B-FF )
-
-attribute  = name "=" 1*OCTET  ; in a notification
 ```
 
 - Notation is never ambiguous: a character with a meaning is always
@@ -160,15 +159,56 @@ attribute  = name "=" 1*OCTET  ; in a notification
 - Braces only ever form a set, and only as the whole value; a brace
   anywhere else must be escaped. A set may have any number of members:
   `{a}` means `a`, and `{}` can't be met.
-- A *notification*'s values are concrete and taken as they are, any
-  bytes: no escapes, no sets, no globs. How a *notification* and a
-  memo's *filters* are stored or passed is not part of the query
-  language.
+- How a memo's *filters* are stored is not part of the query language.
 - Every byte with a meaning is ASCII. Bytes from 0x80 up carry none:
   the query language requires no encoding, and two values are the same
   only if their bytes are.
 - The grammar reads every value as bytes; its type decides what it
   means (a glob, a date).
+
+## Notifications
+
+A *notification* is passed as a list of *attributes*, each one byte
+string:
+
+```abnf
+attribute  = name "=" lead *OCTET
+lead       = %x00-20 / %x22-3B / %x3F-FF  ; not "!", "<", "=" or ">"
+```
+
+How the list is delimited is up to the transport, such as one
+command-line argument per *attribute*. A transport that can't carry a
+byte rejects the *attribute* holding it.
+
+1. A *notification* describes a session; it never asks a question. Its
+   values are concrete and taken as they are: no escapes, no sets, no
+   globs, and any byte but an operator byte first.
+2. The *name* and operator are read as in a *filter*: the operator is
+   the whole run of `!`, `=`, `<` and `>` bytes after the *name*, and in
+   a *notification* it is `=`. With no escapes, a value can't start with
+   an operator byte, so a *filter* value that does (`a=\=b`) never
+   matches.
+3. A *notification* is a set: an *attribute* listed twice counts once.
+   Several *attributes* of one *name* are alternatives (Matching 3):
+   `topic=a topic=b`.
+4. An *explicit* *attribute* replaces every *injected* *attribute* of
+   the same *name*, so a caller can override what memo would inject.
+5. A path value under `$HOME` is written with `~` before matching
+   (`/home/u/src` becomes `~/src`, `/home/u` becomes `~`), since shells
+   expand an unquoted `path=~/...`. Values of other types keep `~`
+   literal.
+6. An *attribute* is **malformed** when it doesn't match `attribute`
+   (`topic==a`, `topic!=a`, `topic=`) or its value doesn't fit its
+   *name*'s type. memo doesn't guess what was meant.
+   - For *covers*, a malformed *attribute* is left out and the result
+     reports it. When its *name* can be read, it still replaces the
+     *injected* *attributes* of that *name*. By monotonicity
+     (Requirement 5), the result is then a subset of the correct one.
+   - For *overlaps*, a malformed *attribute* is an error. *Overlaps* is
+     not monotone, so leaving the *attribute* out would let memos
+     *overlap* that the correct *notification* rules out.
+
+   How the report reaches the caller is not part of the query language.
 
 ## Types
 
@@ -181,8 +221,8 @@ declared outside the query language (`date` as a date, `time` as a time
 of day, `path` as a path); a *name* without a declared type is a string.
 *Classification* *attributes* are strings: *foci* name categories, which
 are [nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and
-need no order. A value that doesn't fit its *name*'s type is an error, in
-a *filter* and in a *notification*.
+need no order. A value in a *filter* that doesn't fit its *name*'s type
+is an error; for a *notification*, see Notifications.
 
 Dates, times of day and datetimes are written as in
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), a profile
@@ -211,10 +251,8 @@ time<06:00:00
 
 Booleans are `true` and `false`.
 
-Paths: a *notification*'s path value under `$HOME` is written with `~`
-before matching (`/home/u/src` becomes `~/src`, `/home/u` becomes `~`),
-since shells expand an unquoted `path=~/...`. Values of other types keep
-`~` literal.
+Paths: a *filter* writes a path under `$HOME` with `~` (`~/src`), since
+a *notification*'s paths are rewritten that way (Notifications 5).
 
 ## Matching
 
@@ -243,15 +281,12 @@ since shells expand an unquoted `path=~/...`. Values of other types keep
    not met, whatever its operator (superset matching).
 5. Two `=` *constraints* with different values on one *name* can't be met
    together; write them as two *filters* or as a *set constraint*.
-6. A *notification* holds *attributes* with concrete values only: no `!=`,
-   no *set constraints* and no globs. A *notification* describes a session;
-   it never asks a question.
-7. An *attribute* whose values would be a set the session has
+6. An *attribute* whose values would be a set the session has
    (capabilities) is modelled as one boolean *situation* *attribute* per
    member, under a common prefix (`capability.shell=false`). The source
    that knows the whole set injects each member, absent ones as `false`;
    *filters* never negate a set.
-8. Values in `=`, `!=` and *set constraints* may be globs (see Globs).
+7. Values in `=`, `!=` and *set constraints* may be globs (see Globs).
 
 ## Overlaps
 
