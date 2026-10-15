@@ -14,7 +14,7 @@ stores, evaluates calls and prints results is not part of this spec.
 - **Memo**: one entry in a store, identified by its *slug*.
 - **Slug**: the name of a memo, unique within its store.
 - **Section**: one part of a memo (its *filters*, its instructions) or of
-  the store's metadata (its name, its imports).
+  the store's metadata (its name and description, its imports).
 - **Reference**: how one memo names another, in its own store or in an
   imported one.
 
@@ -38,7 +38,9 @@ reads them: every name must satisfy
 [`fs.ValidPath`](https://pkg.go.dev/io/fs#ValidPath), and a name may not
 appear twice or be both an entry and the directory of another.
 
-1. Text before the first marker line is an error.
+1. Text before the first marker line is the store's comment (txtar's
+   archive comment). It is free-form: any text is valid there, and memo
+   ignores it.
 2. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
 3. An entry whose name has no slash is a section of the store.
 4. A slug is a single path element, so it never contains `/`. **Open**:
@@ -53,12 +55,38 @@ section order is free.
 **Open**: unknown entries, in a memo and at the store's root, including
 the test sections stores have today (tests are not part of this spec).
 
+## Properties
+
+The `store`, `pragmas` and `annotations` sections hold properties, one
+`KEY=VALUE` per line. The first `=` ends the key.
+
+1. A value that is exactly `<<WORD` opens a here-document: the value is
+   the lines that follow, up to the first line that is exactly `WORD`.
+   The line break before that line is not part of the value. Nothing in
+   a here-document is expanded or escaped, and `WORD` is the author's
+   choice, so any text fits. There is no way to write the literal value
+   `<<WORD`.
+2. A txtar marker line inside a here-document still ends the entry.
+3. A key may repeat unless its section says otherwise.
+4. Blank lines outside here-documents are dropped when parsing.
+5. A key without a dot must be one this spec defines for the section;
+   any other is an error. A key with a dot is namespaced: it belongs to
+   whoever owns the part before the dot, and memo ignores it.
+
+**Open**: the key grammar, and what a namespace looks like.
+
 ## Store sections
 
-### `name`
+### `store`
 
-One line: the store's name, in double quotes. The name identifies the
-store wherever it is loaded; nothing resolves it to a location.
+Properties of the store itself. The section is optional, and so is each
+key in it.
+
+- `name`: the store's name. It identifies the store wherever it is
+  loaded; nothing resolves it to a location. At most once. A store
+  without a name can't be imported. Two loaded stores with the same
+  name are an error.
+- `description`: what the store holds, as prose. memo never prints it.
 
 A name is a module path as Go's
 [`module.CheckPath`](https://pkg.go.dev/golang.org/x/mod@v0.42.0/module#CheckPath)
@@ -71,12 +99,12 @@ convention a domain the store's author controls, which keeps names
 unique without a registry.
 
 ```
--- name --
-"github.com/example/handbook/best-practices.memo"
+-- store --
+name=github.com/example/handbook/best-practices.memo
+description=Engineering practices shared across the team's repos.
 ```
 
-**Open**: whether `name` is required, or a store without one simply
-can't be imported.
+**Open**: whether `description` may repeat.
 
 ### `imports`
 
@@ -93,13 +121,9 @@ team "github.com/example/handbook/team-details.memo"
 1. Without an alias, the alias is the name's last element without
    `.memo`: `best-practices` above.
 2. Go's `.` and `_` import forms don't exist.
-3. An import names a store; it never loads one. An import that no loaded
+3. Two imports with the same alias, or with the same name, are an error.
+4. An import names a store; it never loads one. An import that no loaded
    store's `name` satisfies is an error when the store is loaded.
-
-**Open**: two imports with the same alias; two loaded stores with the
-same name.
-
-**Open**: a `description` section.
 
 ## Memo sections
 
@@ -125,32 +149,25 @@ The text memo prints for the memo. Optional: absent means empty. Leading
 and trailing blank lines are trimmed; everything between them is kept as
 written.
 
-### Properties
-
-`pragmas` and `annotations` hold properties, one `KEY=VALUE` per line.
-The first `=` ends the key.
-
-1. A value that is exactly `<<WORD` opens a here-document: the value is
-   the lines that follow, up to the first line that is exactly `WORD`.
-   The line break before that line is not part of the value. Nothing in
-   a here-document is expanded or escaped, and `WORD` is the author's
-   choice, so any text fits. There is no way to write the literal value
-   `<<WORD`.
-2. A txtar marker line inside a here-document still ends the entry.
-3. A key may repeat.
-4. Blank lines outside here-documents are dropped when parsing.
-5. A key without a dot must be one this spec defines for the section;
-   any other is an error. A key with a dot is namespaced: it belongs to
-   whoever owns the part before the dot, and memo ignores it.
-
-**Open**: the key grammar, and what a namespace looks like.
-
 ### `pragmas`
 
-Properties memo acts on.
+Properties a processor acts on. Every such property of a memo goes in
+this section.
 
-**Open**: the vocabulary (proposed so far: `before` and `after` taking
-*references*, `state`).
+- `before`: a *reference* to a memo whose instructions this memo's come
+  before.
+- `after`: a *reference* to a memo whose instructions this memo's come
+  after.
+
+Both may repeat. How memo orders instructions is not part of this spec.
+
+```
+-- go-errors/pragmas --
+after=go-style
+before=best-practices/errors
+```
+
+**Open**: further keys (proposed so far: `state`).
 
 ### `annotations`
 
@@ -183,15 +200,23 @@ EOF
 
 Slugs can't contain `/`, so the two forms never overlap.
 
+A reference that resolves to no memo is not an error; a store may refer
+to memos in stores the caller didn't load. Finding such references is
+left to a linter.
+
 ## Example
 
 ```
--- name --
-"github.com/example/notes/go.memo"
+Notes for whoever maintains this store.
+-- store --
+name=github.com/example/notes/go.memo
+description=Go conventions.
 -- imports --
 team "github.com/example/team/conventions.memo"
 -- go-errors/filters --
 activity=coding language=go
+-- go-errors/pragmas --
+after=team/go-style
 -- go-errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 -- go-errors/annotations --
