@@ -10,15 +10,18 @@ applies to. Which memos a call selects is the query language's
 file format's ([file-format.md](file-format.md)). Words set in italics
 carry the meaning those specs give them.
 
-**Open**: which commands' output this spec covers. Candidates: assemble,
-build, list.
+It covers the answers to the query language's *lookups*
+(`` `memo:get:…` `` and `` `memo:list…` ``) and views (see Views).
+**Open**: what else it covers, and what it leaves to the implementation.
 
 ## Model
 
 - **Reader**: whoever acts on the output, an agent or a person. A reader
   may have no way to run memo and only read files (see Views).
-- **Result**: the memos a call returns, as the query language decides
-  (*covers* or *overlaps*). **Open**: which relation each command uses.
+- **Result**: the memos a *lookup* returns: for `` `memo:get:N` ``, the
+  memos that *cover* N; for `` `memo:list…` ``, the *listed filters*
+  (query language, Lookups). A memo with `state=disabled` (file format,
+  `pragmas`) is never in a result. **Open**: the result of a view.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
@@ -41,9 +44,10 @@ build, list.
 
 ## Version
 
-**Open**: how output is versioned: where the version is marked (requested
-by the caller, a line in the output, a file beside built views) and the
-numbering scheme, shared with the other specs.
+Output has a version. **Open**: how it is numbered, and how the reader
+learns it. Instructions that tell a reader how to read output depend on
+its version, so a store may need to state the output version it was
+written for, as it states `format` and `query` (file format, Versions).
 
 ## Order
 
@@ -54,8 +58,8 @@ The result's memos are ordered as follows.
    `pragmas` and Memo references). A *memo reference* to a memo not in
    the result orders nothing.
 2. Memos left unordered by 1 are ordered by the call's sort keys, then by
-   slug, then by store name. **Open**: sort keys (a call parameter, not
-   yet specified anywhere); whether comparison is by code point.
+   slug, then by store name, comparing bytes. **Open**: sort keys, a call
+   parameter not specified anywhere, possibly dropped.
 3. The order is a topological sort in which, each time several memos have
    all their predecessors placed, the smallest by 2 comes next.
 4. **Open**: a cycle among the result's `before=`/`after=` pragmas. Today
@@ -86,15 +90,15 @@ SCOPE: general
 Answer in English.
 ```
 
-**Open**: an instruction with a line starting `SCOPE: ` reads as a scope
-line. The file format allows it, so the output is ambiguous.
+An instruction with a line starting `SCOPE: ` reads as a scope line.
+This spec doesn't prevent it.
 
-**Open**: how a call reports a malformed *attribute* it left out (query
+**Open**: how a `get` answer reports a malformed *attribute* it left out (query
 language, Notifications 6) and what the report tells the reader to do,
 such as call again with the *attribute* fixed. Layout 4 allows nothing
 but blocks and scope lines today.
 
-**Open**: how a listing (query language, References) is printed: how a
+**Open**: how a `list` answer (query language, Lookups) is printed: how a
 glob is marked as a pattern, and how types are shown (leaving out
 `string`, the default, would save context).
 
@@ -104,7 +108,7 @@ The scope exists only to give the reader the right context for an
 instruction. One algorithm without special cases produces it, and it may
 leave out part of why a memo matched.
 
-1. In assemble output, the scope is the call's *explicit* *attributes* that
+1. In a `get` answer, the scope is the call's *explicit* *attributes* that
    the memo matched, in the order the call gave them, separated by spaces.
    It is `general` when there are none.
 2. In a view, the scope is the memo's own *constraints* on *names* the
@@ -135,7 +139,7 @@ is the memos that call returns.
    *name* the call has no *attribute* of, `OUT/NAME=VALUE.md` holds the
    memos naming it, laid out as in Layout, scoped as in Scope 2.
 2. Memos naming no such *name* go to `OUT/general.md`.
-3. For each such NAME, `OUT/list/NAME.md` holds what `list NAME` prints.
+3. For each such NAME, `OUT/list/NAME.md` holds the answer to `` `memo:list:NAME` ``.
 
 Where it would run a call, the reader reads the file for each *focus* its
 call names, plus `general.md`, and keeps the runs whose scope it meets.
