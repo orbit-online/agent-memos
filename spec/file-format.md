@@ -58,21 +58,21 @@ Entry names:
    names byte for byte. Names that differ only in ways a file system
    ignores, such as case or Unicode normalization, are valid; how an
    extractor handles them is up to it.
-3. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
-4. An entry whose name has no slash is a section of the store. The
-   store's section names are upper case, which sets them apart from
-   memos at a glance.
-5. A slug is a single element, so it never contains `/`. **Open**:
-   which characters a slug may contain, given that slugs also appear in
-   *references* and in `slug=` selectors. Proposed: no upper-case
-   letters, so a slug can't equal a store section's name.
-6. Since entry names are unique, a slug can't be used twice in one store.
+3. Every section name this spec defines starts with `@`, which sets
+   it apart from the names authors choose.
+4. An entry named `<slug>/<section>` is a section of the memo `<slug>`.
+5. An entry whose name has no slash is a section of the store.
+6. A slug is a single element, so it never contains `/`, and it never
+   starts with `@`. **Open**: which characters a slug may contain,
+   given that slugs also appear in *references* and in `slug=`
+   selectors.
+7. Since entry names are unique, a slug can't be used twice in one store.
 
 Entries may come in any order. A memo's entries need not be adjacent,
 and the store's sections may come before, between or after memos.
 Suggested order: the store's sections first, right after the comment
-(`STORE`, then `IMPORTS`), then each memo's entries together as
-`pragmas`, `annotations`, `instructions`.
+(`@store`, then `@imports`), then each memo's entries together as
+`@pragmas`, `@annotations`, `@instructions`.
 
 **Open**: unknown entries, in a memo and at the store's root, including
 the test sections stores have today (tests are not part of this spec).
@@ -115,7 +115,7 @@ has no comments and no escapes.
 
 ## Store sections
 
-### `STORE`
+### `@store`
 
 Properties of the store itself. The section is optional, and so is each
 key in it.
@@ -146,12 +146,12 @@ controls, which keeps names unique without a registry. The rules follow
 Go's module paths, without their version and platform rules.
 
 ```
--- STORE --
+-- @store --
 name=github.com/example/handbook/best-practices.memo
 description=Engineering practices shared across the team's repos.
 ```
 
-### `IMPORTS`
+### `@imports`
 
 Properties, one per imported store. The value is the store's name.
 
@@ -161,7 +161,7 @@ Properties, one per imported store. The value is the store's name.
 | any other key | no | A store name, imported under the key as its alias. |
 
 ```
--- IMPORTS --
+-- @imports --
 vendor=github.com/example/vendor-docs/product-details.memo
 team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
@@ -182,7 +182,7 @@ namespaced.
 
 ## Memo sections
 
-### `pragmas`
+### `@pragmas`
 
 Properties a processor acts on. Every such property of a memo goes in
 this section. The section is optional.
@@ -201,7 +201,7 @@ this section. The section is optional.
 3. How memo orders instructions is not part of this spec.
 
 ```
--- go-errors/pragmas --
+-- go-errors/@pragmas --
 filter=activity=coding language=go
 filter=activity=reviewing language=go
 after=go-style
@@ -210,7 +210,7 @@ before=best-practices/errors
 
 **Open**: further keys (proposed so far: `state`).
 
-### `annotations`
+### `@annotations`
 
 Properties about the instructions, for the people and tools maintaining
 the memo. memo never prints them. The section is optional.
@@ -224,7 +224,7 @@ the memo. memo never prints them. The section is optional.
 **Open**: the `kind` and `origin` values (to be workshopped).
 
 ```
--- go-errors/annotations --
+-- go-errors/@annotations --
 kind=directive
 origin=request
 rationale=<<EOF
@@ -233,7 +233,7 @@ call chain still says where it started.
 EOF
 ```
 
-### `instructions`
+### `@instructions`
 
 Free-form: the text memo prints for the memo. Optional: absent means
 empty.
@@ -256,7 +256,7 @@ errors.
 Valid but likely mistakes, which this spec leaves to linters:
 
 1. A memo with no `filter`, which never matches.
-2. A memo with no `instructions`, or empty ones.
+2. A memo with no `@instructions`, or empty ones.
 3. A blank line in a properties section.
 4. An import that no loaded store satisfies.
 5. A *reference* that resolves to no memo.
@@ -266,19 +266,19 @@ Valid but likely mistakes, which this spec leaves to linters:
 
 ```
 Notes for whoever maintains this store.
--- STORE --
+-- @store --
 name=github.com/example/notes/go.memo
 description=Go conventions.
--- IMPORTS --
+-- @imports --
 team=github.com/example/team/conventions.memo
--- go-errors/pragmas --
+-- go-errors/@pragmas --
 # Reviews get it too.
 filter=activity=coding language=go
 filter=activity=reviewing language=go
 after=team/go-style
--- go-errors/instructions --
+-- go-errors/@instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
--- go-errors/annotations --
+-- go-errors/@annotations --
 kind=directive
 rationale=The call site's context ends up in the message.
 ```
