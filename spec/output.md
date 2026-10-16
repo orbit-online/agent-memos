@@ -38,8 +38,11 @@ some other way also provides the instruction for reading them.
    since one call can return memos from several fields. (Scope.)
 2. **Context economy.** The output carries instructions and scope lines
    only: no memo names, stores, markers or *attributes* the reader can do
-   nothing with. (Layout 4, Scope 2.)
-3. **Versions.** This spec has a version, so instructions written for
+   nothing with. (Layout 4, Scope 1.)
+3. **Document shape.** Instructions that share a scope sit together under
+   one scope line, general ones before the specific ones that refine
+   them, so the output reads like a document. (Order 3 and 4.)
+4. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. (Version.)
 
@@ -70,8 +73,17 @@ The result's memos are ordered as follows.
    through other memos, form a cycle. 1 sets no order among the memos
    of a cycle; their pragmas toward memos outside it still apply. A
    cycle is not an error; finding one is left to linters.
-3. Any order 1 leaves open is unspecified and may differ between calls.
-   An implementation never derives it from slugs or store names.
+3. Among the orders 1 allows, the output has as few scope lines as
+   possible (Layout 3).
+4. Among those, scopes follow as an outline: `general` first, then each
+   scope followed by the scopes that share most of its *constraints*,
+   fewer *constraints* before more. In
+   `activity=coding`, `activity=coding language=go`, `topic=memos`,
+   `topic=memos activity=authoring`, each scope refines the one before
+   it or starts a new branch. **Open**: the exact rule, and where scopes
+   with alternatives go.
+5. Any order 1 to 4 leave open is unspecified and may differ between
+   calls. An implementation never derives it from slugs or store names.
 
 A memo is identified by its store and its slug, so two memos with one
 slug in different stores are both in the result.
@@ -89,13 +101,19 @@ slug in different stores are both in the result.
 4. Nothing else is printed: no memo slug, store, path or delimiter.
 
 ```
+SCOPE: general
+Answer in English.
+
+SCOPE: activity=coding
+Run the formatter before committing.
+
 SCOPE: activity=coding language=go
 Wrap errors with fmt.Errorf("...: %w", err).
 
 Start error messages lower-case.
 
-SCOPE: general
-Answer in English.
+SCOPE: topic=memos | activity=authoring
+State each rule in general terms.
 ```
 
 An instruction with a line starting `SCOPE: ` reads as a scope line.
@@ -114,20 +132,43 @@ glob is marked as a pattern, and how types are shown (leaving out
 
 The scope exists only to give the reader the right context for an
 instruction. One algorithm without special cases produces it, and it may
-leave out part of why a memo matched.
+leave out part of why a memo matched. It describes the memo's domain, so
+the instruction still reads right as the work moves within it.
 
-1. In a `get` answer, the scope is the call's *explicit* *attributes* that
-   the memo matched, in the order the call gave them, separated by spaces.
-   It is `general` when there are none.
-2. *Injected* *attributes* never appear in a scope; they hold for the whole
-   session. A caller that passes one explicitly sees it.
+1. A memo's scope is built from its *filters* that *cover* the call's
+   *notification*. Each becomes an **alternative**: the *filter*'s
+   *constraints*, written as in the *filter*, without those on *names*
+   whose *attributes* in the *notification* are all *injected*. *Injected*
+   *attributes* hold for the whole session; a caller that passes one
+   explicitly sees it.
+2. An alternative whose *constraints* include all of another
+   alternative's is dropped, and so is a second copy of one. An empty
+   alternative therefore leaves only itself.
+3. A scope with one empty alternative is written `general`. Otherwise
+   its alternatives are joined by ` | `, the *constraints* in each by a
+   space, as in a *filter*.
+4. Two scopes are the same when they have the same alternatives, each
+   with the same *constraints*, in any order.
+5. Within an alternative, *constraints* that more blocks of the answer
+   share come first, so neighbouring scope lines start alike. Any order
+   this leaves open is unspecified.
 
-**Open**: the scope under the query language's *filters*, set
-*constraints* and `!=`:
+`topic!=finance` reads as every topic but finance, so it stays in the
+scope as written. Values keep the *filter*'s escapes, so a space in a
+value is `\ `.
 
-1. Which *filter* the scope comes from when several *cover* the
-   *notification*, and whether *filters* covering through different
-   *attributes* get separate scopes (two *filters* `topic=memos` and
-   `activity=authoring` merged into one line read as "only when both").
-2. Whether a *filter*'s `!=` *constraints* on the shown *names* appear
-   (`topic=a topic!=finance`).
+## Reading instruction
+
+Informative. An implementation gives its reader an instruction for
+reading answers (see the start of this spec). Whatever its wording, and however
+much of it a given reader needs, it conveys:
+
+1. A scope line applies to the blocks below it, up to the next one.
+2. `general` applies to all work.
+3. *Constraints* are written as in query language *filters*: `=`, `!=`
+   as everything but that value, `{a,b}` as any of them, globs, and
+   `<`, `<=`, `>`, `>=` for ordered values.
+4. A space means all of them hold, ` | ` that one of the alternatives
+   does.
+5. Values the session holds throughout never appear in a scope.
+6. Specific scopes follow the general ones they refine.
