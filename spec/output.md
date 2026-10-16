@@ -39,9 +39,7 @@ some other way also provides the instruction for reading them.
 2. **Context economy.** The output carries instructions and scope lines
    only: no memo names, stores, markers or *attributes* the reader can do
    nothing with. (Layout 4, Scope 2.)
-3. **Determinism.** The same call over the same stores prints the same
-   bytes, on every platform. (Order 3, Layout.)
-4. **Versions.** This spec has a version, so instructions written for
+3. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. (Version.)
 
@@ -68,11 +66,11 @@ The result's memos are ordered as follows.
    with `before=X` before it, when both are in the result (file format,
    `pragmas` and Memo references). A *memo reference* to a memo not in
    the result orders nothing.
-2. Memos left unordered by 1 are ordered by the call's sort keys, then by
-   slug, then by store name, comparing bytes. **Open**: sort keys, a call
-   parameter not specified anywhere, possibly dropped.
-3. The order is a topological sort in which, each time several memos have
-   all their predecessors placed, the smallest by 2 comes next.
+2. Memos left unordered by 1 are ordered by the call's sort keys.
+   **Open**: sort keys, a call parameter not specified anywhere,
+   possibly dropped.
+3. Any order 1 and 2 leave open is unspecified and may differ between
+   calls. An implementation never derives it from slugs or store names.
 4. **Open**: a cycle among the result's `before=`/`after=` pragmas. Today
    it is an error.
 
