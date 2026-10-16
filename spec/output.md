@@ -261,7 +261,16 @@ value is `\ `.
 
 Informative. An implementation gives its reader an instruction for
 reading answers (see the start of this spec). Whatever its wording, and however
-much of it a given reader needs, it conveys:
+much of it a given reader needs.
+
+The notation in answers is chosen so that an agent reads and writes it
+correctly with no instruction at all: shell globs, brace sets,
+`KEY=VALUE`, `#` comments, backslash escapes and plain words. That
+isn't licence to leave the instruction out. It means the instruction
+confirms what the agent already reads into the notation, and never has
+to argue against it.
+
+The instruction conveys:
 
 1. A scope line applies to the blocks below it, up to the next one.
 2. `general` applies to all work.
