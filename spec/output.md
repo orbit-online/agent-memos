@@ -66,13 +66,12 @@ The result's memos are ordered as follows.
    with `before=X` before it, when both are in the result (file format,
    `pragmas` and Memo references). A *memo reference* to a memo not in
    the result orders nothing.
-2. Memos left unordered by 1 are ordered by the call's sort keys.
-   **Open**: sort keys, a call parameter not specified anywhere,
-   possibly dropped.
-3. Any order 1 and 2 leave open is unspecified and may differ between
-   calls. An implementation never derives it from slugs or store names.
-4. **Open**: a cycle among the result's `before=`/`after=` pragmas. Today
-   it is an error.
+2. Memos that come before and after each other through 1, directly or
+   through other memos, form a cycle. 1 sets no order among the memos
+   of a cycle; their pragmas toward memos outside it still apply. A
+   cycle is not an error; finding one is left to linters.
+3. Any order 1 leaves open is unspecified and may differ between calls.
+   An implementation never derives it from slugs or store names.
 
 A memo is identified by its store and its slug, so two memos with one
 slug in different stores are both in the result.
