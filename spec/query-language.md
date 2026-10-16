@@ -44,10 +44,11 @@ they carry that meaning.
 what they say.
 
 - **Classification**: what an instruction is about. The *name* of a
-  *classification* *attribute* is a **facet**, the *attribute* a **focus**
-  (plural **foci**): `topic=memos`, `activity=coding`, `command=plan`,
-  `repo=orbit-online/agent-memos`. *Facets* are open: a store may introduce one
-  without a registry, so they are not collectively exhaustive. `topic` is
+  *classification* *attribute* is a **facet**, its value a **term**, the
+  *attribute* a **focus** (plural **foci**): `topic=memos`,
+  `activity=coding`, `command=plan`, `repo=orbit-online/agent-memos`. *Facets*
+  are open: a store may introduce one without a registry, so they are not
+  collectively exhaustive. `topic` is
   a *facet* like any other; memo has no topic-based subscription in the
   publish/subscribe sense.
 - **Situation**: where and when an instruction is delivered, independent
@@ -452,7 +453,9 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
 2. A *focus* is `NAME=VALUE`. In Ranganathan's facet analysis a focus is
    the value, one division within a facet; his foci come from schedules
    that belong to one facet, so the facet is implied. memo's values repeat
-   across *facets*, so the *name* is written.[^raghavan]
+   across *facets*, so the *name* is written.[^raghavan] The value alone
+   is a *term*, the word the Classification Research Group's facet
+   analysis uses for what is sorted into facets.[^isko]
 3. *Facets* are open, so they are not collectively exhaustive.
 
 ## Conformance cases
@@ -491,3 +494,8 @@ how rules are labelled, settled with the first implementation.
     Theory", *Annals of Library and Information Studies*, 2024: the terms
     have no universally accepted standard use.
     <https://or.niscpr.res.in/index.php/ALIS/article/view/8995>
+
+[^isko]: ISKO Encyclopedia of Knowledge Organization, "Facet analysis",
+    quoting B. C. Vickery: facet analysis sorts the terms of a field into
+    homogeneous, mutually exclusive facets.
+    <https://isko.org/cyclo/facet_analysis>
