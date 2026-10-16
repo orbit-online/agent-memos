@@ -126,8 +126,8 @@ SCOPE: topic=memos | activity=authoring
 State each rule in general terms.
 ```
 
-An instruction with a line starting `SCOPE: ` or `MALFORMED: ` reads as
-a scope line or a report line. This spec doesn't prevent it.
+An instruction with a line starting `SCOPE: ` reads as a scope line.
+This spec doesn't prevent it.
 
 ## Reports
 
@@ -142,8 +142,10 @@ missing memos and can fix the *lookup*.
    language's `attribute` rule, or `type` and the *name*'s type (`date`,
    `time of day`, `datetime`, `boolean`, `path`) when its value doesn't
    fit that type.
-3. Report lines come first, one per line, in the order the *attributes*
-   were passed, followed by one empty line when blocks follow.
+3. Report lines always come first, before any scope line, in the order
+   the *attributes* were passed, followed by one empty line when blocks
+   follow. A line starting `MALFORMED: ` after the first scope line is
+   part of an instruction.
 
 ```
 MALFORMED: syntax: topic==memos
@@ -215,9 +217,9 @@ much of it a given reader needs, it conveys:
 5. Values the session holds throughout never appear in a scope.
 6. Narrower scopes follow the broader ones they fall within; otherwise
    blocks come in the order their stores were written.
-7. A `MALFORMED:` line means the *lookup* had a broken *attribute*, which
-   was left out, so the answer may lack memos; the reason says what to
-   fix.
+7. `MALFORMED:` lines, only ever at the start of an answer, mean the
+   *lookup* had a broken *attribute*, which was left out, so the answer
+   may lack memos; the reason says what to fix.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
