@@ -48,14 +48,19 @@ what they say.
   *attribute* a **focus** (plural **foci**): `topic=memos`,
   `activity=coding`, `command=plan`, `repo=orbit-online/agent-memos`. *Facets*
   are open: a store may introduce one without a registry, so they are not
-  collectively exhaustive. `topic` is
-  a *facet* like any other; memo has no topic-based subscription in the
-  publish/subscribe sense.
+  collectively exhaustive. `topic` is a *facet* like any other; memo has
+  no topic-based subscription in the publish/subscribe sense.
 - **Situation**: where and when an instruction is delivered, independent
   of what it is about:[^dey] `arch`, `machine`, `environment`,
   `capability.*`, `session-phase`, `path`, `hook`, `date`, `time`. An
   instruction for a path holds for whatever is at that path (`path=/tmp`);
   an instruction for a repo goes with the repo.
+
+The line between the two isn't sharp: a path can be what an instruction
+is about as much as where it is delivered. Nothing in the query language
+depends on it. *Facet*, *focus* and *term* are the words for talking
+about what instructions are classified by; *name*, *attribute* and value
+are the words for the notation, and apply to every *attribute*.
 
 *Attributes* also differ in who supplies them:
 
