@@ -39,8 +39,8 @@ some other way also provides the instruction for reading them.
 2. **Context economy.** The output carries instructions and scope lines
    only: no memo names, stores, markers or *attributes* the reader can do
    nothing with. (Layout 4, Scope 1.)
-3. **Determinism.** The same call over the same stores, listed in the
-   same order, prints the same bytes. (Order.)
+3. **Determinism.** The same call over the same stores in the same
+   store order prints the same bytes. (Order.)
 4. **Document shape.** Instructions that share a scope sit together under
    one scope line, general ones before the specific ones that refine
    them, so the output reads like a document, and a store reads in the
@@ -85,12 +85,13 @@ The result's memos are ordered as follows.
    `topic=memos activity=authoring`, each scope refines the one before
    it or starts a new branch. **Open**: the exact rule, and where scopes
    with alternatives go.
-5. Of the orders 1 to 4 allow, the output takes the one that lists
-   memos earliest by store, then by position in the store, comparing
-   block by block from the first. Stores come in the order the call
-   lists them; a memo's position is that of its first entry in the
-   store (file format, Layout). The order never comes from slugs or
-   store names.
+5. The order is stable over the **store order**: of the orders 1 to 4
+   allow, the output takes the earliest by store order, comparing block
+   by block from the first. The store order is the order the stores
+   give their memos: stores in the order the call lists them (a call
+   parameter, not part of this spec), and the memos of one store as
+   its format orders them (file format, Memo order). It never comes
+   from slugs or store names.
 
 A memo is identified by its store and its slug, so two memos with one
 slug in different stores are both in the result.

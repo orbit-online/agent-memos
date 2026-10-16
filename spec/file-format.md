@@ -240,8 +240,8 @@ this section. The section is optional.
 2. The value after `filter=` is the *filter* exactly as the query
    language writes it; the first `=` on the line ends the key, so the
    *filter*'s own `=` signs are part of the value.
-3. How memo orders instructions, and what it does with a disabled
-   memo, is not part of this spec.
+3. How memo orders instructions beyond Memo order, and what it does
+   with a disabled memo, is not part of this spec.
 
 ```
 -- go-errors/pragmas --
@@ -299,6 +299,14 @@ A *memo reference* that resolves to no memo is not an error in this spec; a
 store may refer to memos in stores the caller didn't load. Finding such
 references is left to a linter, and a processor may treat them as
 errors.
+
+## Memo order
+
+A store orders its memos by the position of their `instructions`
+entries: the memo whose `instructions` entry comes first is first. A
+memo without one has no position. The other entries' positions mean
+nothing, and entries may still come in any order (Layout); the order
+matters only where a processor uses it.
 
 ## Linting
 
