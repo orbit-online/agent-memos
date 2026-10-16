@@ -42,8 +42,8 @@ some other way also provides the instruction for reading them.
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
 4. **Document shape.** Instructions that share a scope sit together under
-   one scope line, general ones before the specific ones that refine
-   them, so the output reads like a document, and a store reads in the
+   one scope line, broader scopes before the narrower ones within them,
+   so the output reads like a document, and a store reads in the
    order its author wrote it. (Order 3 to 5.)
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
@@ -78,13 +78,14 @@ The result's memos are ordered as follows.
    cycle is not an error; finding one is left to linters.
 3. Among the orders 1 allows, the output has as few scope lines as
    possible (Layout 3).
-4. Among those, scopes follow as an outline: `general` first, then each
-   scope followed by the scopes that share most of its *constraints*,
-   fewer *constraints* before more. In
-   `activity=coding`, `activity=coding language=go`, `topic=memos`,
-   `topic=memos activity=authoring`, each scope refines the one before
-   it or starts a new branch. **Open**: the exact rule, and where scopes
-   with alternatives go.
+4. Among those, scopes follow in
+   [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR)
+   over a tree of the answer's scopes: a scope, then everything below
+   it, then its next sibling. `general` is the root. A scope's parent is
+   the narrowest other scope in the answer that it is narrower than
+   (Scope 2); of several where none is narrower than another, the one
+   earliest in store order. Siblings follow in store order. A scope's
+   place in store order is that of its earliest memo.
 5. The order is stable over the **store order**: of the orders 1 to 4
    allow, the output takes the earliest by store order, comparing block
    by block from the first. The store order is the order the stores
@@ -149,17 +150,28 @@ the instruction still reads right as the work moves within it.
    whose *attributes* in the *notification* are all *injected*. *Injected*
    *attributes* hold for the whole session; a caller that passes one
    explicitly sees it.
-2. An alternative whose *constraints* include all of another
-   alternative's is dropped, and so is a second copy of one, by the
+2. A scope is **narrower** than another, and the other **broader**, when
+   it applies only where the other applies too; the formal name is
+   subsumption,[^subsumption] the words are a thesaurus's.[^skos] It is
+   checked on the written *constraints*: after each set *constraint*
+   `NAME={A,B}` is expanded into one alternative per member, every
+   alternative of the narrower scope has all the *constraints* of some
+   alternative of the broader one. Globs, `!=` and ordering
+   *constraints* compare as written, so a scope can be narrower in
+   meaning without the check finding it. `activity=coding language=go`
+   is narrower than `activity=coding`, `topic=memos` than
+   `topic={memos,nix}`, and every scope than `general`.
+3. An alternative narrower than another alternative of the same scope
+   is dropped, by the
    [absorption law](https://en.wikipedia.org/wiki/Absorption_law)
-   (A or (A and B) is A). An empty alternative therefore leaves only
-   itself.
-3. A scope with one empty alternative is written `general`. Otherwise
+   (A or (A and B) is A). Of two that are each narrower than the other,
+   the later *filter*'s is dropped. An empty alternative therefore
+   leaves only itself.
+4. A scope with one empty alternative is written `general`. Otherwise
    its alternatives are joined by ` | `, the *constraints* in each by a
    space, as in a *filter*.
-4. Two scopes are the same when they have the same alternatives, each
-   with the same *constraints*, in any order.
-5. Within an alternative, *constraints* that more blocks of the answer
+5. Two scopes are the same when each is narrower than the other.
+6. Within an alternative, *constraints* that more blocks of the answer
    share come first, so neighbouring scope lines start alike, then in the
    order the *filter* writes them.
 
@@ -181,5 +193,14 @@ much of it a given reader needs, it conveys:
 4. A space means all of them hold, ` | ` that one of the alternatives
    does.
 5. Values the session holds throughout never appear in a scope.
-6. Specific scopes follow the general ones they refine; otherwise blocks
-   come in the order their stores were written.
+6. Narrower scopes follow the broader ones they fall within; otherwise
+   blocks come in the order their stores were written.
+
+[^subsumption]: As in description logics, where concept C is subsumed
+    by D when every instance of C is an instance of D.
+    <https://en.wikipedia.org/wiki/Description_logic>
+
+[^skos]: Broader and narrower as in thesauri and SKOS: W3C, "SKOS Simple
+    Knowledge Organization System Reference", Recommendation, 18 August
+    2009, section 8, Semantic Relations.
+    <https://www.w3.org/TR/skos-reference/#L1930>
