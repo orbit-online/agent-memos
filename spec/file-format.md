@@ -167,7 +167,7 @@ Properties of the store itself. The section is required, and so are
 
 The name identifies the store wherever it is loaded; nothing resolves
 it to a location. A store without a name can't be imported. Two loaded
-stores with the same name are an error.
+stores with the same name are an error (Problems, `duplicate-store`).
 
 A name, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234):
 
@@ -216,8 +216,8 @@ import=github.com/example/handbook/best-practices.memo
 2. Two imports with the same alias, deduced or not, are an error. So are
    two imports of the same name.
 3. An import names a store; it never loads one. An import that no loaded
-   store's `name` satisfies is not an error in this spec; finding it is
-   left to a linter, and a processor may treat it as an error.
+   store's `name` satisfies is valid, and a problem (Problems,
+   `import`).
 
 An explicit alias is a key, so it doesn't start with `@`. It may
 contain `/` (Memo references).
@@ -361,6 +361,34 @@ memo without one has no position. The other entries' positions mean
 nothing, and entries may still come in any order (Layout); the order
 matters only where a processor uses it.
 
+## Problems
+
+A processor that finds a problem in a store leaves out the part of it
+the table names, reports the problem by its name, and uses the rest.
+Every rule this spec calls an error is a problem, and so is a missing
+import. Leaving a part out only ever removes instructions from what memo
+prints: it never adds one or changes what one says.
+
+| Problem | Rule | Left out |
+|---|---|---|
+| `encoding` | The file isn't UTF-8 (Layout). | The store. |
+| `version` | The `store` section is missing or given twice; `format`, `query` or `output` is missing, malformed or a version the processor doesn't support (Versions). | The store. |
+| `store` | Any other broken line in the `store` section. | The line. A store whose `name` is left out is unnamed. |
+| `duplicate-store` | A store has the same `name` as one before it in store order. | The later store. |
+| `entry` | An entry name breaks Layout, names no section, or is both an entry and the leading elements of another. | The entry. |
+| `duplicate-entry` | An entry name appears twice, or a slug equals a store section's name. | The memo; for a store section, the store. |
+| `pragmas` | A broken line in a memo's `pragmas`. | The memo. A broken `filter` line leaves out only that *filter*, since *filters* are ORed. |
+| `property` | A broken line in `imports`, `facets`, `terms` or `annotations`. | The line. Imports sharing an alias or a name are all left out. |
+| `import` | An import that no loaded store satisfies (`imports`). | Nothing; *memo references* through it resolve to nothing, and the definitions the store relies on from it are missing. |
+
+A broken line is one that breaks Syntaxes or its section's rules: no
+`=`, a key the section doesn't define, a key that doesn't repeat given
+twice, or a value its section rejects.
+
+A problem's detail names the store by its `name`, or, for an unnamed
+store, however the processor locates it, then the entry. How problems
+are shown is the output spec's (output, Reports).
+
 ## Linting
 
 Valid but likely mistakes, which this spec leaves to linters:
@@ -368,11 +396,10 @@ Valid but likely mistakes, which this spec leaves to linters:
 1. A memo with no `filter`, which never matches.
 2. A memo with no `instructions`, or empty ones.
 3. A blank line in a properties section.
-4. An import that no loaded store satisfies.
-5. A *memo reference* that resolves to no memo.
-6. A memo whose entries are not adjacent.
-7. A *name* or value with an empty definition.
-8. A definition of a *name* or value no loaded *filter* uses, and a
+4. A *memo reference* that resolves to no memo.
+5. A memo whose entries are not adjacent.
+6. A *name* or value with an empty definition.
+7. A definition of a *name* or value no loaded *filter* uses, and a
    *name* or value used by a *filter* that no loaded store defines.
 
 ## Example

@@ -152,11 +152,9 @@ missing memos and can fix the *lookup*.
 3. A problem with the setup that leaves something out of the
    answer gets a report line, `BROKEN: PROBLEM: DETAIL`, in every
    answer while it lasts. PROBLEM is the name whoever defines the
-   problem gives it (the stores' format, the implementation, or another
-   spec), and DETAIL, last, says where. Identical lines are printed
-   once. The first problem is the file format's `import`, a store
-   importing a name no loaded store has, with DETAIL `STORE imports
-   NAME`. **Open**: until the file format names it.
+   problem gives it (the file format's Problems, the implementation, or
+   another spec), and DETAIL, last, says where. Identical lines are
+   printed once.
 4. Report lines always come first, before any scope line:
    `MALFORMED:` lines in the order the *attributes* were passed, then
    `BROKEN:` lines, then one empty line when blocks follow. A line
