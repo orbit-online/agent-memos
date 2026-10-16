@@ -103,8 +103,10 @@ Entry names:
    is an error. A slug can't equal the name of a store section in the
    same store (rule 2).
 6. A slug contains no `/` (0x2F), line feed (0x0A) or carriage return
-   (0x0D). Every other character is the author's choice, and two slugs
-   are the same only if their bytes are.
+   (0x0D), and neither starts nor ends with a space or tab, which a
+   marker line trims from the name. Every other
+   character is the author's choice, and two slugs are the same only if
+   their bytes are.
 7. Since entry names are unique, a slug can't be used twice in one store.
 
 Entries may come in any order. A memo's entries need not be adjacent,
@@ -292,7 +294,8 @@ this section. The section is optional.
    means zero *filters*, an empty disjunction: the memo never matches.
 2. The value after `filter=` is the *filter* exactly as the query
    language writes it; the first `=` on the line ends the key, so the
-   *filter*'s own `=` signs are part of the value.
+   *filter*'s own `=` signs are part of the value. A *filter* is one
+   line, so a here-document holding a line feed is an error.
 3. How memo orders instructions beyond Memo order, and what it does
    with a disabled memo, is not part of this spec.
 
