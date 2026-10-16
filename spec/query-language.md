@@ -155,6 +155,11 @@ number. One version covers everything this spec defines: *filters*,
    call parameter. A *notification* with no stated version is read at
    the implementation's own version. One with a stated version is
    rejected as a store is under 2.
+5. All *lookups* in one answer are read at one version, the
+   implementation's own. An implementation that can't read a store's
+   *lookups* at that version rejects the store. How it reads them
+   (rewriting older ones, supporting a single major version) is up to
+   it.
 
 ## Grammar
 

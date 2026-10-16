@@ -58,6 +58,7 @@ format, Versions). Output never prints it: a reader can't act on one.
    version its instructions were written for (file format, `output`). An
    implementation that doesn't print that major version, or prints only
    an older minor version, rejects the store.
+3. An answer is printed at one version, the implementation's own.
 
 ## Order
 
