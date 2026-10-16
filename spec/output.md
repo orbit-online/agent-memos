@@ -219,8 +219,9 @@ path=~/src/** # [matching=glob]
 
 The scope exists only to give the reader the right context for an
 instruction. One algorithm without special cases produces it, and it may
-leave out part of why a memo matched. It describes the memo's domain, so
-the instruction still reads right as the work moves within it.
+leave out part of why a memo matched. It is built from the memo's
+*filters*, not from the call, so the instruction still reads right as
+the work moves to other sessions they *cover*.
 
 1. A memo's scope is built from its *filters* that *cover* the call's
    *notification*. Each becomes an **alternative**: the *filter*'s

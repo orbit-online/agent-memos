@@ -272,7 +272,7 @@ Both sections:
    a value, several definitions.
 3. A definition is one line: a here-document holding a line feed is
    an error.
-4. A *name* that starts with `#` or `@` can't be a key, so it can't be
+4. A *name* that starts with `@` can't be a key, so it can't be
    defined.
 5. A store may define *names* and values its own *filters* don't use,
    and a store with only definitions is valid.

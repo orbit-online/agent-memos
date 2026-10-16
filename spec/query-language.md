@@ -175,11 +175,11 @@ In [ABNF](https://www.rfc-editor.org/rfc/rfc5234), over bytes:
 filter     = constraint *( 1*WSP constraint )
 constraint = name operator value
 name       = 1*namechar
-namechar   = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B / %x40-5A
-           / %x5E-7A / %x7C / %x7E-FF
+namechar   = %x00-08 / %x0B-1F / %x22 / %x24-29 / %x2B / %x2D-3B
+           / %x40-5A / %x5E-7A / %x7C / %x7E-FF
 operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
 value      = set / ( first *( char / escape ) )
-first      = namechar / escape
+first      = namechar / "#" / escape
 set        = "{" [ item *( "," item ) ] "}"
 item       = 1*( char / escape )
 char       = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
@@ -198,6 +198,8 @@ escape     = "\" ( %x00-09 / %x0B-FF )
   stands for itself.
 - A *filter* is one line, so a line feed never appears in one.
 - A *name* has no escapes, so it contains none of the reserved bytes.
+  It also contains no `#` (0x23), which stores and listings use for
+  comments; a value may.
 - The operator is the whole run of `!`, `=`, `<` and `>` bytes after the
   *name*, and must be one of the six: `a<>b` is an error (unknown
   operator `<>`). A value that starts with one of those bytes
@@ -412,9 +414,9 @@ get        = "get:" written
 written    = wattr *( 1*WSP wattr )
 wattr      = rname "=" rfirst *( rchar / escape )
 rname      = 1*rnamechar
-rnamechar  = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B / %x40-5A
-           / %x5E-5F / %x61-7A / %x7C / %x7E-FF
-rfirst     = rnamechar / escape
+rnamechar  = %x00-08 / %x0B-1F / %x22 / %x24-29 / %x2B / %x2D-3B
+           / %x40-5A / %x5E-5F / %x61-7A / %x7C / %x7E-FF
+rfirst     = rnamechar / "#" / escape
 rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            / %x5E-5F / %x61-7A / %x7C / %x7E-FF
 ```
