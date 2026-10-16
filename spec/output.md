@@ -232,12 +232,16 @@ the work moves to other sessions they *cover*.
 2. A scope is **narrower** than another, and the other **broader**, when
    it applies only where the other applies too; the formal name is
    subsumption,[^subsumption] the words are a thesaurus's.[^skos] It is
-   checked on the written *constraints*: after each set *constraint*
-   `NAME={A,B}` is expanded into one alternative per member, every
-   alternative of the narrower scope has all the *constraints* of some
-   alternative of the broader one. Globs, `!=` and ordering
-   *constraints* compare as written, so a scope can be narrower in
-   meaning without the check finding it. `activity=coding language=go`
+   checked on the *constraints*, not on what they match: after each set
+   *constraint* `NAME={A,B}` is expanded into one alternative per
+   member, every alternative of the narrower scope has all the
+   *constraints* of some alternative of the broader one. Two
+   *constraints* are the same when their *names* and operators are and
+   their values are the same value: the same bytes once escapes are
+   removed, with the same ones special to a glob (`rel\ease` is
+   `release`). Globs, `!=` and ordering *constraints* are only compared
+   for sameness, so a scope can be narrower in meaning without the
+   check finding it. `activity=coding language=go`
    is narrower than `activity=coding`, `topic=memos` than
    `topic={memos,nix}`, and every scope than `general`.
 3. An alternative narrower than another alternative of the same scope
@@ -249,7 +253,9 @@ the work moves to other sessions they *cover*.
 4. A scope with one empty alternative is written `general`. Otherwise
    its alternatives are joined by ` | `, the *constraints* in each by a
    space, as in a *filter*.
-5. Two scopes are the same when each is narrower than the other.
+5. Two scopes are the same when each is narrower than the other. A
+   scope line shared by blocks that spell it differently is written as
+   the first of them spells it.
 6. Within an alternative, *constraints* that more blocks of the answer
    share come first, so neighbouring scope lines start alike, then in the
    order the *filter* writes them.
