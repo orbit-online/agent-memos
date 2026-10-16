@@ -199,7 +199,8 @@ escape     = "\" ( %x00-09 / %x0B-FF )
 - A *filter* is one line, so a line feed never appears in one.
 - A *name* has no escapes, so it contains none of the reserved bytes.
   It also contains no `#` (0x23), which stores and listings use for
-  comments; a value may.
+  comments; a value may. A *name* starting with `@` belongs to an
+  extension (Extensions).
 - The operator is the whole run of `!`, `=`, `<` and `>` bytes after the
   *name*, and must be one of the six: `a<>b` is an error (unknown
   operator `<>`). A value that starts with one of those bytes
@@ -451,6 +452,20 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
    How it carries one out (a command, a tool call, a library call) is
    not part of the query language, and neither is how the answer is
    printed.
+
+## Extensions
+
+A *name* that starts with `@` (0x40) belongs to an extension, which
+defines what it means: its type, its values, how it matches. The query
+language defines none.
+
+1. A *filter* with a *constraint* on an `@` *name* the processor has no
+   extension for never *covers* a *notification*, so it never
+   *overlaps* one either and is never a *listed filter*. Leaving it
+   out only removes memos, as with a malformed *attribute*
+   (Notifications 6).
+2. A *notification* *attribute* with such a *name* is valid; no
+   *filter* it could meet ever matches.
 
 ## Deviations from the literature
 
