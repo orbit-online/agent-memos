@@ -149,13 +149,14 @@ missing memos and can fix the *lookup*.
    language's `attribute` rule, or `type` and the *name*'s type (`date`,
    `time of day`, `datetime`, `boolean`, `path`) when its value doesn't
    fit that type.
-3. A problem with the loaded stores that leaves something out of the
+3. A problem with the setup that leaves something out of the
    answer gets a report line, `BROKEN: PROBLEM: DETAIL`, in every
-   answer while it lasts. PROBLEM names the problem as the stores'
-   format names it, and DETAIL, last, says where. Identical lines are
-   printed once. **Open**: the problems, which the file format is to
-   name; the first is `import`, a store importing a name no loaded
-   store has, with DETAIL `STORE imports NAME`.
+   answer while it lasts. PROBLEM is the name whoever defines the
+   problem gives it (the stores' format, the implementation, or another
+   spec), and DETAIL, last, says where. Identical lines are printed
+   once. The first problem is the file format's `import`, a store
+   importing a name no loaded store has, with DETAIL `STORE imports
+   NAME`. **Open**: until the file format names it.
 4. Report lines always come first, before any scope line:
    `MALFORMED:` lines in the order the *attributes* were passed, then
    `BROKEN:` lines, then one empty line when blocks follow. A line
