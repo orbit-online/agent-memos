@@ -36,8 +36,8 @@ some other way also provides the instruction for reading them.
 
 1. **Attribution.** The reader can tell what each instruction applies to,
    since one call can return memos from several fields. (Scope.)
-2. **Context economy.** The output carries instructions and scope lines
-   only: no memo names, stores, markers or *attributes* the reader can do
+2. **Context economy.** The output carries instructions, scope lines
+   and reports only: no memo names, stores, markers or *attributes* the reader can do
    nothing with. (Layout 4, Scope 1.)
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
@@ -99,8 +99,9 @@ slug in different stores are both in the result.
 
 ## Layout
 
-1. The output is the result's blocks in order, separated by one empty
-   line, ending in a line break. An empty result prints nothing.
+1. The output is the report lines (Reports), then the result's blocks
+   in order, separated by one empty line, ending in a line break. An
+   answer with no report lines and an empty result prints nothing.
 2. A block is the memo's `instructions` section as the file format reads
    it (leading and trailing blank lines trimmed). A memo whose
    instructions are empty prints no block and no scope line.
@@ -125,13 +126,32 @@ SCOPE: topic=memos | activity=authoring
 State each rule in general terms.
 ```
 
-An instruction with a line starting `SCOPE: ` reads as a scope line.
-This spec doesn't prevent it.
+An instruction with a line starting `SCOPE: ` or `MALFORMED: ` reads as
+a scope line or a report line. This spec doesn't prevent it.
 
-**Open**: how a `get` answer reports a malformed *attribute* it left out (query
-language, Notifications 6) and what the report tells the reader to do,
-such as call again with the *attribute* fixed. Layout 4 allows nothing
-but blocks and scope lines today.
+## Reports
+
+A `get` answer leaves out a malformed *attribute* and reports it (query
+language, Notifications 6), so the reader knows the answer may be
+missing memos and can fix the *lookup*.
+
+1. Each malformed *attribute* gets a report line,
+   `MALFORMED: REASON: ATTRIBUTE`, where ATTRIBUTE is the *attribute*
+   exactly as passed. It comes last, so it needs no escaping.
+2. REASON is `syntax` when the *attribute* doesn't match the query
+   language's `attribute` rule, or `type` and the *name*'s type (`date`,
+   `time of day`, `datetime`, `boolean`, `path`) when its value doesn't
+   fit that type.
+3. Report lines come first, one per line, in the order the *attributes*
+   were passed, followed by one empty line when blocks follow.
+
+```
+MALFORMED: syntax: topic==memos
+MALFORMED: type date: date=2026-10-16T12:00:00Z
+
+SCOPE: general
+Answer in English.
+```
 
 **Open**: how a `list` answer (query language, Lookups) is printed: how a
 glob is marked as a pattern, and how types are shown (leaving out
@@ -195,6 +215,9 @@ much of it a given reader needs, it conveys:
 5. Values the session holds throughout never appear in a scope.
 6. Narrower scopes follow the broader ones they fall within; otherwise
    blocks come in the order their stores were written.
+7. A `MALFORMED:` line means the *lookup* had a broken *attribute*, which
+   was left out, so the answer may lack memos; the reason says what to
+   fix.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
