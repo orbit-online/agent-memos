@@ -37,7 +37,7 @@ some other way also provides the instruction for reading them.
 1. **Attribution.** The reader can tell what each instruction applies to,
    since one call can return memos from several fields. (Scope.)
 2. **Context economy.** The output carries instructions, scope lines
-   and reports only: no memo names, stores, markers or *attributes* the reader can do
+   and report lines only: no memo names, stores, markers or *attributes* the reader can do
    nothing with. (Layout 4, Scope 1.)
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
@@ -48,6 +48,9 @@ some other way also provides the instruction for reading them.
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. (Version.)
+6. **Degradation.** A problem in one *attribute*, memo or store never
+   empties the answer: memo leaves out what it can't use, says so in a
+   report line, and answers with the rest. (Order 2, Reports.)
 
 ## Version
 
@@ -131,6 +134,10 @@ This spec doesn't prevent it.
 
 ## Reports
 
+Report lines say what memo left out of an answer. There are two kinds,
+for two readers: `MALFORMED:` for the reader's own *lookup*, which it
+can fix, and `BROKEN:` for the setup, which the user has to fix.
+
 A `get` answer leaves out a malformed *attribute* and reports it (query
 language, Notifications 6), so the reader knows the answer may be
 missing memos and can fix the *lookup*.
@@ -142,14 +149,23 @@ missing memos and can fix the *lookup*.
    language's `attribute` rule, or `type` and the *name*'s type (`date`,
    `time of day`, `datetime`, `boolean`, `path`) when its value doesn't
    fit that type.
-3. Report lines always come first, before any scope line, in the order
-   the *attributes* were passed, followed by one empty line when blocks
-   follow. A line starting `MALFORMED: ` after the first scope line is
+3. A problem with the loaded stores that leaves something out of the
+   answer gets a report line, `BROKEN: PROBLEM: DETAIL`, in every
+   answer while it lasts. PROBLEM names the problem as the stores'
+   format names it, and DETAIL, last, says where. Identical lines are
+   printed once. **Open**: the problems, which the file format is to
+   name; the first is `import`, a store importing a name no loaded
+   store has, with DETAIL `STORE imports NAME`.
+4. Report lines always come first, before any scope line:
+   `MALFORMED:` lines in the order the *attributes* were passed, then
+   `BROKEN:` lines, then one empty line when blocks follow. A line
+   starting `MALFORMED: ` or `BROKEN: ` after the first scope line is
    part of an instruction.
 
 ```
 MALFORMED: syntax: topic==memos
 MALFORMED: type date: date=2026-10-16T12:00:00Z
+BROKEN: import: github.com/example/notes/go.memo imports github.com/example/team/conventions.memo
 
 SCOPE: general
 Answer in English.
@@ -220,6 +236,9 @@ much of it a given reader needs, it conveys:
 7. `MALFORMED:` lines, only ever at the start of an answer, mean the
    *lookup* had a broken *attribute*, which was left out, so the answer
    may lack memos; the reason says what to fix.
+8. `BROKEN:` lines, right after those, mean the setup has a problem the
+   user needs to fix, and the answer may lack instructions because of
+   it.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
