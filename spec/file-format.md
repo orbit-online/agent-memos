@@ -1,11 +1,13 @@
 # memo file format
 
-Version: format 1.0. Status: draft. This spec is normative: an implementation that disagrees
-with it is wrong. Sections marked **Open** have no agreed text yet.
+Version: format 1.0. Status: draft. This spec is normative: an
+implementation that disagrees with it is wrong. Sections marked **Open**
+have no agreed text yet.
 
 This spec says how memos are stored. What a memo's *filters* mean is the
 query language's ([query-language.md](query-language.md)); how memo loads
-stores, evaluates calls and prints results is not part of this spec.
+stores, evaluates calls and prints results is not part of this spec,
+beyond what it leaves out of a broken store (Problems).
 
 The spec exists so that a store works the same in every implementation
 that follows it. Each store states the versions it was written for
@@ -16,7 +18,8 @@ target and can be left to tools.
 
 - **Store**: one file holding zero or more memos and the store's own
   metadata.
-- **Memo**: one entry in a store, identified by its *slug*.
+- **Memo**: the entries of a store that share a *slug*, one per
+  section.
 - **Slug**: the name of a memo, unique within its store.
 - **Section**: one part of a memo (its pragmas, its instructions) or of
   the store's metadata (its name and description, its imports, its
@@ -55,7 +58,7 @@ number.
    oldest output version its instructions were written for in `output`
    (`store` section). An implementation that doesn't support that
    major version, or supports only an older minor version, rejects the
-   store.
+   store (Problems, `version`).
 3. The file format carries *filters* as single lines, so a query
    language version whose *filters* can span lines needs a format
    version that can carry them. Format 1 carries query language 1.
@@ -64,8 +67,8 @@ number.
 
 A store is UTF-8. A file that isn't valid UTF-8 is not a store. A
 byte order mark (0xEF 0xBB 0xBF) at the very start of a store is
-ignored. Lines end in a line feed (0x0A); a carriage return (0x0D) right before a line
-feed is ignored, everywhere in a store.
+ignored. Lines end in a line feed (0x0A); a carriage return (0x0D)
+right before a line feed is ignored, everywhere in a store.
 
 A store is a txtar archive. The rules below are txtar's, restated so
 this spec stands on its own; they follow the
@@ -92,21 +95,20 @@ Entry names:
    names byte for byte. Names that differ only in ways a file system
    ignores, such as case or Unicode normalization, are valid; how an
    extractor handles them is up to it.
-3. An entry whose name has no slash is a file of the store. An entry
-   named `<slug>/<file>` is a file of the memo `<slug>`.
+3. An entry whose name has no slash belongs to the store. An entry
+   named `<slug>/<section>` belongs to the memo `<slug>`.
 4. An entry with any element that starts with `@` (0x40) is the
    author's, at any depth (`@notes`, `go-errors/@notes`,
    `go-errors/@drafts/v2`), and memo ignores it. A slug that starts
    with `@` therefore names no memo.
 5. Every other entry is a section this spec defines: a store section
    at the root, a memo section as `<slug>/<section>`. Any other entry
-   is an error. A slug can't equal the name of a store section in the
-   same store (rule 2).
+   is an error. A slug can't equal the name of a store section the
+   store has (rule 2).
 6. A slug contains no `/` (0x2F), line feed (0x0A) or carriage return
    (0x0D), and neither starts nor ends with a space or tab, which a
-   marker line trims from the name. Every other
-   character is the author's choice, and two slugs are the same only if
-   their bytes are.
+   marker line trims from the name. Every other character is the
+   author's choice, and two slugs are the same only if their bytes are.
 7. Since entry names are unique, a slug can't be used twice in one store.
 
 Entries may come in any order. A memo's entries need not be adjacent,
@@ -114,7 +116,6 @@ and the store's sections may come before, between or after memos.
 Suggested order: the store's sections first, right after the comment
 (`store`, `imports`, `facets`, `terms`), then each memo's entries
 together as `pragmas`, `annotations`, `instructions`.
-
 
 ## Syntaxes
 
@@ -256,9 +257,9 @@ topic=release\ notes Notes shipped with a release
 repo=example/* The team's open-source repos
 ```
 
-1. The value is written as in an `=` *constraint* of a
-   *filter*, escapes, globs and sets included. It ends at the first
-   space or tab that isn't escaped, so a space in it is `\ `.
+1. The value is written as in an `=` *constraint* of a *filter*,
+   escapes, globs and sets included. It ends at the first space or tab
+   that isn't escaped, so a space in it is `\ `.
 2. A set defines each of its members.
 3. A line defines the value it equals: the same bytes once escapes
    are removed, with the same ones special to a glob.
@@ -351,10 +352,9 @@ slug, and in one with a `/`, the last `/` separates the alias from the
 slug (`company/team/errors`: alias `company/team`, slug `errors`). An `@`
 key's value may be a *memo reference*; it resolves the same way.
 
-A *memo reference* that resolves to no memo is not an error in this spec; a
-store may refer to memos in stores the caller didn't load. Finding such
-references is left to a linter, and a processor may treat them as
-errors.
+A *memo reference* that resolves to no memo is valid: a store may refer
+to memos in stores the caller didn't load. Finding such references is
+left to a linter (Linting 4).
 
 ## Memo order
 
@@ -375,11 +375,11 @@ prints: it never adds one or changes what one says.
 | Problem | Rule | Left out |
 |---|---|---|
 | `encoding` | The file isn't UTF-8 (Layout). | The store. |
-| `version` | The `store` section is missing or given twice; `format`, `query` or `output` is missing, malformed or a version the processor doesn't support (Versions). | The store. |
+| `version` | The `store` section is missing; `format`, `query` or `output` is missing, malformed or a version the processor doesn't support (Versions). | The store. |
 | `store` | Any other broken line in the `store` section. | The line. A store whose `name` is left out is unnamed. |
 | `duplicate-store` | A store has the same `name` as one before it in store order. | The later store. |
 | `entry` | An entry name breaks Layout, names no section, or is both an entry and the leading elements of another. | The entry. |
-| `duplicate-entry` | An entry name appears twice, or a slug equals a store section's name. | The memo; for a store section, the store. |
+| `duplicate-entry` | An entry name appears twice, or a slug equals the name of a store section the store has. | The memo; for a store section given twice, the store. |
 | `pragmas` | A broken line in a memo's `pragmas`. | The memo. A broken `filter` line leaves out only that *filter*, since *filters* are ORed. |
 | `property` | A broken line in `imports`, `facets`, `terms` or `annotations`. | The line. Imports sharing an alias or a name are all left out. |
 | `import` | An import that no loaded store satisfies (`imports`). | Nothing; *memo references* through it resolve to nothing, and the definitions the store relies on from it are missing. |
