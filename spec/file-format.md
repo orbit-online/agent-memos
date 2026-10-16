@@ -224,12 +224,12 @@ contain `/` (Memo references).
 
 ### `facets`
 
-Properties defining *facets* (query language, Model). The section is
-optional.
+Properties defining *names*, most of them *facets* (query language,
+Model). The section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
-| a *facet* | yes | A definition of the *facet*. |
+| a *name* | yes | A definition of the *name*. |
 
 ```
 -- facets --
@@ -239,12 +239,12 @@ activity=The kind of work done within a topic
 
 ### `terms`
 
-Properties defining *terms* (query language, Model). The section is
-optional.
+Properties defining values of *names*, most of them *terms* of *facets*
+(query language, Model). The section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
-| a *facet* | yes | A *term* of the *facet*, then one or more spaces or tabs, then a definition of the *term*. |
+| a *name* | yes | A value, then one or more spaces or tabs, then a definition of the value. |
 
 ```
 -- terms --
@@ -254,24 +254,24 @@ topic=release\ notes Notes shipped with a release
 repo=example/* The team's open-source repos
 ```
 
-1. The *term* is written as the value of an `=` *constraint* in a
+1. The value is written as in an `=` *constraint* of a
    *filter*, escapes, globs and sets included. It ends at the first
-   space or tab that isn't escaped, so a space in a *term* is `\ `.
+   space or tab that isn't escaped, so a space in it is `\ `.
 2. A set defines each of its members.
-3. A *term* defines the value it equals: the same bytes once escapes
+3. A line defines the value it equals: the same bytes once escapes
    are removed, with the same ones special to a glob.
    `repo=example/*` defines the glob, not the repos it matches.
 
 Both sections:
 
 1. A key that isn't a query-language *name* is an error.
-2. Each line is one definition; a repeated key gives a *facet*, or
-   a *term*, several definitions.
+2. Each line is one definition; a repeated key gives a *name*, or
+   a value, several definitions.
 3. A definition is one line: a here-document holding a line feed is
    an error.
 4. A *name* that starts with `#` or `@` can't be a key, so it can't be
    defined.
-5. A store may define *facets* and *terms* its own *filters* don't use,
+5. A store may define *names* and values its own *filters* don't use,
    and a store with only definitions is valid.
 
 ## Memo sections
@@ -371,9 +371,9 @@ Valid but likely mistakes, which this spec leaves to linters:
 4. An import that no loaded store satisfies.
 5. A *memo reference* that resolves to no memo.
 6. A memo whose entries are not adjacent.
-7. A *facet* or *term* with an empty definition.
-8. A definition of a *facet* or *term* no loaded *filter* uses, and a
-   *facet* or *term* used by a *filter* that no loaded store defines.
+7. A *name* or value with an empty definition.
+8. A definition of a *name* or value no loaded *filter* uses, and a
+   *name* or value used by a *filter* that no loaded store defines.
 
 ## Example
 

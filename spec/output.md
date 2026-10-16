@@ -190,9 +190,9 @@ come first, as in a `get` answer (Reports).
    `[KEY=VALUE ...]`, separated by spaces: `type=TYPE` on a *name*'s
    line when its type isn't `string`, and `matching=glob` on a glob.
    The rest of the comment is a definition.
-5. A *name*'s definitions are its definitions as a *facet*, a
-   *focus*'s those of its value as a *term* (file format, `facets` and
-   `terms`), from every loaded store, in store order.
+5. A *name*'s definitions come from the `facets` sections, a
+   *focus*'s from the `terms` sections (file format), of every loaded
+   store, in store order.
 6. A *name* or *focus* with several definitions gets one per line: the
    first in its comment, the others on the lines below it, each indented
    to the first one's ` # `. Byte-identical definitions are printed
