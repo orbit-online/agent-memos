@@ -263,11 +263,11 @@ Informative. An implementation gives its reader an instruction for
 reading answers (see the start of this spec), in its own words and as
 long as a given reader needs.
 
-The notation in answers is chosen so that an agent reads and writes it
-correctly with no instruction at all: shell globs, brace sets,
-`KEY=VALUE`, `#` comments, backslash escapes and plain words. The
-instruction still has its place: it builds on how the agent already
-reads the notation, rather than going against it.
+The instruction builds on how the agent already reads the notation,
+rather than going against it. The notation is chosen so that an agent
+reads and writes it correctly with no instruction at all: shell globs,
+brace sets, `KEY=VALUE`, `#` comments, backslash escapes and plain
+words.
 
 Whatever its wording, the instruction conveys:
 
