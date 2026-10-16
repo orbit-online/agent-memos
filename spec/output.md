@@ -172,9 +172,48 @@ SCOPE: general
 Answer in English.
 ```
 
-**Open**: how a `list` answer (query language, Lookups) is printed: how a
-glob is marked as a pattern, and how types are shown (leaving out
-`string`, the default, would save context).
+## Listings
+
+A `list` answer (query language, Lookups 3 to 5) prints one line per
+*name* or *focus*, each optionally followed by a comment. Report lines
+come first, as in a `get` answer (Reports).
+
+1. `` `memo:list` `` prints each *name* on a line of its own.
+2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, then
+   one line per value the *listed filters* name for N, written as a
+   *focus* in *lookup* notation (`N=VALUE`, with the escapes of
+   `` `memo:get:…` ``), so a line can be copied into a *lookup*. A glob
+   is written as the *filter* writes it.
+3. Lines come in store order (Order 5) of the first *listed filter* that
+   names them.
+4. A comment is ` # ` after the line. It may start with annotations,
+   `[KEY=VALUE ...]`, separated by spaces: `type=TYPE` on a *name*'s
+   line when its type isn't `string`, and `matching=glob` on a glob.
+   The rest of the comment is a definition.
+5. A *name* or *focus* with several definitions gets one per line: the
+   first in its comment, the others on the lines below it, each indented
+   to the first one's ` # `. Byte-identical definitions are printed
+   once. **Open**: where definitions come from; the file format can't store them
+   yet.
+
+```
+topic # A system, tool or kind of artifact the work is about
+activity
+path # [type=path] The directory the work happens in
+```
+
+```
+activity
+activity=writing   # Prose about concepts and ideas that stands on its own
+                   # Text about how a tool works, once it no longer follows the tool
+activity=authoring # Text that tells its reader what to do
+```
+
+```
+path # [type=path]
+path=~/infra/clusters/prod
+path=~/src/** # [matching=glob]
+```
 
 ## Scope
 
@@ -240,6 +279,10 @@ much of it a given reader needs, it conveys:
 8. `BROKEN:` lines, right after those, mean the setup has a problem the
    user needs to fix, and the answer may lack instructions because of
    it.
+9. In a `list` answer, each line can go into a *lookup* as it stands,
+   except a line marked `matching=glob`, which stands for any value it
+   matches. A *name* without a `type=` is a string. Text after the
+   annotations is a definition; several definitions are alternatives.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
