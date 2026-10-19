@@ -60,11 +60,8 @@ prints its version: a reader can't act on one.
 1. Within a major version, a new minor version only changes output in
    ways that instructions written for an older minor still read
    correctly. Anything else needs a new major version.
-2. Instructions that tell a reader how to read output depend on the
-   version they were written for, so a store states the oldest output
-   version its instructions were written for. An implementation that
-   doesn't print that major version, or prints only an older minor
-   version, rejects the store (versions.md, Reading a store).
+2. A store states the oldest output version its instructions were
+   written for (versions.md, What a store states and Reading a store).
 3. An answer is printed at one version, the implementation's own.
 
 ## Order
@@ -73,8 +70,7 @@ The result's memos are ordered as follows.
 
 1. A memo with an `after` pragma X comes after the memo X refers to,
    and a memo with a `before` pragma X before it, when both are in the
-   result (store model, Pragmas and Memo references). A *memo
-   reference* to a memo not in the result orders nothing.
+   result (store model, Pragmas and Memo references).
 2. Memos that come before and after each other through 1, directly or
    through other memos, form a cycle. 1 sets no order among the memos
    of a cycle; their pragmas toward memos outside it still apply. A
@@ -140,14 +136,11 @@ kinds, for two readers: `MALFORMED:` for the reader's own *lookup*,
 which it can fix, and `BROKEN:` for anything else, which the user has
 to fix.
 
-A `get` answer leaves out a malformed *explicit* *attribute* and
-reports it (query language, Notifications 6), so the reader knows the
-answer may be missing memos and can fix the *lookup*.
-
-1. Each malformed *explicit* *attribute* gets a report line,
-   `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the *attribute* as
-   written in the *lookup*, escapes included. When another transport
-   passed it, it is printed as passed, except for line feeds (4).
+1. Each malformed *explicit* *attribute* (query language, Notifications
+   6) gets a report line, `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is
+   the *attribute* as written in the *lookup*, escapes included. When
+   another transport passed it, it is printed as passed, except for line
+   feeds (4).
 2. REASON is `syntax` when the *attribute* doesn't match the query
    language's `attribute` rule, or `type` and the *name*'s type when its
    value doesn't fit that type. Types are written `string`, `path`,
@@ -228,11 +221,8 @@ path=~/src/** # [matching=glob]
 
 ## Scope
 
-The scope exists only to give the reader the right context for an
-instruction. One algorithm without special cases produces it, and it may
-leave out part of why a memo matched. It is built from the memo's
-*filters*, not from the call, so the instruction still reads right as
-the work moves to other sessions they *cover*.
+The scope gives the reader the context for an instruction, and may
+leave out part of why a memo matched.
 
 1. A memo's scope is built from its *filters* that *cover* the call's
    *notification*. Each becomes an **alternative**: the *filter*'s
@@ -272,21 +262,14 @@ the work moves to other sessions they *cover*.
    share come first, so neighbouring scope lines start alike, then in the
    order the *filter* writes them.
 
-`topic!=finance` reads as every topic but finance, so it stays in the
-scope as written. Values keep the *filter*'s escapes, so a space in a
-value is `\ `.
-
 ## Reading instruction
 
-Informative. An implementation gives its reader an instruction for
-reading answers (see the start of this spec), in its own words and as
-long as a given reader needs.
+Informative. An implementation that delivers answers some other way
+gives its reader an instruction for reading them (see the start of this
+spec), in its own words and as long as a given reader needs.
 
-The instruction builds on how the agent already reads the notation,
-rather than going against it. The notation is chosen so that an agent
-reads and writes it correctly with no instruction at all: shell globs,
-brace sets, `KEY=VALUE`, `#` comments, backslash escapes and plain
-words.
+The instruction builds on how the agent already reads the notation
+(query language, Requirement 9), rather than going against it.
 
 Whatever its wording, the instruction conveys:
 
