@@ -2,7 +2,7 @@
 
 Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. It has no version of its own; each row of its table
-is one (Memo versions).
+(Memo versions) is a memo version.
 
 This spec says how the specs are versioned, which versions a store
 states, and what an implementation does with a store whose versions
@@ -33,8 +33,8 @@ meaning is for what it defines.
    (Memo versions).
 2. **Output version**: the oldest output version its instructions were
    written for (output, Version).
-3. **Encoding version**: the version of the encoding the store is
-   written in, as that encoding defines it.
+3. **Encoding version**: the oldest version of its encoding the store
+   needs, as that encoding defines it.
 
 How a store states them is its encoding's.
 
@@ -63,9 +63,10 @@ How a store states them is its encoding's.
    rejects the store. Instructions written for a newer minor may rely
    on output an older version never prints, and the reader can't tell
    from the answer that anything is missing.
-4. An implementation that can't read the store's encoding version, or
-   reads it but the encoding version can't carry the store's memo
-   version, rejects the store.
+4. An implementation that can't read the store's encoding version
+   rejects the store, a newer minor version included. An older parser
+   can misread syntax it doesn't know, which changes what the store
+   means instead of only removing instructions.
 5. A rejected store is left out as a whole, with a `version` problem
    (store model, Problems).
 
