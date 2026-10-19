@@ -6,9 +6,9 @@ with it is wrong. Sections marked **Open** have no agreed text yet.
 This spec says what memo prints for a reader to act on: which memos'
 instructions appear, in what order, and how the reader learns what each
 applies to. Which memos a call selects is the query language's
-([query-language.md](query-language.md)); how memos are stored is the
-file format's ([file-format.md](file-format.md)). Words set in italics
-carry the meaning those specs give them.
+([query-language.md](query-language.md)); what a store holds is the
+store model's ([store-model.md](store-model.md)), however it is stored.
+Words set in italics carry the meaning those specs give them.
 
 It covers what the answer to a *lookup* (`` `memo:get:…` `` or
 `` `memo:list…` ``) contains and how it reads: everything a store's
@@ -25,8 +25,8 @@ some other way also provides the instruction for reading them.
 - **Reader**: whoever acts on the output, an agent or a person.
 - **Result**: the memos a *lookup* returns: for `` `memo:get:N` ``, the
   memos that *cover* N; for `` `memo:list…` ``, the *listed filters*
-  (query language, Lookups). A memo with `state=disabled` (file format,
-  `pragmas`) is never in a result.
+  (query language, Lookups). A disabled memo (store model, Pragmas) is
+  never in a result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
@@ -54,15 +54,16 @@ some other way also provides the instruction for reading them.
 
 ## Version
 
-A version is `MAJOR.MINOR`, numbered as the file format's are (file
-format, Versions). Output never prints it: a reader can't act on one.
+A version is `MAJOR.MINOR`, numbered as the query language's are
+(query language, Versions). Output never prints it: a reader can't act
+on one.
 
 1. Within a major version, a new minor version only changes output in
    ways that instructions written for an older minor still read
    correctly. Anything else needs a new major version.
 2. Instructions that tell a reader how to read output depend on the
    version they were written for, so a store states the oldest output
-   version its instructions were written for (file format, `output`). An
+   version its instructions were written for (store model, Versions). An
    implementation that doesn't print that major version, or prints only
    an older minor version, rejects the store.
 3. An answer is printed at one version, the implementation's own.
@@ -71,10 +72,10 @@ format, Versions). Output never prints it: a reader can't act on one.
 
 The result's memos are ordered as follows.
 
-1. A memo with `after=X` comes after the memo X refers to, and a memo
-   with `before=X` before it, when both are in the result (file format,
-   `pragmas` and Memo references). A *memo reference* to a memo not in
-   the result orders nothing.
+1. A memo with an `after` pragma X comes after the memo X refers to,
+   and a memo with a `before` pragma X before it, when both are in the
+   result (store model, Pragmas and Memo references). A *memo
+   reference* to a memo not in the result orders nothing.
 2. Memos that come before and after each other through 1, directly or
    through other memos, form a cycle. 1 sets no order among the memos
    of a cycle; their pragmas toward memos outside it still apply. A
@@ -94,7 +95,7 @@ The result's memos are ordered as follows.
    by block from the first. The store order is the order the stores
    give their memos: stores in the order the call lists them (a call
    parameter, not part of this spec), and the memos of one store as
-   its format orders them (file format, Memo order). It never comes
+   the store orders them (store model, Memo order). It never comes
    from slugs or store names.
 
 A memo is identified by its store and its slug, so two memos with one
@@ -105,9 +106,8 @@ slug in different stores are both in the result.
 1. The output is the report lines (Reports), then the result's blocks
    in order, separated by one empty line, ending in a line break. An
    answer with no report lines and an empty result prints nothing.
-2. A block is the memo's `instructions` section as the file format reads
-   it (leading and trailing blank lines trimmed). A memo whose
-   instructions are empty prints no block and no scope line.
+2. A block is the memo's instructions (store model, Instructions). A
+   memo whose instructions are empty prints no block and no scope line.
 3. A scope line, `SCOPE: ` followed by the scope, comes before the first
    block and before every block whose scope differs from the previous
    block's.
@@ -152,9 +152,9 @@ missing memos and can fix the *lookup*.
 3. A problem with the setup that leaves something out of the
    answer gets a report line, `BROKEN: PROBLEM: DETAIL`, in every
    answer while it lasts. PROBLEM is the name whoever defines the
-   problem gives it (the file format's Problems, the implementation, or
-   another spec), and DETAIL, last, says where. Identical lines are
-   printed once.
+   problem gives it (the store model's Problems, an encoding's, the
+   implementation, or another spec), and DETAIL, last, says where.
+   Identical lines are printed once.
 4. Report lines always come first, before any scope line:
    `MALFORMED:` lines in the order the *attributes* were passed, then
    `BROKEN:` lines, then one empty line when blocks follow. A line
@@ -188,9 +188,8 @@ come first, as in a `get` answer (Reports).
    `[KEY=VALUE ...]`, separated by spaces: `type=TYPE` on a *name*'s
    line when its type isn't `string`, and `matching=glob` on a glob.
    The rest of the comment is a definition.
-5. A *name*'s definitions come from the `facets` sections, a
-   *focus*'s from the `terms` sections (file format), of every loaded
-   store, in store order.
+5. A *name*'s and a *focus*'s definitions come from every loaded
+   store (store model, Definitions), in store order.
 6. A *name* or *focus* with several definitions gets one per line: the
    first in its comment, the others on the lines below it, each indented
    to the first one's ` # `. Byte-identical definitions are printed

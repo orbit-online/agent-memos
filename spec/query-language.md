@@ -151,12 +151,12 @@ number. One version covers everything this spec defines: *filters*,
    *overlapping* the same *notifications*. Anything else needs a new
    major version, a newly reserved byte included, since values that use
    it unescaped would change meaning.
-2. A store states the oldest version its *filters* need (file format,
-   `query`). An implementation that doesn't support that major version,
+2. A store states the oldest version its *filters* need (store model,
+   Versions). An implementation that doesn't support that major version,
    or supports only an older minor version, rejects the store.
 3. A *lookup* in a memo's instructions is written in the query language
-   version its store states in `query`, so migrating a store migrates its
-   *lookups* too.
+   version its store states (store model, Versions), so migrating a
+   store migrates its *lookups* too.
 4. A caller may state the version its *notification* follows; how is a
    call parameter. A *notification* with no stated version is read at
    the implementation's own version. One with a stated version is
