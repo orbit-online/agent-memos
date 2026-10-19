@@ -326,7 +326,8 @@ trailing zeros in fractional seconds don't count (`22:00:00` is
 `22:00:00.0`). `date-time` values are equal when they name the same
 instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`). The
 output and the store model compare *constraints* and definitions by
-rules of their own (output, Scope 2; store model, Definitions 5).
+whether their values are the same value (Grammar) instead of by type
+(output, Scope 2; store model, Definitions 5).
 
 Paths: the path type has the form of Notifications 5, so a *filter*'s
 path value that breaks it is an error. Glob bytes count as ordinary
