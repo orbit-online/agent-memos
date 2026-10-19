@@ -16,10 +16,8 @@ differ from its own. The specs it covers are the query language
 
 A version is `MAJOR.MINOR`, two decimal numbers without leading zeros,
 numbered as HTTP's are
-([RFC 9110, section 2.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.5)):
-a new major version for incompatible changes, a new minor version for
-additions. Corrections to the text that change no meaning get no new
-number.
+([RFC 9110, section 2.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.5)).
+Corrections to the text that change no meaning get no new number.
 
 Within a major version, a new minor version only widens what is valid:
 what is valid under 1.1 is valid under 1.4, with the same meaning.
@@ -69,6 +67,3 @@ How a store states them is its encoding's.
    means instead of only removing instructions.
 5. A rejected store is left out as a whole, with a `version` problem
    (store model, Problems).
-
-A *notification* states no version: it is read at the implementation's
-own (query language, Versions).
