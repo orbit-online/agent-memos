@@ -51,10 +51,9 @@ what they say.
   collectively exhaustive. `topic` is a *facet* like any other; the query
   language has no topic-based subscription in the publish/subscribe sense.
 - **Situation**: where and when an instruction is delivered, independent
-  of what it is about:[^dey] `arch`, `machine`, `environment`,
-  `capability.*`, `session-phase`, `path`, `hook`, `date`, `time`. `path`
-  is a *situation*: an instruction for `path=/tmp` holds for whatever work
-  happens there. `repo` is a *classification*: an instruction for a repo
+  of what it is about:[^dey] such as `arch`, `path`, `hook` or `date`.
+  `path` is a *situation*: an instruction for `path=/tmp` holds for
+  whatever work happens there. `repo` is a *classification*: an instruction for a repo
   follows the repo wherever it is checked out.
 
 The line between the two isn't sharp: a path can be what an instruction
@@ -255,9 +254,8 @@ on as such instead of dropping it silently.
    or `..` elements. Symlinks aren't resolved. A path value that breaks
    this is malformed (6). A path value under `$HOME` is written with
    `~` before matching (`/home/u/src` becomes `~/src`, `/home/u`
-   becomes `~`), since shells expand an unquoted `path=~/...`. Under
-   means at an element boundary: `/home/user` is not under `/home/u`.
-   Values of other types keep `~` literal.
+   becomes `~`). Under means at an element boundary: `/home/user` is
+   not under `/home/u`. Values of other types keep `~` literal.
 6. An *attribute* is **malformed** when it doesn't match `attribute`
    (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit its
    *name*'s type, or it holds a byte the transport can't carry. The
@@ -283,11 +281,8 @@ Values are typed: strings, paths, booleans, and the date and time types
 A type belongs to a *name*, never to a single value or *constraint*, so
 nothing in a *filter* or a *notification* spells it out. Which *names*
 have which type is declared outside the query language; a *name* without
-a declared type is a string. *Classification* *attributes* are strings:
-*foci* name categories, which are
-[nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and need
-no order. A value in a *filter* that doesn't fit its *name*'s type
-is an error; for a *notification*, see Notifications.
+a declared type is a string. A value in a *filter* that doesn't fit its
+*name*'s type is an error; for a *notification*, see Notifications.
 
 The date and time types are written as the rules of the same names in
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), a profile
@@ -332,8 +327,9 @@ whether their values are the same value (Grammar) instead of by type
 Paths: the path type has the form of Notifications 5, so a *filter*'s
 path value that breaks it is an error. Glob bytes count as ordinary
 bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
-*filter* writes a path under `$HOME` with `~` (`~/src`), since a
-*notification*'s paths are rewritten that way (Notifications 5).
+*filter* path value under the session's `$HOME` written without `~`
+never matches in that session, since a *notification*'s paths are
+rewritten (Notifications 5).
 
 ## Matching
 
@@ -372,8 +368,7 @@ bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
 describes. *Overlaps* asks whether it could apply to a session that agrees
 with the *notification* on every *name* the *notification* has, whatever the
 session's other *attributes* are: with `topic=memos`, every memo about
-memos *overlaps*, whatever else it constrains. Which of the two a use of
-an implementation needs is not part of the query language.
+memos *overlaps*, whatever else it constrains.
 
 1. A **completion** of a *single-valued notification* adds *attributes* for
    *names* it has no *attribute* of, each with a value a *notification*

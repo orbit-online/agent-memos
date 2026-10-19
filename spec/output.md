@@ -148,7 +148,6 @@ answer may be missing memos and can fix the *lookup*.
    `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the *attribute* as
    written in the *lookup*, escapes included. When another transport
    passed it, it is printed as passed, except for line feeds (4).
-   ATTRIBUTE comes last, so it needs no further escaping.
 2. REASON is `syntax` when the *attribute* doesn't match the query
    language's `attribute` rule, or `type` and the *name*'s type when its
    value doesn't fit that type. Types are written `string`, `path`,

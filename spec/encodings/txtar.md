@@ -299,7 +299,7 @@ The store model's Problems apply, with these additions.
 |---|---|---|
 | `encoding` | The file isn't UTF-8 (Layout). | The store. |
 | `version` | The `store` section is missing. | The store. |
-| `entry` | An entry name breaks Layout, names no section, or is both an entry and the leading elements of another. | The entry; for `a` beside `a/b`, both entries. |
+| `entry` | An entry name breaks Layout or names no section. | The entry; for `a` beside `a/b`, both entries. |
 | `duplicate-entry` | An entry name appears twice, or a slug equals the name of a store section the store has. | The memo; for a store section given twice, the store. |
 
 A line that breaks Syntaxes or its section's rules is a broken
@@ -309,8 +309,7 @@ in `pragmas` a `pragmas` problem, in `imports`, `facets`, `terms` or
 `output` line is a `version` problem instead. A broken `filter` line
 leaves out only that *filter*.
 
-A slug equal to the name of a store section the store has is only a
-`duplicate-entry` problem.
+Where an entry name fits both rows, `duplicate-entry` applies.
 
 A problem's detail names the entry after the store.
 
