@@ -10,22 +10,22 @@ learns what each applies to. Which memos a call selects is the query language's
 store model's ([store-model.md](store-model.md)), however it is stored.
 Words set in italics carry the meaning those specs give them.
 
-It covers what the answer to a *lookup* (`` `memo:get:…` `` or
+It covers what the answer to a lookup (`` `memo:get:…` `` or
 `` `memo:list…` ``) contains and how it reads. Stores are portable
 between implementations, so this is everything a store's instructions
-can tell a reader about the answer. How a *lookup* is carried out and
+can tell a reader about the answer. How a lookup is carried out and
 how its answer reaches the reader are the implementation's (query
 language, Lookups 6), and so are flags, diagnostics outside the answer,
 other commands, and files that deliver answers ahead of time to a
-reader that can't carry out a *lookup*. An implementation that delivers
+reader that can't carry out a lookup. An implementation that delivers
 answers some other way also provides the instruction for reading them.
 
 ## Model
 
 - **Reader**: whoever acts on the output, an agent or a person.
-- **Result**: the memos a *lookup* returns: for `` `memo:get:N` ``, the
-  memos that *cover* N; for `` `memo:list…` ``, the memos with a *listed
-  filter* (query language, Lookups). A disabled memo (store model,
+- **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
+  memos that cover N; for `` `memo:list…` ``, the memos with a listed
+  filter (query language, Lookups). A disabled memo (store model,
   Pragmas) is never in a result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
@@ -35,9 +35,9 @@ answers some other way also provides the instruction for reading them.
 
 1. **Attribution.** The reader can tell what each instruction applies to,
    since one call can return memos from several fields. (Scope.)
-2. **Context economy.** The output carries instructions, scope lines
-   and report lines only: no memo names, stores, markers or *attributes* the reader can do
-   nothing with. (Layout 4, Scope 1.)
+2. **Context economy.** The output carries instructions, scope lines and
+   report lines only: no memo names, stores, markers or attributes the
+   reader can do nothing with. (Layout 4, Scope 1.)
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
 4. **Document shape.** Instructions that share a scope sit together under
@@ -47,7 +47,7 @@ answers some other way also provides the instruction for reading them.
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. (Versions.)
-6. **Degradation.** A problem in one *attribute*, memo or store never
+6. **Degradation.** A problem in one attribute, memo or store never
    empties the answer: the implementation leaves out what it can't use,
    says so in a report line, and answers with the rest. (Order 2,
    Reports.)
@@ -69,43 +69,42 @@ prints its version: a reader can't act on one.
 The scope gives the reader the context for an instruction, and may
 leave out part of why a memo matched.
 
-1. A memo's scope is built from its *filters* that *cover* the call's
-   *notification*. Each becomes an **alternative**: the *filter*'s
-   *constraints*, written as in the *filter*, without those on *names*
-   whose *attributes* in the *notification* are all *injected*. *Injected*
-   *attributes* hold for the whole session; a caller that passes one
+1. A memo's scope is built from its filters that cover the call's
+   notification. Each becomes a **clause**: the filter's
+   constraints, written as in the filter, without those on attribute
+   names whose attributes in the notification are all injected. Injected
+   attributes hold for the whole session; a caller that passes one
    explicitly sees it.
 2. A scope is **narrower** than another, and the other **broader**, when
    it applies only where the other applies too; the formal name is
    subsumption,[^subsumption] the words are a thesaurus's.[^skos] It is
-   checked on the *constraints*, not on what they match. First, each set
-   *constraint* `NAME={A,B}` is expanded into one alternative per
-   member. Then the check finds a scope narrower than another when each
-   of its alternatives has all the *constraints* of some alternative of
-   the other. Two
-   *constraints* are the same when their *names* and operators are and
-   their values are the same value (query language, Grammar): `rel\ease`
-   is `release`. Globs, `!=` and ordering *constraints* are only compared
-   for sameness, so a scope can be narrower in meaning without the
-   check finding it. `activity=coding language=go`
-   is narrower than `activity=coding`, `topic=memos` than
+   checked on the constraints, not on what they match. First, each set
+   constraint `NAME={A,B}` is expanded into one clause per member. Then
+   the check finds a scope narrower than another when each of its
+   clauses has all the constraints of some clause of the other. Two
+   constraints are the same when their attribute names and operators are
+   and their values are the same value (query language, Grammar):
+   `rel\ease` is `release`. Globs, `!=` and ordering constraints are
+   only compared for sameness, so a scope can be narrower in meaning
+   without the check finding it. `activity=coding language=go` is
+   narrower than `activity=coding`, `topic=memos` than
    `topic={memos,nix}`, and every scope than `general`.
-3. An alternative narrower than another alternative of the same scope
+3. A clause narrower than another clause of the same scope
    is dropped, by the
    [absorption law](https://en.wikipedia.org/wiki/Absorption_law)
    (A or (A and B) is A). Of two that are each narrower than the other,
-   the later *filter*'s is dropped. An empty alternative therefore
+   the later filter's is dropped. An empty clause therefore
    leaves only itself.
-4. A scope with one empty alternative is written `general`. Otherwise
-   its alternatives are joined by ` | `, in the order of the memo's
-   *filters* (store model, Pragmas), and the *constraints* in each by a
-   space, as in a *filter*.
+4. A scope with one empty clause is written `general`. Otherwise
+   its clauses are joined by ` | `, in the order of the memo's
+   filters (store model, Pragmas), and the constraints in each by a
+   space, as in a filter.
 5. Two scopes are the same when each is narrower than the other. A
    scope line shared by blocks that spell it differently is written as
    the first of them spells it.
-6. Within an alternative, *constraints* that more blocks of the answer
+6. Within a clause, constraints that more blocks of the answer
    share come first, so neighbouring scope lines start alike, then in the
-   order the *filter* writes them.
+   order the filter writes them.
 
 ## Order
 
@@ -171,19 +170,20 @@ This spec doesn't prevent it.
 ## Reports
 
 Report lines say what is wrong, for whoever can fix it. There are two
-kinds, for two readers: `MALFORMED:` for the reader's own *lookup*,
+kinds, for two readers: `MALFORMED:` for the reader's own lookup,
 which it can fix, and `BROKEN:` for anything else, which the user has
 to fix.
 
-1. Each malformed *explicit* *attribute* (query language, Notifications
+1. Each malformed explicit attribute (query language, Notifications
    6) gets a report line, `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is
-   the *attribute* as written in the *lookup*, escapes included. When
+   the attribute as written in the lookup, escapes included. When
    another transport passed it, it is printed as passed, except for line
    feeds (4).
-2. REASON is `syntax` when the *attribute* doesn't match the query
-   language's `attribute` rule, or `type` and the *name*'s type when its
-   value doesn't fit that type. Types are written `string`, `path`,
-   `full-date`, `partial-time`, `date-time` and `boolean`.
+2. REASON is `syntax` when the attribute doesn't match the query
+   language's `attribute` rule, or `type` and the type of its attribute
+   name when its value doesn't fit that type. Types are written
+   `string`, `path`, `full-date`, `partial-time`, `date-time` and
+   `boolean`.
 3. A problem the user has to fix gets a report line,
    `BROKEN: PROBLEM: DETAIL`, in every answer while it lasts, whether
    or not it left anything out of that answer. PROBLEM is the name whoever defines the
@@ -191,7 +191,7 @@ to fix.
    implementation, or another spec), and DETAIL, last, says where.
    Identical lines are printed once.
 4. Report lines always come first, before any scope line:
-   `MALFORMED:` lines in the order the *attributes* were passed, then
+   `MALFORMED:` lines in the order the attributes were passed, then
    `BROKEN:` lines, then one empty line when blocks follow. A line
    starting `MALFORMED: ` or `BROKEN: ` after the first scope line is
    part of an instruction. A line feed in a report line's ATTRIBUTE or
@@ -209,37 +209,37 @@ Answer in English.
 ## Listings
 
 A `list` answer (query language, Lookups 3 to 5) prints a line for each
-*name* or *focus*, optionally followed by a comment. Only the *listed
-filters* of the result's memos count. Report lines come first, as in a
-`get` answer (Reports).
+attribute name or focus, optionally followed by a comment. Only the
+listed filters of the result's memos count. Report lines come first, as
+in a `get` answer (Reports).
 
-1. `` `memo:list` `` prints each *name* on a line of its own.
+1. `` `memo:list` `` prints each attribute name on a line of its own.
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
-   when `` `memo:list` `` doesn't list N (N is a *name* the
-   implementation injects, or no *listed filter* constrains it). Then it
-   prints one line per value the *listed filters* name for N, as a
-   *focus*: `N=VALUE`. Values that are the same value (query language,
+   when `` `memo:list` `` doesn't list N (N is an attribute name the
+   implementation injects, or no listed filter constrains it). Then it
+   prints one line per value the listed filters name for N, as a
+   focus: `N=VALUE`. Values that are the same value (query language,
    Grammar) get one line. VALUE is the value as read, with only the
    escapes it needs. A reserved byte that stands for itself is escaped,
    so a glob's literal `*` and `?` are escaped and its special ones
    aren't. A backtick is escaped too (query language, Lookups 1).
    Nothing else is escaped. A line that isn't a glob can therefore be
-   copied into a *lookup*.
+   copied into a lookup.
 3. Lines come in store order (store model, Memo order) of the first
-   *listed filter* that names them. Lines first named by the same
-   *filter* follow the order of its *constraints*, then the order of a
+   listed filter that names them. Lines first named by the same
+   filter follow the order of its constraints, then the order of a
    set's members.
 4. A comment is exactly ` # ` after the line, with no alignment across
    lines. It may start with `[KEY=VALUE ...]`, the pairs separated by
-   spaces: `type=TYPE` on a *name*'s line when its type isn't `string`
-   (TYPE as in Reports 2), and `matching=glob` on a glob. The rest of
-   the comment is a definition.
-5. A *name*'s and a *focus*'s definitions come from every loaded
+   spaces: `type=TYPE` on an attribute name's line when its type isn't
+   `string` (TYPE as in Reports 2), and `matching=glob` on a glob. The
+   rest of the comment is a definition.
+5. An attribute name's and a focus's definitions come from every loaded
    store (store model, Definitions), in store order.
-6. A *name* or *focus* with several definitions gets one per line: the
-   first in its comment, the others on the lines below it, each with its
-   `#` under the first one's `#`, then a space. Byte-identical
-   definitions are printed once.
+6. An attribute name or focus with several definitions gets one per
+   line: the first in its comment, the others on the lines below it,
+   each with its `#` under the first one's `#`, then a space.
+   Byte-identical definitions are printed once.
 
 ```
 topic # A system, tool or kind of artifact the work is about
@@ -273,24 +273,24 @@ Whatever its wording, the instruction conveys:
 
 1. A scope line applies to the blocks below it, up to the next one.
 2. `general` applies to all work.
-3. *Constraints* are written as in query language *filters*: `=`, `!=`
+3. Constraints are written as in query language filters: `=`, `!=`
    as everything but that value, `{a,b}` as any of them, globs, and
    `<`, `<=`, `>`, `>=` for ordered values.
-4. A space means all of them hold, ` | ` that one of the alternatives
+4. A space means all of them hold, ` | ` that one of the clauses
    does.
 5. Values the session holds throughout never appear in a scope.
 6. Narrower scopes follow the broader ones they fall within; otherwise
    blocks come in the order their stores were written.
 7. `MALFORMED:` lines, only ever at the start of an answer, mean the
-   *lookup* had a malformed *attribute*, which was left out, so the answer
+   lookup had a malformed attribute, which was left out, so the answer
    may lack memos; the reason says what to fix.
 8. `BROKEN:` lines, right after those, mean the setup has a problem the
    user needs to fix, and the answer may lack instructions because of
    it.
-9. In a `list` answer, each line can go into a *lookup* as it stands,
+9. In a `list` answer, each line can go into a lookup as it stands,
    except a line marked `matching=glob`, which stands for any value it
-   matches. A *name* without a `type=` is a string. Text after the
-   brackets is a definition; several definitions are alternatives.
+   matches. An attribute name without a `type=` is a string. Text after
+   the brackets is a definition; several definitions are alternatives.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.

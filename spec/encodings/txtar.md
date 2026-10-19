@@ -7,7 +7,7 @@ have no agreed text yet.
 This spec is an encoding of the store model
 ([store-model.md](../store-model.md)): it says how a store is written
 down as a txtar file. What a store holds and means is the store model's;
-what a memo's *filters* mean is the query language's
+what a memo's filters mean is the query language's
 ([query-language.md](../query-language.md)); how versions work is
 [versions.md](../versions.md)'s. Words set in italics carry the meaning
 those specs give them.
@@ -25,13 +25,13 @@ those specs give them.
 | memo version, output version | `store` section, `memo`, `output` |
 | name, description | `store` section, `name`, `description` |
 | imports | `imports` section |
-| definitions of *names* | `facets` section |
+| definitions of attribute names | `facets` section |
 | definitions of values | `terms` section |
 | a memo | the entries `<slug>/<section>` |
 | pragmas | `<slug>/pragmas` |
 | annotations | `<slug>/annotations` |
 | instructions | `<slug>/instructions` |
-| extension properties | `@` keys in any properties section |
+| extension properties | `@` keys in any key-value section |
 | memo order | the order of `instructions` entries (Memo order) |
 
 ## Design goal
@@ -107,9 +107,9 @@ then each memo's entries together as `pragmas`, `annotations`,
 
 ## Syntaxes
 
-Every section uses one of two syntaxes: properties or free-form.
+Every section uses one of two syntaxes: **key-value** or free-form.
 
-### Properties
+### Key-value
 
 One `KEY=VALUE` per line. The first `=` ends the key. A key is one or
 more bytes other than `=` (0x3D), line feed (0x0A) and carriage return
@@ -195,15 +195,15 @@ form.
 ### `facets` and `terms`
 
 Both sections: each line is one definition, in the order of the lines,
-so a repeated key gives a *name*, or a value, several definitions. A
-here-document holding a line feed is an error.
+so a repeated key gives an attribute name, or a value, several
+definitions. A here-document holding a line feed is an error.
 
-`facets`: properties defining *names* (store model, Definitions). The
-section is optional.
+`facets`: properties defining attribute names (store model,
+Definitions). The section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
-| a *name* | yes | A definition of the *name*. |
+| an attribute name | yes | A definition of the attribute name. |
 
 ```
 -- facets --
@@ -211,12 +211,12 @@ topic=A system, tool or kind of artifact the work is about
 activity=The kind of work done within a topic
 ```
 
-`terms`: properties defining values of *names* (store model,
+`terms`: properties defining values of attribute names (store model,
 Definitions). The section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
-| a *name* | yes | A value, optionally followed by one or more spaces or tabs and a definition of the value. |
+| an attribute name | yes | A value, optionally followed by one or more spaces or tabs and a definition of the value. |
 
 ```
 -- terms --
@@ -236,10 +236,10 @@ definition, which is valid (store model, Linting 4).
 
 Properties, one per pragma (store model, Pragmas), keyed `filter`,
 `before`, `after` and `state`. The section is optional. A memo's
-*filters* are in the order of their `filter` lines.
+filters are in the order of their `filter` lines.
 
-The value after `filter=` is the *filter* exactly as the query language
-writes it; the first `=` on the line ends the key, so the *filter*'s
+The value after `filter=` is the filter exactly as the query language
+writes it; the first `=` on the line ends the key, so the filter's
 own `=` signs are part of the value. A here-document holding a line
 feed is an error.
 
@@ -300,7 +300,7 @@ property of whatever the section holds: in `store` a `store` problem,
 in `pragmas` a `pragmas` problem, in `imports`, `facets`, `terms` or
 `annotations` a `property` problem. A broken `format`, `memo` or
 `output` line is a `version` problem instead. A broken `filter` line
-leaves out only that *filter*.
+leaves out only that filter.
 
 Where an entry name fits both rows, `duplicate-entry` applies.
 
@@ -311,7 +311,7 @@ A problem's detail names the entry after the store.
 Valid but likely mistakes, besides the store model's (store model,
 Linting), which this spec leaves to linters:
 
-1. A blank line in a properties section.
+1. A blank line in a key-value section.
 2. A memo whose entries are not adjacent.
 
 ## Example
