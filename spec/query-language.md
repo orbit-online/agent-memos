@@ -240,9 +240,7 @@ on as such instead of dropping it silently.
 4. An *explicit* *attribute* replaces every *injected* *attribute* of
    the same *name*, so a caller can override what the implementation
    would inject.
-5. A path value is absolute: it starts with `/`, or is `~` or starts
-   with `~/`. It has no trailing `/` (but `/` itself) and no empty, `.`
-   or `..` elements. Symlinks aren't resolved. A path value that breaks
+5. A path value that breaks
    this is malformed (6). A path value under `$HOME` is written with
    `~` before matching (`/home/u/src` becomes `~/src`, `/home/u`
    becomes `~`). Under means at an element boundary: `/home/user` is
@@ -275,6 +273,18 @@ have which type is declared outside the query language; a *name* without
 a declared type is a string. A value in a *filter* that doesn't fit its
 *name*'s type is an error; for a *notification*, see Notifications.
 
+Paths: A path value is absolute: it starts with `/`, or is `~` or starts
+with `~/`. It has no trailing `/` (but `/` itself) and no empty, `.`
+or `..` elements. Symlinks aren't resolved.
+the path type has the form of Notifications 5, so a *filter*'s
+path value that breaks it is an error. Glob bytes count as ordinary
+bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
+*filter* path value under the session's `$HOME` written without `~`
+never equals the session's path, since a *notification*'s paths are
+rewritten (Notifications 5).
+
+Booleans are `true` and `false`.
+
 The date and time types are written as the rules of the same names in
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), a profile
 of [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601), with no extensions.
@@ -302,8 +312,6 @@ time>=22:00:00
 time<06:00:00
 ```
 
-Booleans are `true` and `false`.
-
 To decide whether a *constraint* is met (Matching), values are compared
 by their type's equality, after their escapes are removed. Strings, paths,
 `full-date` values and booleans are equal when their bytes are.
@@ -314,13 +322,6 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`). The
 output and the store model compare *constraints* and definitions by
 whether their values are the same value (Grammar) instead of by type
 (output, Scope 2; store model, Definitions 5).
-
-Paths: the path type has the form of Notifications 5, so a *filter*'s
-path value that breaks it is an error. Glob bytes count as ordinary
-bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
-*filter* path value under the session's `$HOME` written without `~`
-never equals the session's path, since a *notification*'s paths are
-rewritten (Notifications 5).
 
 ## Matching
 

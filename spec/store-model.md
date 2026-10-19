@@ -166,7 +166,7 @@ answer to a *lookup*, its *filters* are never listed, its `before` and
 no memo. Nothing else about it changes: it is still checked for
 problems, and its slug is still taken.
 
-### Extension properties
+## Extension properties
 
 A store or a memo may carry properties whose keys start with `@`. They
 belong to whoever uses them, and an implementation ignores them.
@@ -190,6 +190,11 @@ left to a linter (Linting 3).
 ## Memo order
 
 A store orders its memos. How is the encoding's.
+The store order is the order the stores
+give their memos: stores in the order the call lists them (a call
+parameter, not part of this spec), and the memos of one store as
+the store orders them (store model, Memo order). It never comes
+from slugs or store names.
 
 ## Problems
 

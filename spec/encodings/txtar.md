@@ -192,7 +192,11 @@ An explicit alias is a key, so it contains no `=`, doesn't start with
 store with such an alias is valid in the store model but has no txtar
 form.
 
-### `facets`
+### `facets` and `terms`
+
+Both sections: each line is one definition, in the order of the lines,
+so a repeated key gives a *name*, or a value, several definitions. A
+here-document holding a line feed is an error.
 
 Properties defining *names* (store model, Definitions). The section is
 optional.
@@ -206,8 +210,6 @@ optional.
 topic=A system, tool or kind of artifact the work is about
 activity=The kind of work done within a topic
 ```
-
-### `terms`
 
 Properties defining values of *names* (store model, Definitions). The
 section is optional.
@@ -227,10 +229,6 @@ repo=example/* The team's open-source repos
 The value ends at the first space or tab that isn't escaped, so a space
 in it is `\ `. A value with no definition after it has an empty
 definition, which is valid (store model, Linting 4).
-
-Both sections: each line is one definition, in the order of the lines,
-so a repeated key gives a *name*, or a value, several definitions. A
-here-document holding a line feed is an error.
 
 ## Memo sections
 

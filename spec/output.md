@@ -64,6 +64,49 @@ prints its version: a reader can't act on one.
    written for (versions.md, What a store states and Reading a store).
 3. An answer is printed at one version, the implementation's own.
 
+## Scope
+
+The scope gives the reader the context for an instruction, and may
+leave out part of why a memo matched.
+
+1. A memo's scope is built from its *filters* that *cover* the call's
+   *notification*. Each becomes an **alternative**: the *filter*'s
+   *constraints*, written as in the *filter*, without those on *names*
+   whose *attributes* in the *notification* are all *injected*. *Injected*
+   *attributes* hold for the whole session; a caller that passes one
+   explicitly sees it.
+2. A scope is **narrower** than another, and the other **broader**, when
+   it applies only where the other applies too; the formal name is
+   subsumption,[^subsumption] the words are a thesaurus's.[^skos] It is
+   checked on the *constraints*, not on what they match. First, each set
+   *constraint* `NAME={A,B}` is expanded into one alternative per
+   member. Then the check finds a scope narrower than another when each
+   of its alternatives has all the *constraints* of some alternative of
+   the other. Two
+   *constraints* are the same when their *names* and operators are and
+   their values are the same value (query language, Grammar): `rel\ease`
+   is `release`. Globs, `!=` and ordering *constraints* are only compared
+   for sameness, so a scope can be narrower in meaning without the
+   check finding it. `activity=coding language=go`
+   is narrower than `activity=coding`, `topic=memos` than
+   `topic={memos,nix}`, and every scope than `general`.
+3. An alternative narrower than another alternative of the same scope
+   is dropped, by the
+   [absorption law](https://en.wikipedia.org/wiki/Absorption_law)
+   (A or (A and B) is A). Of two that are each narrower than the other,
+   the later *filter*'s is dropped. An empty alternative therefore
+   leaves only itself.
+4. A scope with one empty alternative is written `general`. Otherwise
+   its alternatives are joined by ` | `, in the order of the memo's
+   *filters* (store model, Pragmas), and the *constraints* in each by a
+   space, as in a *filter*.
+5. Two scopes are the same when each is narrower than the other. A
+   scope line shared by blocks that spell it differently is written as
+   the first of them spells it.
+6. Within an alternative, *constraints* that more blocks of the answer
+   share come first, so neighbouring scope lines start alike, then in the
+   order the *filter* writes them.
+
 ## Order
 
 The result's memos are ordered as follows.
@@ -89,11 +132,7 @@ The result's memos are ordered as follows.
    pre-order; one in pre-order has none.
 5. The order is stable over the **store order**: of the orders 1 to 4
    allow, the output takes the earliest by store order, comparing block
-   by block from the first. The store order is the order the stores
-   give their memos: stores in the order the call lists them (a call
-   parameter, not part of this spec), and the memos of one store as
-   the store orders them (store model, Memo order). It never comes
-   from slugs or store names.
+   by block from the first.
 
 A memo is identified by its store and its slug, so two memos with one
 slug in different stores are both in the result.
@@ -218,49 +257,6 @@ path # [type=path]
 path=~/infra/clusters/prod
 path=~/src/** # [matching=glob]
 ```
-
-## Scope
-
-The scope gives the reader the context for an instruction, and may
-leave out part of why a memo matched.
-
-1. A memo's scope is built from its *filters* that *cover* the call's
-   *notification*. Each becomes an **alternative**: the *filter*'s
-   *constraints*, written as in the *filter*, without those on *names*
-   whose *attributes* in the *notification* are all *injected*. *Injected*
-   *attributes* hold for the whole session; a caller that passes one
-   explicitly sees it.
-2. A scope is **narrower** than another, and the other **broader**, when
-   it applies only where the other applies too; the formal name is
-   subsumption,[^subsumption] the words are a thesaurus's.[^skos] It is
-   checked on the *constraints*, not on what they match. First, each set
-   *constraint* `NAME={A,B}` is expanded into one alternative per
-   member. Then the check finds a scope narrower than another when each
-   of its alternatives has all the *constraints* of some alternative of
-   the other. Two
-   *constraints* are the same when their *names* and operators are and
-   their values are the same value (query language, Grammar): `rel\ease`
-   is `release`. Globs, `!=` and ordering *constraints* are only compared
-   for sameness, so a scope can be narrower in meaning without the
-   check finding it. `activity=coding language=go`
-   is narrower than `activity=coding`, `topic=memos` than
-   `topic={memos,nix}`, and every scope than `general`.
-3. An alternative narrower than another alternative of the same scope
-   is dropped, by the
-   [absorption law](https://en.wikipedia.org/wiki/Absorption_law)
-   (A or (A and B) is A). Of two that are each narrower than the other,
-   the later *filter*'s is dropped. An empty alternative therefore
-   leaves only itself.
-4. A scope with one empty alternative is written `general`. Otherwise
-   its alternatives are joined by ` | `, in the order of the memo's
-   *filters* (store model, Pragmas), and the *constraints* in each by a
-   space, as in a *filter*.
-5. Two scopes are the same when each is narrower than the other. A
-   scope line shared by blocks that spell it differently is written as
-   the first of them spells it.
-6. Within an alternative, *constraints* that more blocks of the answer
-   share come first, so neighbouring scope lines start alike, then in the
-   order the *filter* writes them.
 
 ## Reading instruction
 
