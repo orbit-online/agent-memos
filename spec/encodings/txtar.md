@@ -74,7 +74,8 @@ at v0.52.0.
 2. An entry starts at its marker line and runs to the next marker line
    or the end of the file. The lines in between are its content.
 3. Text before the first marker line is the store's comment. It is
-   free-form: any text is valid there, and memo ignores it.
+   free-form: any text is valid there, and an implementation ignores
+   it.
 4. A file that doesn't end in a line feed is read as if it did.
 
 Entry names:
@@ -91,8 +92,8 @@ Entry names:
    named `<slug>/<section>` belongs to the memo `<slug>`.
 4. An entry with any element that starts with `@` (0x40) is the
    author's, at any depth (`@notes`, `go-errors/@notes`,
-   `go-errors/@drafts/v2`), and memo ignores it. A slug that starts
-   with `@` therefore names no memo.
+   `go-errors/@drafts/v2`), and an implementation ignores it. A slug
+   that starts with `@` therefore names no memo.
 5. Every other entry is a section this spec defines: a store section
    at the root, a memo section as `<slug>/<section>`. Any other entry
    is an error. A slug can't equal the name of a store section the
@@ -145,8 +146,9 @@ here-document with no `=`, or with nothing before it, is an error.
 Text whose form this spec leaves to the implementation and to whatever
 reads it: prose, Markdown, YAML or anything else. Leading and trailing
 blank lines (store model, Instructions) are trimmed; everything between
-them is kept as written. It has no comments and no escapes. Text with a
-marker line in it has no txtar form.
+them is kept as written. The line feed ending the last line is not part
+of the text. It has no comments and no escapes. Text with a marker line
+in it has no txtar form.
 
 ## Store sections
 
@@ -239,7 +241,8 @@ here-document holding a line feed is an error.
 ### `pragmas`
 
 Properties, one per pragma (store model, Pragmas), keyed `filter`,
-`before`, `after` and `state`. The section is optional.
+`before`, `after` and `state`. The section is optional. A memo's
+*filters* are in the order of their `filter` lines.
 
 The value after `filter=` is the *filter* exactly as the query language
 writes it; the first `=` on the line ends the key, so the *filter*'s
