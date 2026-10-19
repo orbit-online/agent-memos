@@ -176,17 +176,19 @@ A name, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234):
 
 ```abnf
 store-name = first *( "/" element )
-first      = 1*( %x61-7A / DIGIT / "-" / "." )
-element    = 1*( ALPHA / DIGIT / "-" / "." / "_" / "~" )
+first      = 1*( %x61-7A / DIGIT / "-" / "." / %x80-FF )
+element    = 1*( ALPHA / DIGIT / "-" / "." / "_" / "~" / %x80-FF )
 ```
 
 1. The first element contains a dot and doesn't start with `-`.
 2. No element starts or ends with `.`.
 3. The name ends in `.memo`.
+4. Two names are the same only if their bytes are, as with slugs.
 
 The first element is by convention a domain the store's author
 controls, which keeps names unique without a registry. The rules follow
-Go's module paths, without their version and platform rules.
+Go's module paths, without their version and platform rules, and
+allow any byte from 0x80 up.
 
 ```
 -- store --
