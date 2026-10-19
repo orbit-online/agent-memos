@@ -30,7 +30,7 @@ meaning is for what it defines.
    version names one store model version and one query language version
    (Memo versions).
 2. **Output version**: the oldest output version its instructions were
-   written for (output, Version).
+   written for (output, Versions).
 3. **Encoding version**: the oldest version of its encoding the store
    needs, as that encoding defines it.
 

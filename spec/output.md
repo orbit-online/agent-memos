@@ -46,13 +46,13 @@ answers some other way also provides the instruction for reading them.
    order its author wrote it. (Order 3 to 5.)
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
-   when they can't. (Version.)
+   when they can't. (Versions.)
 6. **Degradation.** A problem in one *attribute*, memo or store never
    empties the answer: the implementation leaves out what it can't use,
    says so in a report line, and answers with the rest. (Order 2,
    Reports.)
 
-## Version
+## Versions
 
 Versions are numbered as [versions.md](versions.md) says. Output never
 prints its version: a reader can't act on one.
@@ -117,7 +117,7 @@ The result's memos are ordered as follows.
 2. Memos that come before and after each other through 1, directly or
    through other memos, form a cycle. 1 sets no order among the memos
    of a cycle; their pragmas toward memos outside it still apply. A
-   cycle is not an error; finding one is left to linters.
+   cycle is not an error.
 3. Among the orders 1 allows, the output has as few scope lines as
    possible (Layout 3).
 4. Of the orders 3 leaves, the output takes those closest to
@@ -130,9 +130,9 @@ The result's memos are ordered as follows.
    place in store order is that of its earliest memo. An order is closer
    to pre-order the fewer pairs of blocks it has in the opposite order to
    pre-order; one in pre-order has none.
-5. The order is stable over the **store order**: of the orders 1 to 4
-   allow, the output takes the earliest by store order, comparing block
-   by block from the first.
+5. The order is stable over the store order (store model, Memo order):
+   of the orders 1 to 4 allow, the output takes the earliest by store
+   order, comparing block by block from the first.
 
 A memo is identified by its store and its slug, so two memos with one
 slug in different stores are both in the result.
@@ -209,8 +209,9 @@ Answer in English.
 ## Listings
 
 A `list` answer (query language, Lookups 3 to 5) prints a line for each
-*name* or *focus*, optionally followed by a comment. Report lines
-come first, as in a `get` answer (Reports).
+*name* or *focus*, optionally followed by a comment. Only the *listed
+filters* of the result's memos count. Report lines come first, as in a
+`get` answer (Reports).
 
 1. `` `memo:list` `` prints each *name* on a line of its own.
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
@@ -224,9 +225,10 @@ come first, as in a `get` answer (Reports).
    aren't. A backtick is escaped too (query language, Lookups 1).
    Nothing else is escaped. A line that isn't a glob can therefore be
    copied into a *lookup*.
-3. Lines come in store order (Order 5) of the first *listed filter* that
-   names them. Lines first named by the same *filter* follow the order
-   of its *constraints*, then the order of a set's members.
+3. Lines come in store order (store model, Memo order) of the first
+   *listed filter* that names them. Lines first named by the same
+   *filter* follow the order of its *constraints*, then the order of a
+   set's members.
 4. A comment is exactly ` # ` after the line, with no alignment across
    lines. It may start with `[KEY=VALUE ...]`, the pairs separated by
    spaces: `type=TYPE` on a *name*'s line when its type isn't `string`

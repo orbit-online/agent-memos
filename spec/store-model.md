@@ -190,11 +190,10 @@ left to a linter (Linting 3).
 ## Memo order
 
 A store orders its memos. How is the encoding's.
-The store order is the order the stores
-give their memos: stores in the order the call lists them (a call
-parameter, not part of this spec), and the memos of one store as
-the store orders them (store model, Memo order). It never comes
-from slugs or store names.
+The **store order** is the order the stores give their memos: stores in
+the order the call lists them (a call parameter, not part of this
+spec), and the memos of one store as the store orders them. It never
+comes from slugs or store names.
 
 ## Problems
 
@@ -212,7 +211,7 @@ add, under the same terms.
 | `version` | The store's memo version is a newer minor than the implementation supports (versions.md, Reading a store). | Nothing. |
 | `version` | A *lookup* in a memo's instructions is one the implementation can't read (query language, Versions 4). | The memo. |
 | `store` | A broken name or description. | The property. A store whose name is left out is unnamed. |
-| `duplicate-store` | A store has the same name as one before it in store order (output, Order 5). | The later store. |
+| `duplicate-store` | A store has the same name as one before it in store order (Memo order). | The later store. |
 | `pragmas` | A broken pragma. | The memo. A broken filter leaves out only that *filter*, since *filters* are ORed. |
 | `property` | A broken import, definition or annotation. | The property. Imports sharing an alias or a name are all left out. |
 | `import` | An import of a name no loaded store has (Imports). | Nothing; *memo references* through it resolve to nothing, and the definitions the store relies on from it are missing. |
@@ -237,3 +236,4 @@ Valid but likely mistakes, which this spec leaves to linters:
 5. A definition of a *name* or value no loaded *filter* uses, and a
    *name* or value used by a *filter* that no loaded store defines.
 6. A store whose memo version is older than that of a store it imports.
+7. A cycle of `before` and `after` pragmas.

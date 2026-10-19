@@ -240,8 +240,8 @@ on as such instead of dropping it silently.
 4. An *explicit* *attribute* replaces every *injected* *attribute* of
    the same *name*, so a caller can override what the implementation
    would inject.
-5. A path value that breaks
-   this is malformed (6). A path value under `$HOME` is written with
+5. A path value that doesn't have the path type's form (Types) is
+   malformed (6). A path value under `$HOME` is written with
    `~` before matching (`/home/u/src` becomes `~/src`, `/home/u`
    becomes `~`). Under means at an element boundary: `/home/user` is
    not under `/home/u`. Values of other types keep `~` literal.
@@ -257,8 +257,8 @@ on as such instead of dropping it silently.
      *Overlaps* is not monotone, so leaving the *attribute* out would let
      memos *overlap* that the correct *notification* rules out.
    - A malformed *injected* *attribute* is left out, for *covers* and
-     *overlaps* alike, and reported as the problem `injected` in a
-     `BROKEN:` line (output, Reports) whose DETAIL is the *attribute*.
+     *overlaps* alike, and reported as the problem `injected`, whose
+     detail is the *attribute*.
 
    How the report reaches the caller is not part of the query language.
 
@@ -273,11 +273,10 @@ have which type is declared outside the query language; a *name* without
 a declared type is a string. A value in a *filter* that doesn't fit its
 *name*'s type is an error; for a *notification*, see Notifications.
 
-Paths: A path value is absolute: it starts with `/`, or is `~` or starts
-with `~/`. It has no trailing `/` (but `/` itself) and no empty, `.`
-or `..` elements. Symlinks aren't resolved.
-the path type has the form of Notifications 5, so a *filter*'s
-path value that breaks it is an error. Glob bytes count as ordinary
+Paths: A path value is absolute: it starts with `/`, or is `~` or
+starts with `~/`. It has no trailing `/` (but `/` itself) and no empty,
+`.` or `..` elements. Symlinks aren't resolved. A *filter*'s path value
+that breaks this form is an error. Glob bytes count as ordinary
 bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
 *filter* path value under the session's `$HOME` written without `~`
 never equals the session's path, since a *notification*'s paths are
