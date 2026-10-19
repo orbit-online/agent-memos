@@ -12,9 +12,6 @@ what a memo's *filters* mean is the query language's
 [versions.md](../versions.md)'s. Words set in italics carry the meaning
 those specs give them.
 
-The spec exists so that a store file reads the same in every
-implementation that follows it.
-
 ## Model
 
 - **File**: one store. A file name has no meaning, its extension
@@ -37,11 +34,11 @@ implementation that follows it.
 | extension properties | `@` keys in any properties section |
 | memo order | the order of `instructions` entries (Memo order) |
 
-## Principle
+## Design goal
 
-Every choice in this format serves readability and editability, for
-people and AI models alike: as little syntax as possible around the text
-that matters.
+This format is for reading and editing stores, by people and AI models
+alike, and for tracking them in git, with as little syntax as possible
+around the text that matters.
 
 ## Versions
 
@@ -103,15 +100,14 @@ Entry names:
    with Unicode whitespace has no txtar form, since a marker line trims
    it from the name.
 
-Entries may come in any order. A memo's entries need not be adjacent,
-and the store's sections may come before, between or after memos.
-Suggested order: the store's sections first, right after the comment
-(`store`, `imports`, `facets`, `terms`), then each memo's entries
-together as `pragmas`, `annotations`, `instructions`.
+Entries may come in any order. Suggested order: the store's sections
+first, right after the comment (`store`, `imports`, `facets`, `terms`),
+then each memo's entries together as `pragmas`, `annotations`,
+`instructions`.
 
 ## Syntaxes
 
-Every section uses one of two syntaxes: *properties* or *free-form*.
+Every section uses one of two syntaxes: properties or free-form.
 
 ### Properties
 
@@ -266,8 +262,7 @@ filter=activity=coding language=go
 ### `annotations`
 
 Properties, one per annotation (store model, Annotations), keyed
-`rationale`. The section is optional. `@` keys here are extension
-properties; `@owner` and `@since` below are an example.
+`rationale`. The section is optional.
 
 ```
 -- go-errors/annotations --
