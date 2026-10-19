@@ -137,35 +137,23 @@ rules that meet it.
 
 ## Versions
 
-A version is `MAJOR.MINOR`, two decimal numbers without leading zeros,
-numbered as HTTP's are
-([RFC 9110, section 2.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.5)):
-a new major version for incompatible changes, a new minor version for
-additions. Corrections to the text that change no meaning get no new
-number. One version covers everything this spec defines: *filters*,
-*notifications* and *lookups*.
+Versions are numbered as [versions.md](versions.md) says. One version
+covers everything this spec defines: *filters*, *notifications* and
+*lookups*. A store's query language version follows from its memo
+version (versions.md, Memo versions).
 
-1. Within a major version, a new minor version only widens what is
-   valid: what is valid under 1.1 is valid under 1.4, with the same
-   meaning. For a *filter*, the same meaning is *covering* and
-   *overlapping* the same *notifications*. Anything else needs a new
-   major version, a newly reserved byte included, since values that use
-   it unescaped would change meaning.
-2. A store states the oldest version its *filters* need (store model,
-   Versions). An implementation that doesn't support that major version,
-   or supports only an older minor version, rejects the store.
-3. A *lookup* in a memo's instructions is written in the query language
-   version its store states (store model, Versions), so migrating a
-   store migrates its *lookups* too.
-4. A caller may state the version its *notification* follows; how is a
-   call parameter. A *notification* with no stated version is read at
-   the implementation's own version. One with a stated version is
-   rejected as a store is under 2.
-5. All *lookups* in one answer are read at one version, the
-   implementation's own. An implementation that can't read a store's
-   *lookups* at that version rejects the store. How it reads them
-   (rewriting older ones, supporting a single major version) is up to
-   it.
+1. For a *filter*, the same meaning across minor versions is *covering*
+   and *overlapping* the same *notifications*. A newly reserved byte
+   needs a new major version, since values that use it unescaped would
+   change meaning.
+2. A *lookup* in a memo's instructions is written in the query language
+   version its store states, so migrating a store migrates its
+   *lookups* too.
+3. A *notification* states no version. It, and every *lookup* in one
+   answer, is read at one version, the implementation's own. An
+   implementation that can't read a store's *lookups* at that version
+   rejects the store. How it reads them (rewriting older ones,
+   supporting a single major version) is up to it.
 
 ## Grammar
 

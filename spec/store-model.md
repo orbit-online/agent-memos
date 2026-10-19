@@ -8,7 +8,7 @@ This spec says what a store holds and what it means, whatever it is
 stored in. What a memo's *filters* mean is the query language's
 ([query-language.md](query-language.md)); what memo prints is the
 output spec's ([output.md](output.md)). How a store is written down is
-an encoding's: [file-format.md](file-format.md) defines one, in txtar.
+an encoding's: [encodings/txtar.md](encodings/txtar.md) defines one.
 An implementation may store memos in another encoding, a database for
 instance, and still follow this spec and the other two. How memo loads
 stores and evaluates calls is not part of this spec, beyond what it
@@ -16,8 +16,8 @@ leaves out of a broken store (Problems).
 
 The spec exists so that a store means the same in every implementation
 that follows it. Each store states the versions it was written for
-(Versions), so migrating it to a newer version has a known source and
-target and can be left to tools.
+([versions.md](versions.md)), so migrating it to a newer version has a
+known source and target and can be left to tools.
 
 ## Model
 
@@ -47,33 +47,16 @@ to a linter. An encoding follows the same principle for its own rules.
 
 ## Versions
 
-A version is `MAJOR.MINOR`, numbered as the query language's are (query
-language, Versions): a new major version for incompatible changes, a new
-minor version for additions, no new number for corrections that change
-no meaning.
-
-1. Within a major version, a new minor version only widens what is
-   valid: a store valid under 1.1 is valid under 1.4, with the same
-   meaning. Anything else needs a new major version.
-2. A store states three versions: the oldest model version it needs,
-   the oldest query language version its *filters*, and the query
-   language's lookups in its instructions, need, and the oldest output
-   version its instructions were written for (output, Version). An
-   implementation that doesn't support one of those major versions, or
-   supports only an older minor version, rejects the store (Problems,
-   `version`).
-3. An encoding has versions of its own, numbered the same way. Each
-   encoding version encodes exactly one model version and says which;
-   several encoding versions may encode the same one. A store states
-   its model version by stating its encoding version.
+Versions are numbered as [versions.md](versions.md) says. A store's
+store model version follows from its memo version (versions.md, Memo
+versions).
 
 ## Store properties
 
 | Property | Required | Value |
 |---|---|---|
-| model version | yes | The oldest model version the store needs (Versions). |
-| query version | yes | The oldest query language version the store needs (Versions). |
-| output version | yes | The oldest output version its instructions were written for (Versions). |
+| memo version | yes | The oldest memo version the store needs (versions.md). |
+| output version | yes | The oldest output version its instructions were written for (versions.md). |
 | name | no | The store's name. |
 | description | no | What the store holds, as prose. memo never prints it. |
 | imports | no | Zero or more imports (Imports). |
@@ -216,7 +199,8 @@ add, under the same terms.
 
 | Problem | Rule | Left out |
 |---|---|---|
-| `version` | A version is missing, malformed or one the processor doesn't support (Versions). | The store. |
+| `version` | A version is missing or malformed, or the processor rejects the store for its versions (versions.md, Reading a store). | The store. |
+| `version` | The store's memo version is a newer minor than the processor supports (versions.md, Reading a store). | Nothing. |
 | `store` | Any other broken store property. | The property. A store whose name is left out is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order. | The later store. |
 | `pragmas` | A broken pragma. | The memo. A broken filter leaves out only that *filter*, since *filters* are ORed. |
@@ -240,3 +224,4 @@ Valid but likely mistakes, which this spec leaves to linters:
 4. A *name* or value with an empty definition.
 5. A definition of a *name* or value no loaded *filter* uses, and a
    *name* or value used by a *filter* that no loaded store defines.
+6. A store whose memo version is older than that of a store it imports.

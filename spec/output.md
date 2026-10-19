@@ -54,18 +54,17 @@ some other way also provides the instruction for reading them.
 
 ## Version
 
-A version is `MAJOR.MINOR`, numbered as the query language's are
-(query language, Versions). Output never prints it: a reader can't act
-on one.
+Versions are numbered as [versions.md](versions.md) says. Output never
+prints its version: a reader can't act on one.
 
 1. Within a major version, a new minor version only changes output in
    ways that instructions written for an older minor still read
    correctly. Anything else needs a new major version.
 2. Instructions that tell a reader how to read output depend on the
    version they were written for, so a store states the oldest output
-   version its instructions were written for (store model, Versions). An
-   implementation that doesn't print that major version, or prints only
-   an older minor version, rejects the store.
+   version its instructions were written for. An implementation that
+   doesn't print that major version, or prints only an older minor
+   version, rejects the store (versions.md, Reading a store).
 3. An answer is printed at one version, the implementation's own.
 
 ## Order
@@ -134,9 +133,10 @@ This spec doesn't prevent it.
 
 ## Reports
 
-Report lines say what memo left out of an answer. There are two kinds,
-for two readers: `MALFORMED:` for the reader's own *lookup*, which it
-can fix, and `BROKEN:` for the setup, which the user has to fix.
+Report lines say what is wrong, for whoever can fix it. There are two
+kinds, for two readers: `MALFORMED:` for the reader's own *lookup*,
+which it can fix, and `BROKEN:` for anything else, which the user has
+to fix.
 
 A `get` answer leaves out a malformed *attribute* and reports it (query
 language, Notifications 6), so the reader knows the answer may be
@@ -149,9 +149,9 @@ missing memos and can fix the *lookup*.
    language's `attribute` rule, or `type` and the *name*'s type (`date`,
    `time of day`, `datetime`, `boolean`, `path`) when its value doesn't
    fit that type.
-3. A problem with the setup that leaves something out of the
-   answer gets a report line, `BROKEN: PROBLEM: DETAIL`, in every
-   answer while it lasts. PROBLEM is the name whoever defines the
+3. A problem the user has to fix gets a report line,
+   `BROKEN: PROBLEM: DETAIL`, in every answer while it lasts, whether
+   or not it left anything out of that answer. PROBLEM is the name whoever defines the
    problem gives it (the store model's Problems, an encoding's, the
    implementation, or another spec), and DETAIL, last, says where.
    Identical lines are printed once.

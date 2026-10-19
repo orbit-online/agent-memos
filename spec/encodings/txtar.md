@@ -1,15 +1,16 @@
-# memo file format
+# memo txtar encoding
 
-Version: format 1.0, encoding model 1.0. Status: draft. This spec is
-normative: an implementation that disagrees with it is wrong. Sections
-marked **Open** have no agreed text yet.
+Version: format 1.0. Status: draft. This spec is normative: an
+implementation that disagrees with it is wrong. Sections marked **Open**
+have no agreed text yet.
 
 This spec is an encoding of the store model
-([store-model.md](store-model.md)): it says how a store is written
+([store-model.md](../store-model.md)): it says how a store is written
 down as a txtar file. What a store holds and means is the store model's;
 what a memo's *filters* mean is the query language's
-([query-language.md](query-language.md)). Words set in italics carry
-the meaning those specs give them.
+([query-language.md](../query-language.md)); how versions work is
+[versions.md](../versions.md)'s. Words set in italics carry the meaning
+those specs give them.
 
 The spec exists so that a store file reads the same in every
 implementation that follows it.
@@ -24,8 +25,7 @@ implementation that follows it.
 
 | Store model | File format |
 |---|---|
-| model version | `store` section, `format` (Versions) |
-| query version, output version | `store` section, `query`, `output` |
+| memo version, output version | `store` section, `memo`, `output` |
 | name, description | `store` section, `name`, `description` |
 | imports | `imports` section |
 | definitions of *names* | `facets` section |
@@ -45,15 +45,14 @@ that matters.
 
 ## Versions
 
-Format versions are numbered as the store model's are (store model,
-Versions).
+Format versions are numbered as versions.md says. A store states its
+format version in `format`, the encoding version of versions.md (What a
+store states).
 
-1. Format 1.0 encodes model 1.0.
-2. A store states its format version in `format`, and through it the
-   model version.
-3. The file format carries *filters* as single lines, so a query
+1. Format 1.0 carries memo 1.0.
+2. The file format carries *filters* as single lines, so a query
    language version whose *filters* can span lines needs a format
-   version that can carry them. Format 1 carries query language 1.
+   version that can carry them.
 
 ## Layout
 
@@ -147,12 +146,12 @@ has no comments and no escapes.
 ### `store`
 
 Properties of the store itself (store model, Store properties). The
-section is required, and so are `format`, `query` and `output`.
+section is required, and so are `format`, `memo` and `output`.
 
 | Key | Repeats | Value |
 |---|---|---|
 | `format` | no | The oldest format version the store needs (Versions). |
-| `query` | no | The store's query version. |
+| `memo` | no | The store's memo version. |
 | `output` | no | The store's output version. |
 | `name` | no | The store's name (store model, Name). |
 | `description` | no | The store's description. |
@@ -160,7 +159,7 @@ section is required, and so are `format`, `query` and `output`.
 ```
 -- store --
 format=1.0
-query=1.0
+memo=1.0
 output=1.0
 name=github.com/example/handbook/best-practices.memo
 description=Engineering practices shared across the team's repos.
@@ -183,8 +182,9 @@ team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
 ```
 
-An explicit alias is a key, so it contains no `=` either, and a store
-can't import under the alias `import`.
+An explicit alias is a key, so it contains no `=`, and it can't be
+`import`, which as a key means a deduced alias. A store with such an
+alias is valid in the store model but has no txtar form.
 
 ### `facets`
 
@@ -313,7 +313,7 @@ Linting), which this spec leaves to linters:
 Notes for whoever maintains this store.
 -- store --
 format=1.0
-query=1.0
+memo=1.0
 output=1.0
 name=github.com/example/notes/go.memo
 description=Go conventions.
