@@ -169,7 +169,10 @@ number. One version covers everything this spec defines: *filters*,
 
 ## Grammar
 
-In [ABNF](https://www.rfc-editor.org/rfc/rfc5234), over bytes:
+In [ABNF](https://www.rfc-editor.org/rfc/rfc5234). Its terminal values
+are bytes, the encoding RFC 5234 section 2.4 leaves to the
+specification using it, and `%s"..."` strings are case-sensitive
+([RFC 7405](https://www.rfc-editor.org/rfc/rfc7405)):
 
 ```abnf
 filter     = constraint *( 1*WSP constraint )
@@ -409,9 +412,9 @@ A *lookup* is written in an instruction, which is free-form text in
 any format:
 
 ```abnf
-lookup     = "`memo:" ( list / get ) "`"
-list       = "list" [ ":" rname ]
-get        = "get:" written
+lookup     = %s"`memo:" ( list / get ) "`"
+list       = %s"list" [ ":" rname ]
+get        = %s"get:" written
 written    = wattr *( 1*WSP wattr )
 wattr      = rname "=" rfirst *( rchar / escape )
 rname      = 1*rnamechar
