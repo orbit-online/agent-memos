@@ -7,8 +7,9 @@ with it is wrong. Sections marked **Open** have no agreed text yet.
 
 memo matches memos to a session the way content-based filtering does:
 each memo carries a standing *filter*, and a description of the session is
-matched against every *filter*.[^siena] The words below come from Siena;
-*facet* and *focus* come from
+matched against every *filter*.[^siena] Most of the terms defined below
+come from Siena; *lookup* and *alternatives* don't. *Facet* and *focus*
+come from
 [faceted classification](https://en.wikipedia.org/wiki/Faceted_classification),[^ranganathan]
 which also gives the discipline for choosing *facets*: each *facet* is one
 aspect of what an instruction is about, orthogonal to the others.
@@ -24,8 +25,7 @@ they carry that meaning.
 - **Notification**: the description of the session a memo call passes, a
   set of *attributes*. A *notification* is data: every value in it is
   concrete. The query is in the *filters*.
-- **Filter**: a set of *constraints*. A memo has one or more *filters*, one
-  per line.
+- **Filter**: a set of *constraints*. A memo has zero or more *filters*.
 - **Constraint**: a *name*, an operator and a value (`topic=memos`,
   `topic!=finance`, `date>=2026-10-01`).
 - **Covers**: a *filter* *covers* a *notification* when the *notification*
@@ -52,9 +52,10 @@ what they say.
   no topic-based subscription in the publish/subscribe sense.
 - **Situation**: where and when an instruction is delivered, independent
   of what it is about:[^dey] `arch`, `machine`, `environment`,
-  `capability.*`, `session-phase`, `path`, `hook`, `date`, `time`. An
-  instruction for a path holds for whatever is at that path (`path=/tmp`);
-  an instruction for a repo goes with the repo.
+  `capability.*`, `session-phase`, `path`, `hook`, `date`, `time`. `path`
+  is a *situation*: an instruction for `path=/tmp` holds for whatever work
+  happens there. `repo` is a *classification*: an instruction for a repo
+  follows the repo wherever it is checked out.
 
 The line between the two isn't sharp: a path can be what an instruction
 is about as much as where it is delivered. Nothing in the query language
@@ -76,17 +77,10 @@ An *explicit* *attribute* replaces the *injected* ones of its *name* (see
 Notifications). How memo obtains *injected* values is not part of the
 query language.
 
-The two distinctions run parallel without lining up. In practice most
-*classification* *attributes* are *explicit* and most *situation*
-*attributes* are *injected*, but they answer different questions:
-*classification* or *situation* is what an *attribute* says, *explicit* or
-*injected* is who supplies it. Whether a *situation* *attribute* is
-*explicit* depends on what calls memo: a caller passing `path` and `hook`
-today could leave them to an integration that injects them. An *explicit*
-*attribute* can replace an *injected* one of either kind, and nothing stops
-a source from injecting a *classification* *attribute* it can determine,
-such as the repo checked out at the session's path. Matching treats all
-four combinations alike.
+The two distinctions are independent: a source may inject a
+*classification* *attribute* it can determine, such as the repo checked
+out at the session's path, and a caller may pass a *situation* one, such
+as `path` or `hook`.
 
 Call parameters (which stores to search, how to order the results) and
 memo metadata (whether a memo is enabled) are not part of the query
@@ -100,11 +94,11 @@ rules that meet it.
 1. **Portability.** Instructions written for one implementation work in
    another, whatever file format it stores them in. (Lookups, Versions.)
 2. **Locality.** A memo states only the conditions it cares about; every
-   other *attribute* of the session is irrelevant to it. (Matching 4:
+   other *attribute* of the session is irrelevant to it. (Matching 2:
    *attributes* a *filter* doesn't constrain are ignored.)
 3. **Open vocabulary.** Anyone can add a *facet* or an *injected*
    *attribute* without a registry, and a new *attribute* never stops memos
-   written before it existed from matching. (Model; Matching 4.)
+   written before it existed from matching. (Model; Matching 2.)
 4. **Gating on demand.** A memo about a *facet* applies only when the
    session names that *facet*; otherwise every memo about some topic would
    apply in every session. A *constraint* on a *name* the *notification*
@@ -142,18 +136,25 @@ covers everything this spec defines: *filters*, *notifications* and
 *lookups*. A store's query language version follows from its memo
 version (versions.md, Memo versions).
 
-1. For a *filter*, the same meaning across minor versions is *covering*
-   and *overlapping* the same *notifications*. A newly reserved byte
-   needs a new major version, since values that use it unescaped would
-   change meaning.
+1. The same meaning across minor versions is:
+   - for a *filter*, *covering* and *overlapping* the same *notifications*;
+   - for a *notification*, the same *attributes*, with the same ones
+     malformed;
+   - for a *lookup*, the same answer over the same stores.
+
+   A newly reserved byte needs a new major version, since values that
+   use it unescaped would change meaning.
 2. A *lookup* in a memo's instructions is written in the query language
    version its store states, so migrating a store migrates its
    *lookups* too.
-3. A *notification* states no version. It, and every *lookup* in one
-   answer, is read at one version, the implementation's own. An
-   implementation that can't read a store's *lookups* at that version
-   rejects the store. How it reads them (rewriting older ones,
-   supporting a single major version) is up to it.
+3. A *notification* states no version; it is read at the
+   implementation's own.
+4. The *lookups* in a store's instructions are read at the
+   implementation's version too. An implementation that doesn't support
+   their major version rejects the store. For a newer minor version,
+   versions.md, Reading a store 2 applies: what the implementation can't
+   read is a problem, and left out. How it reads older *lookups*
+   (rewriting them, supporting a single major version) is up to it.
 
 ## Grammar
 
@@ -170,25 +171,30 @@ namechar   = %x00-08 / %x0B-1F / %x22 / %x24-29 / %x2B / %x2D-3B
            / %x40-5A / %x5E-7A / %x7C / %x7E-FF
            ; any byte but HTAB LF SP ! # * , < = > ? [ \ ] { }
 operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
-value      = set / ( first *( char / escape ) )
-first      = namechar / "#" / escape
+value      = set / ( first *( char / escape / glob ) )
+first      = namechar / "#" / escape / glob
 set        = "{" [ item *( "," item ) ] "}"
-item       = 1*( char / escape )
+item       = 1*( char / escape / glob )
 char       = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            / %x5E-7A / %x7C / %x7E-FF
            ; any byte but HTAB LF SP * , ? [ \ ] { }
 escape     = "\" ( %x00-09 / %x0B-FF )
+glob       = "*" / "?" / bracket
+bracket    = "[" [ "!" ] bfirst *( char / escape / class ) "]"
+bfirst     = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3E / %x40-5A
+           / %x5E-7A / %x7C / %x7E-FF / escape / class
+           ; char but "!"
+class      = "[:" 1*%x61-7A ":]"
 ```
 
-- Notation is never ambiguous: a character with a meaning is always
-  escaped where it stands for itself, wherever it appears, and left out
-  where there are no escapes. New operators and special characters
-  follow the same rule.
+- Notation is never ambiguous: a byte with a meaning is always escaped
+  where it stands for itself, wherever it appears. New operators and
+  special bytes follow the same rule.
 - Only the bytes the notation uses are reserved: space and tab separate
   *constraints*, a line feed ends a *filter*, `=`, `!`, `<` and `>` form
-  operators, and `\`, `,`, `{`, `}`, `*`, `?`, `[` and `]` have a
-  meaning in values. Every other byte, control characters included,
-  stands for itself.
+  operators, `\`, `,`, `{`, `}`, `*`, `?`, `[` and `]` have a meaning
+  in values, and `#` is kept out of *names*. Every other byte, control
+  characters included, stands for itself.
 - A *filter* is one line, so a line feed never appears in one.
 - A *name* has no escapes, so it contains none of the reserved bytes.
   It also contains no `#` (0x23), which stores and listings use for
@@ -203,10 +209,15 @@ escape     = "\" ( %x00-09 / %x0B-FF )
 - Braces only ever form a set, and only as the whole value; a brace
   anywhere else must be escaped. A set may have any number of members:
   `{a}` means `a`, and `{}` can't be met.
+- Unescaped `*` and `?`, and a bracket expression in `[` and `]`, form a
+  glob (Globs). A bracket expression holds bytes, ranges and character
+  classes (`[:alpha:]`), and a `!` right after its `[` negates it. A
+  reserved byte in it that stands for itself is escaped, as anywhere in
+  a value, and so is a `!` right after the `[`. An unescaped glob
+  byte where globs aren't allowed (Globs) is an error.
 - How a memo's *filters* are stored is not part of the query language.
 - Every byte with a meaning is ASCII. Bytes from 0x80 up carry none:
-  the query language requires no encoding, and two values are the same
-  only if their bytes are.
+  the query language requires no encoding.
 - The grammar reads every value as bytes; its type decides what it
   means (a glob, a date).
 
@@ -238,32 +249,41 @@ on as such instead of dropping it silently.
    notifications* (Matching 3): `topic=a topic=b`.
 4. An *explicit* *attribute* replaces every *injected* *attribute* of
    the same *name*, so a caller can override what memo would inject.
-5. A path value under `$HOME` is written with `~` before matching
-   (`/home/u/src` becomes `~/src`, `/home/u` becomes `~`), since shells
-   expand an unquoted `path=~/...`. Values of other types keep `~`
-   literal.
+5. A path value is absolute, with no trailing `/` (but `/` itself) and
+   no empty, `.` or `..` elements. Symlinks aren't resolved. A path
+   value that breaks this is malformed (6). A path value under `$HOME`
+   is written with `~` before matching (`/home/u/src` becomes `~/src`,
+   `/home/u` becomes `~`), since shells expand an unquoted
+   `path=~/...`. Under means at an element boundary: `/home/user` is not
+   under `/home/u`. Values of other types keep `~` literal.
 6. An *attribute* is **malformed** when it doesn't match `attribute`
-   (`topic==a`, `topic!=a`, `topic=`) or its value doesn't fit its
-   *name*'s type. memo doesn't guess what was meant.
-   - For *covers*, a malformed *attribute* is left out and the result
-     reports it. When its *name* can be read, it still replaces the
-     *injected* *attributes* of that *name*. By monotonicity
+   (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit its
+   *name*'s type, or it holds a byte the transport can't carry. memo
+   doesn't guess what was meant.
+   - For *covers*, a malformed *explicit* *attribute* is left out and
+     the result reports it. When its *name* can be read, it still
+     replaces the *injected* *attributes* of that *name*. By monotonicity
      (Requirement 6), the result is then a subset of the correct one.
-   - For *overlaps*, a malformed *attribute* is an error. *Overlaps* is
-     not monotone, so leaving the *attribute* out would let memos
-     *overlap* that the correct *notification* rules out.
+   - For *overlaps*, a malformed *explicit* *attribute* is an error.
+     *Overlaps* is not monotone, so leaving the *attribute* out would let
+     memos *overlap* that the correct *notification* rules out.
+   - A malformed *injected* *attribute* is left out, for *covers* and
+     *overlaps* alike, and reported as the problem `injected` in a
+     `BROKEN:` line (output, Reports).
 
    How the report reaches the caller is not part of the query language.
 
 ## Types
 
 Values are typed: strings, paths, dates, times of day, datetimes and
-booleans. An implementation may support only strings.
+booleans.
 
 A type belongs to a *name*, never to a single value or *constraint*, so
-nothing in a *filter* or a *notification* spells it out. *Names*' types are
-declared outside the query language (`date` as a date, `time` as a time
-of day, `path` as a path); a *name* without a declared type is a string.
+nothing in a *filter* or a *notification* spells it out. This spec fixes
+the types of the built-in *names*: `date` is a date, `time` a time of
+day, `path` a path, and every `capability.*` *name* a boolean (Matching
+6). An `@` *name*'s type is its extension's (Extensions). Every other
+*name* is a string. A store declares no types.
 *Classification* *attributes* are strings: *foci* name categories, which
 are [nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and
 need no order. A value in a *filter* that doesn't fit its *name*'s type
@@ -280,7 +300,9 @@ All three are ordered.
 | time of day | `partial-time` | `22:00:00` |
 | datetime | `date-time` | `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
 
+- `T` and `Z` are upper case, and `T` is never replaced by a space.
 - Seconds are required, as in RFC 3339; fractional seconds are allowed.
+  Seconds of `60` and the offset `-00:00` are invalid.
 - A datetime always carries `Z` or an offset, so it names one instant. A
   date or a time of day carries none: it is local, in a timezone that is
   not part of the query language.
@@ -295,6 +317,13 @@ time<06:00:00
 ```
 
 Booleans are `true` and `false`.
+
+Two values are compared after their escapes are removed, by their type's
+equality. Strings, paths, dates and booleans are equal when their bytes
+are. Times of day are equal when they are the same time, so trailing
+zeros in fractional seconds don't count (`22:00:00` is `22:00:00.0`).
+Datetimes are equal when they name the same instant
+(`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 
 Paths: a *filter* writes a path under `$HOME` with `~` (`~/src`), since
 a *notification*'s paths are rewritten that way (Notifications 5).
@@ -320,17 +349,18 @@ a *notification*'s paths are rewritten that way (Notifications 5).
      the set's values. `NAME!={A,B}`: it has an *attribute* NAME, and its
      value is none of them.
    - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for
-     ordered types: its *attribute* NAME compares so with VALUE.
+     ordered types: its *attribute* NAME compares so with VALUE. An
+     ordering *constraint* on a *name* of an unordered type is an error.
 
    A *constraint* on a *name* the *notification* has no *attribute* of is
    not met, whatever its operator (superset matching).
-5. Two `=` *constraints* with different values on one *name* can't be met
-   together; write them as two *filters* or as a *set constraint*.
-6. An *attribute* whose values would be a set the session has
-   (capabilities) is modelled as one boolean *situation* *attribute* per
-   member, under a common prefix (`capability.shell=false`). The source
-   that knows the whole set injects each member, absent ones as `false`;
-   *filters* never negate a set.
+5. Two `=` *constraints* with different literal values on one *name*
+   can't be met together; write them as two *filters* or as a *set
+   constraint*.
+6. A set-valued property of the session, such as its capabilities, is
+   one boolean *attribute* per member under a common prefix
+   (`capability.shell=false`). The source injects every member, absent
+   ones as `false`, so a *filter* tests absence with `=false`.
 7. Values in `=`, `!=` and *set constraints* may be globs (see Globs).
 
 ## Overlaps
@@ -343,8 +373,9 @@ memos *overlaps*, whatever else it constrains. Which of the two a use of
 memo needs is not part of the query language.
 
 1. A **completion** of a *single-valued notification* adds *attributes* for
-   *names* it has no *attribute* of, each with a value of the *name*'s type.
-   It never adds to a *name* the *notification* already has. The
+   *names* it has no *attribute* of, each with a value a *notification*
+   can hold for that *name*. It never adds to a *name* the
+   *notification* already has. The
    *notification* is a *completion* of itself.
 2. A *filter* *overlaps* a *notification* when it *covers* some *completion*
    of one of the *notification*'s *single-valued notifications*. A memo
@@ -374,8 +405,8 @@ notifications that intersect.[^siena]
 
 A glob is a value pattern; *filters* only, never *notifications*. It
 covers Siena's string operators: `a*` is prefix, `*a` suffix, `*a*`
-substring and `*` any.[^siena] A backslash makes the next character
-literal (`\*`).
+substring and `*` any.[^siena] A backslash makes the next byte literal
+(`\*`).
 
 - Strings follow
   [POSIX pattern matching](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_19_14)
@@ -386,15 +417,17 @@ literal (`\*`).
   ASCII bytes.
 - Paths follow
   [gitignore's pattern format](https://git-scm.com/docs/gitignore#_pattern_format)
-  for `*` and `**`: `*` and `?` don't match `/`; a trailing `/**` matches
-  everything inside, at any depth, but not the directory itself; `/**/`
-  matches zero or more directories. A leading `.` gets no special
+  for `*` and `**`: `*` and `?` don't match `/`, and neither does a
+  bracket expression; a trailing `/**` matches everything inside, at
+  any depth, but not the directory itself; `/**/` matches zero or more
+  directories. A leading `.` gets no special
   treatment. Unlike gitignore, a pattern always matches the whole value:
   `foo` never matches `~/x/foo`. A directory and everything inside it is
   a *set constraint* of `~/x` and `~/x/**`.
-- Dates, times of day, datetimes and booleans take no globs; a glob
-  character in one is an error.
-- Ordering *constraints* take no globs.
+- Dates, times of day, datetimes and booleans take no globs; an
+  unescaped glob byte in one is an error.
+- Ordering *constraints* take no globs; an unescaped glob byte in one is
+  an error.
 
 ## Lookups
 
@@ -426,8 +459,8 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
    escapes from each *constraint* gives an *attribute* of the
    *notification*, which Notifications then applies to.
 3. `` `memo:list` `` asks for the *names* a session passes to find memos,
-   each with its type: every *name* a *listed filter* constrains that
-   memo doesn't inject. `` `memo:list:N` `` asks for N's type and the
+   each with its type: every *name* a *listed filter* constrains, except
+   those memo injects. `` `memo:list:N` `` asks for N's type and the
    values *listed filters* name for N. N runs to the closing backtick, so
    it may contain `:`.
 4. The **listed filters** are the *filters* that *overlap* the
@@ -454,13 +487,12 @@ A *name* that starts with `@` (0x40) belongs to an extension, which
 defines what it means: its type, its values, how it matches. The query
 language defines none.
 
-1. A *filter* with a *constraint* on an `@` *name* the processor has no
-   extension for never *covers* a *notification*, so it never
+1. A *filter* with a *constraint* on an `@` *name* the implementation
+   has no extension for never *covers* a *notification*, so it never
    *overlaps* one either and is never a *listed filter*. Leaving it
    out only removes memos, as with a malformed *attribute*
    (Notifications 6).
-2. A *notification* *attribute* with such a *name* is valid; no
-   *filter* it could meet ever matches.
+2. A *notification* *attribute* with such a *name* is valid.
 
 ## Deviations from the literature
 
