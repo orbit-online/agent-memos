@@ -3,9 +3,9 @@
 Version: output 1.0. Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. Sections marked **Open** have no agreed text yet.
 
-This spec says what memo prints for a reader to act on: which memos'
-instructions appear, in what order, and how the reader learns what each
-applies to. Which memos a call selects is the query language's
+This spec says what an implementation prints for a reader to act on:
+which memos' instructions appear, in what order, and how the reader
+learns what each applies to. Which memos a call selects is the query language's
 ([query-language.md](query-language.md)); what a store holds is the
 store model's ([store-model.md](store-model.md)), however it is stored.
 Words set in italics carry the meaning those specs give them.
@@ -48,8 +48,9 @@ answers some other way also provides the instruction for reading them.
    one version of the output can be migrated to another, or rejected
    when they can't. (Version.)
 6. **Degradation.** A problem in one *attribute*, memo or store never
-   empties the answer: memo leaves out what it can't use, says so in a
-   report line, and answers with the rest. (Order 2, Reports.)
+   empties the answer: the implementation leaves out what it can't use,
+   says so in a report line, and answers with the rest. (Order 2,
+   Reports.)
 
 ## Version
 
@@ -88,8 +89,8 @@ The result's memos are ordered as follows.
    (Scope 2); of several where none is narrower than another, the one
    earliest in store order. Siblings follow in store order. A scope's
    place in store order is that of its earliest memo. An order is closer
-   to pre-order the fewer pairs of blocks it has the other way round
-   from it; one in pre-order has none.
+   to pre-order the fewer pairs of blocks it has in the opposite order to
+   pre-order; one in pre-order has none.
 5. The order is stable over the **store order**: of the orders 1 to 4
    allow, the output takes the earliest by store order, comparing block
    by block from the first. The store order is the order the stores
@@ -105,7 +106,7 @@ slug in different stores are both in the result.
 
 1. A `get` answer is the report lines (Reports), then the result's
    blocks in order, separated by one empty line, ending in a line break.
-   An answer with no report lines and no blocks prints nothing.
+   A `get` answer with no report lines and no blocks prints nothing.
 2. A block is the memo's instructions (store model, Instructions).
 3. A scope line, `SCOPE: ` followed by the scope, comes before the first
    block and before every block whose scope differs from the previous
@@ -139,20 +140,19 @@ kinds, for two readers: `MALFORMED:` for the reader's own *lookup*,
 which it can fix, and `BROKEN:` for anything else, which the user has
 to fix.
 
-A `get` answer leaves out a malformed *attribute* and reports it (query
-language, Notifications 6), so the reader knows the answer may be
-missing memos and can fix the *lookup*.
+A `get` answer leaves out a malformed *explicit* *attribute* and
+reports it (query language, Notifications 6), so the reader knows the
+answer may be missing memos and can fix the *lookup*.
 
 1. Each malformed *explicit* *attribute* gets a report line,
    `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the *attribute* as
    written in the *lookup*, escapes included. When another transport
-   passed it, a line feed in it is printed as `\n`, so a report line is
-   always one line. ATTRIBUTE comes last, so it needs no further
-   escaping.
+   passed it, it is printed as passed, except for line feeds (4).
+   ATTRIBUTE comes last, so it needs no further escaping.
 2. REASON is `syntax` when the *attribute* doesn't match the query
    language's `attribute` rule, or `type` and the *name*'s type when its
    value doesn't fit that type. Types are written `string`, `path`,
-   `date`, `time` (a time of day), `datetime` and `boolean`.
+   `full-date`, `partial-time`, `date-time` and `boolean`.
 3. A problem the user has to fix gets a report line,
    `BROKEN: PROBLEM: DETAIL`, in every answer while it lasts, whether
    or not it left anything out of that answer. PROBLEM is the name whoever defines the
@@ -163,11 +163,12 @@ missing memos and can fix the *lookup*.
    `MALFORMED:` lines in the order the *attributes* were passed, then
    `BROKEN:` lines, then one empty line when blocks follow. A line
    starting `MALFORMED: ` or `BROKEN: ` after the first scope line is
-   part of an instruction.
+   part of an instruction. A line feed in a report line's ATTRIBUTE or
+   DETAIL is printed as `\n`, so every report line is one line.
 
 ```
 MALFORMED: syntax: topic==memos
-MALFORMED: type date: date=2026-10-16T12:00:00Z
+MALFORMED: type full-date: date=2026-10-16T12:00:00Z
 BROKEN: import: github.com/example/notes/go.memo imports github.com/example/team/conventions.memo
 
 SCOPE: general
@@ -176,15 +177,15 @@ Answer in English.
 
 ## Listings
 
-A `list` answer (query language, Lookups 3 to 5) prints one line per
-*name* or *focus*, each optionally followed by a comment. Report lines
+A `list` answer (query language, Lookups 3 to 5) prints a line for each
+*name* or *focus*, optionally followed by a comment. Report lines
 come first, as in a `get` answer (Reports).
 
 1. `` `memo:list` `` prints each *name* on a line of its own.
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
-   when `` `memo:list` `` doesn't list N (N is a *name* memo injects, or
-   no *listed filter* constrains it). Then it prints one line per value the
-   *listed filters* name for N, written as a *focus* in *lookup*
+   when `` `memo:list` `` doesn't list N (N is a *name* the
+   implementation injects, or no *listed filter* constrains it). Then it
+   prints one line per value the *listed filters* name for N, written as a *focus* in *lookup*
    notation (`N=VALUE`, with the escapes of `` `memo:get:…` ``), so a
    line can be copied into a *lookup*. A glob is written as the *filter*
    writes it. Values that are the same value (Scope 2) get one line,
