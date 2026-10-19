@@ -6,13 +6,13 @@ have no agreed text yet.
 
 This spec says what a store holds and what it means, whatever it is
 stored in. What a memo's *filters* mean is the query language's
-([query-language.md](query-language.md)); what memo prints is the
-output spec's ([output.md](output.md)). How a store is written down is
-an encoding's: [encodings/txtar.md](encodings/txtar.md) defines one.
-An implementation may store memos in another encoding, a database for
-instance, and still follow this spec and the other two. How memo loads
-stores and evaluates calls is not part of this spec, beyond what it
-leaves out of a broken store (Problems).
+([query-language.md](query-language.md)); what an implementation
+prints is the output spec's ([output.md](output.md)). How a store is
+written down is an encoding's: [encodings/txtar.md](encodings/txtar.md)
+defines one. An implementation may store memos in another encoding, a
+database for instance, and still follow this spec and the other two.
+How an implementation loads stores and evaluates calls is not part of
+this spec, beyond what it leaves out of a broken store (Problems).
 
 The spec exists so that a store means the same in every implementation
 that follows it. Each store states the versions it was written for
@@ -29,7 +29,7 @@ known source and target and can be left to tools.
 - **Pragma**: a property of a memo that an implementation acts on: its
   *filters*, its place relative to other memos, whether it is enabled.
 - **Annotation**: a property of a memo for the people and tools
-  maintaining it. memo never prints one.
+  maintaining it. An implementation never prints one.
 - **Memo reference**: how one memo names another, in its own store or in
   an imported one.
 - **Encoding**: a way of writing stores down. An encoding maps every
@@ -61,7 +61,7 @@ versions).
 | memo version | yes | The oldest memo version the store needs (versions.md). |
 | output version | yes | The oldest output version its instructions were written for (versions.md). |
 | name | no | The store's name. |
-| description | no | What the store holds, as prose. memo never prints it. |
+| description | no | What the store holds, as prose. An implementation never prints it. |
 | imports | no | Zero or more imports (Imports). |
 | definitions | no | Zero or more definitions (Definitions). |
 
@@ -117,7 +117,8 @@ values mostly of *terms* (query language, Model).
 
 1. A definition is of a query-language *name*, or of a value of one. A
    *name* that starts with `@` belongs to an extension (query language,
-   Extensions) and can't be defined here; the extension defines it.
+   Extensions) and can't have a definition here; the extension says what
+   it means.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
 3. A *name*, or a value, may have several definitions. Their order is
    the order the store gives them.
@@ -151,9 +152,9 @@ same only if their bytes are. An encoding may restrict slugs further.
    is the order the store gives them. No filter means zero *filters*, an
    empty disjunction: the memo never matches.
 2. A *filter* is one line, as the query language writes it.
-3. How memo orders instructions through `before` and `after`, and what
-   it does with a disabled memo, is the output spec's (output, Model and
-   Order).
+3. How an implementation orders instructions through `before` and
+   `after`, and what it does with a disabled memo, is the output spec's
+   (output, Model and Order).
 
 ### Annotations
 
@@ -163,23 +164,24 @@ same only if their bytes are. An encoding may restrict slugs further.
 
 ### Instructions
 
-The text memo prints for the memo, in any form: prose, Markdown, YAML
-or anything else. A blank line is one that is empty or holds only
-spaces (0x20) and tabs (0x09). The instructions have no leading or
-trailing blank lines, which an encoding trims, and don't end in a line
-feed. Absent means empty.
+The text an implementation prints for the memo, in any form: prose,
+Markdown, YAML or anything else. A blank line is one that is empty or
+holds only spaces (0x20) and tabs (0x09). The instructions have no
+leading or trailing blank lines (an encoding trims them) and don't end
+in a line feed. Absent means empty.
 
-A memo with empty instructions behaves as if it weren't in the store:
-it is in no answer to a *lookup*, its *filters* are never listed, its
-`before` and `after` pragmas order nothing, and a *memo reference* to it
-resolves to no memo.
+A memo with empty instructions is absent from answers: it is in no
+answer to a *lookup*, its *filters* are never listed, its `before` and
+`after` pragmas order nothing, and a *memo reference* to it resolves to
+no memo. Nothing else about it changes: it is still checked for
+problems, and its slug is still taken.
 
 ### Extension properties
 
 A store or a memo may carry properties whose keys start with `@`. They
-belong to whoever uses them, and memo ignores them. Whether one repeats
-is up to whoever uses it. An extension property's value may be a *memo
-reference*; it resolves as any other does.
+belong to whoever uses them, and an implementation ignores them.
+Whether one repeats is up to whoever uses it. An extension property's
+value may be a *memo reference*; it resolves as any other does.
 
 ## Memo references
 
@@ -205,14 +207,15 @@ An implementation that finds a problem in a store leaves out the part
 of it the table names, reports the problem by its name, and uses the
 rest.
 Every rule this spec calls a problem is one. Leaving a part out only
-ever removes instructions from what memo prints: it never adds one or
-changes what one says. An encoding names the problems its own rules
+ever removes instructions from what the implementation prints: it never
+adds one or changes what one says. An encoding names the problems its own rules
 add, under the same terms.
 
 | Problem | Rule | Left out |
 |---|---|---|
 | `version` | A version is missing or malformed, or the implementation rejects the store for its versions (versions.md, Reading a store). | The store. |
 | `version` | The store's memo version is a newer minor than the implementation supports (versions.md, Reading a store). | Nothing. |
+| `version` | A *lookup* in a memo's instructions is one the implementation can't read (query language, Versions 4). | The memo. |
 | `store` | A broken name or description. | The property. A store whose name is left out is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order (output, Order 5). | The later store. |
 | `pragmas` | A broken pragma. | The memo. A broken filter leaves out only that *filter*, since *filters* are ORed. |
