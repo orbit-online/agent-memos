@@ -201,8 +201,8 @@ of it the table names, reports the problem by its name, and uses the
 rest.
 Every rule this spec calls a problem is one. Leaving a part out only
 ever removes instructions from what the implementation prints: it never
-adds one or changes what one says. An encoding names the problems its own rules
-add, under the same terms.
+adds one or changes what one says. An encoding names the problems its
+own rules add, and this section applies to them.
 
 | Problem | Rule | Left out |
 |---|---|---|
