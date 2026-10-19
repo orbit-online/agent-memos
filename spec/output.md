@@ -106,8 +106,7 @@ slug in different stores are both in the result.
 1. A `get` answer is the report lines (Reports), then the result's
    blocks in order, separated by one empty line, ending in a line break.
    An answer with no report lines and no blocks prints nothing.
-2. A block is the memo's instructions (store model, Instructions). A
-   memo whose instructions are empty prints no block and no scope line.
+2. A block is the memo's instructions (store model, Instructions).
 3. A scope line, `SCOPE: ` followed by the scope, comes before the first
    block and before every block whose scope differs from the previous
    block's.
@@ -183,8 +182,8 @@ come first, as in a `get` answer (Reports).
 
 1. `` `memo:list` `` prints each *name* on a line of its own.
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
-   when `` `memo:list` `` doesn't list N (N is *injected*, or no *listed
-   filter* constrains it). Then it prints one line per value the
+   when `` `memo:list` `` doesn't list N (N is a *name* memo injects, or
+   no *listed filter* constrains it). Then it prints one line per value the
    *listed filters* name for N, written as a *focus* in *lookup*
    notation (`N=VALUE`, with the escapes of `` `memo:get:…` ``), so a
    line can be copied into a *lookup*. A glob is written as the *filter*

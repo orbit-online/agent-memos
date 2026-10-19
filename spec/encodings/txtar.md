@@ -98,8 +98,9 @@ Entry names:
    is an error. A slug can't equal the name of a store section the
    store has (rule 2).
 6. Besides the store model's rules for slugs (store model, Slug), a
-   slug doesn't start with Unicode whitespace, which a marker line trims
-   from the name.
+   slug doesn't end in a space (0x20) or tab (0x09). A slug that starts
+   with Unicode whitespace has no txtar form, since a marker line trims
+   it from the name.
 
 Entries may come in any order. A memo's entries need not be adjacent,
 and the store's sections may come before, between or after memos.
@@ -283,10 +284,9 @@ Optional: absent means empty.
 ## Memo order
 
 A store orders its memos by the position of their `instructions`
-entries: the memo whose `instructions` entry comes first is first. A
-memo without one has no place in the order. The other entries'
-positions mean nothing, and entries may still come in any order
-(Layout).
+entries: the memo whose `instructions` entry comes first is first. The
+other entries' positions mean nothing, and entries may still come in
+any order (Layout).
 
 ## Problems
 

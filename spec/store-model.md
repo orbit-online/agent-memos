@@ -169,6 +169,11 @@ spaces (0x20) and tabs (0x09). The instructions have no leading or
 trailing blank lines, which an encoding trims, and don't end in a line
 feed. Absent means empty.
 
+A memo with empty instructions behaves as if it weren't in the store:
+it is in no answer to a *lookup*, its *filters* are never listed, its
+`before` and `after` pragmas order nothing, and a *memo reference* to it
+resolves to no memo.
+
 ### Extension properties
 
 A store or a memo may carry properties whose keys start with `@`. They
@@ -192,10 +197,7 @@ left to a linter (Linting 3).
 
 ## Memo order
 
-A store orders its memos. How is the encoding's. A memo with non-empty
-instructions has a place in the order. A memo without a place is in no
-answer to a *lookup*: its instructions never print, and its *filters*
-are never listed.
+A store orders its memos. How is the encoding's.
 
 ## Problems
 

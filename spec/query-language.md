@@ -109,8 +109,9 @@ rules that meet it.
    lists each *focus* once. (Matching 1, 3 and 4.)
 6. **Monotonicity.** Adding an *attribute* to a *notification* never stops
    a memo from *covering* it, so the outcome stays predictable as a
-   session's description grows. (Matching 3 and 4; no operator tests for
-   the absence of a value, Matching 6.) An *explicit* *attribute*
+   session's description grows. (Matching 3 and 4. No operator tests for
+   the absence of a value; the members a set-valued property lacks are
+   injected as `false`, Matching 6.) An *explicit* *attribute*
    replacing an *injected* one is a replacement, not an addition.
    *Overlaps* is not monotone: more *attributes* leave fewer *completions*,
    which is the point.
@@ -249,13 +250,14 @@ on as such instead of dropping it silently.
    notifications* (Matching 3): `topic=a topic=b`.
 4. An *explicit* *attribute* replaces every *injected* *attribute* of
    the same *name*, so a caller can override what memo would inject.
-5. A path value is absolute, with no trailing `/` (but `/` itself) and
-   no empty, `.` or `..` elements. Symlinks aren't resolved. A path
-   value that breaks this is malformed (6). A path value under `$HOME`
-   is written with `~` before matching (`/home/u/src` becomes `~/src`,
-   `/home/u` becomes `~`), since shells expand an unquoted
-   `path=~/...`. Under means at an element boundary: `/home/user` is not
-   under `/home/u`. Values of other types keep `~` literal.
+5. A path value is absolute: it starts with `/`, or is `~` or starts
+   with `~/`. It has no trailing `/` (but `/` itself) and no empty, `.`
+   or `..` elements. Symlinks aren't resolved. A path value that breaks
+   this is malformed (6). A path value under `$HOME` is written with
+   `~` before matching (`/home/u/src` becomes `~/src`, `/home/u`
+   becomes `~`), since shells expand an unquoted `path=~/...`. Under
+   means at an element boundary: `/home/user` is not under `/home/u`.
+   Values of other types keep `~` literal.
 6. An *attribute* is **malformed** when it doesn't match `attribute`
    (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit its
    *name*'s type, or it holds a byte the transport can't carry. memo
@@ -357,10 +359,12 @@ a *notification*'s paths are rewritten that way (Notifications 5).
 5. Two `=` *constraints* with different literal values on one *name*
    can't be met together; write them as two *filters* or as a *set
    constraint*.
-6. A set-valued property of the session, such as its capabilities, is
-   one boolean *attribute* per member under a common prefix
-   (`capability.shell=false`). The source injects every member, absent
-   ones as `false`, so a *filter* tests absence with `=false`.
+6. A property of the session whose value is a set is modelled as one
+   boolean *attribute* per member, under a common prefix. The source
+   that knows the whole set injects every member, the absent ones as
+   `false`. For example, the session's capabilities are `capability.*`
+   *attributes*, so a *filter* tests an unavailable capability with
+   `=false` (`capability.shell=false`).
 7. Values in `=`, `!=` and *set constraints* may be globs (see Globs).
 
 ## Overlaps
