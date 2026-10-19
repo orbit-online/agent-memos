@@ -411,7 +411,7 @@ literal (`\*`).
 ## Lookups
 
 A *lookup* is written in an instruction, which is free-form text in
-any format:
+any format. In ABNF over bytes, as in Grammar:
 
 ```abnf
 lookup     = %s"`memo:" ( list / get ) "`"

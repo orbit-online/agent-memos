@@ -172,7 +172,9 @@ The name identifies the store wherever it is loaded; nothing resolves
 it to a location. A store without a name can't be imported. Two loaded
 stores with the same name are an error (Problems, `duplicate-store`).
 
-A name, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234):
+A name, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234). Its terminal
+values are bytes, the encoding RFC 5234 section 2.4 leaves to the
+specification using it:
 
 ```abnf
 store-name = first *( "/" element )
