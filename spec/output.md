@@ -1,32 +1,34 @@
 # memo output
 
-Version: output 1.0. Status: draft. This spec is normative: an implementation that disagrees
-with it is wrong. Sections marked **Open** have no agreed text yet.
+Version: output 1.0. Status: draft. This spec is normative: an
+implementation that disagrees with it is wrong.
 
 This spec says what an implementation prints for a reader to act on:
 which memos' instructions appear, in what order, and how the reader
-learns what each applies to. Which memos a call selects is the query language's
-([query-language.md](query-language.md)); what a store holds is the
-store model's ([store-model.md](store-model.md)), however it is stored.
-Words set in italics carry the meaning those specs give them.
+learns what each applies to. Which memos a call selects is the query
+language's ([query-language.md](query-language.md)); what a store holds
+is the store model's ([store-model.md](store-model.md)), however it is
+stored. Words those specs define carry the meaning those specs give
+them.
 
-It covers what the answer to a lookup (`` `memo:get:…` `` or
-`` `memo:list…` ``) contains and how it reads. Stores are portable
-between implementations, so this is everything a store's instructions
-can tell a reader about the answer. How a lookup is carried out and
-how its answer reaches the reader are the implementation's (query
-language, Lookups 6), and so are flags, diagnostics outside the answer,
-other commands, and files that deliver answers ahead of time to a
-reader that can't carry out a lookup. An implementation that delivers
-answers some other way also provides the instruction for reading them.
+It says what the answer to a lookup (`` `memo:get:N` ``,
+`` `memo:list` `` or `` `memo:list:N` ``) contains and how it reads.
+Stores are portable between implementations, so this is everything a
+store's instructions can tell a reader about the answer. How a lookup is
+carried out and how its answer reaches the reader are the
+implementation's (query language, Lookups 6), and so are flags,
+diagnostics outside the answer, other commands, and files that deliver
+answers ahead of time to a reader that can't carry out a lookup. An
+implementation that delivers answers some other way also provides the
+instruction for reading them.
 
 ## Model
 
 - **Reader**: whoever acts on the output, an agent or a person.
 - **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
-  memos that cover N; for `` `memo:list…` ``, the memos with a listed
-  filter (query language, Lookups). A disabled memo (store model,
-  Pragmas) is never in a result.
+  memos that cover N; for `` `memo:list` `` and `` `memo:list:N` ``, the
+  memos with a listed filter (query language, Lookups). A disabled memo
+  (store model, Pragmas) is never in a result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
@@ -267,7 +269,7 @@ gives its reader an instruction for reading them (see the start of this
 spec), in its own words and as long as a given reader needs.
 
 The instruction builds on how the agent already reads the notation
-(query language, Requirement 9), rather than going against it.
+(query language, Requirements 9), rather than going against it.
 
 Whatever its wording, the instruction conveys:
 

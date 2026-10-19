@@ -1,8 +1,7 @@
 # memo store model
 
 Version: model 1.0. Status: draft. This spec is normative: an
-implementation that disagrees with it is wrong. Sections marked **Open**
-have no agreed text yet.
+implementation that disagrees with it is wrong.
 
 This spec says what a store holds and what it means, whatever it is
 stored in. What a memo's filters mean is the query language's
@@ -66,8 +65,8 @@ it to a location. A store without a name can't be imported. Two loaded
 stores with the same name are a problem (Problems, `duplicate-store`).
 
 A name, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234). Its terminal
-values are bytes, the encoding RFC 5234 section 2.4 leaves to the
-specification using it:
+values are bytes, the character encoding RFC 5234 section 2.4 leaves to
+the specification using it:
 
 ```abnf
 store-name = first *( "/" element )
@@ -89,7 +88,7 @@ allow any byte from 0x80 up.
 
 An import names another store by its name, under an alias.
 
-1. An alias is given explicitly or deduced. The deduced alias is the
+1. An alias is given explicitly or deduced. The **deduced alias** is the
    name's last element up to its first dot: `best-practices` for
    `github.com/example/handbook/best-practices.memo`,
    `foo` for `foo.bar.memo`. No element of a name starts with a dot, so
@@ -135,10 +134,10 @@ same only if their bytes are. An encoding may restrict slugs further.
 
 | Pragma | Repeats | Value |
 |---|---|---|
-| filter | yes | A query-language filter. |
-| before | yes | A memo reference to a memo whose instructions this memo's come before. |
-| after | yes | A memo reference to a memo whose instructions this memo's come after. |
-| state | no | `enabled` or `disabled`. Absent means `enabled`. |
+| `filter` | yes | A query-language filter. |
+| `before` | yes | A memo reference to a memo whose instructions this memo's come before. |
+| `after` | yes | A memo reference to a memo whose instructions this memo's come after. |
+| `state` | no | `enabled` or `disabled`. Absent means `enabled`. |
 
 1. A memo's filters are ORed (query language, Matching 1). Their order
    is the order the store gives them.
@@ -150,13 +149,13 @@ same only if their bytes are. An encoding may restrict slugs further.
 
 | Annotation | Repeats | Value |
 |---|---|---|
-| rationale | yes | Why the instructions exist, as prose. |
+| `rationale` | yes | Why the instructions exist, as prose. |
 
 ### Instructions
 
 The text an implementation prints for the memo, in any form: prose,
-Markdown, YAML or anything else. A blank line is one that is empty or
-holds only spaces (0x20) and tabs (0x09). The instructions have no
+Markdown, YAML or anything else. A **blank line** is one that is empty
+or holds only spaces (0x20) and tabs (0x09). The instructions have no
 leading or trailing blank lines (an encoding trims them) and don't end
 in a line feed. Absent means empty.
 
@@ -216,8 +215,8 @@ add, under the same terms.
 | `property` | A broken import, definition or annotation. | The property. Imports sharing an alias or a name are all left out. |
 | `import` | An import of a name no loaded store has (Imports). | Nothing; memo references through it resolve to nothing, and the definitions the store relies on from it are missing. |
 
-A broken property is one with a value its rules reject, a property this
-spec doesn't define, or one that doesn't repeat given twice. When a
+A **broken property** is one with a value its rules reject, a property
+this spec doesn't define, or one that doesn't repeat given twice. When a
 property that doesn't repeat is given twice, every occurrence is left
 out.
 

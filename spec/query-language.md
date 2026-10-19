@@ -13,9 +13,9 @@ focus come from
 which also gives the discipline for choosing facets: each facet is one
 aspect of what an instruction is about, orthogonal to the others.
 
-The terms defined here are everyday words with a narrower meaning in this
-spec. They are set in bold where they are defined and in italics wherever
-they carry that meaning.
+The words defined here are everyday words with a narrower meaning in
+this spec, and carry it wherever they appear. Each is set in bold where
+it is defined.
 
 - **Attribute**: an attribute name and a value, written `NAME=VALUE`.
 - **Attribute name**: what an attribute is called (`topic`, `date`). A
@@ -27,16 +27,16 @@ they carry that meaning.
 - **Constraint**: an attribute name, an operator and a value
   (`topic=memos`, `topic!=finance`, `date>=2026-10-01`).
 - **Covers**: a filter covers a notification when the notification
-  meets it: the memo applies to the session described (see Matching).
+  meets it: the memo applies to the session described (Matching).
 - **Overlaps**: a filter overlaps a notification when it covers some
   completion of it: the memo could apply to a session that agrees with
-  the notification on every attribute name the notification has (see
-  Overlaps).
+  the notification on every attribute name the notification has
+  (Overlaps).
 - **Lookup**: how an instruction asks for memos, or for the attribute
-  names and values to find them with (see Lookups).
+  names and values to find them with (Lookups).
 - **Alternatives**: things of which one is enough: the values of a set
   constraint, a memo's filters, and a notification's attributes with
-  the same attribute name (see Matching).
+  the same attribute name (Matching).
 
 Attributes come in two kinds. Matching treats them alike; they differ in
 what they say.
@@ -121,20 +121,20 @@ rules that meet it.
    notification holds only concrete data. (Grammar, Notifications,
    Types, Globs, Lookups.)
 10. **Versions.** Every filter, notification and lookup is read
-   at a known version, so a change to the language has a source and a
-   target version and migrating to it is a job for tooling. (Versions.)
+    at a known version, so a change to the language has a source and a
+    target version and migrating to it is a job for tooling. (Versions.)
 
 ## Versions
 
 Versions are numbered as [versions.md](versions.md) says. One version
-covers everything this spec defines: filters, notifications and
-lookups. A store's query language version follows from its memo
-version (versions.md, Memo versions).
+spans everything this spec defines: filters, notifications and lookups.
+A store's query language version follows from its memo version
+(versions.md, Memo versions).
 
 1. The same meaning across minor versions is:
    - for a filter, covering and overlapping the same notifications;
    - for a notification, the same attributes, with the same ones
-     malformed;
+     malformed (Notifications 6);
    - for a lookup, the same answer over the same stores.
 
    A newly reserved byte needs a new major version, since values that
@@ -198,8 +198,8 @@ glob       = "*" / "?"
   except a line feed. There is no quoting.
 - Reading a value removes its escapes and leaves its bytes, each either
   literal or, for an unescaped `*` or `?`, special to a glob. Two values
-  are the same value when their bytes are the same and so are the bytes
-  special to a glob: `rel\ease` and `release` are one value,
+  are the **same value** when their bytes are the same and so are the
+  bytes special to a glob: `rel\ease` and `release` are one value,
   `rel\ease*` and `release*` one glob, `a\*` and `a*` are not.
 - Braces only ever form a set, and only as the whole value; a brace
   anywhere else must be escaped. A set may have any number of members:
@@ -252,7 +252,7 @@ on as such instead of dropping it silently.
    - For covers, a malformed explicit attribute is left out and the
      result reports it. When its attribute name can be read, it still
      replaces the injected attributes with that attribute name. By
-     monotonicity (Requirement 6), the result is then a subset of the
+     monotonicity (Requirements 6), the result is then a subset of the
      correct one.
    - For overlaps, a malformed explicit attribute is an error.
      Overlaps is not monotone, so leaving the attribute out would let
@@ -355,7 +355,7 @@ whether their values are the same value (Grammar) instead of by type
 5. Two `=` constraints with different literal values on one attribute
    name can't be met together; write them as two filters or as a set
    constraint.
-6. Values in `=`, `!=` and set constraints may be globs (see Globs).
+6. Values in `=`, `!=` and set constraints may be globs (Globs).
 
 ## Overlaps
 
@@ -390,8 +390,8 @@ notifications that intersect.[^siena]
 
 ## Globs
 
-Globs cover Siena's string operators: `a*` is prefix, `*a` suffix,
-`*a*` substring and `*` any.[^siena]
+Globs do the work of Siena's string operators: `a*` is prefix, `*a`
+suffix, `*a*` substring and `*` any.[^siena]
 
 - In a string, `*` matches any sequence of bytes, the empty one
   included, and `?` matches one byte.

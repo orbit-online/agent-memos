@@ -26,13 +26,13 @@ meaning is for what it defines.
 
 ## What a store states
 
-1. **Memo version**: the oldest memo version the store needs. A memo
-   version names one store model version and one query language version
-   (Memo versions).
-2. **Output version**: the oldest output version its instructions were
-   written for (output, Versions).
-3. **Encoding version**: the oldest version of its encoding the store
-   needs, as that encoding defines it.
+- **Memo version**: the oldest memo version the store needs. A memo
+  version names one store model version and one query language version
+  (Memo versions).
+- **Output version**: the oldest output version its instructions were
+  written for (output, Versions).
+- **Encoding version**: the oldest version of its encoding the store
+  needs, as that encoding defines it.
 
 How a store states them is its encoding's.
 
@@ -51,7 +51,7 @@ How a store states them is its encoding's.
 
 1. An implementation that doesn't support the store's memo major
    version or output major version rejects the store.
-2. An implementation that supports an older minor memo version of the
+2. An implementation that supports only older minor memo versions of the
    same major uses the store. Whatever in it the implementation can't
    read is a problem, and left out as the store model says (store
    model, Problems), so a newer minor only ever removes instructions.

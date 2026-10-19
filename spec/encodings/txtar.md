@@ -1,16 +1,15 @@
 # memo txtar encoding
 
 Version: format 1.0. Status: draft. This spec is normative: an
-implementation that disagrees with it is wrong. Sections marked **Open**
-have no agreed text yet.
+implementation that disagrees with it is wrong.
 
 This spec is an encoding of the store model
 ([store-model.md](../store-model.md)): it says how a store is written
 down as a txtar file. What a store holds and means is the store model's;
 what a memo's filters mean is the query language's
 ([query-language.md](../query-language.md)); how versions work is
-[versions.md](../versions.md)'s. Words set in italics carry the meaning
-those specs give them.
+[versions.md](../versions.md)'s. Words those specs define carry the
+meaning those specs give them.
 
 ## Model
 
@@ -27,10 +26,10 @@ those specs give them.
 | imports | `imports` section |
 | definitions of attribute names | `facets` section |
 | definitions of values | `terms` section |
-| a memo | the entries `<slug>/<section>` |
-| pragmas | `<slug>/pragmas` |
-| annotations | `<slug>/annotations` |
-| instructions | `<slug>/instructions` |
+| a memo | the entries `SLUG/SECTION` |
+| pragmas | `SLUG/pragmas` |
+| annotations | `SLUG/annotations` |
+| instructions | `SLUG/instructions` |
 | extension properties | `@` keys in any key-value section |
 | memo order | the order of `instructions` entries (Memo order) |
 
@@ -43,7 +42,7 @@ possible around the text that matters.
 ## Versions
 
 Format versions are numbered as versions.md says. A store states its
-format version in `format`, the encoding version of versions.md (What a
+format version in `format`, the encoding version (versions.md, What a
 store states).
 
 1. A file has the same meaning across minor versions when it encodes
@@ -64,7 +63,7 @@ this spec stands on its own; they follow the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
 at v0.52.0.
 
-1. A marker line starts with `-- `, ends with ` --`, and has text
+1. A **marker line** starts with `-- `, ends with ` --`, and has text
    between the two. That text, with leading and trailing Unicode
    whitespace removed as the package does, is the entry's name; if
    nothing is left, the line is not a marker line.
@@ -75,7 +74,7 @@ at v0.52.0.
    it.
 4. A file that doesn't end in a line feed is read as if it did.
 
-Entry names:
+### Entry names
 
 1. A name is a sequence of elements separated by `/`. No element is
    empty, `.` or `..`, so a name never starts or ends with `/`.
@@ -86,15 +85,15 @@ Entry names:
    ignores, such as case or Unicode normalization, are valid; how an
    extractor handles them is up to it.
 3. An entry whose name has no slash belongs to the store. An entry
-   named `<slug>/<section>` belongs to the memo `<slug>`.
+   named `SLUG/SECTION` belongs to the memo SLUG.
 4. An entry with any element that starts with `@` (0x40) is the
    author's, at any depth (`@notes`, `go-errors/@notes`,
    `go-errors/@drafts/v2`), and an implementation ignores it. A slug
    that starts with `@` therefore names no memo.
 5. Every other entry is a section this spec defines: a store section
-   at the root, a memo section as `<slug>/<section>`. Any other entry
+   at the root, a memo section as `SLUG/SECTION`. Any other entry
    is an error. A slug can't equal the name of a store section the
-   store has (rule 2).
+   store has (Entry names 2).
 6. Besides the store model's rules for slugs (store model, Slug), a
    slug doesn't end in a space (0x20) or tab (0x09). A slug that starts
    with Unicode whitespace has no txtar form, since a marker line trims
@@ -116,15 +115,15 @@ more bytes other than `=` (0x3D), line feed (0x0A) and carriage return
 (0x0D), and doesn't start with `#` (0x23). A line outside a
 here-document with no `=`, or with nothing before it, is an error.
 
-1. A value that is exactly `<<WORD` opens a here-document: the value is
-   the lines that follow, up to the first line that is exactly `WORD`.
-   WORD is one or more bytes other than space, tab and line feed. The
-   line break before that line is not part of the value. Nothing in a
-   here-document is expanded or escaped, and `WORD` is the author's
-   choice, so any text fits. The literal value `<<WORD` can only be
-   written as a here-document.
+1. A value that is exactly `<<WORD` opens a **here-document**: the value
+   is the lines that follow, up to the first line that is exactly
+   `WORD`. WORD is one or more bytes other than space (0x20), tab (0x09)
+   and line feed (0x0A). The line break before that line is not part of
+   the value. Nothing in a here-document is expanded or escaped, and
+   WORD is the author's choice, so any text fits. The literal value
+   `<<WORD` can only be written as a here-document.
 2. A txtar marker line inside a here-document still ends the entry. A
-   here-document whose entry ends before its `WORD` line is
+   here-document whose entry ends before its WORD line is
    unterminated, and a broken property; the marker line bounds it, so
    the next entry is unaffected.
 3. Outside here-documents, a line starting with `#` is a comment and is
@@ -150,8 +149,9 @@ in it has no txtar form.
 
 ### `store`
 
-Properties of the store itself (store model, Store properties). The
-section is required, and so are `format`, `memo` and `output`.
+Key-value: the properties of the store itself (store model, Store
+properties). The section is required, and so are `format`, `memo` and
+`output`.
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -172,8 +172,8 @@ description=Engineering practices shared across the team's repos.
 
 ### `imports`
 
-Properties, one per import (store model, Imports). The value is the
-imported store's name.
+Key-value, one line per import (store model, Imports). The value is
+the imported store's name.
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -198,7 +198,7 @@ Both sections: each line is one definition, in the order of the lines,
 so a repeated key gives an attribute name, or a value, several
 definitions. A here-document holding a line feed is an error.
 
-`facets`: properties defining attribute names (store model,
+`facets`: key-value lines defining attribute names (store model,
 Definitions). The section is optional.
 
 | Key | Repeats | Value |
@@ -211,8 +211,8 @@ topic=A system, tool or kind of artifact the work is about
 activity=The kind of work done within a topic
 ```
 
-`terms`: properties defining values of attribute names (store model,
-Definitions). The section is optional.
+`terms`: key-value lines defining values of attribute names (store
+model, Definitions). The section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -234,7 +234,7 @@ definition, which is valid (store model, Linting 4).
 
 ### `pragmas`
 
-Properties, one per pragma (store model, Pragmas), keyed `filter`,
+Key-value, one line per pragma (store model, Pragmas), keyed `filter`,
 `before`, `after` and `state`. The section is optional. A memo's
 filters are in the order of their `filter` lines.
 
@@ -259,7 +259,7 @@ filter=activity=coding language=go
 
 ### `annotations`
 
-Properties, one per annotation (store model, Annotations), keyed
+Key-value, one line per annotation (store model, Annotations), keyed
 `rationale`. The section is optional.
 
 ```
