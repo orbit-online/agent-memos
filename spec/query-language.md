@@ -7,9 +7,8 @@ with it is wrong. Sections marked **Open** have no agreed text yet.
 
 An implementation matches memos to a session the way content-based
 filtering does: each memo carries a standing *filter*, and a description
-of the session is matched against every *filter*.[^siena] Most of the
-terms defined below come from Siena; *lookup* and *alternatives* don't.
-*Facet* and *focus* come from
+of the session is matched against every *filter*.[^siena] *Facet* and
+*focus* come from
 [faceted classification](https://en.wikipedia.org/wiki/Faceted_classification),[^ranganathan]
 which also gives the discipline for choosing *facets*: each *facet* is one
 aspect of what an instruction is about, orthogonal to the others.
@@ -20,8 +19,7 @@ they carry that meaning.
 
 - **Attribute**: a *name* and a value, written `NAME=VALUE`.
 - **Name**: what an *attribute* is called (`topic`, `date`). A
-  *notification* may have several *attributes* of one *name*. The *name* of
-  a *classification* *attribute* is a *facet*.
+  *notification* may have several *attributes* of one *name*.
 - **Notification**: the description of the session a call passes, a
   set of *attributes*. A *notification* is data: every value in it is
   concrete. The query is in the *filters*.
@@ -47,9 +45,9 @@ what they say.
   *classification* *attribute* is a **facet**, its value a **term**, the
   *attribute* a **focus** (plural **foci**): `topic=memos`,
   `activity=coding`, `command=plan`, `repo=orbit-online/agent-memos`. *Facets*
-  are open: a store may introduce one without a registry, so they are not
-  collectively exhaustive. `topic` is a *facet* like any other; the query
-  language has no topic-based subscription in the publish/subscribe sense.
+  are open: a store may introduce one without a registry. `topic` is a
+  *facet* like any other; the query language has no topic-based
+  subscription in the publish/subscribe sense.
 - **Situation**: where and when an instruction is delivered, independent
   of what it is about:[^dey] such as `arch`, `path`, `hook` or `date`.
   `path` is a *situation*: an instruction for `path=/tmp` holds for
@@ -70,12 +68,9 @@ are the words for the notation, and apply to every *attribute*.
   without the caller naming them: values it can determine on its own,
   such as `date` and `time`, and values describing the environment it
   runs in.
-  Siena does the same with the timestamp it adds to every
-  notification.[^siena]
 
-An *explicit* *attribute* replaces the *injected* ones of its *name* (see
-Notifications). How the implementation obtains *injected* values is not
-part of the query language.
+How the implementation obtains *injected* values is not part of the
+query language.
 
 The two distinctions are independent: the implementation may inject a
 *classification* *attribute* it can determine, such as the repo checked
@@ -101,8 +96,7 @@ rules that meet it.
    written before it existed from matching. (Model; Matching 2.)
 4. **Gating on demand.** A memo about a *facet* applies only when the
    session names that *facet*; otherwise every memo about some topic would
-   apply in every session. A *constraint* on a *name* the *notification*
-   has no *attribute* of is never met, `!=` included. (Matching 4.)
+   apply in every session. (Matching 4.)
 5. **No combinatorial writing.** Neither a memo nor a call spells out
    combinations: *alternatives* within a *name* go in a *set constraint*,
    *alternatives* across *names* in separate *filters*, and a *notification*
@@ -151,10 +145,8 @@ version (versions.md, Memo versions).
 3. A *notification* states no version; it is read at the
    implementation's own.
 4. The *lookups* in a store's instructions are read at the
-   implementation's version too. An implementation that doesn't support
-   their major version rejects the store. For a newer minor version,
-   versions.md, Reading a store 2 applies: what the implementation can't
-   read is a problem, and left out. A *lookup* it can't read is a
+   implementation's version too; whether it rejects or uses the store is
+   versions.md's (Reading a store). A *lookup* it can't read is a
    `version` problem that leaves out the memo whose instructions hold it
    (store model, Problems). How the implementation reads older *lookups*
    (rewriting them, supporting a single major version) is up to it.
@@ -194,7 +186,6 @@ glob       = "*" / "?"
   meaning in values, and `#` is kept out of *names*. `[` and `]` are
   reserved without a meaning yet, so a value escapes them. Every other
   byte, control characters included, stands for itself.
-- A *filter* is one line, so a line feed never appears in one.
 - A *name* has no escapes, so it contains none of the reserved bytes.
   It also contains no `#` (0x23), which stores and listings use for
   comments; a value may. A *name* starting with `@` belongs to an
@@ -239,11 +230,10 @@ on as such instead of dropping it silently.
 1. A *notification* describes a session; it never asks a question. Its
    values are concrete and taken as they are: no escapes, no sets, no
    globs, and any byte but an operator byte first.
-2. The *name* and operator are read as in a *filter*: the operator is
-   the whole run of `!`, `=`, `<` and `>` bytes after the *name*, and in
-   a *notification* it is `=`. With no escapes, a value can't start with
-   an operator byte, so a *filter* value that does (`a=\=b`) never
-   matches.
+2. The *name* and operator are read as in a *filter* (Grammar), and in
+   a *notification* the operator is `=`. With no escapes, a value can't
+   start with an operator byte, so a *filter* value that does (`a=\=b`)
+   never matches.
 3. A *notification* is a set: an *attribute* listed twice counts once.
    Several *attributes* of one *name* make several *single-valued
    notifications* (Matching 3): `topic=a topic=b`.
@@ -329,7 +319,7 @@ Paths: the path type has the form of Notifications 5, so a *filter*'s
 path value that breaks it is an error. Glob bytes count as ordinary
 bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
 *filter* path value under the session's `$HOME` written without `~`
-never matches in that session, since a *notification*'s paths are
+never equals the session's path, since a *notification*'s paths are
 rewritten (Notifications 5).
 
 ## Matching
@@ -364,12 +354,6 @@ rewritten (Notifications 5).
 6. Values in `=`, `!=` and *set constraints* may be globs (see Globs).
 
 ## Overlaps
-
-*Covers* asks whether a memo applies to the session a *notification*
-describes. *Overlaps* asks whether it could apply to a session that agrees
-with the *notification* on every *name* the *notification* has, whatever the
-session's other *attributes* are: with `topic=memos`, every memo about
-memos *overlaps*, whatever else it constrains.
 
 1. A **completion** of a *single-valued notification* adds *attributes* for
    *names* it has no *attribute* of, each with a value a *notification*
@@ -475,9 +459,7 @@ language defines none.
 
 1. A *filter* with a *constraint* on an `@` *name* the implementation
    has no extension for never *covers* a *notification*, so it never
-   *overlaps* one either and is never a *listed filter*. Leaving it
-   out only removes memos, as with a malformed *attribute*
-   (Notifications 6).
+   *overlaps* one either and is never a *listed filter*.
 2. A *notification* *attribute* with such a *name* is valid.
 
 ## Deviations from the literature
