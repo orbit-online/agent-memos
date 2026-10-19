@@ -185,11 +185,14 @@ come first, as in a `get` answer (Reports).
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
    when `` `memo:list` `` doesn't list N (N is a *name* the
    implementation injects, or no *listed filter* constrains it). Then it
-   prints one line per value the *listed filters* name for N, written as a *focus* in *lookup*
-   notation (`N=VALUE`, with the escapes of `` `memo:get:…` ``), so a
-   line can be copied into a *lookup*. A glob is written as the *filter*
-   writes it. Values that are the same value (Scope 2) get one line,
-   written as the first *listed filter* to name them writes it.
+   prints one line per value the *listed filters* name for N, as a
+   *focus*: `N=VALUE`. Values that are the same value (query language,
+   Grammar) get one line. VALUE is the value as read, with only the
+   escapes it needs. A reserved byte that stands for itself is escaped,
+   so a glob's literal `*` and `?` are escaped and its special ones
+   aren't. A backtick is escaped too (query language, Lookups 1).
+   Nothing else is escaped. A line that isn't a glob can therefore be
+   copied into a *lookup*.
 3. Lines come in store order (Order 5) of the first *listed filter* that
    names them. Lines first named by the same *filter* follow the order
    of its *constraints*, then the order of a set's members.
@@ -247,9 +250,8 @@ the work moves to other sessions they *cover*.
    of its alternatives has all the *constraints* of some alternative of
    the other. Two
    *constraints* are the same when their *names* and operators are and
-   their values are the same value: the same bytes once escapes are
-   removed, with the same ones special to a glob (`rel\ease` is
-   `release`). Globs, `!=` and ordering *constraints* are only compared
+   their values are the same value (query language, Grammar): `rel\ease`
+   is `release`. Globs, `!=` and ordering *constraints* are only compared
    for sameness, so a scope can be narrower in meaning without the
    check finding it. `activity=coding language=go`
    is narrower than `activity=coding`, `topic=memos` than

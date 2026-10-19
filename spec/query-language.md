@@ -205,6 +205,11 @@ glob       = "*" / "?"
   escapes it (`a<\=b`); after its first byte a value may contain them.
 - In a value, a backslash makes the next byte literal, whatever it is
   except a line feed. There is no quoting.
+- Reading a value removes its escapes and leaves its bytes, each either
+  literal or, for an unescaped `*` or `?`, special to a glob. Two values
+  are the same value when their bytes are the same and so are the bytes
+  special to a glob: `rel\ease` and `release` are one value,
+  `rel\ease*` and `release*` one glob, `a\*` and `a*` are not.
 - Braces only ever form a set, and only as the whole value; a brace
   anywhere else must be escaped. A set may have any number of members:
   `{a}` means `a`, and `{}` can't be met.
@@ -278,9 +283,8 @@ Values are typed: strings, paths, booleans, and the date and time types
 A type belongs to a *name*, never to a single value or *constraint*, so
 nothing in a *filter* or a *notification* spells it out. Which *names*
 have which type is declared outside the query language; a *name* without
-a declared type is a string. An `@` *name*'s type is its extension's
-(Extensions). *Classification* *attributes* are strings: *foci* name
-categories, which are
+a declared type is a string. *Classification* *attributes* are strings:
+*foci* name categories, which are
 [nominal](https://en.wikipedia.org/wiki/Level_of_measurement) and need
 no order. A value in a *filter* that doesn't fit its *name*'s type
 is an error; for a *notification*, see Notifications.

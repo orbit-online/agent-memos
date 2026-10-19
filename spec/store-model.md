@@ -124,10 +124,9 @@ values mostly of *terms* (query language, Model).
    the order the store gives them.
 4. A value is written as in an `=` *constraint* of a *filter*, escapes,
    globs and sets included. A set defines each of its members.
-5. A definition defines the value it is written as: the same bytes once
-   escapes are removed, with the same ones special to a glob. A
-   definition of `repo=example/*` defines the glob, not the repos
-   it matches.
+5. A definition defines the value it is written as (query language,
+   Grammar): a definition of `repo=example/*` defines the glob, not
+   the repos it matches.
 6. A store may define *names* and values its own *filters* don't use,
    and a store with only definitions is valid.
 
