@@ -36,9 +36,9 @@ those specs give them.
 
 ## Design goal
 
-This format is for reading and editing stores, by people and AI models
-alike, and for tracking them in git, with as little syntax as possible
-around the text that matters.
+This format is for people and AI models to read and edit stores, and
+for git to track them. Every choice in it puts as little syntax as
+possible around the text that matters.
 
 ## Versions
 
