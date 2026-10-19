@@ -401,27 +401,20 @@ notifications that intersect.[^siena]
 
 ## Globs
 
-A glob is a value pattern; *filters* only, never *notifications*. It
-covers Siena's string operators: `a*` is prefix, `*a` suffix, `*a*`
-substring and `*` any.[^siena] A backslash makes the next byte literal
-(`\*`).
+Globs cover Siena's string operators: `a*` is prefix, `*a` suffix,
+`*a*` substring and `*` any.[^siena]
 
-- Strings follow
-  [POSIX pattern matching](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_19_14)
-  (sections 2.14.1 and 2.14.2) for `*` and `?`: `*` matches any string,
-  the empty one included; `?` one byte. Patterns match byte by byte.
-- Paths follow
-  [gitignore's pattern format](https://git-scm.com/docs/gitignore#_pattern_format)
-  for `*` and `**`: `*` and `?` don't match `/`; a trailing `/**`
-  matches everything inside, at any depth, but not the directory
-  itself; `/**/` matches zero or more directories. A leading `.` gets
-  no special treatment. Unlike gitignore, a pattern always matches the
-  whole value: `foo` never matches `~/x/foo`. A directory and everything
+- In a string, `*` matches any sequence of bytes, the empty one
+  included, and `?` matches one byte.
+- In a path, `*` and `?` match as in a string but never match `/`. A
+  trailing `/**` matches everything inside, at any depth, but not the
+  directory itself; `/**/` matches zero or more directories. A leading
+  `.` gets no special treatment. A pattern always matches the whole
+  value: `foo` never matches `~/x/foo`. A directory and everything
   inside it is a *set constraint* of `~/x` and `~/x/**`.
 - `full-date`, `partial-time`, `date-time` and boolean values take no
-  globs; an unescaped glob byte in one is an error.
-- Ordering *constraints* take no globs; an unescaped glob byte in one is
-  an error.
+  globs.
+- Ordering *constraints* take no globs.
 
 ## Lookups
 
@@ -444,8 +437,7 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            ; any byte but HTAB LF SP * , ? [ \ ] ` { }
 ```
 
-1. The backticks delimit the *lookup*, so it ends unambiguously in
-   prose and reads as code in markdown. A backtick (0x60) inside one is
+1. The backticks delimit the *lookup*. A backtick (0x60) inside one is
    reserved: *names* contain none, and a value escapes it.
 2. `` `memo:get:N` `` asks for the memos that *cover* the *notification*
    N. N is written as a *filter* of `=` *constraints* only: the same
