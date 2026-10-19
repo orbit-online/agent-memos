@@ -120,10 +120,10 @@ rules that meet it.
 8. **Could apply as well as applies.** Besides whether a memo applies to a
    session, the language answers whether it could apply to a session like
    it. (Overlaps.)
-9. **No surprises.** Someone who knows shell globs, gitignore and RFC 3339
-   can read and write *filters* without this spec: what the notation
-   borrows behaves as its source does, within a subset this spec states,
-   notation is never ambiguous, there is no quoting, and a
+9. **No surprises.** Someone who knows shell globs and RFC 3339 can read
+   and write *filters* without this spec. The notation uses a subset of
+   each, with its meaning unchanged, except that path globs match a
+   leading `.`. It is never ambiguous and has no quoting, and a
    *notification* holds only concrete data. (Grammar, Notifications,
    Types, Globs, Lookups.)
 10. **Versions.** Every *filter*, *notification* and *lookup* is read
@@ -408,12 +408,10 @@ Globs cover Siena's string operators: `a*` is prefix, `*a` suffix,
 - In a string, `*` matches any sequence of bytes, the empty one
   included, and `?` matches one byte.
 - In a path, `*` and `?` match as in a string but never match `/`. A
-  trailing `/**` matches everything inside, at any depth, but not the
-  directory itself; `/**/` matches zero or more directories. Any other
-  `**` is two `*`. A leading `.` gets no special treatment. A pattern
-  always matches the whole value: `foo` never matches `~/x/foo`. A
-  directory and everything inside it is a *set constraint* of `~/x` and
-  `~/x/**`.
+  trailing `/**` matches the directory itself and everything inside it,
+  at any depth; `/**/` matches zero or more directories. Any other `**`
+  is two `*`. A leading `.` gets no special treatment. A pattern always
+  matches the whole value: `foo` never matches `~/x/foo`.
 - `full-date`, `partial-time`, `date-time` and boolean values take no
   globs.
 - Ordering *constraints* take no globs.
