@@ -49,10 +49,11 @@ Format versions are numbered as versions.md says. A store states its
 format version in `format`, the encoding version of versions.md (What a
 store states).
 
-1. Format 1.0 carries memo 1.0.
-2. The file format carries *filters* as single lines, so a query
-   language version whose *filters* can span lines needs a format
-   version that can carry them.
+1. A file has the same meaning across minor versions when it encodes
+   the same store, with the same problems.
+2. A format version can write a store when every part of the store has
+   a form in that version. `format` is the oldest format version that
+   can write the store.
 
 ## Layout
 
@@ -67,9 +68,9 @@ this spec stands on its own; they follow the
 at v0.52.0.
 
 1. A marker line starts with `-- `, ends with ` --`, and has text
-   between the two. That text, with leading and trailing spaces (0x20)
-   and tabs (0x09) removed, is the entry's name; if nothing is left,
-   the line is not a marker line.
+   between the two. That text, with leading and trailing Unicode
+   whitespace removed as the package does, is the entry's name; if
+   nothing is left, the line is not a marker line.
 2. An entry starts at its marker line and runs to the next marker line
    or the end of the file. The lines in between are its content.
 3. Text before the first marker line is the store's comment. It is
@@ -97,9 +98,8 @@ Entry names:
    is an error. A slug can't equal the name of a store section the
    store has (rule 2).
 6. Besides the store model's rules for slugs (store model, Slug), a
-   slug neither starts nor ends with a space or tab, which a marker
-   line trims from the name.
-7. Since entry names are unique, a slug can't be used twice in one store.
+   slug doesn't start with Unicode whitespace, which a marker line trims
+   from the name.
 
 Entries may come in any order. A memo's entries need not be adjacent,
 and the store's sections may come before, between or after memos.
@@ -120,14 +120,19 @@ here-document with no `=`, or with nothing before it, is an error.
 
 1. A value that is exactly `<<WORD` opens a here-document: the value is
    the lines that follow, up to the first line that is exactly `WORD`.
-   The line break before that line is not part of the value. Nothing in
-   a here-document is expanded or escaped, and `WORD` is the author's
-   choice, so any text fits. There is no way to write the literal value
-   `<<WORD`.
-2. A txtar marker line inside a here-document still ends the entry.
+   WORD is one or more bytes other than space, tab and line feed. The
+   line break before that line is not part of the value. Nothing in a
+   here-document is expanded or escaped, and `WORD` is the author's
+   choice, so any text fits. The literal value `<<WORD` can only be
+   written as a here-document.
+2. A txtar marker line inside a here-document still ends the entry. A
+   here-document whose entry ends before its `WORD` line is
+   unterminated, and a broken property; the marker line bounds it, so
+   the next entry is unaffected.
 3. Outside here-documents, a line starting with `#` is a comment and is
    dropped when parsing. Inside a here-document, it is content.
-4. Blank lines outside here-documents are dropped when parsing.
+4. Blank lines (store model, Instructions) outside here-documents are
+   dropped when parsing.
 5. A key that starts with `@` is an extension property (store model,
    Extension properties). Any other key must be one the section
    defines, as a fixed set or by a grammar; any other is an error.
@@ -138,8 +143,9 @@ here-document with no `=`, or with nothing before it, is an error.
 
 Text whose form this spec leaves to the implementation and to whatever
 reads it: prose, Markdown, YAML or anything else. Leading and trailing
-blank lines are trimmed; everything between them is kept as written. It
-has no comments and no escapes.
+blank lines (store model, Instructions) are trimmed; everything between
+them is kept as written. It has no comments and no escapes. Text with a
+marker line in it has no txtar form.
 
 ## Store sections
 
@@ -182,9 +188,10 @@ team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
 ```
 
-An explicit alias is a key, so it contains no `=`, and it can't be
-`import`, which as a key means a deduced alias. A store with such an
-alias is valid in the store model but has no txtar form.
+An explicit alias is a key, so it contains no `=`, doesn't start with
+`#`, and can't be `import`, which as a key means a deduced alias. A
+store with such an alias is valid in the store model but has no txtar
+form.
 
 ### `facets`
 
@@ -208,7 +215,7 @@ section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
-| a *name* | yes | A value, then one or more spaces or tabs, then a definition of the value. |
+| a *name* | yes | A value, optionally followed by one or more spaces or tabs and a definition of the value. |
 
 ```
 -- terms --
@@ -219,7 +226,8 @@ repo=example/* The team's open-source repos
 ```
 
 The value ends at the first space or tab that isn't escaped, so a space
-in it is `\ `.
+in it is `\ `. A value with no definition after it has an empty
+definition, which is valid (store model, Linting 4).
 
 Both sections: each line is one definition, in the order of the lines,
 so a repeated key gives a *name*, or a value, several definitions. A
@@ -254,8 +262,8 @@ filter=activity=coding language=go
 ### `annotations`
 
 Properties, one per annotation (store model, Annotations), keyed
-`rationale`. The section is optional. Other annotations are `@` keys;
-`@owner` and `@since` below are an example.
+`rationale`. The section is optional. `@` keys here are extension
+properties; `@owner` and `@since` below are an example.
 
 ```
 -- go-errors/annotations --
@@ -288,14 +296,18 @@ The store model's Problems apply, with these additions.
 |---|---|---|
 | `encoding` | The file isn't UTF-8 (Layout). | The store. |
 | `version` | The `store` section is missing. | The store. |
-| `entry` | An entry name breaks Layout, names no section, or is both an entry and the leading elements of another. | The entry. |
+| `entry` | An entry name breaks Layout, names no section, or is both an entry and the leading elements of another. | The entry; for `a` beside `a/b`, both entries. |
 | `duplicate-entry` | An entry name appears twice, or a slug equals the name of a store section the store has. | The memo; for a store section given twice, the store. |
 
 A line that breaks Syntaxes or its section's rules is a broken
 property of whatever the section holds: in `store` a `store` problem,
 in `pragmas` a `pragmas` problem, in `imports`, `facets`, `terms` or
-`annotations` a `property` problem. A broken `filter` line leaves out
-only that *filter*.
+`annotations` a `property` problem. A broken `format`, `memo` or
+`output` line is a `version` problem instead. A broken `filter` line
+leaves out only that *filter*.
+
+A slug equal to the name of a store section the store has is only a
+`duplicate-entry` problem.
 
 A problem's detail names the entry after the store.
 
@@ -328,8 +340,8 @@ language=go Go, the language at go.dev
 filter=activity=coding language=go
 filter=activity=reviewing language=go
 after=team/go-style
--- go-errors/instructions --
-Wrap errors with fmt.Errorf("...: %w", err).
 -- go-errors/annotations --
 rationale=The call site's context ends up in the message.
+-- go-errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
 ```
