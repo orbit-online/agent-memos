@@ -9,15 +9,9 @@ stored in. What a memo's *filters* mean is the query language's
 ([query-language.md](query-language.md)); what an implementation
 prints is the output spec's ([output.md](output.md)). How a store is
 written down is an encoding's: [encodings/txtar.md](encodings/txtar.md)
-defines one. An implementation may store memos in another encoding, a
-database for instance, and still follow this spec and the other two.
-How an implementation loads stores and evaluates calls is not part of
-this spec, beyond what it leaves out of a broken store (Problems).
-
-The spec exists so that a store means the same in every implementation
-that follows it. Each store states the versions it was written for
-([versions.md](versions.md)), so migrating it to a newer version has a
-known source and target and can be left to tools.
+defines one. How an implementation loads stores and evaluates calls is
+not part of this spec, beyond what it leaves out of a broken store
+(Problems).
 
 ## Model
 
@@ -115,10 +109,9 @@ A definition describes a *name* or a value of one, as one line of
 prose. Definitions of *names* are mostly of *facets*, definitions of
 values mostly of *terms* (query language, Model).
 
-1. A definition is of a query-language *name*, or of a value of one. A
-   *name* that starts with `@` belongs to an extension (query language,
-   Extensions) and can't have a definition here; the extension says what
-   it means.
+1. A *name* that starts with `@` belongs to an extension (query
+   language, Extensions) and can't have a definition here; the extension
+   says what it means.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
 3. A *name*, or a value, may have several definitions. Their order is
    the order the store gives them.
@@ -148,10 +141,8 @@ same only if their bytes are. An encoding may restrict slugs further.
 | state | no | `enabled` or `disabled`. Absent means `enabled`. |
 
 1. A memo's *filters* are ORed (query language, Matching 1). Their order
-   is the order the store gives them. No filter means zero *filters*, an
-   empty disjunction: the memo never matches.
-2. A *filter* is one line, as the query language writes it.
-3. How an implementation orders instructions through `before` and
+   is the order the store gives them.
+2. How an implementation orders instructions through `before` and
    `after`, and what it does with a disabled memo, is the output spec's
    (output, Model and Order).
 
@@ -235,7 +226,7 @@ How problems are shown is the output spec's (output, Reports).
 Valid but likely mistakes, which this spec leaves to linters:
 
 1. A memo with no filter, which never matches.
-2. A memo with no instructions, or empty ones.
+2. A memo with empty instructions.
 3. A *memo reference* that resolves to no memo.
 4. A *name* or value with an empty definition.
 5. A definition of a *name* or value no loaded *filter* uses, and a
