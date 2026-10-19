@@ -26,7 +26,7 @@ known source and target and can be left to tools.
 - **Memo**: one set of instructions with its *slug*, pragmas and
   annotations.
 - **Slug**: the name of a memo, unique within its store.
-- **Pragma**: a property of a memo that a processor acts on: its
+- **Pragma**: a property of a memo that an implementation acts on: its
   *filters*, its place relative to other memos, whether it is enabled.
 - **Annotation**: a property of a memo for the people and tools
   maintaining it. memo never prints one.
@@ -50,6 +50,9 @@ to a linter. An encoding follows the same principle for its own rules.
 Versions are numbered as [versions.md](versions.md) says. A store's
 store model version follows from its memo version (versions.md, Memo
 versions).
+
+1. A store has the same meaning across minor versions when it holds the
+   same memos with the same properties and has the same problems.
 
 ## Store properties
 
@@ -102,8 +105,9 @@ An import names another store by its name, under an alias.
    contain `/` (Memo references).
 3. Two imports with the same alias, deduced or not, are a problem. So
    are two imports of the same name.
-4. An import names a store; it never loads one. An import that no loaded
-   store's name satisfies is valid, and a problem (Problems, `import`).
+4. An import names a store; it never loads one. An import of a name no
+   loaded store has is a problem that leaves the store usable (Problems,
+   `import`).
 
 ### Definitions
 
@@ -143,8 +147,9 @@ same only if their bytes are. An encoding may restrict slugs further.
 | after | yes | A *memo reference* to a memo whose instructions this memo's come after. |
 | state | no | `enabled` or `disabled`. Absent means `enabled`. |
 
-1. A memo's *filters* are ORed (query language, Matching 1). No filter
-   means zero *filters*, an empty disjunction: the memo never matches.
+1. A memo's *filters* are ORed (query language, Matching 1). Their order
+   is the order the store gives them. No filter means zero *filters*, an
+   empty disjunction: the memo never matches.
 2. A *filter* is one line, as the query language writes it.
 3. How memo orders instructions through `before` and `after`, and what
    it does with a disabled memo, is the output spec's (output, Model and
@@ -159,8 +164,10 @@ same only if their bytes are. An encoding may restrict slugs further.
 ### Instructions
 
 The text memo prints for the memo, in any form: prose, Markdown, YAML
-or anything else. It has no leading or trailing blank lines; an
-encoding trims them. Absent means empty.
+or anything else. A blank line is one that is empty or holds only
+spaces (0x20) and tabs (0x09). The instructions have no leading or
+trailing blank lines, which an encoding trims, and don't end in a line
+feed. Absent means empty.
 
 ### Extension properties
 
@@ -185,13 +192,16 @@ left to a linter (Linting 3).
 
 ## Memo order
 
-A store orders its memos. How is the encoding's. A memo may have no
-place in the order; the order matters only where a processor uses it.
+A store orders its memos. How is the encoding's. A memo with non-empty
+instructions has a place in the order. A memo without a place is in no
+answer to a *lookup*: its instructions never print, and its *filters*
+are never listed.
 
 ## Problems
 
-A processor that finds a problem in a store leaves out the part of it
-the table names, reports the problem by its name, and uses the rest.
+An implementation that finds a problem in a store leaves out the part
+of it the table names, reports the problem by its name, and uses the
+rest.
 Every rule this spec calls a problem is one. Leaving a part out only
 ever removes instructions from what memo prints: it never adds one or
 changes what one says. An encoding names the problems its own rules
@@ -199,19 +209,21 @@ add, under the same terms.
 
 | Problem | Rule | Left out |
 |---|---|---|
-| `version` | A version is missing or malformed, or the processor rejects the store for its versions (versions.md, Reading a store). | The store. |
-| `version` | The store's memo version is a newer minor than the processor supports (versions.md, Reading a store). | Nothing. |
-| `store` | Any other broken store property. | The property. A store whose name is left out is unnamed. |
-| `duplicate-store` | A store has the same name as one before it in store order. | The later store. |
+| `version` | A version is missing or malformed, or the implementation rejects the store for its versions (versions.md, Reading a store). | The store. |
+| `version` | The store's memo version is a newer minor than the implementation supports (versions.md, Reading a store). | Nothing. |
+| `store` | A broken name or description. | The property. A store whose name is left out is unnamed. |
+| `duplicate-store` | A store has the same name as one before it in store order (output, Order 5). | The later store. |
 | `pragmas` | A broken pragma. | The memo. A broken filter leaves out only that *filter*, since *filters* are ORed. |
 | `property` | A broken import, definition or annotation. | The property. Imports sharing an alias or a name are all left out. |
-| `import` | An import that no loaded store satisfies (Imports). | Nothing; *memo references* through it resolve to nothing, and the definitions the store relies on from it are missing. |
+| `import` | An import of a name no loaded store has (Imports). | Nothing; *memo references* through it resolve to nothing, and the definitions the store relies on from it are missing. |
 
 A broken property is one with a value its rules reject, a property this
-spec doesn't define, or one that doesn't repeat given twice.
+spec doesn't define, or one that doesn't repeat given twice. When a
+property that doesn't repeat is given twice, every occurrence is left
+out.
 
 A problem's detail names the store by its name, or, for an unnamed
-store, however the processor locates it, then the memo or property.
+store, however the implementation locates it, then the memo or property.
 How problems are shown is the output spec's (output, Reports).
 
 ## Linting
