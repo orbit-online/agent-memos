@@ -198,8 +198,8 @@ Both sections: each line is one definition, in the order of the lines,
 so a repeated key gives a *name*, or a value, several definitions. A
 here-document holding a line feed is an error.
 
-Properties defining *names* (store model, Definitions). The section is
-optional.
+`facets`: properties defining *names* (store model, Definitions). The
+section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -211,8 +211,8 @@ topic=A system, tool or kind of artifact the work is about
 activity=The kind of work done within a topic
 ```
 
-Properties defining values of *names* (store model, Definitions). The
-section is optional.
+`terms`: properties defining values of *names* (store model,
+Definitions). The section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|

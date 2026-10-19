@@ -273,8 +273,8 @@ have which type is declared outside the query language; a *name* without
 a declared type is a string. A value in a *filter* that doesn't fit its
 *name*'s type is an error; for a *notification*, see Notifications.
 
-Paths: A path value is absolute: it starts with `/`, or is `~` or
-starts with `~/`. It has no trailing `/` (but `/` itself) and no empty,
+A path value is absolute: it starts with `/`, or is `~` or starts
+with `~/`. It has no trailing `/` (but `/` itself) and no empty,
 `.` or `..` elements. Symlinks aren't resolved. A *filter*'s path value
 that breaks this form is an error. Glob bytes count as ordinary
 bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
