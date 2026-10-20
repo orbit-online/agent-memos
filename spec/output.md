@@ -27,8 +27,8 @@ instruction for reading them.
 - **Reader**: whoever acts on the output, an agent or a person.
 - **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
   memos that cover N; for `` `memo:list` `` and `` `memo:list:N` ``, the
-  memos with a listed filter (query language, Lookups). A disabled memo
-  (store model, Pragmas) is never in a result.
+  memos with a listed filter (query language, Lookups). A memo absent
+  from answers (store model, Absent memos) is never in a result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.

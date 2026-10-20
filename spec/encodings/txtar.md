@@ -196,7 +196,9 @@ form.
 
 Both sections: each line is one definition, in the order of the lines,
 so a repeated key gives an attribute name, or a value, several
-definitions. A here-document holding a line feed is an error.
+definitions. A here-document holding a line feed is an error. An `@`
+key here is an extension property (Key-value 5); its extension decides
+whether it is a definition.
 
 `facets`: key-value lines defining attribute names (store model,
 Definitions). The section is optional.

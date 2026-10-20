@@ -420,11 +420,10 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            ; any byte but HTAB LF SP * , ? [ \ ] ` { }
 ```
 
-1. The backticks delimit the lookup. A backtick (0x60) inside one is
-   reserved: attribute names contain none, and a value escapes it.
-
 Which memos take part in a lookup is not part of the query language.
 
+1. The backticks delimit the lookup. A backtick (0x60) inside one is
+   reserved: attribute names contain none, and a value escapes it.
 2. `` `memo:get:N` `` asks for the memos that cover the notification
    N. N is written as a filter of `=` constraints only: the same
    separators and escapes, no set constraints, no globs. Removing the
