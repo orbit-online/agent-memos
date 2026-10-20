@@ -1,0 +1,146 @@
+/*
+ * spec/output.md Order 1 to 5, against Requirements 3 and 4.
+ *
+ * Every block is in the result. Blocks are ranked by store order (store
+ * model, Memo order). Scopes are atoms with a strict partial order
+ * `broader` (Scope 2; output.als checks that the narrower check is
+ * transitive), one atom per scope after Scope 5's sameness.
+ *
+ * The candidate orders are atoms: each command fixes exactly N! of
+ * them over exactly N blocks, all distinct, so they are every
+ * permutation. "As few scope lines as possible" (Order 3), "closest to
+ * pre-order" (Order 4) and "the earliest by store order" (Order 5) then
+ * quantify over all orders.
+ */
+module order
+
+sig Sc { broader: set Sc }
+sig Block { rank: one Int, scope: one Sc, afterP, beforeP: set Block }
+sig Ord { o: seq Block, nlines, ninv: one Int }
+
+fact setup {
+  all disj a, b: Block | a.rank != b.rank
+  all b: Block | b.rank >= 0 and b.rank < #Block
+  // Scope 2: narrower is a strict partial order on distinct scopes
+  no iden & broader
+  broader.broader in broader
+  // the answer's scopes
+  Sc = Block.scope
+  // every order is a permutation, and no two are the same
+  all x: Ord | x.o.elems = Block and not x.o.hasDups and #x.o = #Block
+  all disj x, y: Ord | x.o != y.o
+}
+
+fun pos[x: Ord, b: Block]: Int { x.o.idxOf[b] }
+
+// Order 1: "A memo with an `after` pragma X comes after the memo X
+// refers to ... A memo with a `before` pragma X comes before the memo X
+// refers to." `prec` holds X->A when X has to come before A.
+fun prec: Block -> Block { ~afterP + beforeP }
+// Order 2: "Memos that come before and after each other through 1,
+// directly or through other memos, form a cycle. 1 sets no order among
+// the memos of a cycle; their pragmas toward memos outside it still
+// apply."
+pred inCycle[a, b: Block] { a -> b in ^prec and b -> a in ^prec }
+pred allowed[x: Ord] {
+  all a, b: Block | a -> b in prec and not inCycle[a, b] implies pos[x, a] < pos[x, b]
+}
+
+// Layout 3: a scope line before the first block and before every block
+// whose scope differs from the previous block's.
+fun lines[x: Ord]: Int {
+  add[1, #{ i: x.o.inds - 0 | x.o[i].scope != x.o[sub[i, 1]].scope }]
+}
+// Order 3: "Among the orders 1 allows, the output has as few scope
+// lines as possible."
+fun allowedOrds: set Ord { { x: Ord | allowed[x] } }
+fun o3: set Ord { { x: allowedOrds | x.nlines = min[allowedOrds.nlines] } }
+
+// Order 4: "A scope's place in store order is that of its earliest
+// memo. `general` is the root. A scope's parent is the narrowest other
+// scope in the answer that it is narrower than (Scope 2). Of several
+// such scopes where none is narrower than another, the parent is the
+// one earliest in store order. Siblings follow in store order."
+fun place[s: Sc]: Int { min[(scope.s).rank] }
+fun narrowest[s: Sc]: set Sc { { t: s.broader | no u: s.broader | t in u.broader } }
+fun par: Sc -> Sc {
+  { s, t: Sc | t in narrowest[s] and no u: narrowest[s] - t | place[u] < place[t] }
+}
+// Pre-order over the tree: "a scope, then everything below it, then its
+// next sibling".
+pred preBefore[s, t: Sc] {
+  s != t and (s in t.^par or
+    some a: s.*par, b: t.*par | a != b and a.par = b.par and place[a] < place[b])
+}
+// "An order is closer to pre-order the fewer pairs of blocks it has in
+// the opposite order to pre-order."
+fun inversions[x: Ord]: Int {
+  #{ i, j: x.o.inds | i < j and preBefore[x.o[j].scope, x.o[i].scope] }
+}
+fun o4: set Ord { { x: o3 | x.ninv = min[o3.ninv] } }
+
+// Order 5: "of the orders 1 to 4 allow, the output takes the earliest by
+// store order, comparing block by block from the first."
+pred earlier[x, y: Ord] {
+  some i: x.o.inds |
+    (all k: x.o.inds | k < i implies x.o[k] = y.o[k]) and x.o[i].rank < y.o[i].rank
+}
+pred final[x: Ord] { x in o4 and no y: o4 | earlier[y, x] }
+
+// The counts each order is compared by, computed once per order.
+fact counts { all x: Ord | x.nlines = lines[x] and x.ninv = inversions[x] }
+
+pred noPragmas { no afterP and no beforeP }
+
+// ---------------------------------------------------------------------
+
+// Order 2: "A cycle is not an error." Some order is always allowed.
+assert someOrderAllowed { some x: Ord | allowed[x] }
+check someOrderAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
+// Requirements 3 (Determinism): Order 1 to 5 pick one order.
+assert oneFinalOrder { one x: Ord | final[x] }
+check oneFinalOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
+// Order 5: "The order is stable over the store order". With no pragmas
+// and one scope, the output is the store order.
+assert stableWithOneScope {
+  (noPragmas and one Sc) implies (all x: Ord | final[x] implies all b: Block | pos[x, b] = b.rank)
+}
+check stableWithOneScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
+
+// Requirements 4 (Document shape): "Blocks that share a scope sit
+// together under one scope line." Without pragmas, each scope gets one
+// line.
+assert shapeGroupsScopes {
+  noPragmas implies (all x: Ord | final[x] implies lines[x] = #Sc)
+}
+check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
+
+// Requirements 4: "Broader scopes come before the narrower ones within
+// them. ... (Order 3 to 5.)" Without pragmas, a block comes after every
+// block whose scope is broader than its own.
+// KNOWN: a scope narrower than two scopes that aren't narrower than each
+// other (`activity=coding language=go` under both `activity=coding` and
+// `language=go`) gets only one of them as its parent, the earlier in
+// store order. Pre-order then puts it before the other one's blocks.
+assert shapeBroaderFirst {
+  noPragmas implies (all x: Ord | final[x] implies
+    (all a, b: Block | b.scope in a.scope.broader implies pos[x, b] < pos[x, a]))
+}
+check shapeBroaderFirst for 4 but exactly 3 Block, exactly 6 Ord, 5 int
+
+// Requirements 4: "The output then reads like a document, with each
+// store in the order its author wrote it." Without pragmas, blocks that
+// share a scope keep their store order.
+assert sameScopeKeepsStoreOrder {
+  noPragmas implies (all x: Ord | final[x] implies
+    (all a, b: Block | a.scope = b.scope and a.rank < b.rank implies pos[x, a] < pos[x, b]))
+}
+check sameScopeKeepsStoreOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
+
+// Order 3 works among the orders 1 allows: a pragma can split a scope's
+// blocks and cost a scope line. An instance where the output has more
+// scope lines than the answer has scopes.
+pred pragmaCostsALine {
+  some x: Ord | final[x] and lines[x] > #Sc
+}
+run pragmaCostsALine for 4 but exactly 3 Block, exactly 6 Ord, 5 int expect 1

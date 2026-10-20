@@ -41,6 +41,12 @@ Leaves out the commands tagged `// KNOWN:`, for a clean pass over the
 rest.
 
 ```bash
+models/check --slow
+```
+
+Also runs the models marked `// SLOW:`, which take minutes to hours.
+
+```bash
 nix run nixpkgs#alloy6
 ```
 
@@ -59,6 +65,8 @@ and Show draws the instance.
 | `versions.als` | versions.md, store-model.md | Reading a store against the `version` problem |
 | `store_model.als` | store-model.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
 | `paths.als` | query-language.md | The home-directory rewrite against path values and globs |
+| `order.als` | output.md | Order 1 to 5 over three blocks and all six orders, against Requirements 3 and 4 |
+| `order_slow.als` | output.md | `order.als`'s checks over four blocks and all 24 orders (`--slow` only) |
 
 ## Abstractions
 
@@ -100,6 +108,7 @@ Against agent-memos 2ec3b0b.
 | `versions.als` | 1 | 1 |
 | `store_model.als` | 4 | 0 |
 | `paths.als` | 2 | 1 |
+| `order.als` | 6 | 1 |
 
 Failures, each a spec problem:
 
@@ -126,6 +135,12 @@ Failures, each a spec problem:
    `path=/home/**` match no path under the home directory, because
    Notifications 5 rewrites those to `~` first. Types says so only for
    values under the home directory.
+8. `order` `shapeBroaderFirst`: Requirements 4 says broader scopes come
+   before the narrower ones within them (Order 3 to 5). A scope
+   narrower than two scopes that aren't narrower than each other gets
+   the earlier as its parent (Order 4), so pre-order can put it before
+   the later one's blocks, with no pragmas at all: `language=go`, then
+   `activity=coding language=go`, then `activity=coding`.
 
 The rest of the commands hold. Each of the models was also run against
 planted false assertions or mutated rules, which Alloy caught, so the
@@ -133,9 +148,8 @@ checks that hold aren't vacuous.
 
 ## Not modelled yet
 
-1. output Order 1 to 5: the order of blocks (pragmas, fewest scope
-   lines, closeness to pre-order, stability). Needs an encoding of
-   "fewest" and "closest" over permutations.
+1. output Order over more than three blocks in the default run:
+   `order_slow.als` has four, and takes too long for every run.
 2. output Layout and Reports: the bytes of an answer, report line order
    and the empty line.
 3. output Listings 4 to 6: tags, comments and definition lines.

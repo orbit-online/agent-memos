@@ -7,6 +7,7 @@
 #   -v            print the instance for every command, not only failures
 #   --skip-known  leave out the commands tagged `// KNOWN:` (the spec
 #                 errors this model already found), for a clean pass
+#   --slow        also run the models marked `// SLOW:` (minutes to hours)
 #
 # A check that holds or a run that finds what it expects is ok. A check
 # with a counterexample, or a run that contradicts its `expect`, is
@@ -19,16 +20,21 @@ if ! command -v alloy6 >/dev/null || ! command -v jq >/dev/null; then
 fi
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-verbose=false skip_known=false models=()
+verbose=false skip_known=false slow=false models=()
 for arg in "$@"; do
   case $arg in
     -v) verbose=true ;;
     --skip-known) skip_known=true ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --slow) slow=true ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) models+=("$here/${arg%.als}.als") ;;
   esac
 done
-((${#models[@]})) || models=("$here"/*.als)
+if ! ((${#models[@]})); then
+  for model in "$here"/*.als; do
+    if $slow || ! grep -q '^// SLOW:' "$model"; then models+=("$model"); fi
+  done
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
