@@ -37,7 +37,7 @@ instruction for reading them.
 
 ## Requirements
 
-Informative. Each requirement names the rules that meet it.
+Informative. Each requirement names the rules that follow from it.
 
 1. **Attribution.** The reader can tell what each block applies to,
    since one call can return memos from several fields. (Scope.)
@@ -79,9 +79,7 @@ part of why a memo matched.
 1. A memo's scope is built from its filters that cover the call's
    notification. Each becomes a **clause**: the filter's
    constraints, written as in the filter, without those on attribute
-   names whose attributes in the notification are all injected. Injected
-   attributes hold for the whole session; a caller that passes one
-   explicitly sees it.
+   names whose attributes in the notification are all injected.
 2. A scope is **narrower** than another, and the other **broader**, when
    it applies only where the other applies too; the formal name is
    subsumption,[^subsumption] the words are a thesaurus's.[^skos] It is
@@ -237,7 +235,7 @@ count. Report lines come first, as in a `get` answer (Reports).
 1. `` `memo:list` `` prints each attribute name on a line of its own.
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
    when `` `memo:list` `` doesn't list N (N is the attribute name of one
-   of the session's injected attributes, or no listed filter constrains
+   of the call's injected attributes, or no listed filter constrains
    it). Then it prints one line per value the listed filters name for
    N, as an attribute: `N=VALUE`. Values that read the same (query
    language, Grammar) get one line. VALUE is the value as read, with
@@ -304,7 +302,8 @@ Whatever its wording, the instruction conveys:
    `<`, `<=`, `>`, `>=` for ordered values.
 4. A space means all of them hold, ` | ` that one of the clauses
    does.
-5. Values the session holds throughout never appear in a scope.
+5. Values the implementation injects, and the caller doesn't pass,
+   never appear in a scope.
 6. Narrower scopes follow the broader ones they fall within; otherwise
    blocks come in the order their stores were written.
 7. `MALFORMED:` lines, only ever at the start of an answer, mean the

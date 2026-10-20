@@ -8,37 +8,34 @@ requirement. Sections marked **Open** have no agreed text yet.
 ## Model
 
 An implementation matches memos to a session the way content-based
-filtering does: each memo carries a standing filter, and a description
-of the session is matched against every filter.[^siena] Facet and
-focus come from
-[faceted classification](https://en.wikipedia.org/wiki/Faceted_classification),[^ranganathan]
-which also gives the discipline for choosing facets: each facet is one
-aspect of what an instruction is about, orthogonal to the others.
+filtering in the Siena event notification service does.[^siena] Each
+memo has filters. A memo applies to a call when any of its filters
+matches the call's notification. Facet and focus come from
+[faceted classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganathan]
 
-The words defined here are everyday words with a narrower meaning in
-this spec, and carry it wherever they appear. Each is set in bold where
-it is defined.
+A word set in bold is defined there and has that meaning throughout
+this spec.
 
 - **Attribute**: an attribute name and a value, written `NAME=VALUE`.
 - **Attribute name**: what an attribute is called (`topic`, `date`). A
   notification may have several attributes with the same attribute name.
-- **Notification**: the description of the session a call passes, a
-  set of attributes. A notification is data: every value in it is
-  concrete. The query is in the filters.
-- **Filter**: a list of constraints, in the order written. A memo has
-  zero or more filters.
+- **Call**: a request to an implementation.
+- **Notification**: a set of attributes that filters are matched
+  against. A notification is data: every value in it is concrete.
+- **Filter**: a list of constraints. A filter can be thought of as a
+  query.
 - **Constraint**: an attribute name, an operator and a value
   (`topic=memos`, `topic!=finance`, `date>=2026-10-01`).
 - **Covers**: a filter covers a notification when the notification
-  meets it: the memo applies to the session described (Matching).
+  satisfies it (Matching).
 - **Overlaps**: a filter overlaps a notification when it covers some
-  completion of it: the memo could apply to a session that agrees with
-  the notification on every attribute name the notification has
-  (Overlaps).
-- **Lookup**: how an instruction asks for memos, or for the attribute
-  names and values to find them with (Lookups).
+  completion of it: the notification with attributes added for any
+  attribute names it lacks (Overlaps).
+- **Lookup**: a request written in an instruction, of two kinds
+  (Lookups): listing possible attribute names or values, and assembling
+  memos using a notification.
 - **Alternatives**: things of which one is enough: the values of an
-  `=` set constraint, a memo's filters, and a notification's attributes
+  `=` set constraint, a memo's filters, or a notification's attributes
   with the same attribute name (Matching).
 
 Attributes come in two kinds. Matching treats them alike; they differ in
@@ -47,15 +44,10 @@ what they say.
 - **Classification**: what an instruction is about. The attribute name
   of a classification attribute is a **facet**, its value a **term**,
   the attribute a **focus** (plural **foci**): `topic=memos`,
-  `activity=coding`, `command=plan`, `repo=orbit-online/agent-memos`. Facets
-  are open: a store may introduce one without a registry. `topic` is a
-  facet like any other; the query language has no topic-based
-  subscription in the publish/subscribe sense.
+  `activity=coding`. Facets are open: a store may introduce one without
+  a registry.
 - **Situation**: where and when an instruction is delivered, independent
-  of what it is about:[^dey] such as `arch`, `path`, `hook` or
-  `date`. `path` is a situation: an instruction for `path=/tmp` holds
-  for whatever work happens there. `repo` is a classification: an
-  instruction for a repo follows the repo wherever it is checked out.
+  of what it is about,[^dey] such as `arch`, `path` or `date`.
 
 The line between the two isn't sharp: a path can be what an instruction
 is about as much as where it is delivered. Nothing in the query language
@@ -75,10 +67,9 @@ Attributes also differ in who supplies them:
 How the implementation obtains injected values is not part of the
 query language.
 
-The two distinctions are independent: the implementation may inject a
-classification attribute it can determine, such as the repo checked
-out at the session's path, and a caller may pass a situation one, such
-as `path` or `hook`.
+The two distinctions are independent: The implementation may inject a
+classification attribute into a notification. An explicit attribute may
+be a situation, such as `path` or `hook`.
 
 Call parameters (which stores to search, how to order the results) and
 memo metadata (whether a memo is enabled) are not part of the query
@@ -87,26 +78,25 @@ language.
 ## Requirements
 
 Informative. Why the language is shaped the way it is. Each requirement
-names the rules that meet it.
+names the rules that follow from it.
 
 1. **Portability.** Instructions written for one implementation work in
-   another, whatever file format it stores them in. (Lookups, Versions.)
-2. **Locality.** A memo states only the conditions it cares about; every
-   other attribute of the session is irrelevant to it. (Matching 2:
-   attributes a filter doesn't constrain are ignored.)
-3. **Open vocabulary.** Anyone can add a facet or an injected
-   attribute without a registry, and a new attribute never stops memos
-   written before it existed from matching. (Model; Matching 2.)
-4. **Gating on demand.** A memo about a facet applies only when the
-   session names that facet; otherwise every memo about some topic would
-   apply in every session. (Matching 4.)
+   another, whatever format it stores them in. (Lookups, Versions.)
+2. **Locality.** A memo states only the conditions that are relevant to
+   its instruction. (Matching 2: attributes a filter doesn't constrain
+   are ignored.)
+3. **Open vocabulary.** Facets and injected attributes can be added
+   without a registry. A new attribute never stops memos written before
+   it from matching. (Model; Matching 2.)
+4. **Gating on demand.** A filter that constrains a facet can only
+   cover notifications containing that facet. (Matching 4.)
 5. **No combinatorial writing.** Neither a memo nor a call spells out
    combinations: alternatives within an attribute name go in a set
    constraint, alternatives across attribute names in separate filters,
    and a notification lists each attribute once. (Matching 1, 3 and 4.)
 6. **Monotonicity.** Adding an attribute to a notification never stops
    a memo from covering it, so the outcome stays predictable as a
-   session's description grows. (Matching 3 and 4. No operator tests for
+   caller passes more attributes. (Matching 3 and 4. No operator tests for
    the absence of a value.) An explicit attribute
    replacing an injected one is a replacement, not an addition.
    Overlaps is not monotone: more attributes leave fewer completions,
@@ -114,9 +104,9 @@ names the rules that meet it.
 7. **Union.** A memo covers a notification exactly when it covers
    one of its single-valued notifications, so results for each attribute
    can be computed on their own and combined. (Matching 3.)
-8. **Could apply as well as applies.** Besides whether a memo applies to a
-   session, the language answers whether it could apply to a session like
-   it. (Overlaps.)
+8. **Could apply as well as applies.** Besides whether a memo covers a
+   notification, the language answers whether the memo overlaps it.
+   (Overlaps.)
 9. **No surprises.** Dates and times are written as in RFC 3339, with
    its meaning unchanged. The notation is never ambiguous and has no
    quoting, and a notification holds only concrete data. (Grammar,
@@ -202,7 +192,7 @@ glob       = "*" / "?"
   same, `rel\ease*` and `release*` too, `a\*` and `a*` don't.
 - Braces only ever form a set, and only as the whole value; a brace
   anywhere else must be escaped. A set may have any number of members:
-  `{a}` means `a`, and `NAME={}` can't be met.
+  `{a}` means `a`, and `NAME={}` can't be satisfied.
 - Unescaped `*` and `?` form a glob (Globs). An unescaped glob byte
   where globs aren't allowed (Globs) is an error.
 - How a memo's filters are stored is not part of the query language.
@@ -226,7 +216,7 @@ command-line argument per attribute. An attribute holding a byte
 the transport can't carry is malformed (6), and the transport passes it
 on as such instead of dropping it silently.
 
-1. A notification describes a session; it never asks a question. Its
+1. A notification is data. It never asks a question. Its
    values are concrete and taken as they are: no escapes, no sets, no
    globs, and any byte but an operator byte first.
 2. The attribute name and operator are read as in a filter (Grammar),
@@ -240,8 +230,9 @@ on as such instead of dropping it silently.
    attribute name, so a caller can override what the implementation
    would inject.
 5. A path value that doesn't have the path type's form (Types) is
-   malformed (6). A path value under the session's home directory is
-   written with `~` before matching (`/home/u/src` becomes `~/src`,
+   malformed (6). A path value under the home directory of the
+   environment the implementation runs in is written with `~` before
+   matching (`/home/u/src` becomes `~/src`,
    `/home/u` becomes `~`). The home directory is used as found, with
    every trailing `/` removed; when the implementation can't determine
    it, or what is left doesn't have the path type's form (Types) or
@@ -281,9 +272,9 @@ with `~/`. It has no trailing `/` (but `/` itself) and no empty,
 `.` or `..` elements. Symlinks aren't resolved. A filter's path value
 that breaks this form is an error. Glob bytes count as ordinary
 bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
-filter path value under the session's home directory written without
-`~` never equals the session's path, since a notification's paths are
-rewritten (Notifications 5).
+filter path value written without `~` that lies under the home
+directory of Notifications 5 never equals a notification's path value,
+since a notification's path values are rewritten (Notifications 5).
 
 Booleans are `true` and `false`.
 
@@ -314,7 +305,7 @@ time>=22:00:00
 time<06:00:00
 ```
 
-To decide whether a constraint is met (Matching), values are compared
+To decide whether a constraint is satisfied (Matching), values are compared
 by their type's equality, after their escapes are removed. Strings, paths,
 `full-date` values and booleans are equal when their bytes are.
 `partial-time` values are equal when they are the same time, so
@@ -328,7 +319,7 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
    memo's filters are ORed and the constraints in a filter ANDed, so
    a memo is a condition in
    [disjunctive normal form](https://en.wikipedia.org/wiki/Disjunctive_normal_form).
-2. A filter covers a notification when the notification meets every
+2. A filter covers a notification when the notification satisfies every
    constraint in it, constraints on the same attribute name
    included.[^siena]
 3. A notification with several attributes with the same attribute name
@@ -338,7 +329,7 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
    the same attribute name are therefore alternatives. Telling the
    reader of an instruction which of them it applies to is not part of
    the query language.
-4. Constraints, met by a single-valued notification when:
+4. Constraints, satisfied by a single-valued notification when:
    - `NAME=VALUE`: its attribute NAME has VALUE.
    - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
    - `NAME={A,B}`: its attribute NAME has one of the set's values.
@@ -350,9 +341,9 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
      whose value is a set, is an error.
 
    A constraint on an attribute name the notification has no attribute
-   with is not met, whatever its operator (superset matching).
+   with is not satisfied, whatever its operator (superset matching).
 5. Two `=` constraints on one attribute name, neither a set
-   constraint, can be met together only when their values are equal by
+   constraint, can be satisfied together only when their values are equal by
    their type (Types) or one of them is a glob. Suggested: write them
    as two filters or as a set constraint.
 6. Values in `=`, `!=` and set constraints may be globs (Globs).
@@ -378,9 +369,9 @@ set.
 Informative. A shortcut for computing it: drop every constraint on an
 attribute name the notification has no attribute with, and check whether
 what's left covers the notification. The shortcut is wrong for filters
-whose constraints on a missing attribute name can't be met together
+whose constraints on a missing attribute name can't be satisfied together
 (`activity={}`, or `date>2026-12-01 date<2026-11-01`): it accepts them,
-and the definition rejects them. For every filter that can be met the
+and the definition rejects them. For every filter that can be satisfied the
 two agree.
 
 Informative. The idea is the possible answer from databases with
@@ -438,18 +429,18 @@ Only text in an instruction that matches `lookup` is a lookup.
    separators and escapes, no set constraints, no globs. Removing the
    escapes from each constraint gives an attribute of the
    notification, which Notifications then applies to.
-3. `` `memo:list` `` asks for the attribute names a session passes to
+3. `` `memo:list` `` asks for the attribute names a caller passes to
    find memos, each with its type: every attribute name a listed filter
-   constrains, except the attribute names of the session's injected
+   constrains, except the attribute names of the call's injected
    attributes.
    `` `memo:list:N` `` asks for N's type and the values listed filters
    name for N. N runs to the closing backtick, so it may contain `:`.
 4. The **listed filters** are the filters that overlap the
-   notification of the session's injected attributes, so a listing
-   leaves out what can't apply to the session (another account, a date
-   that has passed). Each filter counts on its own: with the
-   filters `arch=amd64 topic=x` and `topic=y`, a session with
-   `arch=arm64` lists `y` and not `x`.
+   notification made of the call's injected attributes, so a listing
+   leaves out what those attributes rule out (another account, a date
+   that has passed). Each filter counts on its own: with the filters
+   `arch=amd64 topic=x` and `topic=y` and the injected attribute
+   `arch=arm64`, `` `memo:list:topic` `` lists `y` and not `x`.
 5. The values a filter names for N are the values of its
    constraints on N, whatever their operator; a set constraint
    names its members. A glob is listed as a pattern: any value it
