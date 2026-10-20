@@ -129,7 +129,7 @@ here-document with no `=`, or with nothing before it, is an error.
    the next entry is unaffected.
 3. Outside here-documents, a line starting with `#` is a comment and is
    dropped when parsing. Inside a here-document, it is content.
-4. Blank lines (store model, Instructions) outside here-documents are
+4. Blank lines (output, Layout 2) outside here-documents are
    dropped when parsing.
 5. A key that starts with `@` is an extension property (store model,
    Extension properties). Any other key must be one the section
@@ -141,7 +141,7 @@ here-document with no `=`, or with nothing before it, is an error.
 
 Text whose form this spec leaves to the implementation and to whatever
 reads it: prose, Markdown, YAML or anything else. Leading and trailing
-blank lines (store model, Instructions) are trimmed; everything between
+blank lines (output, Layout 2) are trimmed; everything between
 them is kept as written. The line feed ending the last line is not part
 of the text. It has no comments and no escapes. Text with a marker line
 in it has no txtar form.

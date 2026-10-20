@@ -150,7 +150,11 @@ Every line an answer prints ends in a line feed (0x0A).
 1. A `get` answer is the report lines (Reports), then the result's
    blocks in order, separated by one empty line, ending in a line feed.
    A `get` answer with no report lines and no blocks prints nothing.
-2. A block is the memo's instructions (store model, Instructions).
+2. A block is the memo's instructions (store model, Instructions)
+   without leading and trailing blank lines, without a carriage return
+   (0x0D) before any line feed, and without a final line feed. A
+   **blank line** is one that is empty or holds only spaces (0x20) and
+   tabs (0x09).
 3. A scope line, `SCOPE: ` followed by the scope, comes before the first
    block and before every block whose scope differs from the previous
    block's.
@@ -174,7 +178,7 @@ State each rule in general terms.
 ```
 
 A block with a line starting `SCOPE: ` reads as a scope line; it is
-printed unchanged (2).
+printed as Layout 2 says.
 
 ## Reports
 

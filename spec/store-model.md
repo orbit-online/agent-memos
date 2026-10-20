@@ -157,20 +157,18 @@ same only if their bytes are. An encoding may restrict slugs further.
 ### Instructions
 
 The text an implementation prints for the memo, in any form: prose,
-Markdown, YAML or anything else. A **blank line** is one that is empty
-or holds only spaces (0x20) and tabs (0x09). The instructions have no
-leading or trailing blank lines (an encoding trims them) and don't end
-in a line feed. Absent means empty.
+Markdown, YAML or anything else. Absent means empty.
 
 ### Absent memos
 
 A memo is **absent** from answers when it is disabled (Pragmas), when
-its instructions are empty (Instructions), or when another rule says so:
-one in a later spec, or an extension's. An absent memo is in no answer
-to a lookup, its filters are never listed, its `before` and `after`
-pragmas order nothing, and a memo reference to it resolves to no memo.
-Nothing else about it changes: it is still checked for problems, and its
-slug is still taken.
+its instructions are empty or hold only spaces (0x20), tabs (0x09), line
+feeds (0x0A) and carriage returns (0x0D) (Instructions), or when another
+rule says so: one in a later spec, or an extension's. An absent memo is
+in no answer to a lookup, its filters are never listed, its `before` and
+`after` pragmas order nothing, and a memo reference to it resolves to no
+memo. Nothing else about it changes: it is still checked for problems,
+and its slug is still taken.
 
 ## Extension properties
 
