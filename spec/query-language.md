@@ -25,7 +25,8 @@ it is defined.
 - **Notification**: the description of the session a call passes, a
   set of attributes. A notification is data: every value in it is
   concrete. The query is in the filters.
-- **Filter**: a set of constraints. A memo has zero or more filters.
+- **Filter**: a list of constraints, in the order written. A memo has
+  zero or more filters.
 - **Constraint**: an attribute name, an operator and a value
   (`topic=memos`, `topic!=finance`, `date>=2026-10-01`).
 - **Covers**: a filter covers a notification when the notification
@@ -144,11 +145,11 @@ A store's query language version follows from its memo version
    lookups too.
 3. A notification states no version; it is read at the
    implementation's own.
-4. The lookups in a store's instructions are read at the
-   implementation's version too; whether it rejects or uses the store is
-   versions.md's (Reading a store). How the implementation reads older
-   lookups (rewriting them, supporting a single major version) is up to
-   it.
+4. A store's filters and definitions, and the lookups in its
+   instructions, are read at the implementation's version too; whether
+   it rejects or uses the store is versions.md's (Reading a store). How
+   the implementation reads older lookups (rewriting them, supporting a
+   single major version) is up to it.
 
 ## Grammar
 
@@ -176,9 +177,9 @@ escape     = "\" ( %x00-09 / %x0B-FF )
 glob       = "*" / "?"
 ```
 
-- Notation is never ambiguous: a byte with a meaning is always escaped
-  where it stands for itself, wherever it appears. New operators and
-  special bytes follow the same rule.
+- Notation is never ambiguous: a byte is escaped wherever it would
+  otherwise be read with its meaning. New operators and special bytes
+  follow the same rule.
 - Only the bytes the notation uses, and `[` and `]`, are reserved: space
   and tab separate constraints, a line feed ends a filter, `=`, `!`, `<`
   and `>` form operators, `\`, `,`, `{`, `}`, `*` and `?` have a meaning
@@ -196,12 +197,12 @@ glob       = "*" / "?"
   except a line feed. There is no quoting.
 - Reading a value removes its escapes and leaves its bytes, each either
   literal or, for an unescaped `*` or `?`, special to a glob. Two values
-  are the **same value** when their bytes are the same and so are the
-  bytes special to a glob: `rel\ease` and `release` are one value,
-  `rel\ease*` and `release*` one glob, `a\*` and `a*` are not.
+  **read the same** when their bytes are the same after reading and so
+  are the bytes special to a glob: `rel\ease` and `release` read the
+  same, `rel\ease*` and `release*` too, `a\*` and `a*` don't.
 - Braces only ever form a set, and only as the whole value; a brace
   anywhere else must be escaped. A set may have any number of members:
-  `{a}` means `a`, and `{}` can't be met.
+  `{a}` means `a`, and `NAME={}` can't be met.
 - Unescaped `*` and `?` form a glob (Globs). An unescaped glob byte
   where globs aren't allowed (Globs) is an error.
 - How a memo's filters are stored is not part of the query language.
@@ -239,10 +240,13 @@ on as such instead of dropping it silently.
    attribute name, so a caller can override what the implementation
    would inject.
 5. A path value that doesn't have the path type's form (Types) is
-   malformed (6). A path value under `$HOME` is written with
-   `~` before matching (`/home/u/src` becomes `~/src`, `/home/u`
-   becomes `~`). Under means at an element boundary: `/home/user` is
-   not under `/home/u`. Values of other types keep `~` literal.
+   malformed (6). A path value under the session's home directory is
+   written with `~` before matching (`/home/u/src` becomes `~/src`,
+   `/home/u` becomes `~`). The home directory is taken without a
+   trailing `/`; when the implementation can't determine it, or it
+   isn't an absolute path, no value is rewritten. Under means at an
+   element boundary: `/home/user` is not under `/home/u`. Values of
+   other types keep `~` literal.
 6. An attribute is **malformed** when it doesn't match `attribute`
    (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit the type of
    its attribute name, or it holds a byte the transport can't carry. The
@@ -252,12 +256,10 @@ on as such instead of dropping it silently.
      replaces the injected attributes with that attribute name. By
      monotonicity (Requirements 6), the result is then a subset of the
      correct one.
-   - For overlaps, a malformed explicit attribute is an error.
-     Overlaps is not monotone, so leaving the attribute out would let
-     memos overlap that the correct notification rules out.
    - A malformed injected attribute is left out, for covers and
      overlaps alike, and reported as the problem `injected`, whose
-     detail is the attribute.
+     detail is the attribute, also when an explicit attribute replaces
+     it (4).
 
    How the report reaches the caller is not part of the query language.
 
@@ -270,16 +272,17 @@ A type belongs to an attribute name, never to a single value or
 constraint, so nothing in a filter or a notification spells it out.
 Which attribute names have which type is the implementation's; an
 attribute name without a declared type is a string. A value in a filter
-that doesn't fit the type of its attribute name is an error; for a
-notification, see Notifications.
+that doesn't fit the type of its attribute name is an error. In a set,
+each member is checked on its own. For a notification, see
+Notifications.
 
 A path value is absolute: it starts with `/`, or is `~` or starts
 with `~/`. It has no trailing `/` (but `/` itself) and no empty,
 `.` or `..` elements. Symlinks aren't resolved. A filter's path value
 that breaks this form is an error. Glob bytes count as ordinary
 bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
-filter path value under the session's `$HOME` written without `~`
-never equals the session's path, since a notification's paths are
+filter path value under the session's home directory written without
+`~` never equals the session's path, since a notification's paths are
 rewritten (Notifications 5).
 
 Booleans are `true` and `false`.
@@ -338,19 +341,19 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 4. Constraints, met by a single-valued notification when:
    - `NAME=VALUE`: its attribute NAME has VALUE.
    - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
-   - `NAME={A,B}` (a **set constraint**): its attribute NAME has one of
-     the set's values. `NAME!={A,B}`: it has an attribute NAME, and its
-     value is none of them.
+   - `NAME={A,B}`: its attribute NAME has one of the set's values.
+     `NAME!={A,B}`: it has an attribute NAME, and its value is none of
+     them. Both are **set constraints**.
    - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for
      ordered types: its attribute NAME compares so with VALUE. An
-     ordering constraint on an attribute name of an unordered type is an
-     error.
+     ordering constraint on an attribute name of an unordered type, or
+     whose value is a set, is an error.
 
    A constraint on an attribute name the notification has no attribute
    with is not met, whatever its operator (superset matching).
-5. Two `=` constraints with different literal values on one attribute
-   name can't be met together. Suggested: write them as two filters or
-   as a set constraint.
+5. Two `=` constraints on one attribute name can be met together only
+   when their values are equal by their type (Types) or one of them is
+   a glob. Suggested: write them as two filters or as a set constraint.
 6. Values in `=`, `!=` and set constraints may be globs (Globs).
 
 ## Overlaps
@@ -390,13 +393,15 @@ two sets of notifications that intersect.[^siena]
 Globs do the work of Siena's string operators: `a*` is prefix, `*a`
 suffix, `*a*` substring and `*` any.[^siena]
 
+- A glob always matches the whole value: `go*` doesn't match `ago`, and
+  `foo` doesn't match `~/x/foo`.
 - In a string, `*` matches any sequence of bytes, the empty one
   included, and `?` matches one byte.
 - In a path, `*` and `?` match as in a string but never match `/`. A
-  trailing `/**` matches the directory itself and everything inside it,
-  at any depth; `/**/` matches zero or more directories. Any other `**`
-  is two `*`. A leading `.` gets no special treatment. A pattern always
-  matches the whole value: `foo` never matches `~/x/foo`.
+  trailing `/**` matches the directory itself (`/` for `/**`) and
+  everything inside it, at any depth; `/**/` matches zero or more
+  directories. Any other `**` is two `*`. A leading `.` gets no special
+  treatment.
 - `full-date`, `partial-time`, `date-time` and boolean values take no
   globs.
 - Ordering constraints take no globs.
@@ -423,6 +428,7 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
 ```
 
 Which memos take part in a lookup is not part of the query language.
+Only text in an instruction that matches `lookup` is a lookup.
 
 1. The backticks delimit the lookup. A backtick (0x60) inside one is
    reserved: attribute names contain none, and a value escapes it.
@@ -433,7 +439,8 @@ Which memos take part in a lookup is not part of the query language.
    notification, which Notifications then applies to.
 3. `` `memo:list` `` asks for the attribute names a session passes to
    find memos, each with its type: every attribute name a listed filter
-   constrains, except those the implementation injects.
+   constrains, except the attribute names of the session's injected
+   attributes.
    `` `memo:list:N` `` asks for N's type and the values listed filters
    name for N. N runs to the closing backtick, so it may contain `:`.
 4. The **listed filters** are the filters that overlap the
