@@ -1,7 +1,9 @@
 # memo txtar encoding
 
 Version: format 1.0. Status: draft. This spec is normative: an
-implementation that disagrees with it is wrong.
+implementation that disagrees with it is wrong. A rule is stated in the
+indicative and "may" grants a permission; text labelled Informative or
+Suggested states no requirement.
 
 This spec is an encoding of the store model
 ([store-model.md](../store-model.md)): it says how a store is written
@@ -53,10 +55,9 @@ store states).
 
 ## Layout
 
-A store is UTF-8. A file that isn't valid UTF-8 is not a store. A
-byte order mark (0xEF 0xBB 0xBF) at the very start of a store is
-ignored. Lines end in a line feed (0x0A); a carriage return (0x0D)
-right before a line feed is ignored, everywhere in a store.
+A store is UTF-8. A file that isn't valid UTF-8 is an `encoding`
+problem (Problems). Lines end in a line feed (0x0A); a carriage return
+(0x0D) right before a line feed is ignored, everywhere in a store.
 
 A store is a txtar archive. The rules below are txtar's, restated so
 this spec stands on its own; they follow the
@@ -64,9 +65,9 @@ this spec stands on its own; they follow the
 at v0.52.0.
 
 1. A **marker line** starts with `-- `, ends with ` --`, and has text
-   between the two. That text, with leading and trailing Unicode
-   whitespace removed as the package does, is the entry's name; if
-   nothing is left, the line is not a marker line.
+   between the two. That text, with leading and trailing white space
+   (characters with Unicode's White_Space property) removed, is the
+   entry's name; if nothing is left, the line is not a marker line.
 2. An entry starts at its marker line and runs to the next marker line
    or the end of the file. The lines in between are its content.
 3. Text before the first marker line is the store's comment. It is
