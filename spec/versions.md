@@ -1,8 +1,10 @@
 # memo versions
 
 Status: draft. This spec is normative: an implementation that disagrees
-with it is wrong. It has no version of its own; each row of its table
-(Memo versions) is a memo version.
+with it is wrong. A rule is stated in the indicative and "may" grants a
+permission; text labelled Informative or Suggested states no
+requirement. It has no version of its own; each row of its table (Memo
+versions) is a memo version.
 
 This spec says how the specs are versioned, which versions a store
 states, and what an implementation does with a store whose versions
@@ -14,9 +16,7 @@ differ from its own. The specs it covers are the query language
 
 ## Numbering
 
-A version is `MAJOR.MINOR`, two decimal numbers without leading zeros,
-numbered as HTTP's are
-([RFC 9110, section 2.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.5)).
+A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
 Corrections to the text that change no meaning get no new number.
 
 Within a major version, a new minor version only widens what is valid:
@@ -60,7 +60,7 @@ How a store states them is its encoding's.
    The store also gets a `version` problem, which leaves out nothing,
    so the user learns that the implementation needs upgrading.
 3. An implementation that prints only an older minor output version
-   rejects the store. Instructions written for a newer minor may rely
+   rejects the store. Instructions written for a newer minor can rely
    on output an older version never prints, and the reader can't tell
    from the answer that anything is missing.
 4. An implementation that can't read the store's encoding version
