@@ -97,8 +97,8 @@ at v0.52.0.
    store has (Entry names 2).
 6. Besides the store model's rules for slugs (store model, Slug), a
    slug doesn't end in a space (0x20) or tab (0x09). A slug that starts
-   with Unicode whitespace has no txtar form, since a marker line trims
-   it from the name.
+   with white space (Layout 1) has no txtar form, since a marker line
+   trims it from the name.
 
 Entries may come in any order. Suggested order: the store's sections
 first, right after the comment (`store`, `imports`, `facets`, `terms`),

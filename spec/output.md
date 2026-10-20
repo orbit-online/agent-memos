@@ -145,8 +145,10 @@ slug in different stores are both in the result.
 
 ## Layout
 
+Every line an answer prints ends in a line feed (0x0A).
+
 1. A `get` answer is the report lines (Reports), then the result's
-   blocks in order, separated by one empty line, ending in a line break.
+   blocks in order, separated by one empty line, ending in a line feed.
    A `get` answer with no report lines and no blocks prints nothing.
 2. A block is the memo's instructions (store model, Instructions).
 3. A scope line, `SCOPE: ` followed by the scope, comes before the first
@@ -246,7 +248,7 @@ count. Report lines come first, as in a `get` answer (Reports).
 5. An attribute name's and an attribute's definitions come from every
    loaded store (store model, Definitions), in store order. The
    definitions of an attribute name that starts with `@`, and of its
-   foci, are listed only through its extension (query language,
+   attributes, are listed only through its extension (query language,
    Extensions).
 6. An attribute name or attribute with several definitions gets one per
    line: the first in its comment, the others on the lines below it,
