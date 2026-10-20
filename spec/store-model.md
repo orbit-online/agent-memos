@@ -11,8 +11,8 @@ stored in. What a memo's filters mean is the query language's
 prints is the output spec's ([output.md](output.md)). How a store is
 written down is an encoding's: [encodings/txtar.md](encodings/txtar.md)
 defines one. How an implementation loads stores and evaluates calls is
-not part of this spec, beyond what it leaves out of a broken store
-(Problems).
+not part of this spec, except for what the implementation leaves out of
+a broken store (Problems).
 
 ## Model
 
@@ -28,8 +28,8 @@ not part of this spec, beyond what it leaves out of a broken store
 - **Memo reference**: how one memo names another, in its own store or in
   an imported one.
 - **Encoding**: a way of writing stores down. An encoding maps every
-  part of this model to its own form. It may add rules of its own, and
-  keeps all of this spec's.
+  part of this model to its own form. It keeps all of this spec's
+  rules. It may add rules of its own.
 
 A store that is valid in one encoding means the same in another that
 can write it: converting a store between encodings changes no meaning.
@@ -94,12 +94,12 @@ An import names another store by its name, under an alias.
    name's last element up to its first dot: `best-practices` for
    `github.com/example/handbook/best-practices.memo`,
    `foo` for `foo.bar.memo`. No element of a name starts with a dot, so
-   it is never empty.
+   a deduced alias is never empty.
 2. An explicit alias is one or more bytes other than line feed (0x0A)
    and carriage return (0x0D). An import whose alias starts with `@`
    (0x40) belongs to an extension, as an extension property does
-   (Extension properties): an implementation ignores it unless it has
-   that extension, and 3 and 4 don't apply to it.
+   (Extension properties). An implementation without that extension
+   ignores the import. Rules 3 and 4 don't apply to it.
 3. Two imports with the same alias, deduced or not, are a problem. So
    are two imports of the same name.
 4. An import names a store; it never loads one. An import of a name no
@@ -119,21 +119,21 @@ definitions of values mostly of terms (query language, Model).
 3. An attribute name, or a value, may have several definitions. Their
    order is the order the store gives them.
 4. A value is written as in an `=` constraint of a filter, escapes,
-   globs and sets included, and isn't checked against its attribute
+   globs and sets included. It isn't checked against its attribute
    name's type, so it may be a glob whatever the type. A set defines
    each of its members.
 5. A definition defines the value it is written as (query language,
    Grammar): a definition of `repo=example/*` defines the glob, not
    the repos it matches.
 6. A store may define attribute names and values its own filters don't
-   use, and a store with only definitions is valid.
+   use. A store with only definitions is valid.
 
 ## Memo properties
 
 ### Slug
 
 A slug contains no `/` (0x2F), line feed (0x0A) or carriage return
-(0x0D). Every other byte is the author's choice, and two slugs are the
+(0x0D). Every other byte is the author's choice. Two slugs are the
 same only if their bytes are. An encoding may restrict slugs further.
 
 ### Pragmas
@@ -143,7 +143,7 @@ same only if their bytes are. An encoding may restrict slugs further.
 | `filter` | yes | A query-language filter. |
 | `before` | yes | A memo reference to a memo whose instructions this memo's come before. |
 | `after` | yes | A memo reference to a memo whose instructions this memo's come after. |
-| `state` | no | `enabled` or `disabled`. Absent means `enabled`. |
+| `state` | no | `enabled` or `disabled`. A memo without a `state` pragma is enabled. |
 
 1. A memo's filters are ORed (query language, Matching 1). Their order
    is the order the store gives them.
@@ -159,25 +159,27 @@ same only if their bytes are. An encoding may restrict slugs further.
 ### Instructions
 
 The text an implementation prints for the memo, in any form: prose,
-Markdown, YAML or anything else. Absent means empty.
+Markdown, YAML or anything else. Instructions not given are empty.
 
 ### Absent memos
 
-A memo is **absent** from answers when it is disabled (Pragmas), when
-its instructions are empty or hold only spaces (0x20), tabs (0x09), line
-feeds (0x0A) and carriage returns (0x0D), or when another rule says so:
-one in a later spec, or an extension's. An absent memo is in no answer
-to a lookup, its filters are never listed, its `before` and `after`
-pragmas order nothing, and a memo reference to it resolves to no memo.
-Nothing else about it changes: it is still checked for problems, and its
-slug is still taken.
+A memo is **absent** from answers when:
+- it is disabled (Pragmas);
+- its instructions are empty or hold only spaces (0x20), tabs (0x09),
+  line feeds (0x0A) and carriage returns (0x0D); or
+- a rule in a later spec, or an extension's rule, makes it absent.
+
+An absent memo is in no answer to a lookup. Its filters are never
+listed. Its `before` and `after` pragmas order nothing. A memo reference
+to it resolves to no memo. Nothing else about it changes: it is still
+checked for problems, and its slug is still taken.
 
 ## Extension properties
 
 A store or a memo may carry properties whose names start with `@`. They
-belong to whoever uses them, and an implementation ignores them.
-Whether one repeats is up to whoever uses it. An extension property's
-value may be a memo reference; it resolves as any other does.
+belong to an extension. An implementation without that extension
+ignores them. Whether one repeats is that extension's. An extension
+property's value may be a memo reference; it resolves as any other does.
 
 ## Memo references
 
@@ -186,8 +188,8 @@ value may be a memo reference; it resolves as any other does.
 2. `ALIAS/SLUG` refers to the memo SLUG in the store imported as ALIAS.
 
 Slugs can't contain `/`, so a memo reference without one is a bare
-slug, and in one with a `/`, the last `/` separates the alias from the
-slug (`company/team/errors`: alias `company/team`, slug `errors`).
+slug. In a memo reference with a `/`, the last `/` separates the alias
+from the slug (`company/team/errors`: alias `company/team`, slug `errors`).
 
 A memo reference that resolves to no memo is valid: a store may refer
 to memos in stores the caller didn't load. Finding such references is
@@ -195,7 +197,7 @@ left to a linter (Linting 3).
 
 ## Memo order
 
-A store orders its memos. How is the encoding's.
+A store orders its memos. How it orders them is the encoding's.
 The **store order** is the order the stores give their memos: stores in
 the order the call lists them (a call parameter, not part of this
 spec), and the memos of one store as the store orders them. It never
@@ -206,10 +208,11 @@ comes from slugs or store names.
 An implementation that finds a problem in a store leaves out the part
 of it the table names, reports the problem by its name, and uses the
 rest.
-Every rule this spec calls a problem is one. Leaving a part out only
-ever removes instructions from what the implementation prints: it never
-adds one or changes what one says. An encoding or versions.md names the
-problems its own rules add, and this section applies to them.
+This section applies to every rule this spec calls a problem. Leaving
+a part out only ever removes instructions from what the implementation
+prints: it never adds one or changes what one says. An encoding or
+versions.md names the problems its own rules add. This section applies
+to them.
 
 A store left out as a whole is not loaded: it takes part in neither
 `duplicate-store` nor imports.
@@ -221,15 +224,16 @@ A store left out as a whole is not loaded: it takes part in neither
 | `duplicate-store` | A store has the same name as one before it in store order (Memo order). | The later store. |
 | `pragmas` | A broken pragma. | The memo. A broken filter leaves out only that filter, since filters are ORed. |
 | `property` | A broken import, definition or annotation. | The property. Imports sharing an alias or a name are all left out. |
-| `import` | An import of a name no loaded store has (Imports). | Nothing; memo references through it resolve to nothing, and the definitions the store relies on from it are missing. |
+| `import` | An import of a name no loaded store has (Imports). | Nothing. Memo references through it resolve to nothing, and the definitions the store relies on from it are missing. |
 
 A **broken property** is one with a value its rules reject, a property
-this spec doesn't define, or one that doesn't repeat given twice. When a
-property that doesn't repeat is given twice, every occurrence is left
-out.
+this spec doesn't define, or a property that doesn't repeat and is given
+twice. When a property that doesn't repeat is given twice, every
+occurrence is left out.
 
-A problem's detail names the store by its name, or, for an unnamed
-store, however the implementation locates it, then the memo or property.
+A problem's detail names the store, then the memo or property. It
+names the store by its name, or, for an unnamed store, however the
+implementation locates it.
 How problems are shown is the output spec's (output, Reports).
 
 ## Linting
