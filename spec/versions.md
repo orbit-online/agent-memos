@@ -3,8 +3,8 @@
 Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. A rule is stated in the indicative and "may" grants a
 permission; text labelled Informative or Suggested states no
-requirement. It has no version of its own; each row of its table (Memo
-versions) is a memo version.
+requirement. This spec has no version of its own; each row of its table
+(Memo versions) is a memo version.
 
 This spec says how the specs are versioned, which versions a store
 states, and what an implementation does with a store whose versions
