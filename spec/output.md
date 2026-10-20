@@ -182,8 +182,9 @@ to fix.
    another transport passed it, it is printed as passed, except for line
    feeds (4).
 2. REASON is `syntax` when the attribute doesn't match the query
-   language's `attribute` rule, or `type` and the type of its attribute
-   name when its value doesn't fit that type. Types are written
+   language's `attribute` rule, `type` and the type of its attribute
+   name when its value doesn't fit that type, or `transport` when it
+   holds a byte the transport can't carry. Types are written
    `string`, `path`, `full-date`, `partial-time`, `date-time` and
    `boolean`.
 3. A problem the user has to fix gets a report line,
@@ -237,7 +238,9 @@ in a `get` answer (Reports).
    `string` (TYPE as in Reports 2), and `matching=glob` on a glob. The
    rest of the comment is a definition.
 5. An attribute name's and a focus's definitions come from every loaded
-   store (store model, Definitions), in store order.
+   store (store model, Definitions), in store order. The definitions of
+   an attribute name that starts with `@`, and of its foci, are listed
+   only through its extension (store model, Definitions 1).
 6. An attribute name or focus with several definitions gets one per
    line: the first in its comment, the others on the lines below it,
    each with its `#` under the first one's `#`, then a space.
