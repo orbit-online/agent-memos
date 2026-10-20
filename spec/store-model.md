@@ -1,7 +1,9 @@
 # memo store model
 
 Version: model 1.0. Status: draft. This spec is normative: an
-implementation that disagrees with it is wrong.
+implementation that disagrees with it is wrong. A rule is stated in the
+indicative and "may" grants a permission; text labelled Informative or
+Suggested states no requirement.
 
 This spec says what a store holds and what it means, whatever it is
 stored in. What a memo's filters mean is the query language's
@@ -82,9 +84,7 @@ A name splits at each `/` into its **elements**.
 4. Two names are the same only if their bytes are, as with slugs.
 
 The first element is by convention a domain the store's author
-controls, which keeps names unique without a registry. The rules follow
-Go's module paths, without their version and platform rules, and
-allow any byte from 0x80 up.
+controls, which keeps names unique without a registry.
 
 ### Imports
 
@@ -164,12 +164,13 @@ in a line feed. Absent means empty.
 
 ### Absent memos
 
-A memo is absent from answers when it is disabled (Pragmas) or its
-instructions are empty (Instructions): it is in no answer to a lookup,
-its filters are never listed, its `before` and `after` pragmas order
-nothing, and a memo reference to it resolves to no memo. Nothing else
-about it changes: it is still checked for problems, and its slug is
-still taken.
+A memo is **absent** from answers when it is disabled (Pragmas), when
+its instructions are empty (Instructions), or when another rule says so:
+one in a later spec, or an extension's. An absent memo is in no answer
+to a lookup, its filters are never listed, its `before` and `after`
+pragmas order nothing, and a memo reference to it resolves to no memo.
+Nothing else about it changes: it is still checked for problems, and its
+slug is still taken.
 
 ## Extension properties
 
