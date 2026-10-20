@@ -67,6 +67,7 @@ and Show draws the instance.
 | `paths.als` | query-language.md | The home-directory rewrite against path values and globs |
 | `order.als` | output.md | Order 1 to 5 over three blocks and all six orders, against Requirements 3 and 4 |
 | `order4.als` | output.md | `order.als`'s checks over four blocks and all 24 orders |
+| `problems.als` | store-model.md | Problems' left-out parts against "it never adds one" |
 
 ## Abstractions
 
@@ -110,6 +111,7 @@ Against agent-memos 2ec3b0b.
 | `paths.als` | 2 | 1 |
 | `order.als` | 6 | 1 |
 | `order4.als` | 4 | 1 |
+| `problems.als` | 1 | 3 |
 
 Failures, each a spec problem:
 
@@ -141,7 +143,16 @@ Failures, each a spec problem:
    narrower than two scopes that aren't narrower than each other gets
    the earlier as its parent (Order 4), so pre-order can put it before
    the later one's blocks, with no pragmas at all: `language=go`, then
-   `activity=coding language=go`, then `activity=coding`.
+   `activity=coding language=go`, then `activity=coding`. `order4`
+   `shapeBroaderFirst4` is the same over four blocks.
+9. `problems` `stateTwiceReadingsAgree` and `promiseStateB`: "When a
+   property that doesn't repeat is given twice, every occurrence is left
+   out" competes with the `pragmas` row ("The memo").
+   Read the first way, `state=disabled` given twice is dropped and the
+   memo is printed, against "it never adds one".
+10. `problems` `promiseName`: a store `name` given twice is left out, so
+    the store is unnamed and no longer a `duplicate-store` of an
+    earlier one with that name, which adds the later store's memos.
 
 The rest of the commands hold. Each of the models was also run against
 planted false assertions or mutated rules, which Alloy caught, so the
@@ -153,8 +164,7 @@ checks that hold aren't vacuous.
 2. output Layout and Reports: the bytes of an answer, report line order
    and the empty line.
 3. output Listings 4 to 6: tags, comments and definition lines.
-4. store-model Definitions, Absent memos and the Problems table beyond
-   `duplicate-store` and `version`.
+4. store-model Definitions and Absent memos.
 5. txtar Key-value parsing: keys, the key escape, here-documents beyond
    the WORD line.
 6. Globs in strings (`*`, `?`) and in paths beyond a trailing `/**`.
