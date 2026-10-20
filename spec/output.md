@@ -85,12 +85,12 @@ part of why a memo matched.
 2. A scope is **narrower** than another, and the other **broader**, when
    it applies only where the other applies too; the formal name is
    subsumption,[^subsumption] the words are a thesaurus's.[^skos] It is
-   checked on the constraints, not on what they match. First, each set
-   constraint `NAME={A,B}` is expanded into one clause per member. Then
-   the check finds a scope narrower than another when each of its
+   checked on the constraints, not on what they match. First, each `=`
+   set constraint `NAME={A,B}` is expanded into one clause per member.
+   Then the check finds a scope narrower than another when each of its
    clauses has all the constraints of some clause of the other. Two
    constraints are the same when their attribute names and operators are
-   and their values are the same value (query language, Grammar):
+   and their values read the same (query language, Grammar):
    `rel\ease` is `release`. Globs, `!=` and ordering constraints are
    only compared for sameness, so a scope can be narrower in meaning
    without the check finding it. `activity=coding language=go` is
@@ -108,7 +108,7 @@ part of why a memo matched.
    space, as in a filter.
 5. Two scopes are the same when each is narrower than the other. A
    scope line shared by blocks that spell it differently is written as
-   the first of them spells it.
+   the first of them in the output spells it.
 6. Within a clause, constraints that more blocks of the answer
    share come first, so neighbouring scope lines start alike, then in the
    order the filter writes them.
@@ -155,9 +155,9 @@ Every line an answer prints ends in a line feed (0x0A).
    and trailing blank lines removed, then a final line feed removed. A
    **blank line** is one that is empty or holds only spaces (0x20) and
    tabs (0x09).
-3. A scope line, `SCOPE: ` followed by the scope, comes before the first
-   block and before every block whose scope differs from the previous
-   block's.
+3. A scope line, `SCOPE: ` followed by the scope, comes right before the
+   first block and right before every block whose scope differs from the
+   previous block's.
 4. Nothing else is printed in a `get` answer: no memo slug, store, path
    or delimiter.
 
@@ -192,24 +192,28 @@ to fix.
    the attribute as written in the lookup, escapes included. When
    another transport passed it, it is printed as passed, except for line
    feeds (4).
-2. REASON is `syntax` when the attribute doesn't match the query
-   language's `attribute` rule, `type` and the type of its attribute
-   name when its value doesn't fit that type, or `transport` when it
-   holds a byte the transport can't carry. Types are written
+2. REASON is `transport` when the attribute holds a byte the transport
+   can't carry, `syntax` when it doesn't match the query language's
+   `attribute` rule, and `type TYPE`, TYPE the type of its attribute
+   name, when its value doesn't fit that type; when more than one
+   applies, the first of these. Types are written
    `string`, `path`, `full-date`, `partial-time`, `date-time` and
    `boolean`.
 3. A problem the user has to fix gets a report line,
    `BROKEN: PROBLEM: DETAIL`, in every answer while it lasts, whether
    or not it left anything out of that answer. PROBLEM is the name whoever defines the
    problem gives it (the store model's Problems, an encoding's, the
-   implementation, or another spec), and DETAIL, last, says where.
-   Identical lines are printed once.
+   implementation, or another spec), and DETAIL, last, says where;
+   beyond what whoever defines the problem says it names, its form is
+   the implementation's.
 4. Report lines always come first, before any scope line:
    `MALFORMED:` lines in the order the attributes were passed, then
-   `BROKEN:` lines, then one empty line when blocks follow. A line
-   starting `MALFORMED: ` or `BROKEN: ` after the first scope line is
-   part of an instruction. A line feed in a report line's ATTRIBUTE or
-   DETAIL is printed as `\n`, so every report line is one line.
+   `BROKEN:` lines in byte order, then one empty line when blocks
+   follow. Identical report lines are printed once, where the first
+   stands. A line starting `MALFORMED: ` or `BROKEN: ` after the first
+   scope line is part of an instruction. A line feed in a report line's
+   ATTRIBUTE or DETAIL is printed as `\n`, so every report line is one
+   line.
 
 ```
 MALFORMED: syntax: topic==memos
@@ -229,26 +233,26 @@ count. Report lines come first, as in a `get` answer (Reports).
 
 1. `` `memo:list` `` prints each attribute name on a line of its own.
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
-   when `` `memo:list` `` doesn't list N (N is an attribute name the
-   implementation injects, or no listed filter constrains it). Then it
-   prints one line per value the listed filters name for N, as an
-   attribute: `N=VALUE`. Values that are the same value (query language,
-   Grammar) get one line. VALUE is the value as read, with only the
-   escapes it needs. A reserved byte that stands for itself is escaped,
-   so a glob's literal `*` and `?` are escaped and its special ones
-   aren't. A backtick is escaped too (query language, Lookups 1).
-   Nothing else is escaped. A line that isn't a glob can therefore be
-   copied into a lookup.
+   when `` `memo:list` `` doesn't list N (N is the attribute name of one
+   of the session's injected attributes, or no listed filter constrains
+   it). Then it prints one line per value the listed filters name for
+   N, as an attribute: `N=VALUE`. Values that read the same (query
+   language, Grammar) get one line. VALUE is the value as read, with
+   every reserved byte (query language, Grammar) that stands for itself
+   escaped, wherever it is, so a glob's literal `*` and `?` are escaped
+   and its special ones aren't. A backtick is escaped too (query
+   language, Lookups 1). Nothing else is escaped. A line that isn't a
+   glob can therefore be copied into a lookup.
 3. Lines come in store order (store model, Memo order) of the first
    listed filter that names them. Lines first named by the same
    filter follow the order of its constraints, then the order of a
    set's members.
 4. A comment is exactly ` # ` after the line, with no alignment across
    lines. When the line has tags, the comment starts with
-   `[KEY=VALUE ...]`, the pairs separated by spaces: `type=TYPE` on an
-   attribute name's line when its type isn't `string` (TYPE as in
-   Reports 2), and `matching=glob` on a glob. The rest of the comment
-   is a definition.
+   `[KEY=VALUE ...]` and, when a definition follows, a space; the pairs
+   are separated by spaces: `type=TYPE` on an attribute name's line
+   when its type isn't `string` (TYPE as in Reports 2), and
+   `matching=glob` on a glob. The rest of the comment is a definition.
 5. An attribute name's and an attribute's definitions come from every
    loaded store (store model, Definitions), in store order. The
    definitions of an attribute name that starts with `@`, and of its
@@ -256,7 +260,8 @@ count. Report lines come first, as in a `get` answer (Reports).
    Extensions).
 6. An attribute name or attribute with several definitions gets one per
    line: the first in its comment, the others on the lines below it,
-   each with its `#` under the first one's `#`, then a space.
+   each with its `#` under the first one's `#`, counted in bytes, then
+   a space.
    Byte-identical definitions are printed once.
 
 ```
