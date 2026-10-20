@@ -146,10 +146,9 @@ A store's query language version follows from its memo version
    implementation's own.
 4. The lookups in a store's instructions are read at the
    implementation's version too; whether it rejects or uses the store is
-   versions.md's (Reading a store). A lookup it can't read is a
-   `version` problem that leaves out the memo whose instructions hold it
-   (store model, Problems). How the implementation reads older lookups
-   (rewriting them, supporting a single major version) is up to it.
+   versions.md's (Reading a store). How the implementation reads older
+   lookups (rewriting them, supporting a single major version) is up to
+   it.
 
 ## Grammar
 
@@ -187,9 +186,8 @@ glob       = "*" / "?"
   reserved without a meaning yet, so a value escapes them. Every other
   byte, control characters included, stands for itself.
 - An attribute name has no escapes, so it contains none of the reserved
-  bytes. It also contains no `#` (0x23), which stores and listings use
-  for comments; a value may. An attribute name starting with `@` belongs
-  to an extension (Extensions).
+  bytes. It also contains no `#` (0x23); a value may. An attribute name
+  starting with `@` belongs to an extension (Extensions).
 - The operator is the whole run of `!`, `=`, `<` and `>` bytes after the
   attribute name, and must be one of the six: `a<>b` is an error
   (unknown operator `<>`). A value that starts with one of those bytes
@@ -270,10 +268,10 @@ Values are typed: strings, paths, booleans, and the date and time types
 
 A type belongs to an attribute name, never to a single value or
 constraint, so nothing in a filter or a notification spells it out.
-Which attribute names have which type is declared outside the query
-language; an attribute name without a declared type is a string. A value
-in a filter that doesn't fit the type of its attribute name is an error;
-for a notification, see Notifications.
+Which attribute names have which type is the implementation's; an
+attribute name without a declared type is a string. A value in a filter
+that doesn't fit the type of its attribute name is an error; for a
+notification, see Notifications.
 
 A path value is absolute: it starts with `/`, or is `~` or starts
 with `~/`. It has no trailing `/` (but `/` itself) and no empty,
@@ -319,10 +317,7 @@ by their type's equality, after their escapes are removed. Strings, paths,
 `partial-time` values are equal when they are the same time, so
 trailing zeros in fractional seconds don't count (`22:00:00` is
 `22:00:00.0`). `date-time` values are equal when they name the same
-instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`). The
-output and the store model compare constraints and definitions by
-whether their values are the same value (Grammar) instead of by type
-(output, Scope 2; store model, Definitions 5).
+instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 
 ## Matching
 
@@ -427,6 +422,9 @@ rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
 
 1. The backticks delimit the lookup. A backtick (0x60) inside one is
    reserved: attribute names contain none, and a value escapes it.
+
+Which memos take part in a lookup is not part of the query language.
+
 2. `` `memo:get:N` `` asks for the memos that cover the notification
    N. N is written as a filter of `=` constraints only: the same
    separators and escapes, no set constraints, no globs. Removing the
