@@ -1,7 +1,9 @@
 # memo query language
 
 Version: query 1.0. Status: draft. This spec is normative: an implementation that disagrees
-with it is wrong. Sections marked **Open** have no agreed text yet.
+with it is wrong. A rule is stated in the indicative and "may" grants a
+permission; text labelled Informative or Suggested states no
+requirement. Sections marked **Open** have no agreed text yet.
 
 ## Model
 
@@ -83,8 +85,8 @@ language.
 
 ## Requirements
 
-Why the language is shaped the way it is. Each requirement names the
-rules that meet it.
+Informative. Why the language is shaped the way it is. Each requirement
+names the rules that meet it.
 
 1. **Portability.** Instructions written for one implementation work in
    another, whatever file format it stores them in. (Lookups, Versions.)
@@ -100,7 +102,7 @@ rules that meet it.
 5. **No combinatorial writing.** Neither a memo nor a call spells out
    combinations: alternatives within an attribute name go in a set
    constraint, alternatives across attribute names in separate filters,
-   and a notification lists each focus once. (Matching 1, 3 and 4.)
+   and a notification lists each attribute once. (Matching 1, 3 and 4.)
 6. **Monotonicity.** Adding an attribute to a notification never stops
    a memo from covering it, so the outcome stays predictable as a
    session's description grows. (Matching 3 and 4. No operator tests for
@@ -109,17 +111,15 @@ rules that meet it.
    Overlaps is not monotone: more attributes leave fewer completions,
    which is the point.
 7. **Union.** A memo covers a notification exactly when it covers
-   one of its single-valued notifications, so results for each focus
+   one of its single-valued notifications, so results for each attribute
    can be computed on their own and combined. (Matching 3.)
 8. **Could apply as well as applies.** Besides whether a memo applies to a
    session, the language answers whether it could apply to a session like
    it. (Overlaps.)
-9. **No surprises.** Someone who knows shell globs and RFC 3339 can read
-   and write filters without this spec. The notation uses a subset of
-   each, with its meaning unchanged, except that path globs match a
-   leading `.`. It is never ambiguous and has no quoting, and a
-   notification holds only concrete data. (Grammar, Notifications,
-   Types, Globs, Lookups.)
+9. **No surprises.** Dates and times are written as in RFC 3339, with
+   its meaning unchanged. The notation is never ambiguous and has no
+   quoting, and a notification holds only concrete data. (Grammar,
+   Notifications, Types, Globs, Lookups.)
 10. **Versions.** Every filter, notification and lookup is read
     at a known version, so a change to the language has a source and a
     target version and migrating to it is a job for tooling. (Versions.)
@@ -331,9 +331,10 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 3. A notification with several attributes with the same attribute name
    stands for the set of its **single-valued notifications**, one for
    each combination across attribute names. A filter covers the
-   notification when it covers one of them. Multiple foci are therefore
-   alternatives. Telling the reader of an instruction which of them it
-   applies to is not part of the query language.
+   notification when it covers one of them. Multiple attributes with
+   the same attribute name are therefore alternatives. Telling the
+   reader of an instruction which of them it applies to is not part of
+   the query language.
 4. Constraints, met by a single-valued notification when:
    - `NAME=VALUE`: its attribute NAME has VALUE.
    - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
@@ -348,8 +349,8 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
    A constraint on an attribute name the notification has no attribute
    with is not met, whatever its operator (superset matching).
 5. Two `=` constraints with different literal values on one attribute
-   name can't be met together; write them as two filters or as a set
-   constraint.
+   name can't be met together. Suggested: write them as two filters or
+   as a set constraint.
 6. Values in `=`, `!=` and set constraints may be globs (Globs).
 
 ## Overlaps
@@ -370,18 +371,19 @@ For example, `topic=memos activity=coding` overlaps `topic=memos`, and
 `topic=memos activity={}` doesn't: no value of `activity` is in an empty
 set.
 
-A shortcut for computing it: drop every constraint on an attribute name
-the notification has no attribute with, and check whether what's left
-covers the notification. The shortcut is slightly wrong. It also accepts
-filters whose constraints on a missing attribute name can't be met
-together (`activity={}`, or `date>2026-12-01 date<2026-11-01`), which
-the definition rejects. For every filter that can be met the two agree.
+Informative. A shortcut for computing it: drop every constraint on an
+attribute name the notification has no attribute with, and check whether
+what's left covers the notification. The shortcut is wrong for filters
+whose constraints on a missing attribute name can't be met together
+(`activity={}`, or `date>2026-12-01 date<2026-11-01`): it accepts them,
+and the definition rejects them. For every filter that can be met the
+two agree.
 
-The idea is the possible answer from databases with incomplete
-information: an answer in at least one of the complete databases an
-incomplete one stands for, where covers is the certain answer, true in
-all.[^certain] Siena calls the same shape relevance: two sets of
-notifications that intersect.[^siena]
+Informative. The idea is the possible answer from databases with
+incomplete information: an answer in at least one of the complete
+databases an incomplete one stands for, where covers is the certain
+answer, true in all.[^certain] Siena calls the same shape relevance:
+two sets of notifications that intersect.[^siena]
 
 ## Globs
 
