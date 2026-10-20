@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Run the Alloy models in this directory and summarise every command.
+#
+# Usage: models/check [-v] [--skip-known] [MODEL...]
+#
+#   MODEL         a model's file name without .als (default: all of them)
+#   -v            print the instance for every command, not only failures
+#   --skip-known  leave out the commands tagged `// KNOWN:` (the spec
+#                 errors this model already found), for a clean pass
+#
+# A check that holds or a run that finds what it expects is ok. A check
+# with a counterexample, or a run that contradicts its `expect`, is
+# FAIL: the comment above the command says which spec text it encodes,
+# and the instance Alloy found is printed under it.
+set -euo pipefail
+
+if ! command -v alloy6 >/dev/null || ! command -v jq >/dev/null; then
+  exec nix shell nixpkgs#alloy6 nixpkgs#jq --command "$0" "$@"
+fi
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+verbose=false skip_known=false models=()
+for arg in "$@"; do
+  case $arg in
+    -v) verbose=true ;;
+    --skip-known) skip_known=true ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) models+=("$here/${arg%.als}.als") ;;
+  esac
+done
+((${#models[@]})) || models=("$here"/*.als)
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+red=$'\e[31m' green=$'\e[32m' dim=$'\e[2m' bold=$'\e[1m' off=$'\e[0m'
+[[ -t 1 ]] || red='' green='' dim='' bold='' off=''
+
+# The comment block right above `check NAME` or `run NAME`.
+doc() {
+  awk -v name="$2" '
+    /^[[:space:]]*\/\// { buf = buf $0 "\n"; next }
+    $1 ~ /^(check|run)$/ && $2 == name { printf "%s", buf; exit }
+    { buf = "" }' "$1"
+}
+
+# The instance for one command, without the integer and builtin noise.
+instance() {
+  alloy6 exec -q -f -c "$2" -t text -o - "$1" 2>/dev/null |
+    grep -vE '^(---|univ=|Int=|seq/Int=|String=|none=)' |
+    sed -e 's#this/##g' |
+    grep -vE '^[^=]*=\{\}$' |
+    grep -vE '^([A-Za-z_]+)=\{\1\$0\}$' |
+    grep -vE "^(${hide:-^})(<:[^=]*)?=" |
+    render |
+    sed -e 's/^/      /'
+}
+
+# `// RENDER: Atom=c ...` in a model prints a field of sequences of
+# those atoms (`X->0->Atom$0, X->1->...`) as strings, one line per owner.
+render() {
+  awk -v map="$render_map" '
+    BEGIN { n = split(map, kv, " "); for (i = 1; i <= n; i++) { p = index(kv[i], "="); m[substr(kv[i], 1, p - 1) "$0"] = substr(kv[i], p + 1) } }
+    n == 0 { print; next }
+    {
+      eq = index($0, "="); field = substr($0, 1, eq - 1); body = substr($0, eq + 2); sub(/}$/, "", body)
+      k = split(body, tup, ", "); ok = k > 0; delete s; delete owners; no = 0
+      for (i = 1; i <= k && ok; i++) {
+        if (split(tup[i], part, "->") != 3 || part[2] !~ /^[0-9]+$/ || !(part[3] in m)) { ok = 0; break }
+        if (!(part[1] in owners)) { owners[part[1]] = 1; order[++no] = part[1] }
+        s[part[1], part[2] + 0] = m[part[3]]
+      }
+      if (!ok) { print; next }
+      sub(/^[^<]*<:/, "", field)
+      for (o = 1; o <= no; o++) {
+        str = ""; for (i = 0; (order[o], i) in s; i++) str = str s[order[o], i]
+        printf "%s[%s] = \"%s\"\n", field, order[o], str
+      }
+    }'
+}
+
+fails=0 oks=0 skipped=0
+for model in "${models[@]}"; do
+  stem=$(basename "$model" .als)
+  # `// HIDE: A B` in a model leaves those sigs and their fields out of
+  # printed instances.
+  hide=$(sed -n 's#^// HIDE: ##p' "$model" | tr ' ' '|')
+  render_map=$(sed -n 's#^// RENDER: ##p' "$model")
+  printf '%s%s%s\n' "$bold" "$stem" "$off"
+  alloy6 exec -q -f -t json -o "$tmp/$stem" "$model" >"$tmp/$stem.log" 2>&1 || {
+    printf '  %sERROR%s\n' "$red" "$off"; sed 's/^/    /' "$tmp/$stem.log"; fails=$((fails + 1)); continue
+  }
+  while IFS=$'\t' read -r name type expects found; do
+    comment=$(doc "$model" "$name")
+    if $skip_known && grep -q '// KNOWN:' <<<"$comment"; then
+      printf '  %sskip  %s%s\n' "$dim" "$name" "$off"; skipped=$((skipped + 1)); continue
+    fi
+    if [[ $type == check ]]; then
+      if [[ $found == true ]]; then ok=false what="counterexample"; else ok=true what="holds"; fi
+    else
+      if [[ $found == true ]]; then what="instance"; else what="no instance"; fi
+      case $expects in
+        0) [[ $found == false ]] && ok=true || ok=false ;;
+        *) [[ $found == true ]] && ok=true || ok=false ;;
+      esac
+    fi
+    if $ok; then
+      printf '  %sok%s     %-40s %s%s%s\n' "$green" "$off" "$name" "$dim" "$what" "$off"; oks=$((oks + 1))
+    else
+      printf '  %sFAIL%s   %-40s %s\n' "$red" "$off" "$name" "$what"; fails=$((fails + 1))
+    fi
+    if ! $ok || $verbose; then
+      sed -e 's#^[[:space:]]*// \{0,1\}#    #' <<<"$comment"
+      [[ $found == true ]] && instance "$model" "$name"
+      echo
+    fi
+  done < <(jq -r '.commands | to_entries[] | [.key, .value.type, (.value.expects | tostring), (((.value.solution // []) | map(.instances // [] | length) | add // 0) > 0 | tostring)] | @tsv' "$tmp/$stem/receipt.json")
+done
+
+printf '\n%s%d ok%s, %s%d failed%s' "$green" "$oks" "$off" "$red" "$fails" "$off"
+$skip_known && printf ', %d skipped' "$skipped"
+echo
+((fails == 0))

@@ -1,0 +1,95 @@
+# Formal models of the specs
+
+[Alloy 6](https://alloytools.org/) models of the specs in `../spec/`.
+Each model states the specs' claims as `check` and `run` commands. A
+check that holds is a claim Alloy found no counterexample for within its
+scope. A check with a counterexample is a claim the spec makes and
+breaks.
+
+The models follow the spec as it is, errors included. A command that
+fails because of a known spec error carries a `// KNOWN:` comment that
+says why.
+
+## Running
+
+```bash
+models/check
+```
+
+`check` runs every model and prints `ok` or `FAIL` per command. For a
+failure it also prints the spec text the command encodes and the
+counterexample. Without `alloy6` and `jq` on `PATH`, it re-runs itself
+in `nix shell nixpkgs#alloy6 nixpkgs#jq`.
+
+```bash
+models/check written_form
+```
+
+Runs one model.
+
+```bash
+models/check -v query_language
+```
+
+Prints the instance of every command, not only of the failures.
+
+```bash
+models/check --skip-known
+```
+
+Leaves out the commands tagged `// KNOWN:`, for a clean pass over the
+rest.
+
+```bash
+nix run nixpkgs#alloy6
+```
+
+Opens the Alloy GUI. Open a `.als` file, pick a command under Execute,
+and Show draws the instance.
+
+## Models
+
+| Model | Spec | What it covers |
+|---|---|---|
+| `query_language.als` | query-language.md | Matching, Overlaps and its shortcut, Requirements 4, 6 and 7, Notifications 6 |
+| `written_form.als` | query-language.md, output.md | Listing lines, lookups and notification attributes as bytes |
+
+## Abstractions
+
+A model is only as good as what it leaves out.
+
+- **Values** are atoms. Two values are equal by their type exactly when
+  they are the same atom.
+- **Ordered types** share one total order over all values.
+- **Globs** are atoms that match an arbitrary set of values. They are
+  left out of ordered types, as Globs says.
+- **Notifications** are relations from attribute names to values.
+  Matching is per attribute name, which is what single-valued
+  notifications come to, since every constraint names one attribute
+  name.
+- **Bytes** in `written_form.als` are classes: every byte in a class is
+  treated alike by every grammar rule in the model. Tab goes with space,
+  `<` and `>` with `=`, `?` with `*`, and `}`, `,`, `[`, `]` with `{`.
+- **Scopes** are small: four atoms per signature, sequences of up to four
+  bytes. A check that holds says there is no counterexample that small.
+
+## Results
+
+Against agent-memos 2ec3b0b.
+
+| Model | ok | failed |
+|---|---|---|
+| `query_language.als` | 13 | 0 |
+| `written_form.als` | 3 | 3 |
+
+Failures, each a spec problem:
+
+1. `written_form` `listedNameFitsLookup`: an attribute name with a
+   backtick is valid in a filter but can't be written in a lookup, so
+   Listings 2's "can therefore be copied into a lookup" fails for it.
+2. `written_form` `listedValueGivesAttribute`: a filter value starting
+   with an escaped operator byte (`\!`) is listed as `\!`. A lookup
+   reads that as `!`, which Notifications makes malformed.
+3. `written_form` `verbatimIntoCall`: not a spec claim, but a design
+   goal. Every escaped byte makes a listing line differ from the
+   attribute a call needs.
