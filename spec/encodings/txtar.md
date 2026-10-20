@@ -121,9 +121,10 @@ key, is an error.
    is the lines that follow, up to the first line that is exactly
    `WORD`. WORD is one or more bytes other than space (0x20), tab (0x09)
    and line feed (0x0A). The line break before that line is not part of
-   the value. Nothing in a here-document is expanded or escaped, and
-   WORD is the author's choice, so any text fits. The literal value
-   `<<WORD` can only be written as a here-document.
+   the value. In a here-document, a line made of one or more `\` and
+   then a marker line loses one `\`. Nothing else in it is expanded or
+   escaped. WORD is the author's choice, so any text fits. The literal
+   value `<<WORD` can only be written as a here-document.
 2. A txtar marker line inside a here-document still ends the entry. A
    here-document whose entry ends before its WORD line is
    unterminated. An unterminated here-document is a broken property.
@@ -142,12 +143,13 @@ key, is an error.
 
 Text whose form this spec leaves to the implementation and to whatever
 reads it: prose, Markdown, YAML or anything else. Leading and trailing
-blank lines (output, Layout 2) are trimmed; everything between them is
+blank lines (output, Layout 2) are trimmed. A line made of one or more
+`\` and then a marker line loses one `\`. For example, `\-- x --`
+reads as `-- x --`, and `\\-- x --` as `\-- x --`. Every other line is
 kept as written. The line feed ending the last line is not part of the
-text. Free-form text has no comments and no escapes. Text with a
-marker line in it has no txtar form. A memo's instructions have a txtar
-form only when they are the block an implementation prints for them
-(output, Layout 2).
+text. Free-form text has no comments and no other escapes. A memo's
+instructions have a txtar form only when they are the block an
+implementation prints for them (output, Layout 2).
 
 ## Store sections
 
