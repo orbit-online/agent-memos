@@ -19,12 +19,12 @@ differ from its own. The specs it covers are the query language
 A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
 Corrections to the text that change no meaning get no new number.
 
-Within a major version, a new minor version only widens what is valid:
-what is valid under 1.1 is valid under 1.4, with the same meaning.
-Anything else needs a new major version. Each spec says what the same
-meaning is for what it defines. Output, where nothing is valid or
-invalid, states its own rule for minor versions instead (output,
-Versions 1).
+Within a major version, a new minor version only widens what is valid.
+What was valid keeps its meaning. For example, what is valid under 1.1
+is valid under 1.4, with the same meaning. Anything else needs a new
+major version. Each spec says what the same meaning is for what it
+defines. Output, where nothing is valid or invalid, states its own rule
+for minor versions instead (output, Versions 1).
 
 ## What a store states
 
@@ -55,7 +55,7 @@ How a store states them is its encoding's.
    version or output major version rejects the store.
 2. An implementation that supports only older minor memo versions of the
    same major uses the store, unless 1, 3 or 4 rejects it. Whatever in
-   it the implementation can't read is a problem, and left out as the
+   it the implementation can't read is a problem and is left out as the
    store model says (store model, Problems), so a newer minor only ever
    removes instructions.
    The store also gets a `version` problem, which leaves out nothing,
@@ -65,8 +65,9 @@ How a store states them is its encoding's.
    on output an older version never prints, and the reader can't tell
    from the answer that anything is missing.
 4. An implementation that can't read the store's encoding version
-   rejects the store, a newer minor version included. An older parser
-   can misread syntax it doesn't know, which changes what the store
-   means instead of only removing instructions.
+   rejects the store. This holds for a newer minor encoding version
+   too. An older parser can misread syntax added after its version,
+   which changes what the store means instead of only removing
+   instructions.
 5. A rejected store is left out as a whole, with a `version` problem
    (store model, Problems).
