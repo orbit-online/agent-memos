@@ -32,8 +32,8 @@ this spec.
   completion of it: the notification with attributes added for any
   attribute names it lacks (Overlaps).
 - **Lookup**: a request written in an instruction, of two kinds
-  (Lookups): listing possible attribute names or values, and assembling
-  memos using a notification.
+  (Lookups): listing possible attribute names or values, and getting the
+  memos that cover a notification.
 - **Alternatives**: things of which one is enough: the values of an
   `=` set constraint, a memo's filters, or a notification's attributes
   with the same attribute name (Matching).
@@ -67,7 +67,7 @@ Attributes also differ in who supplies them:
 How the implementation obtains injected values is not part of the
 query language.
 
-The two distinctions are independent: The implementation may inject a
+The two distinctions are independent: the implementation may inject a
 classification attribute into a notification. An explicit attribute may
 be a situation, such as `path` or `hook`.
 
@@ -216,7 +216,7 @@ command-line argument per attribute. An attribute holding a byte
 the transport can't carry is malformed (6), and the transport passes it
 on as such instead of dropping it silently.
 
-1. A notification is data. It never asks a question. Its
+1. A notification is data, never a query. Its
    values are concrete and taken as they are: no escapes, no sets, no
    globs, and any byte but an operator byte first.
 2. The attribute name and operator are read as in a filter (Grammar),
