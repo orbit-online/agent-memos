@@ -81,17 +81,18 @@ part of why a memo matched.
    constraints, written as in the filter, without those on attribute
    names whose attributes in the notification are all injected.
 2. A scope is **narrower** than another, and the other **broader**, when
-   it applies only where the other applies too; the formal name is
-   subsumption,[^subsumption] the words are a thesaurus's.[^skos] It is
-   checked on the constraints, not on what they match. First, each `=`
-   set constraint `NAME={A,B}` is expanded into one clause per member.
-   Then the check finds a scope narrower than another when each of its
-   clauses has all the constraints of some clause of the other. Two
-   constraints are the same when their attribute names and operators are
-   and their values read the same (query language, Grammar):
-   `rel\ease` is `release`. Globs, `!=` and ordering constraints are
-   only compared for sameness, so a scope can be narrower in meaning
-   without the check finding it.
+   it applies only where the other applies too. The formal name is
+   subsumption.[^subsumption] The words narrower and broader are a
+   thesaurus's.[^skos] Narrower is checked on the constraints, not on
+   what they match. First, each `=` set constraint `NAME={A,B}` is
+   expanded into one clause per member. Then the check finds a scope
+   narrower than another when each of its clauses has all the
+   constraints of some clause of the other. Two constraints are the same
+   when they have the same attribute name and the same operator, and
+   their values read the same (query language, Grammar): `rel\ease` is
+   `release`. Globs, `!=` and ordering constraints are only compared for
+   sameness, so a scope can be narrower in meaning without the check
+   finding it.
    `activity=coding language=go` is narrower than `activity=coding`,
    `topic=memos` than `topic={memos,nix}`, and every scope than
    `general`.

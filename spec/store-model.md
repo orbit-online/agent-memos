@@ -164,6 +164,7 @@ Markdown, YAML or anything else. Instructions not given are empty.
 ### Absent memos
 
 A memo is **absent** from answers when:
+
 - it is disabled (Pragmas);
 - its instructions are empty or hold only spaces (0x20), tabs (0x09),
   line feeds (0x0A) and carriage returns (0x0D); or
