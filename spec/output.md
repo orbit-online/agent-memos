@@ -1,7 +1,9 @@
 # memo output
 
 Version: output 1.0. Status: draft. This spec is normative: an
-implementation that disagrees with it is wrong.
+implementation that disagrees with it is wrong. A rule is stated in the
+indicative and "may" grants a permission; text labelled Informative or
+Suggested states no requirement.
 
 This spec says what an implementation prints for a reader to act on:
 which memos' instructions appear, in what order, and how the reader
@@ -35,14 +37,17 @@ instruction for reading them.
 
 ## Requirements
 
-1. **Attribution.** The reader can tell what each instruction applies to,
+Informative. Each requirement names the rules that meet it.
+
+1. **Attribution.** The reader can tell what each block applies to,
    since one call can return memos from several fields. (Scope.)
-2. **Context economy.** The output carries instructions, scope lines and
-   report lines only: no memo names, stores, markers or attributes the
-   reader can do nothing with. (Layout 4, Scope 1.)
+2. **Context economy.** A `get` answer carries blocks, scope lines and
+   report lines only, a `list` answer its lines and report lines: no
+   memo names, stores, markers or attributes the reader can do nothing
+   with. (Layout 4, Scope 1, Listings.)
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
-4. **Document shape.** Instructions that share a scope sit together under
+4. **Document shape.** Blocks that share a scope sit together under
    one scope line, broader scopes before the narrower ones within them,
    so the output reads like a document, and a store reads in the
    order its author wrote it. (Order 3 to 5.)
@@ -68,8 +73,8 @@ prints its version: a reader can't act on one.
 
 ## Scope
 
-The scope gives the reader the context for an instruction, and may
-leave out part of why a memo matched.
+The scope gives the reader the context for a block, and can leave out
+part of why a memo matched.
 
 1. A memo's scope is built from its filters that cover the call's
    notification. Each becomes a **clause**: the filter's
@@ -166,8 +171,8 @@ SCOPE: topic=memos | activity=authoring
 State each rule in general terms.
 ```
 
-An instruction with a line starting `SCOPE: ` reads as a scope line.
-This spec doesn't prevent it.
+A block with a line starting `SCOPE: ` reads as a scope line; it is
+printed unchanged (2).
 
 ## Reports
 
@@ -212,16 +217,16 @@ Answer in English.
 ## Listings
 
 A `list` answer (query language, Lookups 3 to 5) prints a line for each
-attribute name or focus, optionally followed by a comment. Only the
-listed filters of the result's memos count. Report lines come first, as
-in a `get` answer (Reports).
+attribute name or attribute, followed by a comment when it has a tag
+or a definition (4). Only the listed filters of the result's memos
+count. Report lines come first, as in a `get` answer (Reports).
 
 1. `` `memo:list` `` prints each attribute name on a line of its own.
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
    when `` `memo:list` `` doesn't list N (N is an attribute name the
    implementation injects, or no listed filter constrains it). Then it
-   prints one line per value the listed filters name for N, as a
-   focus: `N=VALUE`. Values that are the same value (query language,
+   prints one line per value the listed filters name for N, as an
+   attribute: `N=VALUE`. Values that are the same value (query language,
    Grammar) get one line. VALUE is the value as read, with only the
    escapes it needs. A reserved byte that stands for itself is escaped,
    so a glob's literal `*` and `?` are escaped and its special ones
@@ -233,15 +238,17 @@ in a `get` answer (Reports).
    filter follow the order of its constraints, then the order of a
    set's members.
 4. A comment is exactly ` # ` after the line, with no alignment across
-   lines. It may start with `[KEY=VALUE ...]`, the pairs separated by
-   spaces: `type=TYPE` on an attribute name's line when its type isn't
-   `string` (TYPE as in Reports 2), and `matching=glob` on a glob. The
-   rest of the comment is a definition.
-5. An attribute name's and a focus's definitions come from every loaded
-   store (store model, Definitions), in store order. The definitions of
-   an attribute name that starts with `@`, and of its foci, are listed
-   only through its extension (query language, Extensions).
-6. An attribute name or focus with several definitions gets one per
+   lines. When the line has tags, the comment starts with
+   `[KEY=VALUE ...]`, the pairs separated by spaces: `type=TYPE` on an
+   attribute name's line when its type isn't `string` (TYPE as in
+   Reports 2), and `matching=glob` on a glob. The rest of the comment
+   is a definition.
+5. An attribute name's and an attribute's definitions come from every
+   loaded store (store model, Definitions), in store order. The
+   definitions of an attribute name that starts with `@`, and of its
+   foci, are listed only through its extension (query language,
+   Extensions).
+6. An attribute name or attribute with several definitions gets one per
    line: the first in its comment, the others on the lines below it,
    each with its `#` under the first one's `#`, then a space.
    Byte-identical definitions are printed once.
