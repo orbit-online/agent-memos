@@ -8,17 +8,17 @@ Suggested states no requirement.
 This spec says what an implementation prints for a reader to act on:
 which memos' instructions appear, in what order, and how the reader
 learns what each applies to. Which memos a call selects is the query
-language's ([query-language.md](query-language.md)); what a store holds
-is the store model's ([store-model.md](store-model.md)), however it is
-stored. Words those specs define carry the meaning those specs give
-them.
+language's ([query-language.md](query-language.md)); what a store holds,
+however it is stored, is the store model's
+([store-model.md](store-model.md)). Words those specs define carry the
+meaning those specs give them.
 
 It says what the answer to a lookup (`` `memo:get:N` ``,
 `` `memo:list` `` or `` `memo:list:N` ``) contains and how it reads.
-Stores are portable between implementations, so this is everything a
-store's instructions can tell a reader about the answer. How a lookup is
-carried out and how its answer reaches the reader are the
-implementation's (query language, Lookups 6), and so are flags,
+Stores are portable between implementations, so a store's
+instructions can tell a reader only what this spec says about the
+answer. These are the implementation's (query language, Lookups 6): how
+a lookup is carried out, how its answer reaches the reader, flags,
 diagnostics outside the answer, other commands, and files that deliver
 answers ahead of time to a reader that can't carry out a lookup. An
 implementation that delivers answers some other way also provides the
@@ -26,7 +26,7 @@ instruction for reading them.
 
 ## Model
 
-- **Reader**: whoever acts on the output, an agent or a person.
+- **Reader**: the agent or person that acts on the output.
 - **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
   memos that cover N; for `` `memo:list` `` and `` `memo:list:N` ``, the
   memos with a listed filter (query language, Lookups). A memo absent
@@ -41,15 +41,15 @@ Informative. Each requirement names the rules that follow from it.
 
 1. **Attribution.** The reader can tell what each block applies to,
    since one call can return memos from several fields. (Scope.)
-2. **Context economy.** A `get` answer carries blocks, scope lines and
-   report lines only, a `list` answer its lines and report lines: no
-   memo names, stores, markers or attributes the reader can do nothing
-   with. (Layout 4, Scope 1, Listings.)
+2. **Context economy.** A `get` answer carries only blocks, scope lines
+   and report lines. A `list` answer carries only its lines and report
+   lines. Neither carries memo names, stores, markers or attributes the
+   reader can't act on. (Layout 4, Scope 1, Listings.)
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
 4. **Document shape.** Blocks that share a scope sit together under
-   one scope line, broader scopes before the narrower ones within them,
-   so the output reads like a document, and a store reads in the
+   one scope line. Broader scopes come before the narrower ones within
+   them. The output then reads like a document, with each store in the
    order its author wrote it. (Order 3 to 5.)
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
@@ -64,9 +64,9 @@ Informative. Each requirement names the rules that follow from it.
 Versions are numbered as [versions.md](versions.md) says. Output never
 prints its version: a reader can't act on one.
 
-1. Within a major version, a new minor version only changes output in
-   ways that instructions written for an older minor still read
-   correctly. Anything else needs a new major version.
+1. Within a major version, a new minor version changes output only in
+   ways that keep instructions written for an older minor correct.
+   Anything else needs a new major version.
 2. A store states the oldest output version its instructions were
    written for (versions.md, What a store states and Reading a store).
 3. An answer is printed at one version, the implementation's own.
@@ -89,10 +89,9 @@ part of why a memo matched.
    clauses has all the constraints of some clause of the other. Two
    constraints are the same when their attribute names and operators are
    and their values read the same (query language, Grammar):
-   `rel\ease` is `release`. Set values are the same when every member
-   of each reads the same as a member of the other, and `{a}` is `a`.
-   Globs, `!=` and ordering constraints are only compared for sameness,
-   so a scope can be narrower in meaning without the check finding it.
+   `rel\ease` is `release`. Globs, `!=` and ordering constraints are
+   only compared for sameness, so a scope can be narrower in meaning
+   without the check finding it.
    `activity=coding language=go` is narrower than `activity=coding`,
    `topic=memos` than `topic={memos,nix}`, and every scope than
    `general`.
@@ -104,22 +103,24 @@ part of why a memo matched.
    leaves only itself.
 4. A scope with one empty clause is written `general`. Otherwise
    its clauses are joined by ` | `, in the order of the memo's
-   filters (store model, Pragmas), and the constraints in each by a
-   space, as in a filter.
+   filters (store model, Pragmas). The constraints in each clause are
+   joined by a space, as in a filter.
 5. Two scopes are the same when each is narrower than the other. A
    scope line shared by blocks that spell it differently is written as
    the first of them in the output spells it.
 6. Within a clause, constraints that more blocks of the answer
-   share come first, so neighbouring scope lines start alike, then in the
-   order the filter writes them.
+   share come first. Constraints that equally many blocks share keep the
+   order the filter writes them. Neighbouring scope lines therefore
+   start alike.
 
 ## Order
 
 The result's memos are ordered as follows.
 
-1. A memo with an `after` pragma X comes after the memo X refers to,
-   and a memo with a `before` pragma X before it, when both are in the
-   result (store model, Pragmas and Memo references).
+1. When both memos are in the result (store model, Pragmas and Memo
+   references), a memo with an `after` pragma X comes after the memo X
+   refers to. Under the same condition, a memo with a `before` pragma X
+   comes before the memo X refers to.
 2. Memos that come before and after each other through 1, directly or
    through other memos, form a cycle. 1 sets no order among the memos
    of a cycle; their pragmas toward memos outside it still apply. A
@@ -129,13 +130,14 @@ The result's memos are ordered as follows.
 4. Of the orders 3 leaves, the output takes those closest to
    [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR)
    over a tree of the answer's scopes: a scope, then everything below
-   it, then its next sibling. `general` is the root. A scope's parent is
+   it, then its next sibling. An order is closer to pre-order the fewer
+   pairs of blocks it has in the opposite order to pre-order. An order
+   in pre-order has no such pairs. A scope's place in store order is
+   that of its earliest memo. `general` is the root. A scope's parent is
    the narrowest other scope in the answer that it is narrower than
-   (Scope 2); of several where none is narrower than another, the one
-   earliest in store order. Siblings follow in store order. A scope's
-   place in store order is that of its earliest memo. An order is closer
-   to pre-order the fewer pairs of blocks it has in the opposite order to
-   pre-order; one in pre-order has none.
+   (Scope 2). Of several such scopes where none is narrower than
+   another, the parent is the one earliest in store order. Siblings
+   follow in store order.
 5. The order is stable over the store order (store model, Memo order):
    of the orders 1 to 4 allow, the output takes the earliest by store
    order, comparing block by block from the first.
@@ -148,7 +150,8 @@ slug in different stores are both in the result.
 Every line an answer prints ends in a line feed (0x0A).
 
 1. A `get` answer is the report lines (Reports), then the result's
-   blocks in order, separated by one empty line, ending in a line feed.
+   blocks in order. One empty line separates each block from the next.
+   The answer ends in a line feed.
    A `get` answer with no report lines and no blocks prints nothing.
 2. A block is the memo's instructions (store model, Instructions) with
    each carriage return (0x0D) before a line feed removed, then leading
@@ -177,35 +180,38 @@ SCOPE: topic=memos | activity=authoring
 State each rule in general terms.
 ```
 
-A block with a line starting `SCOPE: ` reads as a scope line; it is
-printed as Layout 2 says.
+A line starting `SCOPE: ` inside a block reads as a scope line. The
+block is still printed as Layout 2 says.
 
 ## Reports
 
-Report lines say what is wrong, for whoever can fix it. There are two
-kinds, for two readers: `MALFORMED:` for the reader's own lookup,
-which it can fix, and `BROKEN:` for anything else, which the user has
-to fix.
+Report lines say what is wrong. There are two kinds. `MALFORMED:`
+lines are about the reader's own lookup, which the reader can fix.
+`BROKEN:` lines are about anything else, which the user has to fix.
 
 1. Each malformed explicit attribute (query language, Notifications
    6) gets a report line, `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is
    the attribute as written in the lookup, escapes included. When
    another transport passed it, it is printed as passed, except for line
    feeds (4).
-2. REASON is `transport` when the attribute holds a byte the transport
-   can't carry, `syntax` when it doesn't match the query language's
-   `attribute` rule, and `type TYPE`, TYPE the type of its attribute
-   name, when its value doesn't fit that type; when more than one
-   applies, the first of these. Types are written
-   `string`, `path`, `full-date`, `partial-time`, `date-time` and
-   `boolean`.
-3. A problem the user has to fix gets a report line,
-   `BROKEN: PROBLEM: DETAIL`, in every answer while it lasts, whether
-   or not it left anything out of that answer. PROBLEM is the name whoever defines the
-   problem gives it (the store model's Problems, an encoding's, the
-   implementation, or another spec), and DETAIL, last, says where;
-   beyond what whoever defines the problem says it names, its form is
-   the implementation's.
+2. REASON is the first of these that applies:
+   - `transport`: the attribute holds a byte the transport can't
+     carry;
+   - `syntax`: it doesn't match the query language's `attribute`
+     rule;
+   - `type TYPE`: its value doesn't fit the type of its attribute
+     name, TYPE.
+
+   Types are written `string`, `path`, `full-date`, `partial-time`,
+   `date-time` and `boolean`.
+3. A problem the user has to fix that is present in a call gets a
+   report line, `BROKEN: PROBLEM: DETAIL`, in that call's answer,
+   whether or not it left anything out of that answer. PROBLEM is the
+   name the problem's definition gives it: in the store model's
+   Problems, in an encoding, in the implementation or in another spec.
+   DETAIL comes last and says where the problem is. Its form is the
+   implementation's, beyond what the problem's definition says it
+   names.
 4. Report lines always come first, before any scope line:
    `MALFORMED:` lines in the order the attributes were passed, then
    `BROKEN:` lines in byte order, then one empty line when blocks
@@ -213,8 +219,8 @@ to fix.
    stands. A line starting `MALFORMED: ` or `BROKEN: ` after the first
    scope line is part of an instruction. A line feed in a report line's
    ATTRIBUTE or DETAIL is printed as `\n`, so every report line is one
-   line; byte order and identical lines are judged on the lines as
-   printed.
+   line. Byte order and identical lines are judged on the lines as
+   printed, without the line feed that ends them.
 
 ```
 MALFORMED: syntax: topic==memos
@@ -238,31 +244,32 @@ count. Report lines come first, as in a `get` answer (Reports).
    of the call's injected attributes, or no listed filter constrains
    it). Then it prints one line per value the listed filters name for
    N, as an attribute: `N=VALUE`. Values that read the same (query
-   language, Grammar) get one line. VALUE is the value as read, with
-   every reserved byte (query language, Grammar) that stands for itself
-   escaped, wherever it is, so a glob's literal `*` and `?` are escaped
-   and its special ones aren't. A backtick is escaped too (query
+   language, Grammar) get one line. VALUE is the value as read. Every
+   reserved byte (query language, Grammar) in it that stands for itself
+   is escaped, at any position, so a glob's literal `*` and `?` are
+   escaped and its special ones aren't. A backtick is escaped too (query
    language, Lookups 1). Nothing else is escaped. A line that isn't a
    glob can therefore be copied into a lookup.
 3. Lines come in store order (store model, Memo order) of the first
    listed filter that names them. Lines first named by the same
    filter follow the order of its constraints, then the order of a
    set's members.
-4. A comment is exactly ` # ` after the line, with no alignment across
-   lines. When the line has tags, the comment starts with
-   `[KEY=VALUE ...]` and, when a definition follows, a space; the pairs
-   are separated by spaces: `type=TYPE` on an attribute name's line
-   when its type isn't `string` (TYPE as in Reports 2), and
-   `matching=glob` on a glob. The rest of the comment is a definition.
+4. An attribute name's line has the tag `type=TYPE` when its type
+   isn't `string` (TYPE as in Reports 2). An attribute's line has the
+   tag `matching=glob` when its value is a glob. A comment starts with
+   exactly ` # ` after the line, with no alignment across lines. When
+   the line has tags, the comment then has `[KEY=VALUE ...]`, the tags
+   separated by spaces. A space follows the brackets when a definition
+   follows. The rest of the comment is a definition.
 5. An attribute name's and an attribute's definitions come from every
    loaded store (store model, Definitions), in store order. The
    definitions of an attribute name that starts with `@`, and of its
    attributes, are listed only through its extension (query language,
    Extensions).
 6. An attribute name or attribute with several definitions gets one per
-   line: the first in its comment, the others on the lines below it,
-   each with its `#` under the first one's `#`, counted in bytes, then
-   a space.
+   line. The first goes in its comment. Each other one goes on a line of
+   its own below it. That line has its `#` under the first one's `#`,
+   counted in bytes, and a space after the `#`.
    Byte-identical definitions are printed once.
 
 ```
@@ -288,34 +295,34 @@ path=~/src/** # [matching=glob]
 
 Informative. An implementation that delivers answers some other way
 gives its reader an instruction for reading them (see the start of this
-spec), in its own words and as long as a given reader needs.
+spec), in its own words and at the length a given reader needs.
 
 The instruction builds on how the agent already reads the notation
-(query language, Requirements 9), rather than going against it.
+(query language, Requirements 9).
 
 Whatever its wording, the instruction conveys:
 
 1. A scope line applies to the blocks below it, up to the next one.
 2. `general` applies to all work.
-3. Constraints are written as in query language filters: `=`, `!=`
-   as everything but that value, `{a,b}` as any of them, globs, and
-   `<`, `<=`, `>`, `>=` for ordered values.
-4. A space means all of them hold, ` | ` that one of the clauses
-   does.
+3. Constraints are written as in query language filters: `=` for that
+   value, `!=` for everything but that value, `{a,b}` for any of them,
+   globs, and `<`, `<=`, `>`, `>=` for ordered values.
+4. A space between constraints means all of them hold. ` | ` between
+   clauses means one of the clauses holds.
 5. Values the implementation injects, and the caller doesn't pass,
    never appear in a scope.
-6. Narrower scopes follow the broader ones they fall within; otherwise
-   blocks come in the order their stores were written.
-7. `MALFORMED:` lines, only ever at the start of an answer, mean the
-   lookup had a malformed attribute, which was left out, so the answer
-   may lack memos; the reason says what to fix.
-8. `BROKEN:` lines, right after those, mean the setup has a problem the
-   user needs to fix, and the answer may lack instructions because of
-   it.
-9. In a `list` answer, each line can go into a lookup as it stands,
-   except a line marked `matching=glob`, which stands for any value it
-   matches. An attribute name without a `type=` is a string. Text after
-   the brackets is a definition; several definitions are alternatives.
+6. Narrower scopes follow the broader ones they fall within. Apart from
+   that, blocks come in the order their stores were written.
+7. `MALFORMED:` lines come only at the start of an answer. Each means
+   the lookup had a malformed attribute, which was left out. The answer
+   may therefore lack memos. The reason says what to fix.
+8. `BROKEN:` lines come right after those. Each means the setup has a
+   problem the user needs to fix. The answer may lack instructions
+   because of it.
+9. In a `list` answer, a line marked `matching=glob` stands for any
+   value it matches. Every other line can go into a lookup as it
+   stands. An attribute name without a `type=` is a string. Text after
+   the brackets is a definition. Several definitions are alternatives.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
