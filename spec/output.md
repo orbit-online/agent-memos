@@ -118,10 +118,10 @@ part of why a memo matched.
 
 The result's memos are ordered as follows.
 
-1. When both memos are in the result (store model, Pragmas and Memo
-   references), a memo with an `after` pragma X comes after the memo X
-   refers to. Under the same condition, a memo with a `before` pragma X
-   comes before the memo X refers to.
+1. A memo with an `after` pragma X comes after the memo X refers to
+   (store model, Pragmas and Memo references). A memo with a `before`
+   pragma X comes before the memo X refers to. Both hold only when the
+   two memos are in the result.
 2. Memos that come before and after each other through 1, directly or
    through other memos, form a cycle. 1 sets no order among the memos
    of a cycle; their pragmas toward memos outside it still apply. A

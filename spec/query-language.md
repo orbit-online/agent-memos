@@ -195,9 +195,10 @@ glob       = "*" / "?"
   **read the same** when, after reading, their bytes are the same and
   the same bytes are special to a glob in both: `rel\ease` and `release`
   read the same, `rel\ease*` and `release*` too, `a\*` and `a*` don't.
-  A value that isn't a set reads as a set with that one member. Two sets
-  read the same when every member of each reads the same as a member of
-  the other: `{a}`, `{a,a}` and `a` read the same.
+  When one of two values is a set and the other isn't, the other reads
+  as a set with that one member. Two sets read the same when every
+  member of each reads the same as a member of the other: `{a}`,
+  `{a,a}` and `a` read the same.
 - Braces only ever form a set, and only as the whole value; a brace
   anywhere else must be escaped. A set may have any number of members.
   An `=` constraint whose set has no members can't be satisfied:
@@ -243,11 +244,11 @@ as malformed instead of dropping it silently.
    environment the implementation runs in is written with `~` before
    matching (`/home/u/src` becomes `~/src`,
    `/home/u` becomes `~`). Under means at an element boundary:
-   `/home/user` is not under `/home/u`. The home directory is used as
+   `/home/user` is not under `/home/u`. Values are rewritten only when
+   the implementation can determine the home directory. It is used as
    found, with every trailing `/` removed. Values are rewritten only
-   when the implementation can determine the home directory, and what
-   is left has the path type's form (Types) and starts with `/`. Values
-   of other types keep `~` literal.
+   when what is left has the path type's form (Types) and starts with
+   `/`. Values of other types keep `~` literal.
 6. An attribute is **malformed** when it doesn't match `attribute`
    (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit the type of
    its attribute name, or it holds a byte the transport can't carry. The

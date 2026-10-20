@@ -110,12 +110,12 @@ Every section uses one of two syntaxes: **key-value** or free-form.
 
 ### Key-value
 
-One `KEY=VALUE` per line. The first `=` ends the key. A key is one or
-more bytes other than `=` (0x3D), line feed (0x0A) and carriage return
-(0x0D), and doesn't start with `#` (0x23). A key whose first byte is
-`\` has that byte removed: `\#x` is the key `#x`, `\\x` is `\x`.
-Outside a here-document, a line with no `=`, or with nothing before its
-first `=`, is an error.
+One `KEY=VALUE` per line. The first `=` ends the key. A key contains no
+`=` (0x3D), line feed (0x0A) or carriage return (0x0D). A key written
+with `\` as its first byte has that byte removed: `\#x` is the key `#x`,
+`\\x` is `\x`. Every later rule on keys applies to the key after that
+removal. Outside a here-document, a line with no `=`, or with an empty
+key, is an error.
 
 1. A value that is exactly `<<WORD` opens a **here-document**: the value
    is the lines that follow, up to the first line that is exactly
@@ -191,10 +191,10 @@ team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
 ```
 
-An explicit alias is a key, so it contains no `=` and doesn't start
-with `#`. It also can't be `import`, which as a key means a deduced
-alias. A store with an explicit alias that breaks these rules is valid
-in the store model but has no txtar form.
+An explicit alias is a key, so it contains no `=`. It also can't be
+`import`, which as a key means a deduced alias. A store with an
+explicit alias that breaks these rules is valid in the store model but
+has no txtar form.
 
 ### `facets` and `terms`
 
