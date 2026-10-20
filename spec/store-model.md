@@ -94,8 +94,11 @@ An import names another store by its name, under an alias.
    `foo` for `foo.bar.memo`. No element of a name starts with a dot, so
    it is never empty.
 2. An explicit alias is one or more bytes other than line feed (0x0A)
-   and carriage return (0x0D), and doesn't start with `@` (0x40). It may
-   contain `/` (Memo references).
+   and carriage return (0x0D). It may contain `/` (Memo references). An
+   import whose alias starts with `@` (0x40) belongs to an extension, as
+   an extension property does (Extension properties): an implementation
+   ignores it unless it has that extension, and 3 and 4 don't apply to
+   it then.
 3. Two imports with the same alias, deduced or not, are a problem. So
    are two imports of the same name.
 4. An import names a store; it never loads one. An import of a name no
@@ -109,8 +112,9 @@ of prose. Definitions of attribute names are mostly of facets,
 definitions of values mostly of terms (query language, Model).
 
 1. An attribute name that starts with `@` belongs to an extension (query
-   language, Extensions) and can't have a definition here; the extension
-   says what it means.
+   language, Extensions). A store may define it or its values like any
+   other; listing those definitions is the extension's job, not the
+   implementation's.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
 3. An attribute name, or a value, may have several definitions. Their
    order is the order the store gives them.
@@ -167,7 +171,7 @@ problems, and its slug is still taken.
 
 ## Extension properties
 
-A store or a memo may carry properties whose keys start with `@`. They
+A store or a memo may carry properties whose names start with `@`. They
 belong to whoever uses them, and an implementation ignores them.
 Whether one repeats is up to whoever uses it. An extension property's
 value may be a memo reference; it resolves as any other does.
@@ -201,13 +205,12 @@ of it the table names, reports the problem by its name, and uses the
 rest.
 Every rule this spec calls a problem is one. Leaving a part out only
 ever removes instructions from what the implementation prints: it never
-adds one or changes what one says. An encoding names the problems its
-own rules add, and this section applies to them.
+adds one or changes what one says. An encoding or versions.md names the
+problems its own rules add, and this section applies to them.
 
 | Problem | Rule | Left out |
 |---|---|---|
-| `version` | A version is missing or malformed, or the implementation rejects the store for its versions (versions.md, Reading a store). | The store. |
-| `version` | The store's memo version is a newer minor than the implementation supports (versions.md, Reading a store). | Nothing. |
+| `version` | A version is missing or malformed. | The store. |
 | `version` | A lookup in a memo's instructions is one the implementation can't read (query language, Versions 4). | The memo. |
 | `store` | A broken name or description. | The property. A store whose name is left out is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order (Memo order). | The later store. |
