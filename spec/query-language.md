@@ -305,11 +305,11 @@ time>=22:00:00
 time<06:00:00
 ```
 
-To decide whether a constraint is satisfied (Matching), values are compared
-by their type's equality, after their escapes are removed. Strings, paths,
-`full-date` values and booleans are equal when their bytes are.
-`partial-time` values are equal when they are the same time, so
-trailing zeros in fractional seconds don't count (`22:00:00` is
+To decide whether a constraint is satisfied (Matching), values are
+compared by their type's equality, after their escapes are removed.
+Strings, paths, `full-date` values and booleans are equal when their
+bytes are. `partial-time` values are equal when they are the same time,
+so trailing zeros in fractional seconds don't count (`22:00:00` is
 `22:00:00.0`). `date-time` values are equal when they name the same
 instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 
@@ -343,9 +343,9 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
    A constraint on an attribute name the notification has no attribute
    with is not satisfied, whatever its operator (superset matching).
 5. Two `=` constraints on one attribute name, neither a set
-   constraint, can be satisfied together only when their values are equal by
-   their type (Types) or one of them is a glob. Suggested: write them
-   as two filters or as a set constraint.
+   constraint, can be satisfied together only when their values are
+   equal by their type (Types) or one of them is a glob. Suggested:
+   write them as two filters or as a set constraint.
 6. Values in `=`, `!=` and set constraints may be globs (Globs).
 
 ## Overlaps
@@ -369,10 +369,10 @@ set.
 Informative. A shortcut for computing it: drop every constraint on an
 attribute name the notification has no attribute with, and check whether
 what's left covers the notification. The shortcut is wrong for filters
-whose constraints on a missing attribute name can't be satisfied together
-(`activity={}`, or `date>2026-12-01 date<2026-11-01`): it accepts them,
-and the definition rejects them. For every filter that can be satisfied the
-two agree.
+whose constraints on a missing attribute name can't be satisfied
+together (`activity={}`, or `date>2026-12-01 date<2026-11-01`): it
+accepts them, and the definition rejects them. For every filter that can
+be satisfied the two agree.
 
 Informative. The idea is the possible answer from databases with
 incomplete information: an answer in at least one of the complete
