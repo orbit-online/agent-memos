@@ -36,11 +36,12 @@ trap 'rm -rf "$tmp"' EXIT
 red=$'\e[31m' green=$'\e[32m' dim=$'\e[2m' bold=$'\e[1m' off=$'\e[0m'
 [[ -t 1 ]] || red='' green='' dim='' bold='' off=''
 
-# The comment block right above `check NAME` or `run NAME`.
+# The comment block right above `assert NAME` or `pred NAME` (or the
+# `check` or `run` command itself).
 doc() {
   awk -v name="$2" '
     /^[[:space:]]*\/\// { buf = buf $0 "\n"; next }
-    $1 ~ /^(check|run)$/ && $2 == name { printf "%s", buf; exit }
+    $1 ~ /^(assert|pred|check|run)$/ && ($2 == name || $2 == name "[" || index($2, name "{") == 1) { if (buf != "") { printf "%s", buf; exit } }
     { buf = "" }' "$1"
 }
 

@@ -126,3 +126,21 @@ Failures, each a spec problem:
    `path=/home/**` match no path under the home directory, because
    Notifications 5 rewrites those to `~` first. Types says so only for
    values under the home directory.
+
+The rest of the commands hold. Each of the models was also run against
+planted false assertions or mutated rules, which Alloy caught, so the
+checks that hold aren't vacuous.
+
+## Not modelled yet
+
+1. output Order 1 to 5: the order of blocks (pragmas, fewest scope
+   lines, closeness to pre-order, stability). Needs an encoding of
+   "fewest" and "closest" over permutations.
+2. output Layout and Reports: the bytes of an answer, report line order
+   and the empty line.
+3. output Listings 4 to 6: tags, comments and definition lines.
+4. store-model Definitions, Absent memos and the Problems table beyond
+   `duplicate-store` and `version`.
+5. txtar Key-value parsing: keys, the key escape, here-documents beyond
+   the WORD line.
+6. Globs in strings (`*`, `?`) and in paths beyond a trailing `/**`.
