@@ -58,6 +58,7 @@ and Show draws the instance.
 | `txtar.als` | encodings/txtar.md | The marker-line escape; entry-name problems with `@` entries |
 | `versions.als` | versions.md, store-model.md | Reading a store against the `version` problem |
 | `store_model.als` | store-model.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
+| `paths.als` | query-language.md | The home-directory rewrite against path values and globs |
 
 ## Abstractions
 
@@ -98,6 +99,7 @@ Against agent-memos 2ec3b0b.
 | `txtar.als` | 3 | 1 |
 | `versions.als` | 1 | 1 |
 | `store_model.als` | 4 | 0 |
+| `paths.als` | 2 | 1 |
 
 Failures, each a spec problem:
 
@@ -120,3 +122,7 @@ Failures, each a spec problem:
 6. `versions` `versionProblemReadingsAgree`: a store with a newer minor
    memo version gets a `version` problem that versions.md 2 says leaves
    out nothing and the store model's row says leaves out the store.
+7. `paths` `globAboveHomeSeesHome`: not a spec claim. `path=/**` and
+   `path=/home/**` match no path under the home directory, because
+   Notifications 5 rewrites those to `~` first. Types says so only for
+   values under the home directory.
