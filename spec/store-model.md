@@ -163,12 +163,12 @@ Markdown, YAML or anything else. Absent means empty.
 
 A memo is **absent** from answers when it is disabled (Pragmas), when
 its instructions are empty or hold only spaces (0x20), tabs (0x09), line
-feeds (0x0A) and carriage returns (0x0D) (Instructions), or when another
-rule says so: one in a later spec, or an extension's. An absent memo is
-in no answer to a lookup, its filters are never listed, its `before` and
-`after` pragmas order nothing, and a memo reference to it resolves to no
-memo. Nothing else about it changes: it is still checked for problems,
-and its slug is still taken.
+feeds (0x0A) and carriage returns (0x0D), or when another rule says so:
+one in a later spec, or an extension's. An absent memo is in no answer
+to a lookup, its filters are never listed, its `before` and `after`
+pragmas order nothing, and a memo reference to it resolves to no memo.
+Nothing else about it changes: it is still checked for problems, and its
+slug is still taken.
 
 ## Extension properties
 
@@ -233,7 +233,7 @@ How problems are shown is the output spec's (output, Reports).
 Valid but likely mistakes, which this spec leaves to linters:
 
 1. A memo with no filter, which never matches.
-2. A memo with empty instructions.
+2. A memo whose instructions are empty or hold only white space.
 3. A memo reference that resolves to no memo.
 4. An attribute name or value with an empty definition.
 5. A definition of an attribute name or value no loaded filter uses, and
