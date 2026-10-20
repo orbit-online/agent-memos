@@ -66,7 +66,7 @@ and Show draws the instance.
 | `store_model.als` | store-model.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
 | `paths.als` | query-language.md | The home-directory rewrite against path values and globs |
 | `order.als` | output.md | Order 1 to 5 over three blocks and all six orders, against Requirements 3 and 4 |
-| `order_slow.als` | output.md | `order.als`'s checks over four blocks and all 24 orders (`--slow` only) |
+| `order4.als` | output.md | `order.als`'s checks over four blocks and all 24 orders |
 
 ## Abstractions
 
@@ -109,6 +109,7 @@ Against agent-memos 2ec3b0b.
 | `store_model.als` | 4 | 0 |
 | `paths.als` | 2 | 1 |
 | `order.als` | 6 | 1 |
+| `order4.als` | 4 | 1 |
 
 Failures, each a spec problem:
 
@@ -148,8 +149,7 @@ checks that hold aren't vacuous.
 
 ## Not modelled yet
 
-1. output Order over more than three blocks in the default run:
-   `order_slow.als` has four, and takes too long for every run.
+1. output Order over five blocks or more.
 2. output Layout and Reports: the bytes of an answer, report line order
    and the empty line.
 3. output Listings 4 to 6: tags, comments and definition lines.

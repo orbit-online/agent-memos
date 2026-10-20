@@ -11,16 +11,25 @@
  * permutation. "As few scope lines as possible" (Order 3), "closest to
  * pre-order" (Order 4) and "the earliest by store order" (Order 5) then
  * quantify over all orders.
+ *
+ * Symmetry: store order is `util/ordering` over blocks, and the order
+ * atoms are themselves kept in lexicographic order, so the solver sees
+ * each answer once instead of once per relabelling. The counts Order 3
+ * and 4 compare (`counts`) are only loaded by the commands that need
+ * them.
  */
 module order
+open util/ordering[Block] as bo
+open util/ordering[Ord] as oo
 
 sig Sc { broader: set Sc }
-sig Block { rank: one Int, scope: one Sc, afterP, beforeP: set Block }
+sig Block { scope: one Sc, afterP, beforeP: set Block }
 sig Ord { o: seq Block, nlines, ninv: one Int }
 
+// A block's place in store order (store model, Memo order).
+fun rank[b: Block]: Int { #bo/prevs[b] }
+
 fact setup {
-  all disj a, b: Block | a.rank != b.rank
-  all b: Block | b.rank >= 0 and b.rank < #Block
   // Scope 2: narrower is a strict partial order on distinct scopes
   no iden & broader
   broader.broader in broader
@@ -29,6 +38,8 @@ fact setup {
   // every order is a permutation, and no two are the same
   all x: Ord | x.o.elems = Block and not x.o.hasDups and #x.o = #Block
   all disj x, y: Ord | x.o != y.o
+  // the order atoms in lexicographic order
+  all x: Ord - oo/last | earlier[x, oo/next[x]]
 }
 
 fun pos[x: Ord, b: Block]: Int { x.o.idxOf[b] }
@@ -61,16 +72,17 @@ fun o3: set Ord { { x: allowedOrds | x.nlines = min[allowedOrds.nlines] } }
 // scope in the answer that it is narrower than (Scope 2). Of several
 // such scopes where none is narrower than another, the parent is the
 // one earliest in store order. Siblings follow in store order."
-fun place[s: Sc]: Int { min[(scope.s).rank] }
+fun place[s: Sc]: Block { bo/min[scope.s] }
+pred placedBefore[s, t: Sc] { bo/lt[place[s], place[t]] }
 fun narrowest[s: Sc]: set Sc { { t: s.broader | no u: s.broader | t in u.broader } }
 fun par: Sc -> Sc {
-  { s, t: Sc | t in narrowest[s] and no u: narrowest[s] - t | place[u] < place[t] }
+  { s, t: Sc | t in narrowest[s] and no u: narrowest[s] - t | placedBefore[u, t] }
 }
 // Pre-order over the tree: "a scope, then everything below it, then its
 // next sibling".
 pred preBefore[s, t: Sc] {
   s != t and (s in t.^par or
-    some a: s.*par, b: t.*par | a != b and a.par = b.par and place[a] < place[b])
+    some a: s.*par, b: t.*par | a != b and a.par = b.par and placedBefore[a, b])
 }
 // "An order is closer to pre-order the fewer pairs of blocks it has in
 // the opposite order to pre-order."
@@ -83,12 +95,13 @@ fun o4: set Ord { { x: o3 | x.ninv = min[o3.ninv] } }
 // store order, comparing block by block from the first."
 pred earlier[x, y: Ord] {
   some i: x.o.inds |
-    (all k: x.o.inds | k < i implies x.o[k] = y.o[k]) and x.o[i].rank < y.o[i].rank
+    (all k: x.o.inds | k < i implies x.o[k] = y.o[k]) and bo/lt[x.o[i], y.o[i]]
 }
 pred final[x: Ord] { x in o4 and no y: o4 | earlier[y, x] }
 
-// The counts each order is compared by, computed once per order.
-fact counts { all x: Ord | x.nlines = lines[x] and x.ninv = inversions[x] }
+// The counts each order is compared by, computed once per order. Only
+// the commands that use `final` load them.
+pred counts { all x: Ord | x.nlines = lines[x] and x.ninv = inversions[x] }
 
 pred noPragmas { no afterP and no beforeP }
 
@@ -98,12 +111,12 @@ pred noPragmas { no afterP and no beforeP }
 assert someOrderAllowed { some x: Ord | allowed[x] }
 check someOrderAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // Requirements 3 (Determinism): Order 1 to 5 pick one order.
-assert oneFinalOrder { one x: Ord | final[x] }
+assert oneFinalOrder { counts implies one x: Ord | final[x] }
 check oneFinalOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // Order 5: "The order is stable over the store order". With no pragmas
 // and one scope, the output is the store order.
 assert stableWithOneScope {
-  (noPragmas and one Sc) implies (all x: Ord | final[x] implies all b: Block | pos[x, b] = b.rank)
+  (counts and noPragmas and one Sc) implies (all x: Ord | final[x] implies all b: Block | pos[x, b] = rank[b])
 }
 check stableWithOneScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
@@ -111,7 +124,7 @@ check stableWithOneScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // together under one scope line." Without pragmas, each scope gets one
 // line.
 assert shapeGroupsScopes {
-  noPragmas implies (all x: Ord | final[x] implies lines[x] = #Sc)
+  (counts and noPragmas) implies (all x: Ord | final[x] implies lines[x] = #Sc)
 }
 check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
@@ -123,7 +136,7 @@ check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // `language=go`) gets only one of them as its parent, the earlier in
 // store order. Pre-order then puts it before the other one's blocks.
 assert shapeBroaderFirst {
-  noPragmas implies (all x: Ord | final[x] implies
+  (counts and noPragmas) implies (all x: Ord | final[x] implies
     (all a, b: Block | b.scope in a.scope.broader implies pos[x, b] < pos[x, a]))
 }
 check shapeBroaderFirst for 4 but exactly 3 Block, exactly 6 Ord, 5 int
@@ -132,8 +145,8 @@ check shapeBroaderFirst for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // store in the order its author wrote it." Without pragmas, blocks that
 // share a scope keep their store order.
 assert sameScopeKeepsStoreOrder {
-  noPragmas implies (all x: Ord | final[x] implies
-    (all a, b: Block | a.scope = b.scope and a.rank < b.rank implies pos[x, a] < pos[x, b]))
+  (counts and noPragmas) implies (all x: Ord | final[x] implies
+    (all a, b: Block | a.scope = b.scope and bo/lt[a, b] implies pos[x, a] < pos[x, b]))
 }
 check sameScopeKeepsStoreOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
@@ -141,6 +154,6 @@ check sameScopeKeepsStoreOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // blocks and cost a scope line. An instance where the output has more
 // scope lines than the answer has scopes.
 pred pragmaCostsALine {
-  some x: Ord | final[x] and lines[x] > #Sc
+  counts and some x: Ord | final[x] and lines[x] > #Sc
 }
 run pragmaCostsALine for 4 but exactly 3 Block, exactly 6 Ord, 5 int expect 1
