@@ -144,9 +144,8 @@ reads it: prose, Markdown, YAML or anything else. Leading and trailing
 blank lines (output, Layout 2) are trimmed; everything between them is
 kept as written. The line feed ending the last line is not part of the
 text. It has no comments and no escapes. Text with a marker line in it
-has no txtar form. Instructions are written as the block output prints
-for them (output, Layout 2); text that output leaves out has no txtar
-form.
+has no txtar form. A memo's instructions have a txtar form only when
+they are the block output prints for them (output, Layout 2).
 
 ## Store sections
 
