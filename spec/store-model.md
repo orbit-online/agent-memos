@@ -119,7 +119,8 @@ definitions of values mostly of terms (query language, Model).
 3. An attribute name, or a value, may have several definitions. Their
    order is the order the store gives them.
 4. A value is written as in an `=` constraint of a filter, escapes,
-   globs and sets included. A set defines each of its members.
+   globs and sets included, and isn't checked against its attribute
+   name's type. A set defines each of its members.
 5. A definition defines the value it is written as (query language,
    Grammar): a definition of `repo=example/*` defines the glob, not
    the repos it matches.
@@ -209,10 +210,12 @@ ever removes instructions from what the implementation prints: it never
 adds one or changes what one says. An encoding or versions.md names the
 problems its own rules add, and this section applies to them.
 
+A store left out as a whole is not loaded: it takes part in neither
+`duplicate-store` nor imports.
+
 | Problem | Rule | Left out |
 |---|---|---|
 | `version` | A version is missing or malformed. | The store. |
-| `version` | A lookup in a memo's instructions is one the implementation can't read (query language, Versions 4). | The memo. |
 | `store` | A broken name or description. | The property. A store whose name is left out is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order (Memo order). | The later store. |
 | `pragmas` | A broken pragma. | The memo. A broken filter leaves out only that filter, since filters are ORed. |
