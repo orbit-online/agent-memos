@@ -69,6 +69,7 @@ and Show draws the instance.
 | `order4.als` | output.md | `order.als`'s checks over four blocks and all 24 orders |
 | `problems.als` | store-model.md | Problems' left-out parts against "it never adds one" |
 | `reports.als` | output.md | Report lines as printed; telling them from the rest of an answer |
+| `listing_lines.als` | output.md | Listings 4: splitting a listing line into text, tags and definition |
 
 ## Abstractions
 
@@ -114,6 +115,7 @@ Against agent-memos 2ec3b0b.
 | `order4.als` | 4 | 1 |
 | `problems.als` | 1 | 3 |
 | `reports.als` | 3 | 2 |
+| `listing_lines.als` | 1 | 2 |
 
 Failures, each a spec problem:
 
@@ -162,6 +164,13 @@ Failures, each a spec problem:
 12. `reports` `reportLinesAreRecognised`: a `list` answer has no scope
     line and no empty line after its report lines, so a listing line for
     the attribute name `MALFORMED:` reads as a report line.
+13. `listing_lines` `firstSeparatorEndsText`: the value `a #` is listed
+    as `a\ #`, and with a comment the line is `a\ # # x`. "A comment
+    starts with exactly ` # `" doesn't say the separator's space is
+    unescaped, so a reader taking the first ` # ` cuts the text short.
+14. `listing_lines` `bracketMeansTags`: a definition that starts with a
+    bracketed word, on a line without tags (`topic # [draft] notes`),
+    reads as tags and a definition.
 
 The rest of the commands hold. Each of the models was also run against
 planted false assertions or mutated rules, which Alloy caught, so the
@@ -169,8 +178,10 @@ checks that hold aren't vacuous.
 
 ## Not modelled yet
 
-1. output Order over five blocks or more.
-2. output Listings 4 to 6: tags, comments and definition lines.
+1. output Order over five blocks or more: one check ran into a
+   15-minute timeout.
+2. output Listings 5 and 6: where definitions come from, and the
+   continuation lines.
 3. store-model Definitions and Absent memos.
 4. txtar Key-value parsing: keys, the key escape, here-documents beyond
    the WORD line.
