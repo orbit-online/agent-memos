@@ -89,8 +89,9 @@ at v0.52.0.
    named `SLUG/SECTION` belongs to the memo SLUG.
 4. An entry with any element that starts with `@` (0x40) is the
    author's, at any depth (`@notes`, `go-errors/@notes`,
-   `go-errors/@drafts/v2`), and an implementation ignores it. A slug
-   that starts with `@` therefore names no memo.
+   `go-errors/@drafts/v2`), and an implementation ignores it beyond
+   Entry names 1 and 2. A slug that starts with `@` therefore names no
+   memo.
 5. Every other entry is a section this spec defines: a store section
    at the root, a memo section as `SLUG/SECTION`. Any other entry
    is an error. A slug can't equal the name of a store section the
@@ -299,12 +300,17 @@ The store model's Problems apply, with these additions.
 | `entry` | An entry name breaks Layout or names no section. | The entry; for `a` beside `a/b`, both entries. |
 | `duplicate-entry` | An entry name appears twice, or a slug equals the name of a store section the store has. | The memo; for a store section given twice, the store. |
 
+When an entry name breaks Entry names 2 only through `@` entries, only
+the `@` entries are left out.
+
 A line that breaks Syntaxes or its section's rules is a broken
 property of whatever the section holds: in `store` a `store` problem,
 in `pragmas` a `pragmas` problem, in `imports`, `facets`, `terms` or
 `annotations` a `property` problem. A broken `format`, `memo` or
 `output` line is a `version` problem instead. A broken `filter` line
-leaves out only that filter.
+leaves out only that filter, except that an unterminated here-document
+in `pragmas` (Key-value 2) breaks the section, and the memo is left
+out.
 
 Where an entry name fits both rows, `duplicate-entry` applies.
 
@@ -317,6 +323,7 @@ Linting), which this spec leaves to linters:
 
 1. A blank line in a key-value section.
 2. A memo whose entries are not adjacent.
+3. A file that starts with a byte order mark (0xEF 0xBB 0xBF).
 
 ## Example
 
