@@ -55,6 +55,9 @@ and Show draws the instance.
 | `written_form.als` | query-language.md, output.md | Listing lines, lookups and notification attributes as bytes |
 | `output.als` | output.md | Scope 2 to 5: the narrower check, absorption, sameness |
 | `listings.als` | output.md | Listings 3 against Requirements 3 |
+| `txtar.als` | encodings/txtar.md | The marker-line escape; entry-name problems with `@` entries |
+| `versions.als` | versions.md, store-model.md | Reading a store against the `version` problem |
+| `store_model.als` | store-model.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
 
 ## Abstractions
 
@@ -92,6 +95,9 @@ Against agent-memos 2ec3b0b.
 | `written_form.als` | 3 | 3 |
 | `output.als` | 8 | 0 |
 | `listings.als` | 0 | 1 |
+| `txtar.als` | 3 | 1 |
+| `versions.als` | 1 | 1 |
+| `store_model.als` | 4 | 0 |
 
 Failures, each a spec problem:
 
@@ -107,3 +113,10 @@ Failures, each a spec problem:
 4. `listings` `listingOrderIsDetermined`: two filters of one memo share
    a place in store order, so Listings 3 doesn't order the lines they
    first name.
+5. `txtar` `atDuplicateReadingsAgree`: `go/@a/instructions` given twice
+   is a `duplicate-entry`, whose Left out is "The memo", and a pair with
+   `@` entries, of which "only the `@` entries of the pair are left
+   out". One reading leaves out the memo `go`, the other keeps it.
+6. `versions` `versionProblemReadingsAgree`: a store with a newer minor
+   memo version gets a `version` problem that versions.md 2 says leaves
+   out nothing and the store model's row says leaves out the store.
