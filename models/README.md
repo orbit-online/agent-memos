@@ -68,6 +68,7 @@ and Show draws the instance.
 | `order.als` | output.md | Order 1 to 5 over three blocks and all six orders, against Requirements 3 and 4 |
 | `order4.als` | output.md | `order.als`'s checks over four blocks and all 24 orders |
 | `problems.als` | store-model.md | Problems' left-out parts against "it never adds one" |
+| `reports.als` | output.md | Report lines as printed; telling them from the rest of an answer |
 
 ## Abstractions
 
@@ -112,6 +113,7 @@ Against agent-memos 2ec3b0b.
 | `order.als` | 6 | 1 |
 | `order4.als` | 4 | 1 |
 | `problems.als` | 1 | 3 |
+| `reports.als` | 3 | 2 |
 
 Failures, each a spec problem:
 
@@ -153,6 +155,13 @@ Failures, each a spec problem:
 10. `problems` `promiseName`: a store `name` given twice is left out, so
     the store is unnamed and no longer a `duplicate-store` of an
     earlier one with that name, which adds the later store's memos.
+11. `reports` `printingIsInjective`: a line feed in DETAIL prints as
+    `\n`, and a literal backslash isn't escaped, so a detail with a line
+    feed and one with a literal `\n` print the same line. "Identical
+    report lines are printed once" then drops one of the two problems.
+12. `reports` `reportLinesAreRecognised`: a `list` answer has no scope
+    line and no empty line after its report lines, so a listing line for
+    the attribute name `MALFORMED:` reads as a report line.
 
 The rest of the commands hold. Each of the models was also run against
 planted false assertions or mutated rules, which Alloy caught, so the
@@ -161,10 +170,8 @@ checks that hold aren't vacuous.
 ## Not modelled yet
 
 1. output Order over five blocks or more.
-2. output Layout and Reports: the bytes of an answer, report line order
-   and the empty line.
-3. output Listings 4 to 6: tags, comments and definition lines.
-4. store-model Definitions and Absent memos.
-5. txtar Key-value parsing: keys, the key escape, here-documents beyond
+2. output Listings 4 to 6: tags, comments and definition lines.
+3. store-model Definitions and Absent memos.
+4. txtar Key-value parsing: keys, the key escape, here-documents beyond
    the WORD line.
-6. Globs in strings (`*`, `?`) and in paths beyond a trailing `/**`.
+5. Globs in strings (`*`, `?`) and in paths beyond a trailing `/**`.

@@ -1,0 +1,108 @@
+/*
+ * spec/output.md Reports and Layout: report lines as printed, and how a
+ * reader tells them from the rest of an answer.
+ */
+// RENDER: A=a Bs=\\ N=n LF=⏎
+// HIDE: Ch A Bs N LF Kind Report Scope Block Listing Empty
+module reports
+
+// ---------------------------------------------------------------------
+// Reports 4: "A line feed in a report line's ATTRIBUTE or DETAIL is
+// printed as `\n`, so every report line is one line." Nothing else is
+// escaped. Bytes by class: a letter, `\`, `n`, and the line feed.
+
+abstract sig Ch {}
+one sig A, Bs, N, LF extends Ch {}
+
+sig Detail { text: seq Ch }
+
+// `out` is `src` as printed.
+pred printed[src, out: seq Ch] {
+  #out = add[#src, #{ i: src.inds | src[i] = LF }]
+  all j: src.inds | let q = add[j, #{ i: src.inds | src[i] = LF and i < j }] {
+    src[j] = LF implies (out[q] = Bs and out[add[q, 1]] = N) else out[q] = src[j]
+  }
+}
+
+// Reports 4: "Identical report lines are printed once, where the first
+// stands." Two problems with different details print different lines,
+// so neither report is lost.
+// KNOWN: a detail with a line feed and one with a literal `\n` print
+// the same line, and the second report is dropped as identical.
+assert printingIsInjective {
+  all d1, d2, p: Detail | printed[d1.text, p.text] and printed[d2.text, p.text] implies d1.text = d2.text
+}
+check printingIsInjective for 3 but 4 seq
+
+// Every printed report line is one line.
+assert printedHasNoLineFeed {
+  all d, p: Detail | printed[d.text, p.text] implies LF not in p.text.elems
+}
+check printedHasNoLineFeed for 3 but 4 seq
+
+// ---------------------------------------------------------------------
+// Telling report lines apart. Reports 4: "Report lines always come
+// first, before any scope line ... A line starting `MALFORMED: ` or
+// `BROKEN: ` after the first scope line is part of an instruction."
+// Listings: "Report lines come first, as in a `get` answer (Reports)."
+//
+// An answer is a sequence of lines of a kind. `marked` lines start with
+// `MALFORMED: ` or `BROKEN: `: every report line, and any other line
+// whose text happens to. A listing line can: the attribute name
+// `MALFORMED:` is valid (`:` is a `namechar`), and with a comment its
+// line is `MALFORMED: # ...` (Listings 4).
+
+abstract sig Kind {}
+one sig Report, Scope, Block, Listing, Empty extends Kind {}
+
+sig Answer { lines: seq Kind, marked: set Int, isList: lone Answer }
+fact answers {
+  all a: Answer {
+    a.isList in a
+    a.marked in a.lines.inds
+    all i: a.lines.inds | a.lines[i] = Report implies i in a.marked
+    a.lines.elems in (some a.isList implies Report + Listing + Empty else Report + Scope + Block + Empty)
+    // report lines first
+    all i, j: a.lines.inds | i < j and a.lines[j] = Report implies a.lines[i] = Report
+    // get answers: a scope line right before the first block (Layout 3);
+    // one empty line after report lines when blocks follow (Reports 4)
+    no a.isList implies (all i: a.lines.inds | a.lines[i] = Block and
+      (no j: a.lines.inds | j < i and a.lines[j] = Block) implies a.lines[sub[i, 1]] = Scope)
+    no a.isList implies (all i: a.lines.inds | a.lines[i] = Empty implies
+      (a.lines[sub[i, 1]] = Report and a.lines[add[i, 1]] = Scope)
+      or (a.lines[sub[i, 1]] = Block and a.lines[add[i, 1]] in Block + Scope))
+    // a list answer has no blocks, so no empty line (Reports 4: "when
+    // blocks follow")
+    some a.isList implies Empty not in a.lines.elems
+    // a scope line and an empty line are never marked
+    all i: a.marked | a.lines[i] not in Scope + Empty
+  }
+}
+
+// How a reader classifies a line: Reports 4.
+pred readAsReport[a: Answer, i: Int] {
+  i in a.marked and no j: a.lines.inds | a.lines[j] = Scope and j < i
+}
+
+// A reader classifies every line correctly.
+// KNOWN: in a `list` answer there is no scope line to end the report
+// lines, and no empty line either, so a listing line for the attribute
+// name `MALFORMED:` reads as a report line.
+assert reportLinesAreRecognised {
+  all a: Answer, i: a.lines.inds | readAsReport[a, i] iff a.lines[i] = Report
+}
+check reportLinesAreRecognised for 3 but 5 seq
+
+// The same for `get` answers only: holds.
+assert reportLinesAreRecognisedInGet {
+  all a: Answer, i: a.lines.inds | no a.isList implies (readAsReport[a, i] iff a.lines[i] = Report)
+}
+check reportLinesAreRecognisedInGet for 3 but 5 seq
+
+// The get check above isn't vacuous: there are get answers with report
+// lines, an empty line, and a block line starting `MALFORMED: `.
+pred getWithMarkedBlock {
+  some a: Answer | no a.isList and Report in a.lines.elems and Empty in a.lines.elems
+    and some i: a.marked | a.lines[i] = Block
+}
+run getWithMarkedBlock for 3 but 5 seq expect 1
