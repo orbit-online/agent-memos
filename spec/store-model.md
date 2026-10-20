@@ -94,11 +94,10 @@ An import names another store by its name, under an alias.
    `foo` for `foo.bar.memo`. No element of a name starts with a dot, so
    it is never empty.
 2. An explicit alias is one or more bytes other than line feed (0x0A)
-   and carriage return (0x0D). It may contain `/` (Memo references). An
-   import whose alias starts with `@` (0x40) belongs to an extension, as
-   an extension property does (Extension properties): an implementation
-   ignores it unless it has that extension, and 3 and 4 don't apply to
-   it then.
+   and carriage return (0x0D). An import whose alias starts with `@`
+   (0x40) belongs to an extension, as an extension property does
+   (Extension properties): an implementation ignores it unless it has
+   that extension, and 3 and 4 don't apply to an import it ignores.
 3. Two imports with the same alias, deduced or not, are a problem. So
    are two imports of the same name.
 4. An import names a store; it never loads one. An import of a name no
