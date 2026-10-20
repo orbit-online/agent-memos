@@ -48,7 +48,7 @@ doc() {
 instance() {
   alloy6 exec -q -f -c "$2" -t text -o - "$1" 2>/dev/null |
     grep -vE '^(---|univ=|Int=|seq/Int=|String=|none=)' |
-    sed -e 's#this/##g' |
+    sed -E -e 's#this/##g' -e 's#(^|[ {>=,])[a-z_]+/#\1#g' |
     grep -vE '^[^=]*=\{\}$' |
     grep -vE '^([A-Za-z_]+)=\{\1\$0\}$' |
     grep -vE "^(${hide:-^})(<:[^=]*)?=" |

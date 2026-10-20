@@ -53,6 +53,8 @@ and Show draws the instance.
 |---|---|---|
 | `query_language.als` | query-language.md | Matching, Overlaps and its shortcut, Requirements 4, 6 and 7, Notifications 6 |
 | `written_form.als` | query-language.md, output.md | Listing lines, lookups and notification attributes as bytes |
+| `output.als` | output.md | Scope 2 to 5: the narrower check, absorption, sameness |
+| `listings.als` | output.md | Listings 3 against Requirements 3 |
 
 ## Abstractions
 
@@ -70,8 +72,15 @@ A model is only as good as what it leaves out.
 - **Bytes** in `written_form.als` are classes: every byte in a class is
   treated alike by every grammar rule in the model. Tab goes with space,
   `<` and `>` with `=`, `?` with `*`, and `}`, `,`, `[`, `]` with `{`.
-- **Scopes** are small: four atoms per signature, sequences of up to four
-  bytes. A check that holds says there is no counterexample that small.
+- **Clauses** in `output.als` have at most one `=` set constraint, so a
+  clause's expansions (Scope 2) are its set's members.
+- **Scopes** are small: three or four atoms per signature, sequences of
+  up to four bytes. A check that holds says there is no counterexample
+  that small.
+- **Runs quantify only over the atoms an instance has.** A `run` whose
+  predicate says "for all notifications" only covers the notification
+  atoms in that instance, so the models state such claims as checks,
+  or over values, which every instance has all of.
 
 ## Results
 
@@ -81,6 +90,8 @@ Against agent-memos 2ec3b0b.
 |---|---|---|
 | `query_language.als` | 13 | 0 |
 | `written_form.als` | 3 | 3 |
+| `output.als` | 8 | 0 |
+| `listings.als` | 0 | 1 |
 
 Failures, each a spec problem:
 
@@ -93,3 +104,6 @@ Failures, each a spec problem:
 3. `written_form` `verbatimIntoCall`: not a spec claim, but a design
    goal. Every escaped byte makes a listing line differ from the
    attribute a call needs.
+4. `listings` `listingOrderIsDetermined`: two filters of one memo share
+   a place in store order, so Listings 3 doesn't order the lines they
+   first name.
