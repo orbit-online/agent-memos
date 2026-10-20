@@ -70,6 +70,7 @@ and Show draws the instance.
 | `problems.als` | store-model.md | Problems' left-out parts against "it never adds one" |
 | `reports.als` | output.md | Report lines as printed; telling them from the rest of an answer |
 | `listing_lines.als` | output.md | Listings 4: splitting a listing line into text, tags and definition |
+| `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `terms` split |
 
 ## Abstractions
 
@@ -116,6 +117,7 @@ Against agent-memos 2ec3b0b.
 | `problems.als` | 1 | 3 |
 | `reports.als` | 3 | 2 |
 | `listing_lines.als` | 1 | 2 |
+| `key_value.als` | 2 | 0 |
 
 Failures, each a spec problem:
 
@@ -183,6 +185,5 @@ checks that hold aren't vacuous.
 2. output Listings 5 and 6: where definitions come from, and the
    continuation lines.
 3. store-model Definitions and Absent memos.
-4. txtar Key-value parsing: keys, the key escape, here-documents beyond
-   the WORD line.
+4. txtar here-documents beyond the WORD line and the marker-line escape.
 5. Globs in strings (`*`, `?`) and in paths beyond a trailing `/**`.
