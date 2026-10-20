@@ -54,9 +54,10 @@ How a store states them is its encoding's.
 1. An implementation that doesn't support the store's memo major
    version or output major version rejects the store.
 2. An implementation that supports only older minor memo versions of the
-   same major uses the store. Whatever in it the implementation can't
-   read is a problem, and left out as the store model says (store
-   model, Problems), so a newer minor only ever removes instructions.
+   same major uses the store, unless 1, 3 or 4 rejects it. Whatever in
+   it the implementation can't read is a problem, and left out as the
+   store model says (store model, Problems), so a newer minor only ever
+   removes instructions.
    The store also gets a `version` problem, which leaves out nothing,
    so the user learns that the implementation needs upgrading.
 3. An implementation that prints only an older minor output version
