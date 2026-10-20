@@ -91,11 +91,13 @@ part of why a memo matched.
    clauses has all the constraints of some clause of the other. Two
    constraints are the same when their attribute names and operators are
    and their values read the same (query language, Grammar):
-   `rel\ease` is `release`. Globs, `!=` and ordering constraints are
-   only compared for sameness, so a scope can be narrower in meaning
-   without the check finding it. `activity=coding language=go` is
-   narrower than `activity=coding`, `topic=memos` than
-   `topic={memos,nix}`, and every scope than `general`.
+   `rel\ease` is `release`. Set values are the same when every member
+   of each reads the same as a member of the other, and `{a}` is `a`.
+   Globs, `!=` and ordering constraints are only compared for sameness,
+   so a scope can be narrower in meaning without the check finding it.
+   `activity=coding language=go` is narrower than `activity=coding`,
+   `topic=memos` than `topic={memos,nix}`, and every scope than
+   `general`.
 3. A clause narrower than another clause of the same scope
    is dropped, by the
    [absorption law](https://en.wikipedia.org/wiki/Absorption_law)
@@ -213,7 +215,8 @@ to fix.
    stands. A line starting `MALFORMED: ` or `BROKEN: ` after the first
    scope line is part of an instruction. A line feed in a report line's
    ATTRIBUTE or DETAIL is printed as `\n`, so every report line is one
-   line.
+   line; byte order and identical lines are judged on the lines as
+   printed.
 
 ```
 MALFORMED: syntax: topic==memos

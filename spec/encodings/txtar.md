@@ -300,8 +300,8 @@ The store model's Problems apply, with these additions.
 | `entry` | An entry name breaks Layout or names no section. | The entry; for `a` beside `a/b`, both entries. |
 | `duplicate-entry` | An entry name appears twice, or a slug equals the name of a store section the store has. | The memo; for a store section given twice, the store. |
 
-When an entry name breaks Entry names 2 only through `@` entries, only
-the `@` entries are left out.
+When a break of Entry names 2 involves an `@` entry, only the `@`
+entries involved are left out.
 
 A line that breaks Syntaxes or its section's rules is a broken
 property of whatever the section holds: in `store` a `store` problem,

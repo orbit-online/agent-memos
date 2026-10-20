@@ -120,7 +120,8 @@ definitions of values mostly of terms (query language, Model).
    order is the order the store gives them.
 4. A value is written as in an `=` constraint of a filter, escapes,
    globs and sets included, and isn't checked against its attribute
-   name's type. A set defines each of its members.
+   name's type, so it may be a glob whatever the type. A set defines
+   each of its members.
 5. A definition defines the value it is written as (query language,
    Grammar): a definition of `repo=example/*` defines the glob, not
    the repos it matches.

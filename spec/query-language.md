@@ -37,9 +37,9 @@ it is defined.
   (Overlaps).
 - **Lookup**: how an instruction asks for memos, or for the attribute
   names and values to find them with (Lookups).
-- **Alternatives**: things of which one is enough: the values of a set
-  constraint, a memo's filters, and a notification's attributes with
-  the same attribute name (Matching).
+- **Alternatives**: things of which one is enough: the values of an
+  `=` set constraint, a memo's filters, and a notification's attributes
+  with the same attribute name (Matching).
 
 Attributes come in two kinds. Matching treats them alike; they differ in
 what they say.
@@ -242,9 +242,10 @@ on as such instead of dropping it silently.
 5. A path value that doesn't have the path type's form (Types) is
    malformed (6). A path value under the session's home directory is
    written with `~` before matching (`/home/u/src` becomes `~/src`,
-   `/home/u` becomes `~`). The home directory is taken without a
-   trailing `/`; when the implementation can't determine it, or it
-   isn't an absolute path, no value is rewritten. Under means at an
+   `/home/u` becomes `~`). The home directory is used as found, with
+   every trailing `/` removed; when the implementation can't determine
+   it, or what is left doesn't have the path type's form (Types) or
+   doesn't start with `/`, no value is rewritten. Under means at an
    element boundary: `/home/user` is not under `/home/u`. Values of
    other types keep `~` literal.
 6. An attribute is **malformed** when it doesn't match `attribute`
@@ -350,9 +351,10 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 
    A constraint on an attribute name the notification has no attribute
    with is not met, whatever its operator (superset matching).
-5. Two `=` constraints on one attribute name can be met together only
-   when their values are equal by their type (Types) or one of them is
-   a glob. Suggested: write them as two filters or as a set constraint.
+5. Two `=` constraints on one attribute name, neither a set
+   constraint, can be met together only when their values are equal by
+   their type (Types) or one of them is a glob. Suggested: write them
+   as two filters or as a set constraint.
 6. Values in `=`, `!=` and set constraints may be globs (Globs).
 
 ## Overlaps
