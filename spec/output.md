@@ -240,7 +240,7 @@ in a `get` answer (Reports).
 5. An attribute name's and a focus's definitions come from every loaded
    store (store model, Definitions), in store order. The definitions of
    an attribute name that starts with `@`, and of its foci, are listed
-   only through its extension (store model, Definitions 1).
+   only through its extension (query language, Extensions).
 6. An attribute name or focus with several definitions gets one per
    line: the first in its comment, the others on the lines below it,
    each with its `#` under the first one's `#`, then a space.

@@ -74,6 +74,8 @@ first      = 1*( %x61-7A / DIGIT / "-" / "." / %x80-FF )
 element    = 1*( ALPHA / DIGIT / "-" / "." / "_" / "~" / %x80-FF )
 ```
 
+A name splits at each `/` into its **elements**.
+
 1. The first element contains a dot and doesn't start with `-`.
 2. No element starts or ends with `.`.
 3. The name ends in `.memo`.
@@ -97,7 +99,7 @@ An import names another store by its name, under an alias.
    and carriage return (0x0D). An import whose alias starts with `@`
    (0x40) belongs to an extension, as an extension property does
    (Extension properties): an implementation ignores it unless it has
-   that extension, and 3 and 4 don't apply to an import it ignores.
+   that extension, and 3 and 4 don't apply to it.
 3. Two imports with the same alias, deduced or not, are a problem. So
    are two imports of the same name.
 4. An import names a store; it never loads one. An import of a name no
@@ -112,8 +114,7 @@ definitions of values mostly of terms (query language, Model).
 
 1. An attribute name that starts with `@` belongs to an extension (query
    language, Extensions). A store may define it or its values like any
-   other; listing those definitions is the extension's job, not the
-   implementation's.
+   other.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
 3. An attribute name, or a value, may have several definitions. Their
    order is the order the store gives them.
