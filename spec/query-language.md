@@ -251,11 +251,10 @@ on as such instead of dropping it silently.
    (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit the type of
    its attribute name, or it holds a byte the transport can't carry. The
    implementation doesn't guess what was meant.
-   - For covers, a malformed explicit attribute is left out and the
-     result reports it. When its attribute name can be read, it still
-     replaces the injected attributes with that attribute name. By
-     monotonicity (Requirements 6), the result is then a subset of the
-     correct one.
+   - A malformed explicit attribute is left out and the result reports
+     it. When its attribute name can be read, it still replaces the
+     injected attributes with that attribute name. By monotonicity
+     (Requirements 6), the result is then a subset of the correct one.
    - A malformed injected attribute is left out, for covers and
      overlaps alike, and reported as the problem `injected`, whose
      detail is the attribute, also when an explicit attribute replaces
