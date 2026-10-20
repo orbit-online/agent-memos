@@ -22,6 +22,7 @@ this spec.
 - **Call**: a request to an implementation.
 - **Notification**: a set of attributes that filters are matched
   against. A notification is data: every value in it is concrete.
+- **Memo**: instructions together with the filters that select them.
 - **Filter**: a list of constraints. A filter can be thought of as a
   query.
 - **Constraint**: an attribute name, an operator and a value
@@ -389,11 +390,12 @@ together (`activity={}`, or `date>2026-12-01 date<2026-11-01`): it
 accepts them, and the definition rejects them. For every filter that can
 be satisfied the two agree.
 
-Informative. The idea is the possible answer from databases with
-incomplete information: an answer in at least one of the complete
-databases an incomplete one stands for. Covers is the certain answer,
-true in all of them.[^certain] Siena calls the same shape relevance:
-two sets of notifications that intersect.[^siena]
+Informative. The idea comes from databases with incomplete
+information.[^certain] A notification stands for all its completions,
+as an incomplete database stands for the complete ones. Covers is the
+certain answer, true in every completion. Overlaps is the possible
+answer, true in at least one. Siena calls the same shape relevance: two
+sets of notifications that intersect.[^siena]
 
 ## Globs
 

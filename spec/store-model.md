@@ -18,8 +18,8 @@ a broken store (Problems).
 
 - **Store**: zero or more memos and the store's own properties: its
   versions, name, description, imports and definitions.
-- **Memo**: one set of instructions with its slug, pragmas and
-  annotations.
+- **Memo**: a memo as the query language defines it, with a slug,
+  pragmas and annotations. Its filters are one of its pragmas.
 - **Slug**: the name of a memo, unique within its store.
 - **Pragma**: a property of a memo that an implementation acts on: its
   filters, its place relative to other memos, whether it is enabled.
