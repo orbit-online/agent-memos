@@ -248,8 +248,8 @@ count. Report lines come first, as in a `get` answer (Reports).
    reserved byte (query language, Grammar) in it that stands for itself
    is escaped, at any position, so a glob's literal `*` and `?` are
    escaped and its special ones aren't. A backtick is escaped too (query
-   language, Lookups 1). Nothing else is escaped. A line that isn't a
-   glob can therefore be copied into a lookup.
+   language, Lookups 1), and so is `#` (4). Nothing else is escaped. A
+   line that isn't a glob can therefore be copied into a lookup.
 3. Lines come in store order (store model, Memo order) of the first
    listed filter that names them. Lines first named by the same
    filter follow the order of its constraints, then the order of a

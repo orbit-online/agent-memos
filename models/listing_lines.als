@@ -9,8 +9,9 @@
  *
  * The text before the comment is a listing line as Listings 1 and 2
  * print it: every space in it is escaped (`\ `), since space is reserved
- * (query language, Grammar). Definitions are prose: any bytes but line
- * feeds (store model, Definitions 2).
+ * (query language, Grammar), and so is every `#` (Listings 2).
+ * Definitions are prose: any bytes but line feeds (store model,
+ * Definitions 2).
  */
 // RENDER: L=a Sp=␣ Hash=# LBr=[ RBr=] Bs=\\ Eq==
 // HIDE: Ch L Sp Hash LBr RBr Bs Eq
@@ -38,6 +39,8 @@ fact lines {
     escapes[l.text, l.esc, Bs]
     // every space in the text is escaped
     all i: l.text.inds | l.text[i] = Sp implies sub[i, 1] in l.esc
+    // Listings 2: every `#` in the text is escaped too
+    all i: l.text.inds | l.text[i] = Hash implies sub[i, 1] in l.esc
     // tags: KEY=VALUE separated by spaces, no brackets
     l.hasTags in l
     no l.hasTags implies no l.tags
@@ -69,15 +72,13 @@ assert unescapedSeparatorEndsText {
 check unescapedSeparatorEndsText for 2 but 12 seq, 5 int
 
 // "A comment starts with exactly ` # ` after the line": the first ` # `
-// is where the text ends.
-// KNOWN: a value ending in an escaped space and `#` (the value `a #`,
-// printed `a\ #`) puts a ` # ` across the end of the text: `a\ # # x`.
-// The spec doesn't say the separator's space is unescaped, so a reader
-// that takes the first ` # ` cuts the text short.
+// is where the text ends, for a reader that knows nothing of escapes. Without Listings 2's `#`
+// escape, the value `a #` printed `a\ #` put a ` # ` across the end of
+// the text: `a\ # # x`.
 assert firstSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstSep[l] = #l.text
 }
-check firstSeparatorEndsText for 2 but 12 seq, 5 int expect 1
+check firstSeparatorEndsText for 2 but 12 seq, 5 int
 
 // A comment that starts with `[` and closes it with `]` has tags.
 // KNOWN: a definition that starts with a bracketed word, on a line
