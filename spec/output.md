@@ -57,7 +57,7 @@ Informative. Each requirement names the rules that follow from it.
 6. **Degradation.** A problem in one attribute, memo or store never
    empties the answer: the implementation leaves out what it can't use,
    says so in a report line, and answers with the rest. (Order 2,
-   Reports.)
+   Reports, Transport.)
 
 ## Versions
 
@@ -291,6 +291,23 @@ path # [type=path]
 path=~/infra/clusters/prod
 path=~/src/** # [matching=glob]
 ```
+
+## Transport
+
+How an answer reaches the reader is the implementation's (see the start
+of this spec), but the reader gets the answer's bytes as this spec gives
+them. The implementation never changes a byte to make the answer fit
+the way it delivers answers. It leaves out only what 1 and 2 say.
+
+1. When it can't carry a byte of a memo's block, or of that memo's
+   scope as the memo spells it (Scope 4), it answers as if the memo
+   weren't in the result.
+2. When it can't carry a byte of a definition in a `list` answer, it
+   leaves that definition out. When it can't carry a byte of an
+   attribute name or attribute, it leaves out that line and its
+   definitions.
+3. Whatever 1 and 2 leave out gets a `BROKEN:` report line (Reports 3).
+   The implementation names the problem.
 
 ## Reading instruction
 
