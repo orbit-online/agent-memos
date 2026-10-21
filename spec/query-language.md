@@ -20,6 +20,9 @@ this spec.
 - **Attribute name**: what an attribute is called (`topic`, `date`). A
   notification may have several attributes with the same attribute name.
 - **Call**: a request to an implementation.
+- **Transport**: the means by which a call reaches the implementation
+  and its answer reaches the caller (a command line, a tool call). A
+  transport transmits bytes. Some transports can't transmit every byte.
 - **Notification**: a set of attributes that filters are matched
   against. A notification is data: every value in it is concrete.
 - **Memo**: instructions together with the filters that select them.
@@ -237,9 +240,9 @@ agent copies an attribute from one to another, or into a call, as it
 stands.
 
 How a call carries the written notification is the transport's. A
-written attribute holding a byte the transport can't carry is malformed
-(6). The transport passes it on as malformed instead of dropping it
-silently.
+written attribute holding a byte the transport can't transmit is
+malformed (6). The transport passes it on as malformed instead of
+dropping it silently.
 
 1. A notification is data, never a query. Its values are concrete and
    taken as read: they have no escapes, no sets and no globs. A value
@@ -257,8 +260,8 @@ silently.
 6. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
    fit the type of its attribute name, or its written attribute holds a
-   byte the transport can't carry. The implementation doesn't repair a
-   malformed attribute.
+   byte the transport can't transmit. The implementation doesn't
+   repair a malformed attribute.
    - A malformed explicit attribute is left out and the call reports it.
      When its attribute name can be read, it still replaces the injected
      attributes with that attribute name. By monotonicity (Requirements

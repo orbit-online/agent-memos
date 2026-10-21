@@ -201,10 +201,10 @@ lines are about the reader's own call, which the reader can fix.
    `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the written attribute
    (query language, Notifications) as the call carried it, escapes
    included, except for line feeds (4). How ATTRIBUTE shows a byte the
-   answer's delivery can't carry (Transport) is the implementation's.
+   answer's delivery can't transmit (Transport) is the implementation's.
 2. REASON is the first of these that applies:
    - `transport`: the attribute holds a byte the call's transport
-     can't carry (query language, Notifications);
+     can't transmit (query language, Notifications);
    - `syntax`: it doesn't match the query language's `wattr` rule;
    - `type TYPE`: its value doesn't fit the type of its attribute
      name, TYPE.
@@ -316,11 +316,11 @@ them. The implementation never changes a byte to make the answer fit
 the way it delivers answers, except in a report line (Reports 1 and 3).
 It leaves out only what 1 and 2 say.
 
-1. When it can't carry a byte of a memo's block, or of that memo's
+1. When it can't transmit a byte of a memo's block, or of that memo's
    scope as the memo spells it (Scope 4), it answers as if the memo
    weren't in the result.
-2. When it can't carry a byte of a definition in a `list` answer, it
-   leaves that definition out. When it can't carry a byte of an
+2. When it can't transmit a byte of a definition in a `list` answer, it
+   leaves that definition out. When it can't transmit a byte of an
    attribute name or attribute, it leaves out that line and its
    definitions.
 3. Whatever 1 and 2 leave out gets a `BROKEN:` report line (Reports 3).
