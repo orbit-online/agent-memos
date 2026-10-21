@@ -192,14 +192,13 @@ lines are about the reader's own lookup, which the reader can fix.
 
 1. Each malformed explicit attribute (query language, Notifications
    6) gets one report line, however often it is passed:
-   `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the attribute as
-   written in the lookup, escapes included. When another transport
-   passed it, it is printed as passed, except for line feeds (4).
+   `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the written attribute
+   (query language, Notifications) as the call carried it, escapes
+   included, except for line feeds (4).
 2. REASON is the first of these that applies:
    - `transport`: the attribute holds a byte the transport can't
      carry;
-   - `syntax`: it doesn't match the query language's `attribute`
-     rule;
+   - `syntax`: it doesn't match the query language's `wattr` rule;
    - `type TYPE`: its value doesn't fit the type of its attribute
      name, TYPE.
 
@@ -249,7 +248,8 @@ count. Report lines come first, as in a `get` answer (Reports).
    is escaped, at any position, so a glob's literal `*` and `?` are
    escaped and its special ones aren't. A backtick is escaped too (query
    language, Lookups 1), and so is `#` (4). Nothing else is escaped. A
-   line that isn't a glob can therefore be copied into a lookup.
+   line that isn't a glob can therefore be copied into a lookup or a
+   call.
 3. Lines come in store order (store model, Memo order) of the first
    listed filter that names them. Lines first named by the same
    filter follow the order of its constraints, then the order of a

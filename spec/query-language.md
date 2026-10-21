@@ -157,8 +157,8 @@ filter     = constraint *( 1*WSP constraint )
 constraint = name operator value
 name       = 1*namechar
 namechar   = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B
-           / %x40-5A / %x5E-7A / %x7C / %x7E-FF
-           ; any byte but HTAB LF SP ! * , < = > ? [ \ ] { }
+           / %x40-5A / %x5E-5F / %x61-7A / %x7C / %x7E-FF
+           ; any byte but HTAB LF SP ! * , < = > ? [ \ ] ` { }
 operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
 value      = set / ( first *( char / escape / glob ) )
 first      = namechar / escape / glob
@@ -214,26 +214,37 @@ glob       = "*" / "?"
 
 ## Notifications
 
-A notification is passed as a list of attributes, each one byte
-string:
+A call carries a notification in its **written form**, which the
+implementation reads. In ABNF over bytes, as in Grammar:
 
 ```abnf
-attribute  = name "=" lead *OCTET
-lead       = %x00-20 / %x22-3B / %x3F-FF  ; not "!", "<", "=" or ">"
+written    = wattr *( 1*WSP wattr )
+wattr      = name "=" wfirst *( wchar / escape )
+wfirst     = namechar / escape
+wchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
+           / %x5E-5F / %x61-7A / %x7C / %x7E-FF
+           ; any byte but HTAB LF SP * , ? [ \ ] ` { }
 ```
 
-How the list is delimited is the transport's. A command line, for
-example, passes one attribute per argument. An attribute holding a byte
-the transport can't carry is malformed (6). The transport passes it on
-as malformed instead of dropping it silently.
+A written notification is a filter of `=` constraints only: the same
+separators and escapes, no set constraints and no globs. Its **written
+attributes** are its longest runs of bytes without an unescaped space
+or tab. Reading a written attribute removes its escapes and gives an
+attribute: the attribute name and the value's bytes.
+Lookups and listing lines (output, Listings) use the same form, so an
+agent copies an attribute from one to another, or into a call, as it
+stands.
+
+How a call carries the written notification is the transport's. A
+written attribute holding a byte the transport can't carry is malformed
+(6). The transport passes it on as malformed instead of dropping it
+silently.
 
 1. A notification is data, never a query. Its values are concrete and
-   taken as they are: they have no escapes, no sets and no globs. A
-   value may start with any byte but an operator byte.
+   taken as read: they have no escapes, no sets and no globs. A value
+   may start with any byte.
 2. The attribute name and operator are read as in a filter (Grammar).
-   In a notification, the operator is `=`. With no escapes, a value
-   can't start with an operator byte, so a filter value that does
-   (`a=\=b`) never matches.
+   In a notification, the operator is `=`.
 3. A notification is a set: an attribute listed twice counts once.
    Several attributes with the same attribute name make several
    single-valued notifications (Matching 3): `topic=a topic=b`.
@@ -242,10 +253,11 @@ as malformed instead of dropping it silently.
    would inject.
 5. A path value that doesn't have the path type's form (Types) is
    malformed (6). Its `~` is expanded (Types).
-6. An attribute is **malformed** when it doesn't match `attribute`
-   (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit the type of
-   its attribute name, or it holds a byte the transport can't carry. The
-   implementation doesn't repair a malformed attribute.
+6. An attribute is **malformed** when its written attribute doesn't
+   match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
+   fit the type of its attribute name, or its written attribute holds a
+   byte the transport can't carry. The implementation doesn't repair a
+   malformed attribute.
    - A malformed explicit attribute is left out and the result reports
      it. When its attribute name can be read, it still replaces the
      injected attributes with that attribute name. By monotonicity
@@ -423,18 +435,8 @@ any format. In ABNF over bytes, as in Grammar:
 
 ```abnf
 lookup     = %s"`memo:" ( list / get ) "`"
-list       = %s"list" [ ":" rname ]
-get        = %s"get:" written
-written    = wattr *( 1*WSP wattr )
-wattr      = rname "=" rfirst *( rchar / escape )
-rname      = 1*rnamechar
-rnamechar  = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B
-           / %x40-5A / %x5E-5F / %x61-7A / %x7C / %x7E-FF
-           ; any byte but HTAB LF SP ! * , < = > ? [ \ ] ` { }
-rfirst     = rnamechar / escape
-rchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
-           / %x5E-5F / %x61-7A / %x7C / %x7E-FF
-           ; any byte but HTAB LF SP * , ? [ \ ] ` { }
+list       = %s"list" [ ":" name ]
+get        = %s"get:" written   ; Notifications
 ```
 
 Which memos take part in a lookup is not part of the query language.
@@ -443,10 +445,8 @@ Only text in an instruction that matches `lookup` is a lookup.
 1. The backticks delimit the lookup. A backtick (0x60) inside one is
    reserved: attribute names contain none, and a value escapes it.
 2. `` `memo:get:N` `` requests the memos that cover the notification
-   N. N is written as a filter of `=` constraints only: the same
-   separators and escapes, no set constraints, no globs. Removing the
-   escapes from each constraint gives an attribute of the
-   notification. Notifications applies to each of these attributes.
+   N. N is a written notification (Notifications), read as a call's
+   is.
 3. `` `memo:list` `` requests the attribute names a caller passes to
    find memos, each with its type: every attribute name a listed filter
    (4) constrains, except the attribute names of the call's injected

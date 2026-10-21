@@ -62,7 +62,7 @@ and Show draws the instance.
 | Model | Spec | What it covers |
 |---|---|---|
 | `query_language.als` | query-language.md | Matching, Overlaps and its shortcut, Requirements 4, 6 and 7, Notifications 6 |
-| `written_form.als` | query-language.md, output.md | Listing lines, lookups and notification attributes as bytes |
+| `written_form.als` | query-language.md, output.md | Listing lines and the written form of lookups and calls, as bytes |
 | `output.als` | output.md | Scope 2 to 5: the narrower check, absorption, sameness |
 | `listings.als` | output.md | Listings 3 against Requirements 3 |
 | `txtar.als` | encodings/txtar.md | The marker-line escape; entry-name problems with `@` entries |
@@ -140,7 +140,9 @@ encoding changes.
 8. `reports` `noReportLost`: Reports 1 and 3 give a line per
    problem, so different details never share one.
    `printAlikeBothReported` shows the case the old rule lost.
-9. `globs`: the spec's examples run against a reference matcher. They
+9. `written_form` `listedNameFitsLookup`: `namechar` has no backtick,
+   and the written form uses `name`, so every name fits.
+10. `globs`: the spec's examples run against a reference matcher. They
    test the matcher, and are there for an implementation to reuse.
 
 ## Not modelled yet
