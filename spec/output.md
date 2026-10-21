@@ -346,8 +346,9 @@ Whatever its wording, the instruction conveys:
    clauses means one of the clauses holds.
 5. Values the implementation injects, and the caller doesn't pass,
    never appear in a scope.
-6. Narrower scopes follow the broader ones they fall within. Apart from
-   that, blocks come in the order their stores were written.
+6. Scopes form a tree of broader and narrower ones, and the output
+   follows it like sections and subsections. Apart from that, blocks
+   come in the order their stores were written.
 7. `MALFORMED:` lines come only at the start of an answer. Each means
    the call had a malformed attribute, which was left out. The answer
    may therefore lack memos. The reason says what to fix.
