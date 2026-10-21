@@ -258,10 +258,11 @@ silently.
    fit the type of its attribute name, or its written attribute holds a
    byte the transport can't carry. The implementation doesn't repair a
    malformed attribute.
-   - A malformed explicit attribute is left out and the result reports
-     it. When its attribute name can be read, it still replaces the
-     injected attributes with that attribute name. By monotonicity
-     (Requirements 6), the result is then a subset of the correct one.
+   - A malformed explicit attribute is left out and the call reports it.
+     When its attribute name can be read, it still replaces the injected
+     attributes with that attribute name. By monotonicity (Requirements
+     6), the memos that cover the notification are then a subset of
+     those that cover the correct one.
    - A malformed injected attribute is left out, for covers and
      overlaps alike. It is reported as the problem `injected`, also
      when an explicit attribute replaces it (4). The problem's detail
