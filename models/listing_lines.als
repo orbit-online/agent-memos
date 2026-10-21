@@ -34,7 +34,7 @@ fun one_[c: Ch]: seq Ch { 0 -> c }
 fact lines {
   all l: Line {
     some l.text
-    // lengths that fit the sequence bound (12) once printed
+    // lengths that fit the sequence bound (13) once printed
     #l.text <= 4 and #l.tags <= 2 and #l.def <= 3
     escapes[l.text, l.esc, Bs]
     // every space in the text is escaped
@@ -50,9 +50,15 @@ fact lines {
     let tagPart = (some l.hasTags implies one_[LBr].append[l.tags].append[one_[RBr]] else none -> none),
         gap = (some l.hasTags and some l.def implies one_[Sp] else none -> none) |
       (some l.hasTags or some l.def) implies
-        l.printed = l.text.append[sep].append[tagPart].append[gap].append[l.def]
+        l.printed = l.text.append[sep].append[tagPart].append[gap].append[printedDef[l]]
       else l.printed = l.text
   }
+}
+
+// Listings 4: "A definition that starts with `[` is printed with a `\`
+// before it."
+fun printedDef[l: Line]: seq Ch {
+  l.def[0] = LBr implies one_[Bs].append[l.def] else l.def
 }
 
 pred sepAt[p: seq Ch, k: Int] { p[k] = Sp and p[add[k, 1]] = Hash and p[add[k, 2]] = Sp }
@@ -69,7 +75,7 @@ fun firstUnescapedSep[l: Line]: lone Int {
 assert unescapedSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstUnescapedSep[l] = #l.text
 }
-check unescapedSeparatorEndsText for 2 but 12 seq, 5 int
+check unescapedSeparatorEndsText for 2 but 13 seq, 5 int
 
 // "A comment starts with exactly ` # ` after the line": the first ` # `
 // is where the text ends, for a reader that knows nothing of escapes. Without Listings 2's `#`
@@ -78,16 +84,15 @@ check unescapedSeparatorEndsText for 2 but 12 seq, 5 int
 assert firstSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstSep[l] = #l.text
 }
-check firstSeparatorEndsText for 2 but 12 seq, 5 int
+check firstSeparatorEndsText for 2 but 13 seq, 5 int
 
-// A comment that starts with `[` and closes it with `]` has tags.
-// KNOWN: a definition that starts with a bracketed word, on a line
-// without tags (`topic # [draft] notes`), reads as tags followed by a
-// definition. Nothing in Listings 4 or the Reading instruction tells the
-// two apart.
+// A comment that starts with `[` and closes it with `]` has tags. Without
+// Listings 4's `\` before a definition that starts with `[`, a line
+// without tags whose definition starts with a bracketed word (`topic #
+// [draft] notes`) would read as tags followed by a definition.
 assert bracketMeansTags {
   all l: Line | (some l.hasTags or some l.def) implies
     let c = add[#l.text, 3] |
       ((l.printed[c] = LBr and some k: l.printed.inds | k > c and l.printed[k] = RBr) iff some l.hasTags)
 }
-check bracketMeansTags for 2 but 12 seq, 5 int expect 1
+check bracketMeansTags for 2 but 13 seq, 5 int

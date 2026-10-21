@@ -260,7 +260,8 @@ count. Report lines come first, as in a `get` answer (Reports).
    exactly ` # ` after the line, with no alignment across lines. When
    the line has tags, the comment then has `[KEY=VALUE ...]`, the tags
    separated by spaces. A space follows the brackets when a definition
-   follows. The rest of the comment is a definition.
+   follows. The rest of the comment is a definition. A definition that
+   starts with `[` is printed with a `\` before it.
 5. An attribute name's and an attribute's definitions come from every
    loaded store (store model, Definitions), in store order. The
    definitions of an attribute name that starts with `@`, and of its
