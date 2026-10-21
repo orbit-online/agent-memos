@@ -60,7 +60,7 @@ problem (Problems). Lines end in a line feed (0x0A). Everywhere in a
 store, a carriage return (0x0D) right before a line feed is ignored.
 
 A store is a txtar archive. The txtar format specifies the rules below,
-restated so this spec stands on its own. They follow the
+restated so this spec stands on its own. They conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
 at v0.52.0.
 
@@ -199,7 +199,7 @@ import=github.com/example/handbook/best-practices.memo
 ```
 
 An explicit alias is a key, so it contains no `=`. It also can't be
-`import`, which as a key means a deduced alias. A store with an
+`import`, which as a key declares a deduced alias. A store with an
 explicit alias that breaks these rules is valid in the store model but
 has no txtar form.
 
@@ -294,7 +294,7 @@ Optional: a memo without this section has empty instructions.
 
 A store orders its memos by the position of their `instructions`
 entries: the memo whose `instructions` entry comes first is first. The
-other entries' positions mean nothing, and entries may still come in
+other entries are ignored for order, and entries may still come in
 any order (Layout).
 
 ## Problems

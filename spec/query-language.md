@@ -108,7 +108,7 @@ names the rules that follow from it.
    attributes leave fewer completions.
 7. **Union.** A memo covers a notification exactly when it covers
    one of its single-valued notifications, so results for each attribute
-   can be computed on their own and combined. (Matching 3.)
+   can be computed independently and combined. (Matching 3.)
 8. **Could apply as well as applies.** Besides whether a memo covers a
    notification, the language answers whether the memo overlaps it.
    (Overlaps.)
@@ -125,7 +125,7 @@ names the rules that follow from it.
 
 Versions are numbered as [versions.md](versions.md) says. One version
 spans everything this spec defines: filters, notifications and lookups.
-A store's query language version follows from its memo version
+A store's query language version is determined by its memo version
 (versions.md, Memo versions).
 
 1. The same meaning across minor versions is:
@@ -139,7 +139,7 @@ A store's query language version follows from its memo version
 2. A lookup in a memo's instructions is written in the query language
    version that its store's memo version names, so migrating a store
    migrates its lookups too.
-3. A notification states no version; it is read at the
+3. A notification has no version; it is read at the
    implementation's own.
 4. A store's filters, its definitions and the lookups in its
    instructions are read at the implementation's version too.
@@ -283,7 +283,7 @@ constraint, so nothing in a filter or a notification spells it out.
 The implementation defines which attribute names have which type. An
 attribute name without a declared type is a string. A value in a filter
 that doesn't fit the type of its attribute name is an error. In a set,
-each member is checked on its own. For a notification, see
+each member is checked separately. For a notification, see
 Notifications.
 
 A path value is absolute: it starts with `/`, or is `~` or starts

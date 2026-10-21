@@ -39,12 +39,12 @@ can write it: converting a store between encodings changes no meaning.
 
 A store is rejected only for what is ambiguous or harmful. What is
 merely pointless, such as a memo with no filters, is valid and left
-to a linter. An encoding follows the same principle for its own rules.
+to a linter. An encoding applies the same principle to its own rules.
 
 ## Versions
 
 Versions are numbered as [versions.md](versions.md) says. A store's
-store model version follows from its memo version (versions.md, Memo
+store model version is determined by its memo version (versions.md, Memo
 versions).
 
 1. A store has the same meaning across minor versions when it holds the

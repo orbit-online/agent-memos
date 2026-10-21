@@ -58,9 +58,9 @@ Informative. Each requirement names the rules that follow from it.
    one version of the output can be migrated to another, or rejected
    when they can't. (Versions.)
 6. **Degradation.** A problem in one attribute, memo or store never
-   empties the answer: the implementation leaves out what it can't use,
-   says so in a report line, and answers with the rest. (Reports,
-   Transport.)
+   empties the answer: the implementation leaves out the part with the
+   problem, or what it can't transmit, says so in a report line, and
+   answers with the rest. (Reports, Transport.)
 
 ## Versions
 
@@ -344,8 +344,8 @@ Whatever its wording, the instruction conveys:
 3. Constraints are written as in query language filters: `=` for that
    value, `!=` for everything but that value, `{a,b}` for any of them,
    globs, and `<`, `<=`, `>`, `>=` for ordered values.
-4. A space between constraints means all of them hold. ` | ` between
-   clauses means one of the clauses holds.
+4. A space joins constraints that must all be satisfied. ` | ` joins
+   clauses of which one must be satisfied.
 5. Values the implementation injects, and the caller doesn't pass,
    never appear in a scope.
 6. Scopes form a tree of broader and narrower ones, and the output
@@ -354,10 +354,10 @@ Whatever its wording, the instruction conveys:
 7. `MALFORMED:` lines come only at the start of an answer. Each means
    the call had a malformed attribute, which was left out. The answer
    may therefore lack memos. The reason says what to fix.
-8. `BROKEN:` lines come right after those. Each means the setup has a
-   problem the user needs to fix. The answer may lack instructions
+8. `BROKEN:` lines come right after those. Each reports that the setup
+   has a problem the user needs to fix. The answer may lack instructions
    because of it.
-9. `OK` as the first line means there is nothing to report.
+9. `OK` as the first line signals that there is nothing to report.
 10. In a `list` answer, ` # ` starts a line's comment: tags in
     brackets, then a definition. A `\` before a definition's leading `[`
     is not part of it. A line marked `matching=glob` stands for any
