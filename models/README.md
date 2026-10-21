@@ -68,7 +68,7 @@ and Show draws the instance.
 | `txtar.als` | encodings/txtar.md | The marker-line escape; entry-name problems with `@` entries |
 | `versions.als` | versions.md, store-model.md | Reading a store against the `version` problem |
 | `store_model.als` | store-model.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
-| `paths.als` | query-language.md | The home-directory rewrite against path values and globs |
+| `paths.als` | query-language.md | `~` expansion against path values, globs and `!=`; the `home` problem |
 | `order.als` | output.md | Order 1 to 5 over three blocks and all six orders, against Requirements 3 and 4 |
 | `order4.als` | output.md | `order.als`'s checks over four blocks and all 24 orders |
 | `problems.als` | store-model.md | Problems' left-out parts against "it never adds one", properties given twice |
@@ -132,8 +132,8 @@ encoding changes.
 4. `versions` `newerMinorIsUsedAndReported` restates the definitions.
 5. `store_model` `referenceReadsBack`: a slug has no `/`, so the last
    `/` is the one between alias and slug.
-6. `paths` `literalUnderHomeNeverMatches`: the rewrite gives a `~` root,
-   and the filter has a `/` root.
+6. `paths` `formsAgree`: matching sees only the expanded path, so two
+   forms of one path are one input.
 7. `problems` `promise`: a property given twice takes its last
    occurrence and `duplicate-property` leaves out nothing, so both
    readings are the same store.

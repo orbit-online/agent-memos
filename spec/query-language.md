@@ -241,15 +241,7 @@ as malformed instead of dropping it silently.
    attribute name, so a caller can override what the implementation
    would inject.
 5. A path value that doesn't have the path type's form (Types) is
-   malformed (6). A path value under the home directory of the
-   environment the implementation runs in is written with `~` before
-   matching (`/home/u/src` becomes `~/src`,
-   `/home/u` becomes `~`). Under means at an element boundary:
-   `/home/user` is not under `/home/u`. Values are rewritten only when
-   the implementation can determine the home directory. It is used as
-   found, with every trailing `/` removed. Values are rewritten only
-   when what is left has the path type's form (Types) and starts with
-   `/`. Values of other types keep `~` literal.
+   malformed (6). Its `~` is expanded (Types).
 6. An attribute is **malformed** when it doesn't match `attribute`
    (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit the type of
    its attribute name, or it holds a byte the transport can't carry. The
@@ -282,11 +274,20 @@ A path value is absolute: it starts with `/`, or is `~` or starts
 with `~/`. It has no trailing `/` (except `/` itself) and no empty,
 `.` or `..` elements. Symlinks aren't resolved. A filter's path value
 that breaks this form is an error. Glob bytes count as ordinary
-bytes for this check: `~/src/**` has the form, `src/*` doesn't. A
-notification's path values under the home directory are rewritten with
-`~` (Notifications 5). A filter path value under that home directory
-and written without `~` therefore never equals a notification's path
-value.
+bytes for this check: `~/src/**` has the form, `src/*` doesn't.
+
+A leading `~` stands for the home directory of the environment the
+implementation runs in. Before matching, the implementation replaces it
+with that directory, in a filter's path value as read (Grammar) and in a
+notification's path value alike: `~/src` becomes `/home/u/src`, and `~`
+becomes `/home/u`. The home directory is used as found, with every
+trailing `/` removed. A call with a path value starting with `~` has the
+problem `home` when the implementation can't determine the home
+directory, or what is left doesn't have the path type's form or doesn't
+start with `/`. In that call, a filter with a path value starting with
+`~` covers no notification, and a notification's path value starting
+with `~` doesn't fit the path type (Notifications 6). Values of other
+types keep `~` literal.
 
 Booleans are `true` and `false`.
 
