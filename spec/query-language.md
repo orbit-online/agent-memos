@@ -256,8 +256,8 @@ dropping it silently.
    attribute name, so a caller can override what the implementation
    would inject.
 5. A path value that doesn't have the path type's form (Types) is
-   malformed (6). A leading `~` in a path value that has it is expanded
-   (Types).
+   malformed (6). In a path value of that form, a leading `~` is
+   expanded (Types).
 6. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
    fit the type of its attribute name, or its written attribute contains
@@ -265,14 +265,15 @@ dropping it silently.
    repair a malformed attribute.
    - A malformed explicit attribute is omitted. The implementation
      reports it.
-     When its attribute name can be read, it still replaces the injected
-     attributes with that attribute name. By monotonicity (Requirements
-     6), the memos that cover the notification are then a subset of
-     those that cover the correct one.
+     A malformed explicit attribute whose attribute name can be read
+     still replaces the injected attributes with that attribute name.
+     By monotonicity (Requirements 6), the memos that cover the
+     notification are then a subset of those that cover the correct
+     one.
    - A malformed injected attribute is omitted, for covers and overlaps
-     alike. Whether or not an explicit attribute replaces it (4), it is
-     reported as the problem `injected`. The problem's detail is the
-     attribute.
+     alike. Whether or not an explicit attribute replaces it (4), the
+     malformed injected attribute is reported as the problem
+     `injected`. The problem's detail is the attribute.
 
    The query language doesn't specify how the report reaches the caller.
 

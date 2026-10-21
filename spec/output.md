@@ -51,8 +51,8 @@ Informative. Each requirement names the rules that follow from it.
 4. **Document shape.** Blocks that share a scope are grouped under one
    scope line. The scopes form a tree of broader and narrower ones.
    Unless pragmas order them otherwise, the output is ordered by that
-   tree, the way subsections follow their section. The memos of each
-   store are printed in store order (store model, Memo order). The
+   tree, the way subsections follow their section. Apart from that,
+   memos are printed in store order (store model, Memo order). The
    output then has the shape of a document. (Order 3 to 5.)
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
@@ -357,7 +357,7 @@ Whatever its wording, the instruction conveys:
    never appear in a scope.
 6. Scopes form a tree of broader and narrower ones. The output is
    ordered by that tree, like sections and subsections. Apart from that,
-   blocks are ordered as their stores were written.
+   blocks are printed in store order.
 7. `MALFORMED:` lines appear only at the start of an answer. Each
    reports that the call had a malformed attribute, which was omitted.
    The answer may therefore lack memos. The reason names what to fix.
