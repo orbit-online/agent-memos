@@ -220,6 +220,11 @@ to them.
 A store left out as a whole is not loaded: it takes part in neither
 `duplicate-store` nor imports.
 
+A **broken property** is one with a value its rules reject, or a
+property this spec doesn't define, other than an extension property
+(Extension properties). A property that doesn't repeat takes its last
+occurrence, and its value is checked after that.
+
 | Problem | Rule | Left out |
 |---|---|---|
 | `version` | A version is missing, malformed or unsupported (versions.md, Reading a store). | The store. For a newer minor memo version (versions.md, Reading a store 2): nothing. |
@@ -229,11 +234,6 @@ A store left out as a whole is not loaded: it takes part in neither
 | `property` | A broken import, definition or annotation. | The property. Imports sharing an alias or a name are all left out. |
 | `duplicate-property` | A property that doesn't repeat is given more than once. | Nothing. |
 | `import` | An import of a name no loaded store has (Imports). | Nothing. Memo references through it resolve to nothing, and the definitions the store relies on from it are missing. |
-
-A **broken property** is one with a value its rules reject, or a
-property this spec doesn't define, other than an extension property
-(Extension properties). A property that doesn't repeat takes its last
-occurrence, and its value is checked after that.
 
 A problem's detail names the store, then the memo or property. It
 names the store by its name, or, for an unnamed store, however the
