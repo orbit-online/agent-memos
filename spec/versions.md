@@ -1,30 +1,31 @@
 # memo versions
 
 Status: draft. This spec is normative: an implementation that disagrees
-with it is wrong. A rule is stated in the indicative and "may" grants a
-permission; text labelled Informative or Suggested states no
-requirement. This spec has no version of its own; each row of its table
-(Memo versions) is a memo version.
+with it is wrong. A rule is stated in the indicative. The word "may"
+grants a permission. Text labelled Informative or Suggested states no
+requirement. This spec has no version. Each row of its table (Memo
+versions) is a memo version.
 
-This spec says how the specs are versioned, which versions a store
+This spec specifies how the specs are versioned, which versions a store
 states, and what an implementation does with a store whose versions
-differ from its own. The specs it covers are the query language
-([query-language.md](query-language.md)), the store model
-([store-model.md](store-model.md)), the output spec
+differ from the versions of the implementation. The specs it covers are
+the query language ([query-language.md](query-language.md)), the store
+model ([store-model.md](store-model.md)), the output spec
 ([output.md](output.md)), and each encoding, such as txtar
 ([encodings/txtar.md](encodings/txtar.md)).
 
 ## Numbering
 
 A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
-Corrections to the text that change no meaning get no new number.
+Corrections to the text that change no meaning don't change the
+version number.
 
 Within a major version, a new minor version only widens what is valid.
 What was valid keeps its meaning. Any other change needs a new major
 version. For example, what is valid under 1.1 is valid under 1.4, with
-the same meaning. Each spec says what the same meaning is for what it
-defines. Output, where nothing is valid or invalid, states its own rule
-for minor versions instead (output, Versions 1).
+the same meaning. Each spec defines what the same meaning is for the
+things it specifies. Output, where nothing is valid or invalid, states
+its own rule for minor versions instead (output, Versions 1).
 
 ## What a store states
 
@@ -44,9 +45,9 @@ A store's encoding specifies how the store states them.
 |---|---|---|
 | 1.0 | 1.0 | 1.0 |
 
-1. A new minor version of the store model or the query language gets a
-   new minor memo version, and a new major version of either gets a new
-   major memo version.
+1. A new minor version of the store model or the query language
+   requires a new minor memo version. A new major version of either
+   requires a new major memo version.
 2. A row, once published, never changes.
 
 ## Reading a store
@@ -54,20 +55,20 @@ A store's encoding specifies how the store states them.
 1. An implementation that doesn't support the store's memo major
    version or output major version rejects the store.
 2. An implementation that supports only older minor memo versions of the
-   same major uses the store, unless 1, 3 or 4 rejects it. Whatever in
-   it the implementation can't read is a problem and is left out as the
-   store model says (store model, Problems), so a newer minor only ever
-   removes instructions.
-   The store also gets a `version` problem, which leaves out nothing,
-   so the user learns that the implementation needs upgrading.
+   same major uses the store, unless 1, 3 or 4 rejects it. Every part of
+   the store that the implementation can't read is a problem and is
+   omitted as the store model specifies (store model, Problems), so a
+   newer minor only ever removes instructions.
+   The store also has a `version` problem, which omits nothing, so the
+   user learns that the implementation needs upgrading.
 3. An implementation that prints only an older minor output version
    rejects the store. Instructions written for a newer minor can rely
-   on output an older version never prints, and the reader can't tell
-   from the answer that anything is missing.
+   on output an older version never prints. The reader can't tell from
+   the answer that anything is missing.
 4. An implementation that can't read the store's encoding version
-   rejects the store. This holds for a newer minor encoding version
-   too. An older parser can misread syntax added after its version,
-   which changes what the store means instead of only removing
+   rejects the store. This applies to a newer minor encoding version
+   too. An older parser can misread syntax added after its version. A
+   misreading changes the meaning of the store instead of only removing
    instructions.
-5. A rejected store is left out as a whole, with a `version` problem
+5. A rejected store is omitted as a whole, with a `version` problem
    (store model, Problems).
