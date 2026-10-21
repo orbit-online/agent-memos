@@ -38,8 +38,9 @@ can write it: converting a store between encodings changes no meaning.
 ## Principle
 
 A store is rejected only for what is ambiguous or harmful. What is
-merely pointless, such as a memo with no filters, is valid and left
-to a linter. An encoding applies the same principle to its own rules.
+merely pointless, such as a memo with no filters, is valid and a
+linter may check it. An encoding applies the same principle to its
+own rules.
 
 ## Versions
 
@@ -194,8 +195,8 @@ slug. In a memo reference with a `/`, the last `/` separates the alias
 from the slug (`company/team/errors`: alias `company/team`, slug `errors`).
 
 A memo reference that resolves to no memo is valid: a store may refer
-to memos in stores the caller didn't load. Finding such references is
-left to a linter (Linting 3).
+to memos in stores the caller didn't load. A linter may check for such
+references (Linting 3).
 
 ## Memo order
 

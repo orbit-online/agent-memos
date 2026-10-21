@@ -143,9 +143,10 @@ A store's query language version is determined by its memo version
    implementation's own.
 4. A store's filters, its definitions and the lookups in its
    instructions are read at the implementation's version too.
-   versions.md specifies whether the implementation rejects or uses the
-   store (Reading a store). The implementation defines how it reads
-   older lookups (rewriting them, supporting a single major version).
+   The versions spec (versions.md) specifies whether the implementation
+   rejects or uses the store (Reading a store). The implementation
+   defines how it reads older lookups (rewriting them, supporting a
+   single major version).
 
 ## Grammar
 
@@ -238,7 +239,7 @@ Lookups and listing lines (output, Listings) use the same form, so an
 agent copies an attribute from one to another, or into a call, as it
 stands.
 
-The transport determines how a call carries the written notification.
+Each transport defines how a call passes the written notification.
 A written attribute holding a byte the transport can't transmit is
 malformed (6). The transport passes it on as malformed instead of
 dropping it silently.

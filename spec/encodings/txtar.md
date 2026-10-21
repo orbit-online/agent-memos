@@ -9,9 +9,9 @@ This spec is an encoding of the store model
 ([store-model.md](../store-model.md)): it says how a store is written
 down as a txtar file. The store model specifies what a store holds and
 means. The query language ([query-language.md](../query-language.md))
-specifies what a memo's filters mean. [versions.md](../versions.md)
-specifies how versions work. Words those specs define carry the
-meaning those specs give them.
+specifies what a memo's filters mean. The versions spec
+([versions.md](../versions.md)) specifies how versions work. Words
+those specs define carry the meaning those specs give them.
 
 ## Model
 
@@ -143,9 +143,9 @@ key, is an error.
 
 ### Free-form
 
-Text whose form the implementation and whatever reads it determine:
-prose, Markdown, YAML or anything else. Leading and trailing
-blank lines (output, Layout 2) are trimmed. A line made of one or more
+Text in whatever form the implementation and its readers use: prose,
+Markdown, YAML or anything else. Leading and trailing blank lines
+(output, Layout 2) are trimmed. A line made of one or more
 `\` and then a marker line loses one `\`. For example, `\-- x --`
 reads as `-- x --`, and `\\-- x --` as `\-- x --`. Every other line is
 kept as written. The line feed ending the last line is not part of the

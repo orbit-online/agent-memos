@@ -58,9 +58,9 @@ Informative. Each requirement names the rules that follow from it.
    one version of the output can be migrated to another, or rejected
    when they can't. (Versions.)
 6. **Degradation.** A problem in one attribute, memo or store never
-   empties the answer: the implementation leaves out the part with the
-   problem, or what it can't transmit, says so in a report line, and
-   answers with the rest. (Reports, Transport.)
+   empties the answer: the implementation leaves out what is broken
+   (store model, Problems) or what it can't transmit (Transport), says
+   so in a report line, and answers with the rest. (Reports, Transport.)
 
 ## Versions
 
@@ -351,9 +351,9 @@ Whatever its wording, the instruction conveys:
 6. Scopes form a tree of broader and narrower ones, and the output
    follows it like sections and subsections. Apart from that, blocks
    come in the order their stores were written.
-7. `MALFORMED:` lines come only at the start of an answer. Each means
-   the call had a malformed attribute, which was left out. The answer
-   may therefore lack memos. The reason says what to fix.
+7. `MALFORMED:` lines come only at the start of an answer. Each reports
+   that the call had a malformed attribute, which was left out. The
+   answer may therefore lack memos. The reason says what to fix.
 8. `BROKEN:` lines come right after those. Each reports that the setup
    has a problem the user needs to fix. The answer may lack instructions
    because of it.
