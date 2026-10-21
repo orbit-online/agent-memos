@@ -1,5 +1,5 @@
 /*
- * spec/store-model.md: which stores are left out (Problems,
+ * spec/store-model.md: which stores are omitted (Problems,
  * `duplicate-store`), deduced aliases (Imports 1), and memo references
  * (Memo references).
  */
@@ -8,12 +8,12 @@
 module store_model
 
 // ---------------------------------------------------------------------
-// Problems: "A store left out as a whole is not loaded: it takes part in
-// neither `duplicate-store` nor imports." `duplicate-store`: "A store has
-// the same name as one before it in store order", left out: "The later
-// store". The rule refers to itself: whether a store is left out depends
-// on which earlier stores are. The checks ask whether that has exactly
-// one answer.
+// Problems: "A store omitted as a whole is not loaded: it participates
+// in neither `duplicate-store` nor imports." `duplicate-store`: "A store
+// has the same name as one before it in store order", omitted: "The
+// later store". The rule refers to itself: whether a store is omitted
+// depends on which earlier stores are. The checks ask whether that has
+// exactly one answer.
 
 sig SName {}
 sig LStore { rank: one Int, sname: lone SName, versionBroken: lone LStore }
@@ -33,7 +33,7 @@ assert leftOutIsUnique {
 }
 check leftOutIsUnique for 5
 
-// Problems: of two stores with the same name, the later one is left out,
+// Problems: of two stores with the same name, the later one is omitted,
 // unless the earlier one already is.
 assert firstLoadedNameWins {
   all out: set LStore | leftOut[out] implies

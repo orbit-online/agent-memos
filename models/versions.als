@@ -36,18 +36,19 @@ pred rule4[s: Store] { s.encMajor not in Impl.encMax.Int or s.encMinor > Impl.en
 
 pred rejected[s: Store] { rule1[s] or rule3[s] or rule4[s] }
 
-// Which stores get a `version` problem: 2 ("The store also gets a
-// `version` problem") and 5 ("A rejected store is left out as a whole,
+// Which stores get a `version` problem: 2 ("The store also has a
+// `version` problem") and 5 ("A rejected store is omitted as a whole,
 // with a `version` problem").
 pred versionProblem[s: Store] { rejected[s] or rule2[s] }
 
-// What is left out of the store, reading A: by rule. 2 says its problem
-// "leaves out nothing", 5 that a rejected store is left out.
+// What is omitted from the store, reading A: by rule. 2 says it is a
+// problem "for which nothing is omitted", 5 that a rejected store is
+// omitted.
 pred leftOutA[s: Store] { rejected[s] }
 // Reading B: by the problem's name. The store model's `version` row:
-// "A version is missing, malformed or unsupported (versions.md, Reading
-// a store)." Left out: "The store. For a newer minor memo version
-// (versions.md, Reading a store 2): nothing."
+// "A version is missing, malformed or unsupported (versions, Reading a
+// store)." Omitted: "The store. For a newer minor memo version
+// (versions, Reading a store 2): nothing."
 pred leftOutB[s: Store] { versionProblem[s] and not (rule2[s] and not rejected[s]) }
 
 // The two readings agree.

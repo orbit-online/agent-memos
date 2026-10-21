@@ -6,12 +6,13 @@
  */
 module listings
 
-// Listings 3: "Lines come in store order (store model, Memo order) of
-// the first listed filter that names them, the filters of one memo in
-// their order (store model, Pragmas 1). Lines first named by the same
-// filter follow the order of its constraints, then the order of a
-// set's members." Requirements 3 (Determinism): "The same call over the
-// same stores in the same store order prints the same bytes."
+// Listings 3: "Lines are ordered by the first listed filter that names
+// them: by the store order of its memo (store model, Memo order), then
+// by its place among that memo's filters (store model, Pragmas 1).
+// Lines first named by the same filter are ordered by its constraints,
+// then by the order of a set's members." Requirements 3 (Determinism):
+// "The same call over the same stores in the same store order prints
+// the same bytes."
 
 sig LMemo { rank: one Int, lfs: set LFilter }
 sig LFilter { names: set Line, frank: one Int }  // frank: its place among its memo's filters (Pragmas 1)

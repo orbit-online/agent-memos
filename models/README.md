@@ -135,7 +135,7 @@ encoding changes.
 6. `paths` `formsAgree`: matching sees only the expanded path, so two
    forms of one path are one input.
 7. `problems` `promise`: a property given twice takes its last
-   occurrence and `duplicate-property` leaves out nothing, so both
+   occurrence and `duplicate-property` omits nothing, so both
    readings are the same store.
 8. `reports` `noReportLost`: Reports 1 and 3 give a line per
    problem, so different details never share one.

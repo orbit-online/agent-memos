@@ -17,7 +17,7 @@
  *   it (Matching 2 to 4). `covers` is written that way, `overlaps`
  *   likewise; `coversIsMatching` and `overlapsIsOverlaps` check both
  *   against the definitions as written.
- * - "A value a notification can hold" (Overlaps 1) is any value atom.
+ * - "a value a notification can have" (Overlaps 1) is any value atom.
  */
 // HIDE: Op Shape
 module query_language
@@ -100,7 +100,7 @@ pred shortcut[f: Filter, n: Notif] {
   all nm: f.cs.name & names[n] | some x: n.a[nm] | satAll[f.on[nm], x]
 }
 
-// "a filter that can be satisfied": some notification satisfies it.
+// "every filter that can be satisfied": some notification satisfies it.
 pred satisfiable[f: Filter] {
   all nm: f.cs.name | some x: Value | satAll[f.on[nm], x]
 }
@@ -178,8 +178,8 @@ pred replacementBreaksMonotonicity {
 }
 run replacementBreaksMonotonicity for 4 expect 1
 
-// Requirements 6: "Overlaps is not monotone, by design: more attributes
-// leave fewer completions."
+// Requirements 6: "Overlaps is not monotone, by design: a notification
+// with more attributes has fewer completions."
 pred overlapsNotMonotone {
   some f: Filter, n1, n2: Notif | n1.a in n2.a and overlaps[f, n1] and not overlaps[f, n2]
 }
@@ -223,7 +223,7 @@ check shortcutAgreesWhenSatisfiable for 4
 
 // Overlaps, Informative: "The shortcut is wrong for filters whose
 // constraints on a missing attribute name can't be satisfied together
-// ... it accepts them, and the definition rejects them."
+// ... it accepts them, where the definition rejects them."
 pred shortcutWrong {
   some f: Filter, n: Notif | shortcut[f, n] and not overlaps[f, n]
 }
@@ -262,10 +262,11 @@ assert listedFiltersExample {
 }
 check listedFiltersExample for 4
 
-// Notifications 6: "A malformed explicit attribute is left out ... When
-// its attribute name can be read, it still replaces the injected
-// attributes with that attribute name. By monotonicity (Requirements
-// 6), the result is then a subset of the correct one." Explicit E,
+// Notifications 6: "A malformed explicit attribute is omitted ... A
+// malformed explicit attribute whose attribute name can be read still
+// replaces the injected attributes with that attribute name. By
+// monotonicity (Requirements 6), the memos that cover the notification
+// are then a subset of those that cover the correct one." Explicit E,
 // injected I; the malformed attribute is (nm, bad).
 fun effective[e, i: Name -> Value]: Name -> Value { e + (i - (e.Value -> Value)) }
 assert malformedGivesSubset {

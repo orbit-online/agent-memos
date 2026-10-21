@@ -1,12 +1,12 @@
 /*
- * spec/store-model.md Problems: what a broken store leaves out, against
- * its promise, "Leaving a part out only ever removes instructions from
- * what the implementation prints: it never adds one or changes what one
- * says."
+ * spec/store-model.md Problems: what a broken store omits, against its
+ * promise, "Omitting a part only ever removes instructions from what the
+ * implementation prints: it never adds one or changes the text of one."
  *
- * A property that doesn't repeat "takes its last occurrence, and its
- * value is checked after that"; giving it more than once is the problem
- * `duplicate-property`, which leaves out "Nothing". The promise is read
+ * For a property that doesn't repeat, "the implementation uses the last
+ * occurrence. Earlier occurrences are not checked." Stating it more than
+ * once is the problem `duplicate-property`, for which "Nothing" is
+ * omitted. The promise is read
  * against the store with every earlier occurrence deleted: what is
  * printed for the store as given has to be a subset of what is printed
  * for that one.
@@ -42,14 +42,14 @@ fact {
 pred enabledAs[st: lone State] { st != Disabled }
 
 // duplicate-store: "A store has the same name as one before it in store
-// order", left out: "The later store". "A store left out as a whole ...
-// takes part in neither `duplicate-store` nor imports", so the rule
+// order", omitted: "The later store". "A store omitted as a whole ...
+// participates in neither `duplicate-store` nor imports", so the rule
 // refers to itself; store_model.als checks it has one answer. `nm` is
-// the name each store is loaded with, `out` the stores left out.
+// the name each store is loaded with, `out` the stores omitted.
 pred duplicates[out: set St, nm: St -> lone SName] {
   all s: St | s in out iff some t: so/prevs[s] - out | some s.nm and t.nm = s.nm
 }
-// The stores each reading leaves out: with every earlier occurrence
+// The stores each reading omits: with every earlier occurrence
 // deleted, and as given.
 abstract sig Reading { out: set St }
 one sig Last, Given extends Reading {}
@@ -61,7 +61,7 @@ fact {
 // With every earlier occurrence deleted.
 fun lastPrinted: set M { { m: M | m.store not in Last.out and enabledAs[m.state] } }
 
-// As given. `duplicate-property` leaves out nothing, and the property
+// As given. `duplicate-property` omits nothing, and the property
 // takes its last occurrence, so the earlier ones never count. `pragmas`
 // and `store` rows: every value here is valid, so neither applies.
 fun givenName: St -> lone SName { name }

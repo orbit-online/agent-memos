@@ -109,9 +109,9 @@ assert setExample {
 check setExample for 4 but 2 Scope
 
 // Scope 3: "A clause narrower than another clause of the same scope is
-// dropped ... Of two that are each narrower than the other, the later
-// filter's is dropped." Dropping keeps the scope's meaning (absorption
-// law).
+// dropped ... Of two that are each narrower than the other, the clause
+// of the later filter is dropped." Dropping keeps the scope's meaning
+// (absorption law).
 pred clauseNarrowerAll[c, d: Clause] {
   all p: picks[c] | some q: picks[d] | clauseNarrower[c, p, d, q]
 }
@@ -127,7 +127,8 @@ assert absorptionKeepsMeaning {
 }
 check absorptionKeepsMeaning for 3 but 1 Scope
 
-// Scope 3: "An empty clause therefore leaves only itself."
+// Scope 3: "A scope with an empty clause therefore keeps only that
+// clause."
 assert emptyClauseLeavesItself {
   all s: Scope | (some c: s.clauses.elems | no c.ccs) implies (one kept[s] and no kept[s].ccs)
 }

@@ -12,7 +12,7 @@ check someOrderAllowed4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
 assert oneFinalOrder4 { counts implies one x: Ord | final[x] }
 check oneFinalOrder4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
 
-// Requirements 4: "Blocks that share a scope sit together under one
+// Requirements 4: "Blocks that share a scope are grouped under one
 // scope line." Without pragmas, each scope gets one line.
 assert shapeGroupsScopes4 {
   (counts and noPragmas) implies (all x: Ord | final[x] implies lines[x] = #Sc)

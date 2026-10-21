@@ -45,9 +45,9 @@ fun wchar: set Byte { BP + BColon + BHash + BEq + BBang }
 sig AttrName { nb: seq Byte }
 fact { all n: AttrName | some n.nb and n.nb.elems in namechar }
 
-// A value as read (Grammar: "Reading a value removes its escapes and
-// leaves its bytes, each either literal or, for an unescaped `*` or
-// `?`, special to a glob"). `special` holds the indices of the bytes
+// A value as read (Grammar: "Reading a value removes its escapes. Each
+// remaining byte is literal or, for an unescaped `*` or `?`, special to
+// a glob."). `special` holds the indices of the bytes
 // special to a glob.
 sig Read { rb: seq Byte, special: set Int }
 fact {
@@ -77,8 +77,8 @@ pred reads[t: Text, r: Read] {
 }
 
 // output Listings 2, for a value: "VALUE is the value as read. Every
-// reserved byte (query language, Grammar) in it that stands for itself
-// is escaped, at any position, so a glob's literal `*` and `?` are
+// reserved byte (query language, Grammar) in it that is literal is
+// escaped, at any position, so a glob's literal `*` and `?` are
 // escaped and its special ones aren't. A backtick is escaped too (query
 // language, Lookups 1), and so is `#` (4). Nothing else is escaped."
 pred listed[t: Text, r: Read] {

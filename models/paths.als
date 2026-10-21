@@ -2,7 +2,7 @@
  * spec/query-language.md Types (paths), Notifications 5, Globs (paths).
  *
  * A path is a root (`/` or `~`) and a sequence of elements. The home
- * directory is `/home/u`. Types: "A leading `~` stands for the home
+ * directory is `/home/u`. Types: "A leading `~` denotes the home
  * directory ... Before matching, the implementation replaces it with
  * that directory, in a filter's path value as read (Grammar) and in a
  * notification's path value alike."
@@ -69,8 +69,8 @@ assert starStarMatchesItself {
 check starStarMatchesItself for 3 but 5 seq
 
 // Types: with the problem `home`, "a filter with a path value starting
-// with `~` covers no notification, and a notification's path value
-// starting with `~` doesn't fit the path type", so it is left out
+// with `~` covers no notification. A notification's path value
+// starting with `~` doesn't fit the path type", so it is omitted
 // (Notifications 6) and no constraint on `path` holds (Matching 4,
 // superset matching). What is satisfied then is a subset of what is
 // satisfied with the home directory known, `!=` included.

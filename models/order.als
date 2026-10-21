@@ -8,7 +8,7 @@
  *
  * The candidate orders are atoms: each command fixes exactly N! of
  * them over exactly N blocks, all distinct, so they are every
- * permutation. "As few scope lines as possible" (Order 3), "closest to
+ * permutation. "as few scope lines as possible" (Order 3), "closest to
  * pre-order" (Order 4) and "the earliest by store order" (Order 5) then
  * quantify over all orders.
  *
@@ -44,13 +44,13 @@ fact setup {
 
 fun pos[x: Ord, b: Block]: Int { x.o.idxOf[b] }
 
-// Order 1: "A memo with an `after` pragma X comes after the memo X
-// refers to ... A memo with a `before` pragma X comes before the memo X
-// refers to." `prec` holds X->A when X has to come before A.
+// Order 1: "A memo with an `after` pragma X is ordered after the memo X
+// refers to ... A memo with a `before` pragma X is ordered before the
+// memo X refers to." `prec` holds X->A when X has to come before A.
 fun prec: Block -> Block { ~afterP + beforeP }
-// Order 2: "Memos that come before and after each other through 1,
+// Order 2: "Memos ordered both before and after each other by 1,
 // directly or through other memos, form a cycle. 1 sets no order among
-// the memos of a cycle; their pragmas toward memos outside it still
+// the memos of a cycle. Their pragmas toward memos outside it still
 // apply."
 pred inCycle[a, b: Block] { a -> b in ^prec and b -> a in ^prec }
 pred allowed[x: Ord] {
@@ -68,10 +68,11 @@ fun allowedOrds: set Ord { { x: Ord | allowed[x] } }
 fun o3: set Ord { { x: allowedOrds | x.nlines = min[allowedOrds.nlines] } }
 
 // Order 4: "A scope's place in store order is that of its earliest
-// memo. `general` is the root. Of the other scopes in the answer that a
-// scope is narrower than (Scope 2), its parent is one that none of the
-// others is narrower than. When several are, the parent is the one
-// earliest in store order. Siblings follow in store order."
+// memo. `general` is the root. The candidate parents of a scope are the
+// other scopes in the answer that it is narrower than (Scope 2). Its
+// parent is a candidate that no other candidate is narrower than. When
+// several candidates qualify, the parent is the one earliest in store
+// order. Siblings are ordered by store order."
 fun place[s: Sc]: Block { bo/min[scope.s] }
 pred placedBefore[s, t: Sc] { bo/lt[place[s], place[t]] }
 fun narrowest[s: Sc]: set Sc { { t: s.broader | no u: s.broader | t in u.broader } }
@@ -91,7 +92,7 @@ fun inversions[x: Ord]: Int {
 }
 fun o4: set Ord { { x: o3 | x.ninv = min[o3.ninv] } }
 
-// Order 5: "of the orders 1 to 4 allow, the output takes the earliest by
+// Order 5: "of the orders 1 to 4 allow, the output uses the earliest by
 // store order, comparing block by block from the first."
 pred earlier[x, y: Ord] {
   some i: x.o.inds |
@@ -120,21 +121,21 @@ assert stableWithOneScope {
 }
 check stableWithOneScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Requirements 4 (Document shape): "Blocks that share a scope sit
-// together under one scope line." Without pragmas, each scope gets one
+// Requirements 4 (Document shape): "Blocks that share a scope are
+// grouped under one scope line." Without pragmas, each scope gets one
 // line.
 assert shapeGroupsScopes {
   (counts and noPragmas) implies (all x: Ord | final[x] implies lines[x] = #Sc)
 }
 check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Requirements 4: "The scopes form a tree of broader and narrower ones,
-// and the output follows it the way subsections follow their section,
-// unless pragmas order them otherwise. ... (Order 3 to 5.)" Without
-// pragmas, a block comes after every block whose scope is an ancestor
-// of its own in the tree, and a scope's subtree is contiguous. The old
-// promise, after every broader scope, failed for a scope under two
-// scopes that aren't narrower than each other (`activity=coding
+// Requirements 4: "The scopes form a tree of broader and narrower ones.
+// Unless pragmas order them otherwise, the output is ordered by that
+// tree, the way subsections follow their section. ... (Order 3 to 5.)"
+// Without pragmas, a block comes after every block whose scope is an
+// ancestor of its own in the tree, and a scope's subtree is contiguous.
+// The old promise, after every broader scope, failed for a scope under
+// two scopes that aren't narrower than each other (`activity=coding
 // language=go` under `language=go` and `activity=coding`).
 fun subtree[s: Sc]: set Block { scope.{ t: Sc | s in t.*par } }
 pred followsTree[x: Ord] {
@@ -147,9 +148,9 @@ assert shapeFollowsTree {
 }
 check shapeFollowsTree for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Requirements 4: "The output then reads like a document, with each
-// store in the order its author wrote it." Without pragmas, blocks that
-// share a scope keep their store order.
+// Requirements 4: "Apart from that, memos are printed in store order
+// (store model, Memo order)." Without pragmas, blocks that share a scope
+// keep their store order.
 assert sameScopeKeepsStoreOrder {
   (counts and noPragmas) implies (all x: Ord | final[x] implies
     (all a, b: Block | a.scope = b.scope and bo/lt[a, b] implies pos[x, a] < pos[x, b]))

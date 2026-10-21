@@ -24,9 +24,10 @@ pred printed[src, out: seq Ch] {
   }
 }
 
-// Reports 1 and 3: each malformed attribute and each problem "gets one
-// report line". Problems here share their name and differ by detail;
-// two problems are one problem only when their details are.
+// Reports 3: "The answer to a call has one report line, `BROKEN:
+// PROBLEM: DETAIL`, for each problem present in the call". Problems here
+// share their name and differ by detail; two problems are one problem
+// only when their details are.
 sig Problem { detail: one Detail }
 pred oneLine[p, q: Problem] { p.detail.text = q.detail.text }
 pred printAlike[p, q: Problem] {
@@ -52,13 +53,13 @@ assert printedHasNoLineFeed {
 check printedHasNoLineFeed for 3 but 4 seq
 
 // ---------------------------------------------------------------------
-// Telling report lines apart. Reports 4: "Report lines always come
-// first, before any scope line ... An answer with no report lines
-// starts with the line `OK` instead. One empty line follows the report
-// lines, or `OK`, when blocks or listing lines follow. A line starting
-// `MALFORMED: ` or `BROKEN: ` after that empty line is part of an
-// instruction or a listing line." Listings: "Report lines come first,
-// as in a `get` answer (Reports)."
+// Telling report lines apart. Reports 4: "Report lines are always
+// printed first, before any scope line ... An answer with no report
+// lines starts with the line `OK` instead. One empty line follows the
+// report lines, or `OK`, when blocks or listing lines follow. A line
+// starting `MALFORMED: ` or `BROKEN: ` after that empty line is part of
+// an instruction or a listing line." Listings: "Report lines are
+// printed first, as in a `get` answer (Reports)."
 //
 // An answer is a sequence of lines of a kind. `marked` lines start with
 // `MALFORMED: ` or `BROKEN: `: every report line, and any other line

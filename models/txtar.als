@@ -92,9 +92,9 @@ fun slugOf[e: Entry]: lone Elem {
   { s: Elem | #e.name >= 2 and e.name[0] = s and s not in EStore + EAt }
 }
 
-// Entry names 2: "A name that appears more than once takes its last
-// entry, and every other rule applies to that entry only." Entries are
-// in file order (`eo`).
+// Entry names 2: "When an entry name appears more than once, the
+// implementation uses the last entry. Earlier entries with that name
+// are not checked." Entries are in file order (`eo`).
 fun taken[es: set Entry]: set Entry {
   { e: es | no f: es | twice[e, f] and f in eo/nexts[e] }
 }
