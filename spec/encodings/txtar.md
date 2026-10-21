@@ -188,6 +188,9 @@ the imported store's name.
 | `import` | yes | A store name, imported under its deduced alias. |
 | any other key not starting with `@` | no | A store name, imported under the key as its alias. |
 
+An `@` key here is an extension property (Key-value 5). Whether it is
+an import is its extension's.
+
 ```
 -- imports --
 vendor=github.com/example/vendor-docs/product-details.memo
