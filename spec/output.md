@@ -153,10 +153,10 @@ slug in different stores are both in the result.
 
 Every line an answer prints ends in a line feed (0x0A).
 
-1. A `get` answer is the report lines (Reports), then the result's
-   blocks in order. One empty line separates each block from the next.
-   The answer ends in a line feed.
-   A `get` answer with no report lines and no blocks prints only `OK`.
+1. A `get` answer starts as Reports 4 says: its report lines, or `OK`
+   when there are none. The result's blocks follow in order. One empty
+   line separates each block from the next. The answer ends in a line
+   feed.
 2. A block is the memo's instructions (store model, Instructions) with
    each carriage return (0x0D) before a line feed removed, then leading
    and trailing blank lines removed, then a final line feed removed. A
@@ -196,13 +196,15 @@ lines are about the reader's own call, which the reader can fix.
 `BROKEN:` lines are about anything else, which the user has to fix.
 
 1. Each malformed explicit attribute (query language, Notifications
-   6) gets one report line, however often it is passed:
+   6) gets one report line per written attribute, compared byte for
+   byte, however often that written attribute is passed:
    `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the written attribute
    (query language, Notifications) as the call carried it, escapes
-   included, except for line feeds (4).
+   included, except for line feeds (4). How ATTRIBUTE shows a byte the
+   answer's delivery can't carry (Transport) is the implementation's.
 2. REASON is the first of these that applies:
-   - `transport`: the attribute holds a byte the transport can't
-     carry;
+   - `transport`: the attribute holds a byte the call's transport
+     can't carry (query language, Notifications);
    - `syntax`: it doesn't match the query language's `wattr` rule;
    - `type TYPE`: its value doesn't fit the type of its attribute
      name, TYPE.
@@ -311,7 +313,8 @@ path=~/src/** # [matching=glob]
 How an answer reaches the reader is the implementation's (see the start
 of this spec), but the reader gets the answer's bytes as this spec gives
 them. The implementation never changes a byte to make the answer fit
-the way it delivers answers. It leaves out only what 1 and 2 say.
+the way it delivers answers, except in a report line (Reports 1 and 3).
+It leaves out only what 1 and 2 say.
 
 1. When it can't carry a byte of a memo's block, or of that memo's
    scope as the memo spells it (Scope 4), it answers as if the memo
@@ -346,16 +349,18 @@ Whatever its wording, the instruction conveys:
 6. Narrower scopes follow the broader ones they fall within. Apart from
    that, blocks come in the order their stores were written.
 7. `MALFORMED:` lines come only at the start of an answer. Each means
-   the lookup had a malformed attribute, which was left out. The answer
+   the call had a malformed attribute, which was left out. The answer
    may therefore lack memos. The reason says what to fix.
 8. `BROKEN:` lines come right after those. Each means the setup has a
    problem the user needs to fix. The answer may lack instructions
    because of it.
 9. `OK` as the first line means there is nothing to report.
-10. In a `list` answer, a line marked `matching=glob` stands for any
-    value it matches. Every other line can go into a lookup as it
-    stands. An attribute name without a `type=` is a string. Text after
-    the brackets is a definition. Several definitions are alternatives.
+10. In a `list` answer, ` # ` starts a line's comment: tags in
+    brackets, then a definition. A `\` before a definition's leading `[`
+    is not part of it. A line marked `matching=glob` stands for any
+    value it matches. Every other line, without its comment, can go
+    into a lookup as it stands. An attribute name without a `type=` is
+    a string. Several definitions are alternatives.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
