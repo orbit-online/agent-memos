@@ -222,7 +222,7 @@ A store left out as a whole is not loaded: it takes part in neither
 | Problem | Rule | Left out |
 |---|---|---|
 | `version` | A version is missing, malformed or unsupported (versions.md, Reading a store). | The store. For a newer minor memo version (versions.md, Reading a store 2): nothing. |
-| `store` | A broken name or description, or a store property this spec doesn't define. | The property. A store whose name is left out is unnamed. |
+| `store` | A broken name or description, or a store property this spec doesn't define, other than an extension property (Extension properties). | The property. A store whose name is left out is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order (Memo order). | The later store. |
 | `pragmas` | A broken pragma. | The memo. A broken filter leaves out only that filter, since filters are ORed. |
 | `property` | A broken import, definition or annotation. | The property. Imports sharing an alias or a name are all left out. |
@@ -230,8 +230,9 @@ A store left out as a whole is not loaded: it takes part in neither
 | `import` | An import of a name no loaded store has (Imports). | Nothing. Memo references through it resolve to nothing, and the definitions the store relies on from it are missing. |
 
 A **broken property** is one with a value its rules reject, or a
-property this spec doesn't define. A property that doesn't repeat takes
-its last occurrence, and its value is checked after that.
+property this spec doesn't define, other than an extension property
+(Extension properties). A property that doesn't repeat takes its last
+occurrence, and its value is checked after that.
 
 A problem's detail names the store, then the memo or property. It
 names the store by its name, or, for an unnamed store, however the
