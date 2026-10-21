@@ -15,6 +15,7 @@
 // RENDER: L=a Sp=␣ Hash=# LBr=[ RBr=] Bs=\\ Eq==
 // HIDE: Ch L Sp Hash LBr RBr Bs Eq
 module listing_lines
+open lines
 
 abstract sig Ch {}
 one sig L, Sp, Hash, LBr, RBr, Bs, Eq extends Ch {}
@@ -34,10 +35,7 @@ fact lines {
     some l.text
     // lengths that fit the sequence bound (12) once printed
     #l.text <= 4 and #l.tags <= 2 and #l.def <= 3
-    // escapes in the text, as in written_form.als
-    l.esc in l.text.inds
-    all i: l.text.inds | i in l.esc iff (l.text[i] = Bs and sub[i, 1] not in l.esc)
-    all i: l.esc | add[i, 1] in l.text.inds
+    escapes[l.text, l.esc, Bs]
     // every space in the text is escaped
     all i: l.text.inds | l.text[i] = Sp implies sub[i, 1] in l.esc
     // tags: KEY=VALUE separated by spaces, no brackets
@@ -79,7 +77,7 @@ check unescapedSeparatorEndsText for 2 but 12 seq, 5 int
 assert firstSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstSep[l] = #l.text
 }
-check firstSeparatorEndsText for 2 but 12 seq, 5 int
+check firstSeparatorEndsText for 2 but 12 seq, 5 int expect 1
 
 // A comment that starts with `[` and closes it with `]` has tags.
 // KNOWN: a definition that starts with a bracketed word, on a line
@@ -91,4 +89,4 @@ assert bracketMeansTags {
     let c = add[#l.text, 3] |
       ((l.printed[c] = LBr and some k: l.printed.inds | k > c and l.printed[k] = RBr) iff some l.hasTags)
 }
-check bracketMeansTags for 2 but 12 seq, 5 int
+check bracketMeansTags for 2 but 12 seq, 5 int expect 1

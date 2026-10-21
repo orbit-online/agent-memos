@@ -68,4 +68,4 @@ assert globAboveHomeSeesHome {
      and #g.pels < #homeDir and g.pels = homeDir.subseq[0, sub[#g.pels, 1]]
      and matches[g, p] and rewritten[p, q]) implies matches[g, q]
 }
-check globAboveHomeSeesHome for 3 but 4 seq
+check globAboveHomeSeesHome for 3 but 4 seq expect 1

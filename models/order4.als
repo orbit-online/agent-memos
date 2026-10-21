@@ -31,4 +31,4 @@ assert shapeBroaderFirst4 {
   (counts and noPragmas) implies (all x: Ord | final[x] implies
     (all a, b: Block | b.scope in a.scope.broader implies pos[x, b] < pos[x, a]))
 }
-check shapeBroaderFirst4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
+check shapeBroaderFirst4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int expect 1

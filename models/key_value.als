@@ -2,29 +2,25 @@
  * spec/encodings/txtar.md Syntaxes, Key-value: keys, the key escape,
  * comments and marker lines; the `terms` split of value and definition.
  *
- * Byte classes: a letter, `\`, `#`, `=`, `-`, and space (with tab).
- * Values here are inline: a value that is exactly `<<WORD` "can only be
- * written as a here-document", and here-documents are txtar.als's.
+ * Byte classes: a letter, `\`, `#`, `=`, `-`, space (0x20), and every
+ * other White_Space byte (tab included). Values here are inline: a
+ * value that is exactly `<<WORD` "can only be written as a
+ * here-document", and here-documents are txtar.als's.
  */
-// RENDER: K=k Bs=\\ Hash=# Eq== D=- Sp=␣
-// HIDE: Ch K Bs Hash Eq D Sp
+// RENDER: K=k Bs=\\ Hash=# Eq== D=- Sp=␣ W=⇥
+// HIDE: Ch K Bs Hash Eq D Sp W
 module key_value
+open lines
 
 abstract sig Ch {}
-one sig K, Bs, Hash, Eq, D, Sp extends Ch {}
+one sig K, Bs, Hash, Eq, D, Sp, W extends Ch {}
 
 fun one_[c: Ch]: seq Ch { 0 -> c }
 
-// Layout 1, as in txtar.als.
-pred marker[s: seq Ch] {
-  #s >= 7
-  s[0] = D and s[1] = D and s[2] = Sp
-  let n = #s | s[sub[n, 3]] = Sp and s[sub[n, 2]] = D and s[sub[n, 1]] = D
-  some i: s.inds | i >= 3 and i <= sub[#s, 4] and s[i] != Sp
-}
+pred marker[s: seq Ch] { lines/marker[s, D, Sp, Sp + W] }
 // Key-value 3 and 4: comments and blank lines are dropped.
 pred comment[s: seq Ch] { s[0] = Hash }
-pred blank[s: seq Ch] { s.elems in Sp }
+pred blank[s: seq Ch] { s.elems in Sp + W }
 
 // A key and a value, and the line an encoder writes for them: the key
 // escaped with `\` when it starts with `\` or `#`, or when the line
@@ -67,9 +63,7 @@ sig Term { tv: seq Ch, tesc: set Int, tdef: seq Ch, tline: seq Ch }
 fact {
   all t: Term {
     some t.tv and #t.tv <= 4 and #t.tdef <= 3
-    t.tesc in t.tv.inds
-    all i: t.tv.inds | i in t.tesc iff (t.tv[i] = Bs and sub[i, 1] not in t.tesc)
-    all i: t.tesc | add[i, 1] in t.tv.inds
+    escapes[t.tv, t.tesc, Bs]
     all i: t.tv.inds | t.tv[i] = Sp implies sub[i, 1] in t.tesc
     some t.tdef implies t.tline = t.tv.append[one_[Sp]].append[t.tdef] else t.tline = t.tv
   }

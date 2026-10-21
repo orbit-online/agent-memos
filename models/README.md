@@ -6,9 +6,9 @@ check that holds is a claim Alloy found no counterexample for within its
 scope. A check with a counterexample is a claim the spec makes and
 breaks.
 
-The models follow the spec as it is, errors included. A command that
-fails because of a known spec error carries a `// KNOWN:` comment that
-says why.
+The models follow the spec as it is, errors included. A check that
+fails because of a known spec error has `expect 1` and a `// KNOWN:`
+comment that says why.
 
 ## Running
 
@@ -16,10 +16,14 @@ says why.
 models/check
 ```
 
-`check` runs every model and prints `ok` or `FAIL` per command. For a
-failure it also prints the spec text the command encodes and the
-counterexample. Without `alloy6` and `jq` on `PATH`, it re-runs itself
-in `nix shell nixpkgs#alloy6 nixpkgs#jq`.
+`check` runs every model and prints `ok`, `known` or `FAIL` per
+command. `known` is a check with `expect 1` that has its
+counterexample. A known check that holds is a `FAIL`: the spec error
+is gone and the `expect 1` is stale. For a failure `check` also prints
+the spec text the command encodes and the instance. Instances with an
+arithmetic overflow are left out (`alloy6 exec -n`). Without `alloy6`
+and `jq` on `PATH`, it re-runs itself in
+`nix shell nixpkgs#alloy6 nixpkgs#jq`.
 
 ```bash
 models/check written_form
@@ -34,11 +38,11 @@ models/check -v query_language
 Prints the instance of every command, not only of the failures.
 
 ```bash
-models/check --skip-known
+models/check --known
 ```
 
-Leaves out the commands tagged `// KNOWN:`, for a clean pass over the
-rest.
+Lists the known spec errors: each `expect 1` check with its spec text
+and `// KNOWN:` comment.
 
 ```bash
 models/check --slow
@@ -73,6 +77,9 @@ and Show draws the instance.
 | `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `terms` split |
 | `globs.als` | query-language.md | String and path globs against the Globs section's examples |
 
+`lines.als` holds the marker-line and escape rules the models share. It
+has no commands.
+
 ## Abstractions
 
 A model is only as good as what it leaves out.
@@ -85,10 +92,13 @@ A model is only as good as what it leaves out.
 - **Notifications** are relations from attribute names to values.
   Matching is per attribute name, which is what single-valued
   notifications come to, since every constraint names one attribute
-  name.
+  name. `query_language.als` checks that against Matching and Overlaps
+  as written (`coversIsMatching`, `overlapsIsOverlaps`).
 - **Bytes** in `written_form.als` are classes: every byte in a class is
   treated alike by every grammar rule in the model. Tab goes with space,
   `<` and `>` with `=`, `?` with `*`, and `}`, `,`, `[`, `]` with `{`.
+  `txtar.als` and `key_value.als` keep space (0x20) apart from other
+  white space, since a marker line needs a space.
 - **Clauses** in `output.als` have at most one `=` set constraint, so a
   clause's expansions (Scope 2) are its set's members.
 - **Scopes** are small: three or four atoms per signature, sequences of
@@ -97,88 +107,35 @@ A model is only as good as what it leaves out.
 - **Runs quantify only over the atoms an instance has.** A `run` whose
   predicate says "for all notifications" only covers the notification
   atoms in that instance, so the models state such claims as checks,
-  or over values, which every instance has all of.
+  or over values, which every instance has all of. A check whose claim
+  says "some notification" has the same problem, so
+  `query_language.als` closes its instances under single-valued
+  notifications (`allSV`) for the checks that need it.
 
 ## Results
 
-Against agent-memos 2ec3b0b.
+`models/check --known` lists the spec errors the models found. The
+other checks hold. Each model was also run against planted false
+assertions or mutated rules, which Alloy caught, so its checks can
+fail.
 
-| Model | ok | failed |
-|---|---|---|
-| `query_language.als` | 13 | 0 |
-| `written_form.als` | 3 | 3 |
-| `output.als` | 8 | 0 |
-| `listings.als` | 0 | 1 |
-| `txtar.als` | 3 | 1 |
-| `versions.als` | 1 | 1 |
-| `store_model.als` | 4 | 0 |
-| `paths.als` | 2 | 1 |
-| `order.als` | 6 | 1 |
-| `order4.als` | 4 | 1 |
-| `problems.als` | 1 | 3 |
-| `reports.als` | 3 | 2 |
-| `listing_lines.als` | 1 | 2 |
-| `key_value.als` | 2 | 0 |
-| `globs.als` | 13 | 0 |
+Some checks hold by construction: the model's encoding already says
+what they claim. They record the claim, but they can only fail if the
+encoding changes.
 
-Failures, each a spec problem:
-
-1. `written_form` `listedNameFitsLookup`: an attribute name with a
-   backtick is valid in a filter but can't be written in a lookup, so
-   Listings 2's "can therefore be copied into a lookup" fails for it.
-2. `written_form` `listedValueGivesAttribute`: a filter value starting
-   with an escaped operator byte (`\!`) is listed as `\!`. A lookup
-   reads that as `!`, which Notifications makes malformed.
-3. `written_form` `verbatimIntoCall`: not a spec claim, but a design
-   goal. Every escaped byte makes a listing line differ from the
-   attribute a call needs.
-4. `listings` `listingOrderIsDetermined`: two filters of one memo share
-   a place in store order, so Listings 3 doesn't order the lines they
-   first name.
-5. `txtar` `atDuplicateReadingsAgree`: `go/@a/instructions` given twice
-   is a `duplicate-entry`, whose Left out is "The memo", and a pair with
-   `@` entries, of which "only the `@` entries of the pair are left
-   out". One reading leaves out the memo `go`, the other keeps it.
-6. `versions` `versionProblemReadingsAgree`: a store with a newer minor
-   memo version gets a `version` problem that versions.md 2 says leaves
-   out nothing and the store model's row says leaves out the store.
-7. `paths` `globAboveHomeSeesHome`: not a spec claim. `path=/**` and
-   `path=/home/**` match no path under the home directory, because
-   Notifications 5 rewrites those to `~` first. Types says so only for
-   values under the home directory.
-8. `order` `shapeBroaderFirst`: Requirements 4 says broader scopes come
-   before the narrower ones within them (Order 3 to 5). A scope
-   narrower than two scopes that aren't narrower than each other gets
-   the earlier as its parent (Order 4), so pre-order can put it before
-   the later one's blocks, with no pragmas at all: `language=go`, then
-   `activity=coding language=go`, then `activity=coding`. `order4`
-   `shapeBroaderFirst4` is the same over four blocks.
-9. `problems` `stateTwiceReadingsAgree` and `promiseStateB`: "When a
-   property that doesn't repeat is given twice, every occurrence is left
-   out" competes with the `pragmas` row ("The memo").
-   Read the first way, `state=disabled` given twice is dropped and the
-   memo is printed, against "it never adds one".
-10. `problems` `promiseName`: a store `name` given twice is left out, so
-    the store is unnamed and no longer a `duplicate-store` of an
-    earlier one with that name, which adds the later store's memos.
-11. `reports` `printingIsInjective`: a line feed in DETAIL prints as
-    `\n`, and a literal backslash isn't escaped, so a detail with a line
-    feed and one with a literal `\n` print the same line. "Identical
-    report lines are printed once" then drops one of the two problems.
-12. `reports` `reportLinesAreRecognised`: a `list` answer has no scope
-    line and no empty line after its report lines, so a listing line for
-    the attribute name `MALFORMED:` reads as a report line.
-13. `listing_lines` `firstSeparatorEndsText`: the value `a #` is listed
-    as `a\ #`, and with a comment the line is `a\ # # x`. "A comment
-    starts with exactly ` # `" doesn't say the separator's space is
-    unescaped, so a reader taking the first ` # ` cuts the text short.
-14. `listing_lines` `bracketMeansTags`: a definition that starts with a
-    bracketed word, on a line without tags (`topic # [draft] notes`),
-    reads as tags and a definition.
-
-The rest of the commands hold. Each of the models was also run against
-planted false assertions or mutated rules, which Alloy caught, so the
-checks that hold aren't vacuous.
+1. `query_language` `twoEquals`: values are atoms, so equal by their
+   type means the same atom. `union`: with filters ORed, it swaps two
+   existential quantifiers.
+2. `output` `sameScopesMeanTheSame` follows from `narrowerIsSound`.
+3. `order` `oneFinalOrder` and `order4` `oneFinalOrder4`: Order 5's
+   comparison is a total order on distinct orders.
+4. `versions` `newerMinorIsUsedAndReported` restates the definitions.
+5. `store_model` `referenceReadsBack`: a slug has no `/`, so the last
+   `/` is the one between alias and slug.
+6. `paths` `literalUnderHomeNeverMatches`: the rewrite gives a `~` root,
+   and the filter has a `/` root.
+7. `globs`: the spec's examples run against a reference matcher. They
+   test the matcher, and are there for an implementation to reuse.
 
 ## Not modelled yet
 

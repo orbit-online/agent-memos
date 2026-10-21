@@ -23,6 +23,7 @@
 // HIDE: Byte BP BColon BBq BBs BSp BEq BBang BStar BBrace
 // RENDER: BP=a BColon=: BBq=` BBs=\\ BSp=␣ BEq== BBang=! BStar=* BBrace={
 module written_form
+open lines
 
 abstract sig Byte {}
 one sig BP, BColon, BBq, BBs, BSp, BEq, BBang, BStar, BBrace extends Byte {}
@@ -65,16 +66,7 @@ fact {
 sig Text { tb: seq Byte, esc: set Int }
 fun escaped[t: Text]: set Int { { j: t.tb.inds | sub[j, 1] in t.esc } }
 fun plain[t: Text]: set Int { t.tb.inds - t.esc - escaped[t] }
-fact tokenize {
-  all t: Text {
-    some t.tb
-    t.esc in t.tb.inds
-    all i: t.tb.inds |
-      i in t.esc iff (t.tb[i] = BBs and sub[i, 1] not in t.esc)
-    // an escape needs a byte after it
-    all i: t.esc | add[i, 1] in t.tb.inds
-  }
-}
+fact tokenize { all t: Text | some t.tb and escapes[t.tb, t.esc, BBs] }
 
 // Reading `t` gives `r`.
 pred reads[t: Text, r: Read] {
@@ -125,7 +117,7 @@ pred nonGlob[r: Read] { no r.special }
 assert listedNameFitsLookup {
   all n: AttrName | lookupName[n]
 }
-check listedNameFitsLookup for 4 but 4 seq
+check listedNameFitsLookup for 4 but 4 seq expect 1
 
 // output Listings 2, the value: a listed value that isn't a glob fits
 // the lookup grammar.
@@ -148,7 +140,7 @@ assert listedValueGivesAttribute {
   all n: AttrName, t: Text, r: Read |
     listed[t, r] and nonGlob[r] and lookupName[n] implies wellFormedAttribute[n, r]
 }
-check listedValueGivesAttribute for 4 but 4 seq
+check listedValueGivesAttribute for 4 but 4 seq expect 1
 
 // Listings 2 prints one text per value: the listing is a function of the
 // value as read.
@@ -173,4 +165,4 @@ check readingIsUnique for 4 but 4 seq
 assert verbatimIntoCall {
   all t: Text, r: Read | listed[t, r] and nonGlob[r] implies t.tb = r.rb
 }
-check verbatimIntoCall for 4 but 4 seq
+check verbatimIntoCall for 4 but 4 seq expect 1

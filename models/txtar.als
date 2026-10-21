@@ -2,29 +2,21 @@
  * spec/encodings/txtar.md: the marker-line escape (Free-form, Key-value
  * 1) and entry-name problems (Entry names 2 and 4, Problems).
  */
-// RENDER: D=- S=␣ B=\\ X=x EStore=store/ EGo=go/ EInstr=instructions/ EAt=@a/
-// HIDE: Ch D S B X Elem EStore EGo EInstr EAt
+// RENDER: D=- S=␣ W=⇥ B=\\ X=x EStore=store/ EGo=go/ EInstr=instructions/ EAt=@a/
+// HIDE: Ch D S W B X Elem EStore EGo EInstr EAt
 module txtar
+open lines
 
 // ---------------------------------------------------------------------
-// Lines. A line is a sequence of byte classes: `-`, space (and every
-// other White_Space byte), `\`, and anything else.
+// Lines. A line is a sequence of byte classes: `-`, space (0x20), every
+// other White_Space byte (tab included), `\`, and anything else.
 
 abstract sig Ch {}
-one sig D, S, B, X extends Ch {}
+one sig D, S, W, B, X extends Ch {}
 
 sig Line { cs: seq Ch }
 
-// Layout 1: "A marker line starts with `-- `, ends with ` --`, and has
-// text between the two. That text, with leading and trailing white space
-// ... removed, is the entry's name. If nothing is left, the line is not a
-// marker line."
-pred marker[s: seq Ch] {
-  #s >= 7
-  s[0] = D and s[1] = D and s[2] = S
-  let n = #s | s[sub[n, 3]] = S and s[sub[n, 2]] = D and s[sub[n, 1]] = D
-  some i: s.inds | i >= 3 and i <= sub[#s, 4] and s[i] != S
-}
+pred marker[s: seq Ch] { lines/marker[s, D, S, S + W] }
 
 // "A line made of one or more `\` and then a marker line"
 pred escapedMarker[s: seq Ch] {
@@ -59,7 +51,8 @@ check readingIsInjective for 3 but 9 seq, 5 int
 
 // Key-value 1: WORD is "one or more bytes other than space (0x20), tab
 // (0x09) and line feed (0x0A)". A WORD line is never a marker line or an
-// escaped one, so the end of a here-document is never in doubt.
+// escaped one, so the end of a here-document is never in doubt. Tab is
+// in W, so the lines checked here include every WORD line.
 assert wordIsNeverMarker {
   all l: Line | (some l.cs and S not in l.cs.elems) implies not (marker[l.cs] or escapedMarker[l.cs])
 }
@@ -119,4 +112,4 @@ fun leftOutB[es: set Entry]: set Entry {
 assert atDuplicateReadingsAgree {
   all es: set Entry | leftOutA[es] = leftOutB[es]
 }
-check atDuplicateReadingsAgree for 4 but 3 seq
+check atDuplicateReadingsAgree for 4 but 3 seq expect 1

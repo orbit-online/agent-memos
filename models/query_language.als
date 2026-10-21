@@ -14,7 +14,9 @@
  *   Every constraint names one attribute name, so a filter covers a
  *   notification exactly when, for each attribute name it constrains,
  *   some value of that attribute name satisfies all its constraints on
- *   it (Matching 2 to 4). `covers` is written that way.
+ *   it (Matching 2 to 4). `covers` is written that way, `overlaps`
+ *   likewise; `coversIsMatching` and `overlapsIsOverlaps` check both
+ *   against the definitions as written.
  * - "A value a notification can hold" (Overlaps 1) is any value atom.
  */
 // HIDE: Op Shape
@@ -106,14 +108,64 @@ pred satisfiable[f: Filter] {
 pred singleValued[s: Notif] { all nm: Name | lone s.a[nm] }
 pred svOf[s, n: Notif] { singleValued[s] and s.a in n.a and names[s] = names[n] }
 
+// Matching 2 to 4 as written: a filter covers a notification when it
+// covers one of its single-valued notifications, which satisfies a
+// constraint when it has an attribute with the constraint's attribute
+// name and that attribute's value satisfies it.
+pred coversSV[f: Filter, s: Notif] {
+  all c: f.cs | some s.a[c.name] and sat[c, s.a[c.name]]
+}
+pred coversLit[f: Filter, n: Notif] { some s: Notif | svOf[s, n] and coversSV[f, s] }
+pred memoCoversLit[m: Memo, n: Notif] { some f: m.fs | coversLit[f, n] }
+
+// Overlaps 1 and 2 as written: a completion of a single-valued
+// notification is single-valued and keeps every attribute it has.
+pred completes[c, s: Notif] { singleValued[c] and s.a in c.a }
+pred overlapsLit[f: Filter, n: Notif] {
+  some s, c: Notif | svOf[s, n] and completes[c, s] and coversSV[f, c]
+}
+
+// The literal definitions quantify over notifications, and a check only
+// sees the atoms an instance has. This closes the instance under
+// single-valued notifications: there is an empty one, and setting any
+// attribute name of one to any value gives another. Every single-valued
+// notification over the instance's names and values is then an atom.
+pred allSV {
+  some n: Notif | no n.a
+  all s: Notif, nm: Name, x: Value | singleValued[s] implies
+    some s2: Notif | s2.a = s.a ++ nm -> x
+}
+
 // ---------------------------------------------------------------------
+
+// The header's abstraction: `covers` and `overlaps`, written per
+// attribute name, say what Matching and Overlaps say over single-valued
+// notifications and completions. Every check below that uses them rests
+// on these two. Two names and two values already need 9
+// single-valued notifications.
+assert coversIsMatching {
+  allSV implies all f: Filter, n: Notif | covers[f, n] iff coversLit[f, n]
+}
+check coversIsMatching for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
+assert overlapsIsOverlaps {
+  allSV implies all f: Filter, n: Notif | overlaps[f, n] iff overlapsLit[f, n]
+}
+check overlapsIsOverlaps for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
+// The closure leaves instances to check: some has two names, two
+// values and a filter that covers a notification with two values for
+// one attribute name.
+pred closedInstance {
+  allSV and #Name = 2 and #Value = 2
+  some f: Filter, n: Notif | coversLit[f, n] and some nm: Name | #n.a[nm] > 1
+}
+run closedInstance for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif expect 1
 
 // Requirements 6 (Monotonicity): "Adding an attribute to a notification
 // never stops a memo from covering it".
 assert monotonicity {
-  all m: Memo, n1, n2: Notif | n1.a in n2.a and memoCovers[m, n1] implies memoCovers[m, n2]
+  allSV implies all m: Memo, n1, n2: Notif | n1.a in n2.a and memoCoversLit[m, n1] implies memoCoversLit[m, n2]
 }
-check monotonicity for 4
+check monotonicity for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
 // Requirements 6: "An explicit attribute that replaces an injected one
 // removes an attribute as well as adding one, so this guarantee doesn't
@@ -136,16 +188,17 @@ run overlapsNotMonotone for 4 expect 1
 // Requirements 4 (Gating on demand): "A filter that constrains a facet
 // can only cover notifications containing that facet."
 assert gating {
-  all f: Filter, n: Notif | covers[f, n] implies f.cs.name in names[n]
+  allSV implies all f: Filter, n: Notif | coversLit[f, n] implies f.cs.name in names[n]
 }
-check gating for 4
+check gating for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
-// Requirements 7 (Union), the direction a bounded model can check: a
-// memo that covers a single-valued notification of N covers N.
+// Requirements 7 (Union): "A memo covers a notification exactly when it
+// covers one of its single-valued notifications".
 assert union {
-  all m: Memo, s, n: Notif | svOf[s, n] and memoCovers[m, s] implies memoCovers[m, n]
+  allSV implies all m: Memo, n: Notif |
+    memoCoversLit[m, n] iff some s: Notif | svOf[s, n] and memoCoversLit[m, s]
 }
-check union for 4
+check union for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
 // Overlaps 3: "Every filter that covers a notification overlaps it."
 assert coversImpliesOverlaps {

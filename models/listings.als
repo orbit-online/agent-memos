@@ -39,4 +39,4 @@ assert listingOrderIsDetermined {
     (some firstFilters[l1] & firstFilters[l2]
      or storePos[firstFilters[l1]] != storePos[firstFilters[l2]])
 }
-check listingOrderIsDetermined for 3
+check listingOrderIsDetermined for 3 expect 1

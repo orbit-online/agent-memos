@@ -139,7 +139,7 @@ assert shapeBroaderFirst {
   (counts and noPragmas) implies (all x: Ord | final[x] implies
     (all a, b: Block | b.scope in a.scope.broader implies pos[x, b] < pos[x, a]))
 }
-check shapeBroaderFirst for 4 but exactly 3 Block, exactly 6 Ord, 5 int
+check shapeBroaderFirst for 4 but exactly 3 Block, exactly 6 Ord, 5 int expect 1
 
 // Requirements 4: "The output then reads like a document, with each
 // store in the order its author wrote it." Without pragmas, blocks that

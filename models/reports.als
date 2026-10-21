@@ -32,7 +32,7 @@ pred printed[src, out: seq Ch] {
 assert printingIsInjective {
   all d1, d2, p: Detail | printed[d1.text, p.text] and printed[d2.text, p.text] implies d1.text = d2.text
 }
-check printingIsInjective for 3 but 4 seq
+check printingIsInjective for 3 but 4 seq expect 1
 
 // Every printed report line is one line.
 assert printedHasNoLineFeed {
@@ -91,7 +91,7 @@ pred readAsReport[a: Answer, i: Int] {
 assert reportLinesAreRecognised {
   all a: Answer, i: a.lines.inds | readAsReport[a, i] iff a.lines[i] = Report
 }
-check reportLinesAreRecognised for 3 but 5 seq
+check reportLinesAreRecognised for 3 but 5 seq expect 1
 
 // The same for `get` answers only: holds.
 assert reportLinesAreRecognisedInGet {

@@ -56,7 +56,7 @@ pred leftOutB[s: Store] { versionProblem[s] }
 assert versionProblemReadingsAgree {
   all s: Store | leftOutA[s] iff leftOutB[s]
 }
-check versionProblemReadingsAgree for 3 but 1 Store, 4 int
+check versionProblemReadingsAgree for 3 but 1 Store, 4 int expect 1
 
 // Reading a store: every store is either used or rejected, and a store
 // that is used with a newer minor still gets its problem reported.

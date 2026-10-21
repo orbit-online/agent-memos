@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # Run the Alloy models in this directory and summarise every command.
 #
-# Usage: models/check [-v] [--skip-known] [MODEL...]
+# Usage: models/check [-v] [--known] [--slow] [MODEL...]
 #
-#   MODEL         a model's file name without .als (default: all of them)
-#   -v            print the instance for every command, not only failures
-#   --skip-known  leave out the commands tagged `// KNOWN:` (the spec
-#                 errors this model already found), for a clean pass
-#   --slow        also run the models marked `// SLOW:` (minutes to hours)
+#   MODEL     a model's file name without .als (default: all of them)
+#   -v        print the spec text and instance of every command, not
+#             only of the failures
+#   --known   print the spec text of every known spec problem (a check
+#             with `expect 1`) and nothing else
+#   --slow    also run the models marked `// SLOW:` (minutes to hours)
 #
-# A check that holds or a run that finds what it expects is ok. A check
-# with a counterexample, or a run that contradicts its `expect`, is
-# FAIL: the comment above the command says which spec text it encodes,
-# and the instance Alloy found is printed under it.
+# A check passes when it holds, or, with `expect 1`, when it has a
+# counterexample: a known spec problem, shown as `known`. A run passes
+# when it finds an instance, or, with `expect 0`, when it finds none.
+# Anything else is FAIL: the comment above the command says which spec
+# text it encodes, and the instance Alloy found is printed under it. A
+# known problem that stops failing is a FAIL too, so its `expect 1`
+# can't go stale. Instances with an arithmetic overflow are left out.
 set -euo pipefail
 
 if ! command -v alloy6 >/dev/null || ! command -v jq >/dev/null; then
@@ -20,18 +24,20 @@ if ! command -v alloy6 >/dev/null || ! command -v jq >/dev/null; then
 fi
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-verbose=false skip_known=false slow=false models=()
+verbose=false known=false slow=false models=()
 for arg in "$@"; do
   case $arg in
     -v) verbose=true ;;
-    --skip-known) skip_known=true ;;
+    --known) known=true ;;
     --slow) slow=true ;;
-    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) models+=("$here/${arg%.als}.als") ;;
   esac
 done
 if ! ((${#models[@]})); then
   for model in "$here"/*.als; do
+    # lines.als is a library and has no commands
+    [[ $model == */lines.als ]] && continue
     if $slow || ! grep -q '^// SLOW:' "$model"; then models+=("$model"); fi
   done
 fi
@@ -39,8 +45,8 @@ fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-red=$'\e[31m' green=$'\e[32m' dim=$'\e[2m' bold=$'\e[1m' off=$'\e[0m'
-[[ -t 1 ]] || red='' green='' dim='' bold='' off=''
+red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' dim=$'\e[2m' bold=$'\e[1m' off=$'\e[0m'
+[[ -t 1 ]] || red='' green='' yellow='' dim='' bold='' off=''
 
 # The comment block right above `assert NAME` or `pred NAME` (or the
 # `check` or `run` command itself).
@@ -48,13 +54,14 @@ doc() {
   awk -v name="$2" '
     /^[[:space:]]*\/\// { buf = buf $0 "\n"; next }
     $1 ~ /^(assert|pred|check|run)$/ && ($2 == name || $2 == name "[" || index($2, name "{") == 1) { if (buf != "") { printf "%s", buf; exit } }
-    { buf = "" }' "$1"
+    { buf = "" }' "$1" | sed -e 's#^[[:space:]]*// \{0,1\}#    #'
 }
 
-# The instance for one command, without the integer and builtin noise.
+# The instance Alloy wrote for one command, without the integer and
+# builtin noise.
 instance() {
-  alloy6 exec -q -f -c "$2" -t text -o - "$1" 2>/dev/null |
-    grep -vE '^(---|univ=|Int=|seq/Int=|String=|none=)' |
+  # shellcheck disable=SC2016 # `$0` is an atom name
+  grep -vE '^(---|univ=|Int=|seq/Int=|String=|none=)' "$1" |
     sed -E -e 's#this/##g' -e 's#(^|[ {>=,])[a-z_]+/#\1#g' |
     grep -vE '^[^=]*=\{\}$' |
     grep -vE '^([A-Za-z_]+)=\{\1\$0\}$' |
@@ -86,45 +93,48 @@ render() {
     }'
 }
 
-fails=0 oks=0 skipped=0
+fails=0 oks=0 knowns=0
 for model in "${models[@]}"; do
   stem=$(basename "$model" .als)
   # `// HIDE: A B` in a model leaves those sigs and their fields out of
   # printed instances.
   hide=$(sed -n 's#^// HIDE: ##p' "$model" | tr ' ' '|')
   render_map=$(sed -n 's#^// RENDER: ##p' "$model")
-  printf '%s%s%s\n' "$bold" "$stem" "$off"
-  alloy6 exec -q -f -t json -o "$tmp/$stem" "$model" >"$tmp/$stem.log" 2>&1 || {
-    printf '  %sERROR%s\n' "$red" "$off"; sed 's/^/    /' "$tmp/$stem.log"; fails=$((fails + 1)); continue
-  }
+  $known || printf '%s%s%s\n' "$bold" "$stem" "$off"
+  # alloy6 also fails when a command misses its `expect`; only a missing
+  # receipt means the model didn't run.
+  alloy6 exec -q -f -n -t text -o "$tmp/$stem" "$model" >"$tmp/$stem.log" 2>&1 || true
+  if [[ ! -f $tmp/$stem/receipt.json ]]; then
+    printf '  %sERROR%s %s\n' "$red" "$off" "$stem"; sed 's/^/    /' "$tmp/$stem.log"; fails=$((fails + 1)); continue
+  fi
+  results=$(jq -r '.commands | to_entries[] | [.key, .value.type, (.value.expects | tostring), (((.value.solution // []) | map(.instances // [] | length) | add // 0) > 0 | tostring)] | @tsv' "$tmp/$stem/receipt.json")
   while IFS=$'\t' read -r name type expects found; do
-    comment=$(doc "$model" "$name")
-    if $skip_known && grep -q '// KNOWN:' <<<"$comment"; then
-      printf '  %sskip  %s%s\n' "$dim" "$name" "$off"; skipped=$((skipped + 1)); continue
-    fi
     if [[ $type == check ]]; then
-      if [[ $found == true ]]; then ok=false what="counterexample"; else ok=true what="holds"; fi
+      if [[ $found == true ]]; then what="counterexample"; else what="holds"; fi
+      if [[ $expects == 1 ]]; then [[ $found == true ]] && state=known || state=fail
+      else [[ $found == false ]] && state=ok || state=fail; fi
     else
       if [[ $found == true ]]; then what="instance"; else what="no instance"; fi
-      case $expects in
-        0) [[ $found == false ]] && ok=true || ok=false ;;
-        *) [[ $found == true ]] && ok=true || ok=false ;;
-      esac
+      if [[ $expects == 0 ]]; then [[ $found == false ]] && state=ok || state=fail
+      else [[ $found == true ]] && state=ok || state=fail; fi
     fi
-    if $ok; then
-      printf '  %sok%s     %-40s %s%s%s\n' "$green" "$off" "$name" "$dim" "$what" "$off"; oks=$((oks + 1))
-    else
-      printf '  %sFAIL%s   %-40s %s\n' "$red" "$off" "$name" "$what"; fails=$((fails + 1))
+    if $known; then
+      if [[ $state == known ]]; then printf '%s%s %s%s\n' "$bold" "$stem" "$name" "$off"; doc "$model" "$name"; echo; fi
+      continue
     fi
-    if ! $ok || $verbose; then
-      sed -e 's#^[[:space:]]*// \{0,1\}#    #' <<<"$comment"
-      [[ $found == true ]] && instance "$model" "$name"
+    case $state in
+      ok) printf '  %sok%s     %-40s %s%s%s\n' "$green" "$off" "$name" "$dim" "$what" "$off"; oks=$((oks + 1)) ;;
+      known) printf '  %sknown%s  %-40s %s%s%s\n' "$yellow" "$off" "$name" "$dim" "$what" "$off"; knowns=$((knowns + 1)) ;;
+      fail) printf '  %sFAIL%s   %-40s %s\n' "$red" "$off" "$name" "$what"; fails=$((fails + 1)) ;;
+    esac
+    if [[ $state == fail ]] || $verbose; then
+      doc "$model" "$name"
+      [[ $found == true ]] && instance "$tmp/$stem/$name-solution-0.txt"
       echo
     fi
-  done < <(jq -r '.commands | to_entries[] | [.key, .value.type, (.value.expects | tostring), (((.value.solution // []) | map(.instances // [] | length) | add // 0) > 0 | tostring)] | @tsv' "$tmp/$stem/receipt.json")
+  done <<<"$results"
 done
 
-printf '\n%s%d ok%s, %s%d failed%s' "$green" "$oks" "$off" "$red" "$fails" "$off"
-$skip_known && printf ', %d skipped' "$skipped"
-echo
+$known && exit 0
+printf '\n%s%d ok%s, %s%d known%s, %s%d failed%s\n' "$green" "$oks" "$off" "$yellow" "$knowns" "$off" "$red" "$fails" "$off"
 ((fails == 0))
