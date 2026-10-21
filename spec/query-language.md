@@ -463,7 +463,7 @@ Only text in an instruction that matches `lookup` is a lookup.
    name for N. N runs to the closing backtick, so it may contain `:`.
 4. The **listed filters** are the filters that overlap the
    notification made of the call's injected attributes, so a listing
-   omits what those attributes rule out (another account, a date
+   excludes what those attributes rule out (another account, a date
    that has passed). Each filter counts on its own: with the filters
    `arch=amd64 topic=x` and `topic=y` and the injected attribute
    `arch=arm64`, `` `memo:list:topic` `` lists `y` and not `x`.

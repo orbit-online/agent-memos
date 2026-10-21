@@ -59,8 +59,9 @@ A store's encoding specifies how the store states them.
    the store that the implementation can't read is a problem and is
    omitted as the store model specifies (store model, Problems), so a
    newer minor only ever removes instructions.
-   The store also has a `version` problem, which omits nothing, so the
-   user learns that the implementation needs upgrading.
+   The store also has a `version` problem, for which nothing is
+   omitted, so the user learns that the implementation needs
+   upgrading.
 3. An implementation that prints only an older minor output version
    rejects the store. Instructions written for a newer minor can rely
    on output an older version never prints. The reader can't tell from

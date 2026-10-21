@@ -77,8 +77,8 @@ never prints its version: a reader can't act on one.
 
 ## Scope
 
-The scope provides the reader with the context for a block, and can
-omit part of why a memo matched.
+The scope provides the reader with the context for a block, and need
+not show all of why a memo matched.
 
 1. A memo's scope is built from its filters that cover the call's
    notification. Each becomes a **clause**: the filter's
@@ -126,7 +126,7 @@ The result's memos are ordered as follows.
    to (store model, Pragmas and Memo references). A memo with a
    `before` pragma X is ordered before the memo X refers to. Both apply
    only when the two memos are in the result.
-2. Memos that 1 orders both before and after each other, directly or
+2. Memos ordered both before and after each other by 1, directly or
    through other memos, form a cycle. 1 sets no order among the memos
    of a cycle. Their pragmas toward memos outside it still apply. A
    cycle is not an error.
@@ -216,12 +216,13 @@ lines are about the reader's own call, which the reader can fix.
    `date-time` and `boolean`.
 3. The answer to a call has one report line, `BROKEN: PROBLEM:
    DETAIL`, for each problem present in the call that the user has to
-   fix. The line is printed whether or not the problem omitted anything
-   from the answer. PROBLEM is the name the problem's definition assigns
-   it: in the store model's Problems, in an encoding, in the
-   implementation or in another spec. DETAIL is printed last and names
-   where the problem is. The implementation defines the form of DETAIL,
-   beyond what the problem's definition requires it to name.
+   fix. The line is printed whether or not anything was omitted from
+   the answer because of it. PROBLEM is the name the problem's
+   definition assigns it: in the store model's Problems, in an
+   encoding, in the implementation or in another spec. DETAIL is
+   printed last and names where the problem is. The implementation
+   defines the form of DETAIL, beyond what the problem's definition
+   requires it to name.
 4. Report lines are always printed first, before any scope line:
    `MALFORMED:` lines in the order their written attributes were first
    passed, then `BROKEN:` lines in byte order. An answer with no report

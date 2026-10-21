@@ -163,7 +163,7 @@ same only if their bytes are. An encoding may restrict slugs further.
 ### Instructions
 
 The text an implementation prints for the memo, in any form: prose,
-Markdown, YAML or anything else. Instructions a store omits are empty.
+Markdown, YAML or anything else. Missing instructions are empty.
 
 ### Absent memos
 
@@ -225,7 +225,7 @@ A store omitted as a whole is not loaded: it participates in neither
 
 A **broken property** is one with a value its rules reject, or a
 property this spec doesn't define, other than an extension property
-(Extension properties). When a property that doesn't repeat is given
+(Extension properties). When a property that doesn't repeat is stated
 more than once, the implementation uses the last occurrence. Earlier
 occurrences are not checked.
 
@@ -240,8 +240,8 @@ occurrences are not checked.
 | `import` | An import of a name no loaded store has (Imports). | Nothing. Memo references through it resolve to nothing. The definitions the store relies on from it are missing. |
 
 A problem's detail names the store, then the memo or property. It
-names the store by its name, or, for an unnamed store, by however the
-implementation locates it.
+names the store by its name, or, for an unnamed store, by where the
+implementation found it.
 The output spec specifies how problems are shown (output, Reports).
 
 ## Linting
