@@ -18,9 +18,10 @@ meaning in this spec.
 
 - **File**: one store. A file name has no meaning, its extension
   included. A caller that loads several files loads several stores.
-- **Entry**: a named part of a file (Layout).
-- **Section**: an entry that contains one group of the properties of
-  the store or of a memo (Store sections, Memo sections).
+- **Entry**: a named part of a file ([Layout](#layout)).
+- **Section**: an entry that contains one group of the properties of the
+  store or of a memo ([Store sections](#store-sections), [Memo
+  sections](#memo-sections)).
 
 | Store model | File format |
 |---|---|
@@ -34,7 +35,7 @@ meaning in this spec.
 | annotations | `SLUG/annotations` |
 | instructions | `SLUG/instructions` |
 | extension properties | `@` keys in any key-value section |
-| memo order | the order of `instructions` entries (Memo order) |
+| memo order | the order of `instructions` entries ([Memo order](#memo-order)) |
 
 ## Design goal
 
@@ -46,7 +47,8 @@ possible around the text that matters.
 
 Format versions are numbered as the versions spec specifies. A store
 states its format version in `format`. The format version is the store's
-encoding version (versions, What a store states).
+encoding version ([versions, What a store
+states](../versions.md#what-a-store-states)).
 
 1. A file has the same meaning across minor versions when it encodes
    the same store, with the same problems.
@@ -56,9 +58,9 @@ encoding version (versions, What a store states).
 
 ## Layout
 
-A store is UTF-8. A file that isn't valid UTF-8 is an `encoding`
-problem (Problems). Lines end in a line feed (0x0A). Everywhere in a
-store, a carriage return (0x0D) right before a line feed is ignored.
+A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
+([Problems](#problems)). Lines end in a line feed (0x0A). Everywhere in
+a store, a carriage return (0x0D) right before a line feed is ignored.
 
 A store is a txtar archive. The txtar format specifies the rules below,
 restated so this spec is self-contained. They conform to the
@@ -89,18 +91,19 @@ at v0.52.0.
    extractor defines how it handles them.
 3. An entry whose name has no slash belongs to the store. An entry
    named `SLUG/SECTION` belongs to the memo SLUG.
-4. An entry with any element that starts with `@` (0x40) belongs to
-   the author (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An
-   implementation ignores it beyond Entry names 1 and 2. A slug that
-   starts with `@` therefore names no memo.
+4. An entry with any element that starts with `@` (0x40) belongs to the
+   author (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An
+   implementation ignores it beyond [Entry names 1 and 2](#entry-names).
+   A slug that starts with `@` therefore names no memo.
 5. Every other entry is an error unless it is a section this spec
    defines: a store section at the root, a memo section as
    `SLUG/SECTION`. A slug can't equal the name of a store section the
-   store has (Entry names 2).
-6. Besides the store model's rules for slugs (store model, Slug), a
-   slug doesn't end in a space (0x20) or tab (0x09). A slug that starts
-   with white space (Layout 1) has no txtar form, since a marker line
-   trims it from the name.
+   store has ([Entry names 2](#entry-names)).
+6. Besides the store model's rules for slugs ([store model,
+   Slug](../store-model.md#slug)), a slug doesn't end in a space (0x20)
+   or tab (0x09). A slug that starts with white space ([Layout
+   1](#layout)) has no txtar form, since a marker line trims it from the
+   name.
 
 Entries may appear in any order. Suggested order: the store's sections
 first, right after the comment (`store`, `imports`, `facets`, `terms`),
@@ -134,42 +137,45 @@ key, is an error.
    The marker line bounds it, so the next entry is unaffected.
 3. Outside here-documents, a line starting with `#` is a comment and is
    dropped when parsing. Inside a here-document, it is content.
-4. Blank lines (output, Layout 2) outside here-documents are dropped
-   when parsing.
-5. A key that starts with `@` is an extension property (store model,
-   Extension properties). Any other key is an error unless the section
-   defines it, as a fixed set or by a grammar.
+4. Blank lines ([output, Layout 2](../output.md#layout)) outside
+   here-documents are dropped when parsing.
+5. A key that starts with `@` is an extension property ([store model,
+   Extension properties](../store-model.md#extension-properties)). Any
+   other key is an error unless the section defines it, as a fixed set
+   or by a grammar.
 6. A section defines, for each of its keys, whether the key repeats.
    When a key that doesn't repeat appears on several lines, the
-   implementation uses the last line (store model, Problems,
-   `duplicate-property`). Earlier lines are not checked.
+   implementation uses the last line ([store model,
+   Problems](../store-model.md#problems), `duplicate-property`). Earlier
+   lines are not checked.
 
 ### Free-form
 
 Text in whatever form the implementation and its readers use: prose,
 Markdown, YAML or anything else. Leading and trailing blank lines
-(output, Layout 2) are trimmed. A line made of one or more
-`\` and then a marker line loses one `\`. For example, `\-- x --`
-reads as `-- x --`, and `\\-- x --` as `\-- x --`. Every other line is
-kept as written. The line feed ending the last line is not part of the
-text. Free-form text has no comments and no other escapes. A memo's
-instructions have a txtar form only when they are the block an
-implementation prints for them (output, Layout 2).
+([output, Layout 2](../output.md#layout)) are trimmed. A line made of
+one or more `\` and then a marker line loses one `\`. For example, `\--
+x --` reads as `-- x --`, and `\\-- x --` as `\-- x --`. Every other
+line is kept as written. The line feed ending the last line is not part
+of the text. Free-form text has no comments and no other escapes. A
+memo's instructions have a txtar form only when they are the block an
+implementation prints for them ([output, Layout
+2](../output.md#layout)).
 
 ## Store sections
 
 ### `store`
 
-Key-value: the properties of the store itself (store model, Store
-properties). The section and its keys `format`, `memo` and `output`
-are required.
+[Key-value](#key-value): the properties of the store itself ([store
+model, Store properties](../store-model.md#store-properties)). The
+section and its keys `format`, `memo` and `output` are required.
 
 | Key | Repeats | Value |
 |---|---|---|
-| `format` | no | The oldest format version the store needs (Versions). |
+| `format` | no | The oldest format version the store needs ([Versions](#versions)). |
 | `memo` | no | The store's memo version. |
 | `output` | no | The store's output version. |
-| `name` | no | The store's name (store model, Name). |
+| `name` | no | The store's name ([store model, Name](../store-model.md#name)). |
 | `description` | no | The store's description. |
 
 ```
@@ -183,16 +189,17 @@ description=Engineering practices shared across the team's repos.
 
 ### `imports`
 
-Key-value, one line per import (store model, Imports). The value is
-the imported store's name.
+[Key-value](#key-value), one line per import ([store model,
+Imports](../store-model.md#imports)). The value is the imported store's
+name.
 
 | Key | Repeats | Value |
 |---|---|---|
 | `import` | yes | A store name, imported under its deduced alias. |
 | any other key not starting with `@` | no | A store name, imported under the key as its alias. |
 
-An `@` key here is an extension property (Key-value 5). Its extension
-specifies whether it is an import.
+An `@` key here is an extension property ([Key-value 5](#key-value)).
+Its extension specifies whether it is an import.
 
 ```
 -- imports --
@@ -211,11 +218,11 @@ has no txtar form.
 Both sections: each line is one definition, in the order of the lines,
 so an attribute name, or a value, on several lines has several
 definitions. A here-document that contains a line feed is an error. An
-`@` key here is an extension property (Key-value 5). Its extension
-specifies whether it is a definition.
+`@` key here is an extension property ([Key-value 5](#key-value)). Its
+extension specifies whether it is a definition.
 
-`facets`: key-value lines defining attribute names (store model,
-Definitions). The section is optional.
+`facets`: key-value lines defining attribute names ([store model,
+Definitions](../store-model.md#definitions)). The section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -227,8 +234,9 @@ topic=A system, tool or kind of artifact the work is about
 activity=The kind of work done within a topic
 ```
 
-`terms`: key-value lines defining values of attribute names (store
-model, Definitions). The section is optional.
+`terms`: key-value lines defining values of attribute names ([store
+model, Definitions](../store-model.md#definitions)). The section is
+optional.
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -244,15 +252,17 @@ repo=example/* The team's open-source repos
 
 The value ends at the first space or tab that isn't escaped, so a space
 in it is `\ `. A value with no definition after it has an empty
-definition, which is valid (store model, Linting 4).
+definition, which is valid ([store model, Linting
+4](../store-model.md#linting)).
 
 ## Memo sections
 
 ### `pragmas`
 
-Key-value, one line per pragma (store model, Pragmas), keyed `filter`,
-`before`, `after` and `state`. The section is optional. A memo's
-filters are in the order of their `filter` lines.
+[Key-value](#key-value), one line per pragma ([store model,
+Pragmas](../store-model.md#pragmas)), keyed `filter`, `before`, `after`
+and `state`. The section is optional. A memo's filters are in the order
+of their `filter` lines.
 
 The value after `filter=` is the filter exactly as written in the query
 language. The first `=` on the line ends the key, so the filter's own
@@ -275,8 +285,9 @@ filter=activity=coding language=go
 
 ### `annotations`
 
-Key-value, one line per annotation (store model, Annotations), keyed
-`rationale`. The section is optional.
+[Key-value](#key-value), one line per annotation ([store model,
+Annotations](../store-model.md#annotations)), keyed `rationale`. The
+section is optional.
 
 ```
 -- go-errors/annotations --
@@ -290,45 +301,48 @@ EOF
 
 ### `instructions`
 
-Free-form: the memo's instructions (store model, Instructions).
-Optional: a memo without this section has empty instructions.
+[Free-form](#free-form): the memo's instructions ([store model,
+Instructions](../store-model.md#instructions)). Optional: a memo without
+this section has empty instructions.
 
 ## Memo order
 
 A store orders its memos by the position of their `instructions`
 entries: the memo whose `instructions` entry appears first is ordered
-first. The other entries are ignored for order. Entries may still
-appear in any order (Layout).
+first. The other entries are ignored for order. Entries may still appear
+in any order ([Layout](#layout)).
 
 ## Problems
 
-The store model's Problems apply, with these additions.
+The [store model's Problems](../store-model.md#problems) apply, with
+these additions.
 
 | Problem | Rule | Omitted |
 |---|---|---|
-| `encoding` | The file isn't UTF-8 (Layout). | The store. |
+| `encoding` | The file isn't UTF-8 ([Layout](#layout)). | The store. |
 | `version` | The `store` section is missing. | The store. |
-| `entry` | An entry name names no section, or breaks Layout other than by appearing more than once. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
+| `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
 
 Each `a` beside `a/b` pair is one problem.
 
-A line that breaks Syntaxes or the rules of its section is a broken
-property of whatever the section contains. A key that doesn't repeat,
-written on more than one line, makes no broken property (Key-value 6).
-The problem is `store` in `store`, `pragmas` in `pragmas`, and
-`property` in `imports`, `facets`, `terms` or `annotations`. A broken
-`format`, `memo` or `output` line is a `version` problem instead. For a
-broken `filter` line, only that filter is omitted. An unterminated
-here-document in `pragmas` (Key-value 2) is the exception: it breaks
-the section, so the memo is omitted.
+A line that breaks [Syntaxes](#syntaxes) or the rules of its section is
+a broken property of whatever the section contains. A key that doesn't
+repeat, written on more than one line, makes no broken property
+([Key-value 6](#key-value)). The problem is `store` in `store`,
+`pragmas` in `pragmas`, and `property` in `imports`, `facets`, `terms`
+or `annotations`. A broken `format`, `memo` or `output` line is a
+`version` problem instead. For a broken `filter` line, only that filter
+is omitted. An unterminated here-document in `pragmas` ([Key-value
+2](#key-value)) is the exception: it breaks the section, so the memo is
+omitted.
 
 A problem's detail names the store, then the entry.
 
 ## Linting
 
-Valid but likely mistakes, besides those of the store model (store
-model, Linting), which linters may check:
+Valid but likely mistakes, besides those of the store model ([store
+model, Linting](../store-model.md#linting)), which linters may check:
 
 1. A blank line in a key-value section.
 2. A memo whose entries are not adjacent.
