@@ -357,7 +357,7 @@ Whatever its wording, the instruction conveys:
    never appear in a scope.
 6. Scopes form a tree of broader and narrower ones. The output is
    ordered by that tree, like sections and subsections. Apart from that,
-   blocks are printed in store order.
+   blocks keep the order their memos have in their stores.
 7. `MALFORMED:` lines appear only at the start of an answer. Each
    reports that the call had a malformed attribute, which was omitted.
    The answer may therefore lack memos. The reason names what to fix.
