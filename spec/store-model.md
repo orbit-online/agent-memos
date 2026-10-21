@@ -6,13 +6,13 @@ indicative and "may" grants a permission; text labelled Informative or
 Suggested states no requirement.
 
 This spec says what a store holds and what it means, whatever it is
-stored in. What a memo's filters mean is the query language's
-([query-language.md](query-language.md)); what an implementation
-prints is the output spec's ([output.md](output.md)). How a store is
-written down is an encoding's: [encodings/txtar.md](encodings/txtar.md)
-defines one. How an implementation loads stores and evaluates calls is
-not part of this spec, except for what the implementation leaves out of
-a broken store (Problems).
+stored in. The query language ([query-language.md](query-language.md))
+specifies what a memo's filters mean. The output spec
+([output.md](output.md)) specifies what an implementation prints. An
+encoding specifies how a store is written down:
+[encodings/txtar.md](encodings/txtar.md) defines one. This spec doesn't
+specify how an implementation loads stores and evaluates calls, except
+for what the implementation leaves out of a broken store (Problems).
 
 ## Model
 
@@ -148,8 +148,8 @@ same only if their bytes are. An encoding may restrict slugs further.
 
 1. A memo's filters are ORed (query language, Matching 1). Their order
    is the order the store gives them.
-2. How an implementation orders instructions through `before` and
-   `after` is the output spec's (output, Order).
+2. The output spec specifies how an implementation orders instructions
+   through `before` and `after` (output, Order).
 
 ### Annotations
 
@@ -180,7 +180,7 @@ checked for problems, and its slug is still taken.
 
 A store or a memo may carry properties whose names start with `@`. They
 belong to an extension. An implementation without that extension
-ignores them. Whether one repeats is that extension's. An extension
+ignores them. That extension specifies whether one repeats. An extension
 property's value may be a memo reference; it resolves as any other does.
 
 ## Memo references
@@ -199,10 +199,10 @@ left to a linter (Linting 3).
 
 ## Memo order
 
-A store orders its memos. How it orders them is the encoding's.
+A store orders its memos. Each encoding specifies how they are ordered.
 The **store order** is the order the stores give their memos: stores in
-the order the call lists them (a call parameter, not part of this
-spec), and the memos of one store as the store orders them. It never
+the order the call lists them (a call parameter, which this spec doesn't
+specify), and the memos of one store as the store orders them. It never
 comes from slugs or store names.
 
 ## Problems
@@ -237,11 +237,11 @@ occurrence, and its value is checked after that.
 A problem's detail names the store, then the memo or property. It
 names the store by its name, or, for an unnamed store, however the
 implementation locates it.
-How problems are shown is the output spec's (output, Reports).
+The output spec specifies how problems are shown (output, Reports).
 
 ## Linting
 
-Valid but likely mistakes, which this spec leaves to linters:
+Valid but likely mistakes, which linters may check:
 
 1. A memo with no filter, which never matches.
 2. A memo whose instructions make it absent (Absent memos).

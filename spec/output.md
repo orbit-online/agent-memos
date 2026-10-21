@@ -7,18 +7,18 @@ Suggested states no requirement.
 
 This spec says what an implementation prints for a reader to act on:
 which memos' instructions appear, in what order, and how the reader
-learns what each applies to. Which memos a call selects is the query
-language's ([query-language.md](query-language.md)); what a store holds,
-however it is stored, is the store model's
-([store-model.md](store-model.md)). Words those specs define carry the
-meaning those specs give them.
+learns what each applies to. The query language
+([query-language.md](query-language.md)) specifies which memos a call
+selects. The store model ([store-model.md](store-model.md)) specifies
+what a store holds, however it is stored. Words those specs define
+carry the meaning those specs give them.
 
 It says what the answer to a lookup (`` `memo:get:N` ``,
 `` `memo:list` `` or `` `memo:list:N` ``) contains and how it reads.
 Stores are portable between implementations, so a store's
 instructions can tell a reader only what this spec says about the
-answer. These are the implementation's (query language, Lookups 6): how
-a lookup is carried out, how its answer reaches the reader, flags,
+answer. The implementation defines these (query language, Lookups 6):
+how a lookup is carried out, how its answer reaches the reader, flags,
 diagnostics outside the answer, other commands, and files that deliver
 answers ahead of time to a reader that can't carry out a lookup. An
 implementation that delivers answers some other way also provides the
@@ -200,8 +200,9 @@ lines are about the reader's own call, which the reader can fix.
    byte, however often that written attribute is passed:
    `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the written attribute
    (query language, Notifications) as the call carried it, escapes
-   included, except for line feeds (4). How ATTRIBUTE shows a byte the
-   answer's delivery can't transmit (Transport) is the implementation's.
+   included, except for line feeds (4). The implementation defines how
+   ATTRIBUTE shows a byte the answer's delivery can't transmit
+   (Transport).
 2. REASON is the first of these that applies:
    - `transport`: the attribute holds a byte the call's transport
      can't transmit (query language, Notifications);
@@ -216,9 +217,9 @@ lines are about the reader's own call, which the reader can fix.
    whether or not it left anything out of that answer. PROBLEM is the
    name the problem's definition gives it: in the store model's
    Problems, in an encoding, in the implementation or in another spec.
-   DETAIL comes last and says where the problem is. Its form is the
-   implementation's, beyond what the problem's definition says it
-   names.
+   DETAIL comes last and says where the problem is. The implementation
+   defines the form of DETAIL, beyond what the problem's definition says
+   it names.
 4. Report lines always come first, before any scope line:
    `MALFORMED:` lines in the order their written attributes were first
    passed, then `BROKEN:` lines in byte order. An answer with no report
@@ -310,10 +311,11 @@ path=~/src/** # [matching=glob]
 
 ## Transport
 
-How an answer reaches the reader is the implementation's (see the start
-of this spec), but the reader gets the answer's bytes as this spec gives
-them. The implementation never changes a byte to make the answer fit
-the way it delivers answers, except in a report line (Reports 1 and 3).
+The implementation defines how an answer reaches the reader (see the
+start of this spec), but the reader gets the answer's bytes as this
+spec gives them. The implementation never changes a byte to make the
+answer fit the way it delivers answers, except in a report line
+(Reports 1 and 3).
 It leaves out only what 1 and 2 say.
 
 1. When it can't transmit a byte of a memo's block, or of that memo's

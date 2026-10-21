@@ -68,16 +68,16 @@ Attributes also differ in who supplies them:
   implementation can determine on its own, such as `date` and `time`,
   and values describing the environment it runs in.
 
-How the implementation obtains injected values is not part of the
-query language.
+The query language doesn't specify how the implementation obtains
+injected values.
 
 The two distinctions are independent: the implementation may inject a
 classification attribute into a notification. An explicit attribute may
 be a situation, such as `path` or `hook`.
 
-Call parameters (which stores to search, how to order the results) and
-memo metadata (whether a memo is enabled) are not part of the query
-language.
+The query language doesn't specify call parameters (which stores to
+search, how to order the results) or memo metadata (whether a memo is
+enabled).
 
 ## Requirements
 
@@ -142,11 +142,10 @@ A store's query language version follows from its memo version
 3. A notification states no version; it is read at the
    implementation's own.
 4. A store's filters, its definitions and the lookups in its
-   instructions are read at the implementation's version too. Whether
-   the implementation rejects or uses the store is versions.md's
-   (Reading a store). How the implementation reads older lookups
-   (rewriting them, supporting a single major version) is the
-   implementation's.
+   instructions are read at the implementation's version too.
+   versions.md specifies whether the implementation rejects or uses the
+   store (Reading a store). The implementation defines how it reads
+   older lookups (rewriting them, supporting a single major version).
 
 ## Grammar
 
@@ -209,7 +208,7 @@ glob       = "*" / "?"
   `NAME={}`.
 - Unescaped `*` and `?` form a glob (Globs). An unescaped glob byte
   where globs aren't allowed (Globs) is an error.
-- How a memo's filters are stored is not part of the query language.
+- The query language doesn't specify how a memo's filters are stored.
 - Every byte with a meaning is ASCII. Bytes from 0x80 up carry none:
   the query language requires no encoding.
 - The grammar reads every value as bytes. What a value means (a glob,
@@ -239,8 +238,8 @@ Lookups and listing lines (output, Listings) use the same form, so an
 agent copies an attribute from one to another, or into a call, as it
 stands.
 
-How a call carries the written notification is the transport's. A
-written attribute holding a byte the transport can't transmit is
+The transport determines how a call carries the written notification.
+A written attribute holding a byte the transport can't transmit is
 malformed (6). The transport passes it on as malformed instead of
 dropping it silently.
 
@@ -272,7 +271,7 @@ dropping it silently.
      when an explicit attribute replaces it (4). The problem's detail
      is the attribute.
 
-   How the report reaches the caller is not part of the query language.
+   The query language doesn't specify how the report reaches the caller.
 
 ## Types
 
@@ -281,7 +280,7 @@ Values are typed: strings, paths, booleans, and the date and time types
 
 A type belongs to an attribute name, never to a single value or
 constraint, so nothing in a filter or a notification spells it out.
-Which attribute names have which type is the implementation's. An
+The implementation defines which attribute names have which type. An
 attribute name without a declared type is a string. A value in a filter
 that doesn't fit the type of its attribute name is an error. In a set,
 each member is checked on its own. For a notification, see
@@ -325,7 +324,7 @@ All three are ordered.
   Seconds of `60` and the offset `-00:00` are invalid.
 - A `date-time` always carries `Z` or an offset, so it names one
   instant. A `full-date` or a `partial-time` carries none: it is local,
-  in a timezone that is not part of the query language.
+  in a timezone the query language doesn't specify.
 
 With `date` declared a `full-date`, a memo valid from one date until
 another constrains it: `date>=2026-10-01 date<=2026-12-31`. With `time`
@@ -357,9 +356,9 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
    stands for the set of its **single-valued notifications**, one for
    each combination across attribute names. A filter covers the
    notification when it covers one of them. Multiple attributes with
-   the same attribute name are therefore alternatives. Telling the
-   reader of an instruction which of them it applies to is not part of
-   the query language.
+   the same attribute name are therefore alternatives. The query
+   language doesn't specify how the reader of an instruction is told
+   which of them it applies to.
 4. Constraints, satisfied by a single-valued notification when:
    - `NAME=VALUE`: its attribute NAME has VALUE.
    - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
@@ -444,7 +443,7 @@ list       = %s"list" [ ":" name ]
 get        = %s"get:" written   ; Notifications
 ```
 
-Which memos take part in a lookup is not part of the query language.
+The query language doesn't specify which memos take part in a lookup.
 Only text in an instruction that matches `lookup` is a lookup.
 
 1. The backticks delimit the lookup. A backtick (0x60) inside one is
@@ -472,8 +471,8 @@ Only text in an instruction that matches `lookup` is a lookup.
    matching, as its author meant. A value that isn't listed is still
    valid.
 6. An agent needs an instruction saying what to do with a lookup.
-   How it carries one out (a command, a tool call, a library call) and
-   how the answer is printed are not part of the query language.
+   The query language doesn't specify how the agent carries one out (a
+   command, a tool call, a library call) or how the answer is printed.
 
 ## Extensions
 

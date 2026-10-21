@@ -36,7 +36,7 @@ for minor versions instead (output, Versions 1).
 - **Encoding version**: the oldest version of its encoding the store
   needs, as that encoding defines it.
 
-How a store states them is its encoding's.
+A store's encoding specifies how the store states them.
 
 ## Memo versions
 

@@ -7,10 +7,10 @@ Suggested states no requirement.
 
 This spec is an encoding of the store model
 ([store-model.md](../store-model.md)): it says how a store is written
-down as a txtar file. What a store holds and means is the store model's;
-what a memo's filters mean is the query language's
-([query-language.md](../query-language.md)); how versions work is
-[versions.md](../versions.md)'s. Words those specs define carry the
+down as a txtar file. The store model specifies what a store holds and
+means. The query language ([query-language.md](../query-language.md))
+specifies what a memo's filters mean. [versions.md](../versions.md)
+specifies how versions work. Words those specs define carry the
 meaning those specs give them.
 
 ## Model
@@ -59,8 +59,8 @@ A store is UTF-8. A file that isn't valid UTF-8 is an `encoding`
 problem (Problems). Lines end in a line feed (0x0A). Everywhere in a
 store, a carriage return (0x0D) right before a line feed is ignored.
 
-A store is a txtar archive. The rules below are txtar's, restated so
-this spec stands on its own. They follow the
+A store is a txtar archive. The txtar format specifies the rules below,
+restated so this spec stands on its own. They follow the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
 at v0.52.0.
 
@@ -84,8 +84,7 @@ at v0.52.0.
    names byte for byte. A name that appears more than once takes its
    last entry. Every other rule applies to that entry only. Names that
    differ only in ways a file system ignores, such as case or Unicode
-   normalization, are valid. How an extractor handles them is the
-   extractor's.
+   normalization, are valid. Each extractor defines how it handles them.
 3. An entry whose name has no slash belongs to the store. An entry
    named `SLUG/SECTION` belongs to the memo SLUG.
 4. An entry with any element that starts with `@` (0x40) is the
@@ -144,8 +143,8 @@ key, is an error.
 
 ### Free-form
 
-Text whose form this spec leaves to the implementation and to whatever
-reads it: prose, Markdown, YAML or anything else. Leading and trailing
+Text whose form the implementation and whatever reads it determine:
+prose, Markdown, YAML or anything else. Leading and trailing
 blank lines (output, Layout 2) are trimmed. A line made of one or more
 `\` and then a marker line loses one `\`. For example, `\-- x --`
 reads as `-- x --`, and `\\-- x --` as `\-- x --`. Every other line is
@@ -189,8 +188,8 @@ the imported store's name.
 | `import` | yes | A store name, imported under its deduced alias. |
 | any other key not starting with `@` | no | A store name, imported under the key as its alias. |
 
-An `@` key here is an extension property (Key-value 5). Whether it is
-an import is its extension's.
+An `@` key here is an extension property (Key-value 5). Its extension
+specifies whether it is an import.
 
 ```
 -- imports --
@@ -209,8 +208,8 @@ has no txtar form.
 Both sections: each line is one definition, in the order of the lines,
 so a repeated key gives an attribute name, or a value, several
 definitions. A here-document holding a line feed is an error. An `@`
-key here is an extension property (Key-value 5). Whether it is a
-definition is its extension's.
+key here is an extension property (Key-value 5). Its extension
+specifies whether it is a definition.
 
 `facets`: key-value lines defining attribute names (store model,
 Definitions). The section is optional.
@@ -326,7 +325,7 @@ A problem's detail names the entry after the store.
 ## Linting
 
 Valid but likely mistakes, besides the store model's (store model,
-Linting), which this spec leaves to linters:
+Linting), which linters may check:
 
 1. A blank line in a key-value section.
 2. A memo whose entries are not adjacent.
