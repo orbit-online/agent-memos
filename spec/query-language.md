@@ -1,8 +1,8 @@
 # memo query language
 
 Version: query 1.0. Status: draft. This spec is normative: an implementation that disagrees
-with it is wrong. A rule is stated in the indicative and "may" grants a
-permission; text labelled Informative or Suggested states no
+with it is wrong. A rule is stated in the indicative. The word "may"
+grants a permission. Text labelled Informative or Suggested states no
 requirement.
 
 ## Model
@@ -10,8 +10,8 @@ requirement.
 An implementation matches memos to a session the way content-based
 filtering in the Siena event notification service does.[^siena] Each
 memo has filters. A memo applies to a call when any of its filters
-matches the call's notification. Facet and focus come from
-[faceted classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganathan]
+matches the call's notification. The terms facet and focus are
+borrowed from [faceted classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganathan]
 
 A word set in bold is defined there and has that meaning throughout
 this spec.
@@ -36,14 +36,14 @@ this spec.
   completion of it: the notification with attributes added for any
   attribute names it lacks (Overlaps).
 - **Lookup**: a request written in an instruction, of two kinds
-  (Lookups): listing possible attribute names or values, and getting the
-  memos that cover a notification.
+  (Lookups): listing possible attribute names or values, and requesting
+  the memos that cover a notification.
 - **Alternatives**: things of which one is enough: the values of an
   `=` set constraint, a memo's filters, or a notification's attributes
   with the same attribute name (Matching).
 
-Attributes come in two kinds. Matching treats them alike; they differ in
-what they say.
+There are two kinds of attributes. Matching treats both kinds alike.
+They differ in what they describe.
 
 - **Classification**: what an instruction is about. The attribute name
   of a classification attribute is a **facet**, its value a **term**,
@@ -56,7 +56,7 @@ what they say.
 The line between the two isn't sharp: a path can be what an instruction
 is about as much as where it is delivered. Nothing in the query language
 depends on it. Facet, focus and term are the words for what
-instructions are classified by; attribute name, attribute and value are
+instructions are classified by. Attribute name, attribute and value are
 the words for the notation, and apply to every attribute.
 
 Attributes also differ in who supplies them:
@@ -64,8 +64,8 @@ Attributes also differ in who supplies them:
 - **Explicit**: passed by the caller (`topic=memos`, `hook=startup`,
   `path=~/src/app`).
 - **Injected**: added to the notification by the implementation itself,
-  without the caller naming them. Injected attributes hold values the
-  implementation can determine on its own, such as `date` and `time`,
+  without the caller naming them. Injected attributes, such as `date`
+  and `time`, have values the implementation can determine on its own,
   and values describing the environment it runs in.
 
 The query language doesn't specify how the implementation obtains
@@ -95,17 +95,17 @@ names the rules that follow from it.
 4. **Gating on demand.** A filter that constrains a facet can only
    cover notifications containing that facet. (Matching 4.)
 5. **No combinatorial writing.** Neither a memo nor a call spells out
-   combinations. Alternatives within an attribute name go in a set
-   constraint. Alternatives across attribute names go in separate
-   filters. A notification lists each attribute once. (Matching 1, 3
-   and 4.)
+   combinations. Alternatives within an attribute name are written as a
+   set constraint. Alternatives across attribute names are written as
+   separate filters. A notification lists each attribute once. (Matching
+   1, 3 and 4.)
 6. **Monotonicity.** Adding an attribute to a notification never stops
    a memo from covering it, so the outcome stays predictable as a
    caller passes more attributes. No operator tests for the absence of
    a value. (Matching 3 and 4.) An explicit attribute that replaces an
    injected one removes an attribute as well as adding one, so this
-   guarantee doesn't cover it. Overlaps is not monotone, by design: more
-   attributes leave fewer completions.
+   guarantee doesn't cover it. Overlaps is not monotone, by design: a
+   notification with more attributes has fewer completions.
 7. **Union.** A memo covers a notification exactly when it covers
    one of its single-valued notifications, so results for each attribute
    can be computed independently and combined. (Matching 3.)
@@ -114,7 +114,7 @@ names the rules that follow from it.
    (Overlaps.)
 9. **No surprises.** Dates and times are written as in RFC 3339, with
    its meaning unchanged. The notation is never ambiguous and has no
-   quoting. A notification holds only concrete data. (Grammar,
+   quoting. A notification contains only concrete data. (Grammar,
    Notifications, Types, Globs, Lookups.)
 10. **Versions.** Every filter, notification and lookup is read
     at a known version, so a change to the language has a source and a
@@ -123,7 +123,7 @@ names the rules that follow from it.
 
 ## Versions
 
-Versions are numbered as [versions.md](versions.md) says. One version
+Versions are numbered as [versions.md](versions.md) specifies. One version
 spans everything this spec defines: filters, notifications and lookups.
 A store's query language version is determined by its memo version
 (versions.md, Memo versions).
@@ -139,8 +139,8 @@ A store's query language version is determined by its memo version
 2. A lookup in a memo's instructions is written in the query language
    version that its store's memo version names, so migrating a store
    migrates its lookups too.
-3. A notification has no version; it is read at the
-   implementation's own.
+3. A notification has no version. It is read at the implementation's
+   version.
 4. A store's filters, its definitions and the lookups in its
    instructions are read at the implementation's version too.
    The versions spec (versions.md) specifies whether the implementation
@@ -151,7 +151,7 @@ A store's query language version is determined by its memo version
 ## Grammar
 
 In [ABNF](https://www.rfc-editor.org/rfc/rfc5234). Its terminal values
-are bytes, the encoding RFC 5234 section 2.4 leaves to the
+are bytes, the encoding that RFC 5234 section 2.4 delegates to the
 specification using it. `%s"..."` strings are case-sensitive
 ([RFC 7405](https://www.rfc-editor.org/rfc/rfc7405)):
 
@@ -175,8 +175,8 @@ glob       = "*" / "?"
 ```
 
 - Notation is never ambiguous: a byte is escaped wherever it would
-  otherwise be read with its meaning. New operators and special bytes
-  follow the same rule.
+  otherwise be read with its meaning. The same rule applies to new
+  operators and special bytes.
 - Only the bytes the notation uses, and `[` and `]`, are reserved:
   - space and tab separate constraints;
   - a line feed ends a filter;
@@ -184,40 +184,40 @@ glob       = "*" / "?"
   - `\`, `,`, `{`, `}`, `*` and `?` have a meaning in values;
   - `[` and `]` have no meaning yet, so a value escapes them.
 
-  Every other byte, control characters included, stands for itself.
+  Every other byte, control characters included, is literal.
 - An attribute name has no escapes, so it contains none of the reserved
   bytes and no backtick (Lookups 1). An attribute name starting with `@`
   belongs to an extension (Extensions).
 - The operator is the whole run of `!`, `=`, `<` and `>` bytes after the
   attribute name, and must be one of the six: `a<>b` is an error
   (unknown operator `<>`). A value that starts with one of those bytes
-  escapes it (`a<\=b`); after its first byte a value may contain them.
+  escapes it (`a<\=b`). After its first byte, a value may contain them.
 - In a value, a backslash makes the next byte literal. That byte may
   be any byte but a line feed. There is no quoting.
-- Reading a value removes its escapes and leaves its bytes, each either
-  literal or, for an unescaped `*` or `?`, special to a glob. Two values
+- Reading a value removes its escapes. Each remaining byte is literal
+  or, for an unescaped `*` or `?`, special to a glob. Two values
   **read the same** when, after reading, their bytes are the same and
   the same bytes are special to a glob in both: `rel\ease` and `release`
   read the same, `rel\ease*` and `release*` too, `a\*` and `a*` don't.
   When one of two values is a set and the other isn't, the other reads
-  as a set with that one member. Two sets read the same when every
-  member of each reads the same as a member of the other: `{a}`,
-  `{a,a}` and `a` read the same.
-- Braces only ever form a set, and only as the whole value; a brace
+  as a set whose only member is that value. Two sets read the same
+  when every member of each reads the same as a member of the other:
+  `{a}`, `{a,a}` and `a` read the same.
+- Braces only ever form a set, and only as the whole value. A brace
   anywhere else must be escaped. A set may have any number of members.
   An `=` constraint whose set has no members can't be satisfied:
   `NAME={}`.
 - Unescaped `*` and `?` form a glob (Globs). An unescaped glob byte
   where globs aren't allowed (Globs) is an error.
 - The query language doesn't specify how a memo's filters are stored.
-- Every byte with a meaning is ASCII. Bytes from 0x80 up carry none:
-  the query language requires no encoding.
-- The grammar reads every value as bytes. What a value means (a glob,
-  a date) follows from its type.
+- Every byte with a meaning is ASCII. Bytes from 0x80 up have no
+  meaning: the query language requires no encoding.
+- The grammar reads every value as bytes. The type of a value
+  determines how it is interpreted (as a glob, a date).
 
 ## Notifications
 
-A call carries a notification in its **written form**, which the
+A call passes a notification in its **written form**, which the
 implementation reads. In ABNF over bytes, as in Grammar:
 
 ```abnf
@@ -233,20 +233,20 @@ A written notification is a filter of `=` constraints only: the same
 separators and escapes, no set constraints, no globs and no unescaped
 backtick (Lookups 1). Its **written attributes** are its longest runs
 of bytes without an unescaped space or tab. Reading a written attribute
-removes its escapes and gives an attribute: the attribute name and the
-value's bytes.
+removes its escapes and yields an attribute: the attribute name and
+the value's bytes.
 Lookups and listing lines (output, Listings) use the same form, so an
-agent copies an attribute from one to another, or into a call, as it
-stands.
+agent copies an attribute unchanged from one to another, or into a
+call.
 
 Each transport defines how a call passes the written notification.
-A written attribute holding a byte the transport can't transmit is
-malformed (6). The transport passes it on as malformed instead of
+A written attribute that contains a byte the transport can't transmit
+is malformed (6). The transport passes it on as malformed instead of
 dropping it silently.
 
-1. A notification is data, never a query. Its values are concrete and
-   taken as read: they have no escapes, no sets and no globs. A value
-   may start with any byte.
+1. A notification is data, never a query. Its values are concrete:
+   once read, they have no escapes, no sets and no globs. A value may
+   start with any byte.
 2. The attribute name and operator are read as in a filter (Grammar).
    In a notification, the operator is `=`.
 3. A notification is a set: an attribute listed twice counts once.
@@ -256,21 +256,23 @@ dropping it silently.
    attribute name, so a caller can override what the implementation
    would inject.
 5. A path value that doesn't have the path type's form (Types) is
-   malformed (6). Its `~` is expanded (Types).
+   malformed (6). A leading `~` in a path value that has it is expanded
+   (Types).
 6. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
-   fit the type of its attribute name, or its written attribute holds a
-   byte the transport can't transmit. The implementation doesn't
+   fit the type of its attribute name, or its written attribute contains
+   a byte the transport can't transmit. The implementation doesn't
    repair a malformed attribute.
-   - A malformed explicit attribute is left out and the call reports it.
+   - A malformed explicit attribute is omitted. The implementation
+     reports it.
      When its attribute name can be read, it still replaces the injected
      attributes with that attribute name. By monotonicity (Requirements
      6), the memos that cover the notification are then a subset of
      those that cover the correct one.
-   - A malformed injected attribute is left out, for covers and
-     overlaps alike. It is reported as the problem `injected`, also
-     when an explicit attribute replaces it (4). The problem's detail
-     is the attribute.
+   - A malformed injected attribute is omitted, for covers and overlaps
+     alike. Whether or not an explicit attribute replaces it (4), it is
+     reported as the problem `injected`. The problem's detail is the
+     attribute.
 
    The query language doesn't specify how the report reaches the caller.
 
@@ -282,9 +284,9 @@ Values are typed: strings, paths, booleans, and the date and time types
 A type belongs to an attribute name, never to a single value or
 constraint, so nothing in a filter or a notification spells it out.
 The implementation defines which attribute names have which type. An
-attribute name without a declared type is a string. A value in a filter
-that doesn't fit the type of its attribute name is an error. In a set,
-each member is checked separately. For a notification, see
+attribute name without a declared type has the type string. A value in
+a filter that doesn't fit the type of its attribute name is an error.
+In a set, each member is checked separately. For a notification, see
 Notifications.
 
 A path value is absolute: it starts with `/`, or is `~` or starts
@@ -293,18 +295,19 @@ with `~/`. It has no trailing `/` (except `/` itself) and no empty,
 that breaks this form is an error. Glob bytes count as ordinary
 bytes for this check: `~/src/**` has the form, `src/*` doesn't.
 
-A leading `~` stands for the home directory of the environment the
+A leading `~` denotes the home directory of the environment the
 implementation runs in. Before matching, the implementation replaces it
 with that directory, in a filter's path value as read (Grammar) and in a
 notification's path value alike: `~/src` becomes `/home/u/src`, and `~`
 becomes `/home/u`. The home directory is used as found, with every
 trailing `/` removed. A call with a path value starting with `~` has the
 problem `home` when the implementation can't determine the home
-directory, or what is left doesn't have the path type's form or doesn't
-start with `/`. In that call, a filter with a path value starting with
-`~` covers no notification, and a notification's path value starting
-with `~` doesn't fit the path type (Notifications 6). Values of other
-types keep `~` literal.
+directory. The call also has the problem `home` when the home
+directory, with every trailing `/` removed, doesn't have the path type's
+form or doesn't start with `/`. In that call, a filter with a path value
+starting with `~` covers no notification. A notification's path value
+starting with `~` doesn't fit the path type (Notifications 6). In values
+of other types, `~` is literal.
 
 Booleans are `true` and `false`.
 
@@ -312,7 +315,7 @@ The date and time types are written as the rules of the same names in
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with no
 extensions. RFC 3339 is a profile of
 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601).
-All three are ordered.
+The three date and time types are ordered.
 
 | type | example |
 |---|---|
@@ -320,11 +323,11 @@ All three are ordered.
 | `partial-time` | `22:00:00` |
 | `date-time` | `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
 
-- `T` and `Z` are upper case, and `T` is never replaced by a space.
-- Seconds are required, as in RFC 3339; fractional seconds are allowed.
+- `T` and `Z` are upper case. `T` is never replaced by a space.
+- Seconds are required, as in RFC 3339. Fractional seconds are allowed.
   Seconds of `60` and the offset `-00:00` are invalid.
-- A `date-time` always carries `Z` or an offset, so it names one
-  instant. A `full-date` or a `partial-time` carries none: it is local,
+- A `date-time` always ends in `Z` or an offset, so it names one
+  instant. A `full-date` or a `partial-time` has neither: it is local,
   in a timezone the query language doesn't specify.
 
 With `date` declared a `full-date`, a memo valid from one date until
@@ -336,25 +339,25 @@ time>=22:00:00
 time<06:00:00
 ```
 
-To decide whether a constraint is satisfied (Matching), values are
-compared by their type's equality, after their escapes are removed.
-Strings, paths, `full-date` values and booleans are equal when their
-bytes are. `partial-time` values are equal when they are the same time,
-so trailing zeros in fractional seconds don't count (`22:00:00` is
+When a constraint is checked (Matching), values are compared by their
+type's equality, after their escapes are removed. Strings, paths,
+`full-date` values and booleans are equal when their bytes are.
+`partial-time` values are equal when they are the same time, so
+trailing zeros in fractional seconds don't count (`22:00:00` is
 `22:00:00.0`). `date-time` values are equal when they name the same
 instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 
 ## Matching
 
 1. A memo covers a notification when any of its filters does. A
-   memo's filters are ORed and the constraints in a filter ANDed, so
-   a memo is a condition in
+   memo's filters are ORed. The constraints in a filter are ANDed. A
+   memo is therefore a condition in
    [disjunctive normal form](https://en.wikipedia.org/wiki/Disjunctive_normal_form).
 2. A filter covers a notification when the notification satisfies every
    constraint in it, constraints on the same attribute name
    included.[^siena]
 3. A notification with several attributes with the same attribute name
-   stands for the set of its **single-valued notifications**, one for
+   represents the set of its **single-valued notifications**, one for
    each combination across attribute names. A filter covers the
    notification when it covers one of them. Multiple attributes with
    the same attribute name are therefore alternatives. The query
@@ -382,11 +385,11 @@ instant (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 
 ## Overlaps
 
-1. A **completion** of a single-valued notification adds attributes for
-   attribute names it has no attribute with, each with a value a
-   notification can hold for that attribute name. It never adds to an
-   attribute name the notification already has. The notification is a
-   completion of itself.
+1. A **completion** of a single-valued notification is the notification
+   with attributes added for attribute names it has no attribute with,
+   each with a value a notification can have for that attribute name.
+   No attribute is added for an attribute name the notification already
+   has. The notification is a completion of itself.
 2. A filter overlaps a notification when it covers some completion
    of one of the notification's single-valued notifications. A memo
    overlaps a notification when any of its filters does.
@@ -401,23 +404,23 @@ set.
 
 Informative. A shortcut computes whether a filter overlaps a
 notification: it drops every constraint on an attribute name the
-notification has no attribute with, and checks whether what's left
-covers the notification. The shortcut is wrong for filters
+notification has no attribute with, and checks whether the remaining
+constraints cover the notification. The shortcut is wrong for filters
 whose constraints on a missing attribute name can't be satisfied
 together (`activity={}`, or `date>2026-12-01 date<2026-11-01`): it
-accepts them, and the definition rejects them. For every filter that can
+accepts them, where the definition rejects them. For every filter that can
 be satisfied the two agree.
 
-Informative. The idea comes from databases with incomplete
-information.[^certain] A notification stands for all its completions,
-as an incomplete database stands for the complete ones. Covers is the
+Informative. The idea is borrowed from databases with incomplete
+information.[^certain] A notification represents all its completions,
+as an incomplete database represents the complete ones. Covers is the
 certain answer, true in every completion. Overlaps is the possible
 answer, true in at least one. Siena calls the same shape relevance: two
 sets of notifications that intersect.[^siena]
 
 ## Globs
 
-Globs do the work of Siena's string operators: `a*` is prefix, `*a`
+Globs replace Siena's string operators: `a*` is prefix, `*a`
 suffix, `*a*` substring and `*` any.[^siena]
 
 - A glob always matches the whole value: `go*` doesn't match `ago`, and
@@ -427,11 +430,11 @@ suffix, `*a*` substring and `*` any.[^siena]
 - In a path, `*` and `?` match as in a string but never match `/`. A
   trailing `/**` matches the directory itself (`/` for `/**`) and
   everything inside it, at any depth. `/**/` matches zero or more
-  directories. Any other `**` is two `*`. A leading `.` gets no special
-  treatment.
-- `full-date`, `partial-time`, `date-time` and boolean values take no
-  globs.
-- Ordering constraints take no globs.
+  directories. Any other `**` is two `*`. A leading `.` is matched like
+  any other byte.
+- Globs aren't allowed in `full-date`, `partial-time`, `date-time` and
+  boolean values.
+- Globs aren't allowed in ordering constraints.
 
 ## Lookups
 
@@ -444,14 +447,14 @@ list       = %s"list" [ ":" name ]
 get        = %s"get:" written   ; Notifications
 ```
 
-The query language doesn't specify which memos take part in a lookup.
+The query language doesn't specify which memos participate in a lookup.
 Only text in an instruction that matches `lookup` is a lookup.
 
 1. The backticks delimit the lookup. A backtick (0x60) inside one is
    reserved: attribute names contain none, and a value escapes it.
 2. `` `memo:get:N` `` requests the memos that cover the notification
-   N. N is a written notification (Notifications), read as a call's
-   is.
+   N. N is a written notification (Notifications), read as the
+   notification of a call is read.
 3. `` `memo:list` `` requests the attribute names a caller passes to
    find memos, each with its type: every attribute name a listed filter
    (4) constrains, except the attribute names of the call's injected
@@ -460,26 +463,27 @@ Only text in an instruction that matches `lookup` is a lookup.
    name for N. N runs to the closing backtick, so it may contain `:`.
 4. The **listed filters** are the filters that overlap the
    notification made of the call's injected attributes, so a listing
-   leaves out what those attributes rule out (another account, a date
+   omits what those attributes rule out (another account, a date
    that has passed). Each filter counts on its own: with the filters
    `arch=amd64 topic=x` and `topic=y` and the injected attribute
    `arch=arm64`, `` `memo:list:topic` `` lists `y` and not `x`.
 5. The values a filter names for N are the values of its
-   constraints on N, whatever their operator; a set constraint
+   constraints on N, whatever their operator. A set constraint
    names its members. A glob is listed as a pattern: any value it
    matches can be passed. The listed values are the ones in use, not
    the ones that match: passing `finance` stops `topic!=finance` from
-   matching, as its author meant. A value that isn't listed is still
+   matching, as its author intended. A value that isn't listed is still
    valid.
-6. An agent needs an instruction saying what to do with a lookup.
+6. An agent needs an instruction that tells it what to do with a
+   lookup.
    The query language doesn't specify how the agent carries one out (a
    command, a tool call, a library call) or how the answer is printed.
 
 ## Extensions
 
 An attribute name that starts with `@` (0x40) belongs to an extension,
-which defines what it means: its type, its values, how it matches. The
-query language defines none.
+which defines its type, its values and how it matches. The query
+language defines none.
 
 1. When the implementation has no extension for an `@` attribute
    name, a filter that constrains that attribute name never covers a
@@ -490,14 +494,15 @@ query language defines none.
 ## Deviations from the literature
 
 1. A type belongs to an attribute name. In Siena every attribute and
-   constraint carries its own type; a filter would need it spelled out
-   on every constraint.
+   constraint has its own type. With Siena's typing, a filter would need
+   the type spelled out on every constraint.
 2. A focus is `NAME=VALUE`. In Ranganathan's facet analysis a focus is
-   the value, one division within a facet. His foci come from schedules
-   that belong to one facet, so the facet is implied. Values here repeat
-   across facets, so the attribute name is written.[^raghavan] The value
-   alone is a term, the word the Classification Research Group's facet
-   analysis uses for what is sorted into facets.[^isko]
+   the value, one division within a facet. His foci are drawn from
+   schedules that belong to one facet, so the facet is implied. Values
+   here repeat across facets, so the attribute name is
+   written.[^raghavan] The value alone is a term, the word the
+   Classification Research Group's facet analysis uses for what is
+   sorted into facets.[^isko]
 3. Facets are open, so they are not collectively exhaustive.
 
 ## Conformance cases
@@ -517,10 +522,10 @@ example refers back to the rule it tests.
     "Understanding and Using Context", *Personal and Ubiquitous
     Computing* 5(1), 2001), as in context-aware recommender systems
     (G. Adomavicius, A. Tuzhilin, "Context-Aware Recommender Systems",
-    *Recommender Systems Handbook*, Springer, 2011). This spec says
-    situation, since context means the model's context window here. Ranganathan's
-    Space and Time facets are the subject's place and time, not the
-    reader's.
+    *Recommender Systems Handbook*, Springer, 2011). This spec uses the
+    word situation, since context here denotes the model's context
+    window. Ranganathan's Space and Time facets are the place and time
+    of the subject, not of the reader.
 
 [^certain]: T. Imieliński, W. Lipski, "Incomplete Information in Relational
     Databases", *Journal of the ACM* 31(4), 1984; possible answers as in
@@ -528,8 +533,8 @@ example refers back to the rule it tests.
     <https://homepages.inf.ed.ac.uk/libkin/teach/beijing2018/incinf.pdf>
 
 [^ranganathan]: S. R. Ranganathan, *Prolegomena to Library Classification*
-    (3rd ed., 1967). Not yet read; definitions here follow secondary
-    sources.
+    (3rd ed., 1967). Not yet read. The definitions here are based on
+    secondary sources.
 
 [^raghavan]: K. S. Raghavan, "Facet, Facet Analysis and Facet-Analytic
     Theory", *Annals of Library and Information Studies*, 2024: the terms
