@@ -82,9 +82,10 @@ at v0.52.0.
    entry and the leading elements of another (`a` beside `a/b`), so
    every store can be extracted to a directory tree. Both checks compare
    names byte for byte. A name that appears more than once takes its
-   last entry, and every other rule applies to that entry only. Names that differ only in ways a file system
-   ignores, such as case or Unicode normalization, are valid. How an
-   extractor handles them is the extractor's.
+   last entry. Every other rule applies to that entry only. Names that
+   differ only in ways a file system ignores, such as case or Unicode
+   normalization, are valid. How an extractor handles them is the
+   extractor's.
 3. An entry whose name has no slash belongs to the store. An entry
    named `SLUG/SECTION` belongs to the memo SLUG.
 4. An entry with any element that starts with `@` (0x40) is the
@@ -305,19 +306,20 @@ The store model's Problems apply, with these additions.
 |---|---|---|
 | `encoding` | The file isn't UTF-8 (Layout). | The store. |
 | `version` | The `store` section is missing. | The store. |
-| `entry` | An entry name breaks Layout or names no section. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
+| `entry` | An entry name names no section, or breaks Layout other than by appearing more than once. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
 
 Each `a` beside `a/b` pair is one problem.
 
-A line that breaks Syntaxes or its section's rules is a broken
-property of whatever the section holds: in `store` a `store` problem,
-in `pragmas` a `pragmas` problem, in `imports`, `facets`, `terms` or
-`annotations` a `property` problem. A broken `format`, `memo` or
-`output` line is a `version` problem instead. A broken `filter` line
-leaves out only that filter. An unterminated here-document in `pragmas`
-(Key-value 2) is the exception: it breaks the section, which leaves out
-the memo.
+A line that breaks Syntaxes or its section's rules, other than by
+giving a key that doesn't repeat more than once (Key-value 6), is a
+broken property of whatever the section holds: in `store` a `store`
+problem, in `pragmas` a `pragmas` problem, in `imports`, `facets`,
+`terms` or `annotations` a `property` problem. A broken `format`,
+`memo` or `output` line is a `version` problem instead. A broken
+`filter` line leaves out only that filter. An unterminated
+here-document in `pragmas` (Key-value 2) is the exception: it breaks
+the section, which leaves out the memo.
 
 A problem's detail names the entry after the store.
 
