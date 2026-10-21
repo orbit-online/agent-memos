@@ -161,7 +161,7 @@ namechar   = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B
            ; any byte but HTAB LF SP ! * , < = > ? [ \ ] ` { }
 operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
 value      = set / ( first *( char / escape / glob ) )
-first      = namechar / escape / glob
+first      = namechar / %x60 / escape / glob
 set        = "{" [ item *( "," item ) ] "}"
 item       = 1*( char / escape / glob )
 char       = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
@@ -183,8 +183,8 @@ glob       = "*" / "?"
 
   Every other byte, control characters included, stands for itself.
 - An attribute name has no escapes, so it contains none of the reserved
-  bytes. An attribute name starting with `@` belongs to an extension
-  (Extensions).
+  bytes and no backtick (Lookups 1). An attribute name starting with `@`
+  belongs to an extension (Extensions).
 - The operator is the whole run of `!`, `=`, `<` and `>` bytes after the
   attribute name, and must be one of the six: `a<>b` is an error
   (unknown operator `<>`). A value that starts with one of those bytes
@@ -227,10 +227,11 @@ wchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
 ```
 
 A written notification is a filter of `=` constraints only: the same
-separators and escapes, no set constraints and no globs. Its **written
-attributes** are its longest runs of bytes without an unescaped space
-or tab. Reading a written attribute removes its escapes and gives an
-attribute: the attribute name and the value's bytes.
+separators and escapes, no set constraints, no globs and no unescaped
+backtick (Lookups 1). Its **written attributes** are its longest runs
+of bytes without an unescaped space or tab. Reading a written attribute
+removes its escapes and gives an attribute: the attribute name and the
+value's bytes.
 Lookups and listing lines (output, Listings) use the same form, so an
 agent copies an attribute from one to another, or into a call, as it
 stands.
