@@ -6,6 +6,7 @@
 // HIDE: Ch D S W B X Elem EStore EGo EInstr EAt
 module txtar
 open lines
+open util/ordering[Entry] as eo
 
 // ---------------------------------------------------------------------
 // Lines. A line is a sequence of byte classes: `-`, space (0x20), every
@@ -79,11 +80,11 @@ fact {
 }
 
 pred atEntry[e: Entry] { EAt in e.name.elems }
-// Entry names 2: twice, or `a` beside `a/b`
-pred clash[e1, e2: Entry] {
-  e1 != e2 and (e1.name = e2.name or e1.name = e2.name.subseq[0, sub[#e1.name, 1]])
-}
 pred twice[e1, e2: Entry] { e1 != e2 and e1.name = e2.name }
+// `a` beside `a/b`: e1's name is a proper prefix of e2's.
+pred beside[e1, e2: Entry] {
+  #e1.name < #e2.name and e1.name = e2.name.subseq[0, sub[#e1.name, 1]]
+}
 
 // The slug an entry name starts with, when it has one: `SLUG/...` with
 // SLUG neither a store section nor an `@` element (Entry names 3 and 4).
@@ -91,25 +92,43 @@ fun slugOf[e: Entry]: lone Elem {
   { s: Elem | #e.name >= 2 and e.name[0] = s and s not in EStore + EAt }
 }
 
-// Problems, reading A: the paragraph under the table is an exception to
-// both rows. "When one of the pair is an `@` entry, only the `@` entries
-// of the pair are left out."
-fun leftOutA[es: set Entry]: set Entry {
-  { e: es | some f: es | clash[e, f] and (atEntry[e] or not atEntry[f]) }
-}
-// Problems, reading B: "Where an entry name fits both rows,
-// `duplicate-entry` applies", and its Left out column, "The memo", takes
-// the memo the twice-given name is under, `@` entries or not.
-fun leftOutB[es: set Entry]: set Entry {
-  leftOutA[es]
-  + { g: es | some e, f: es | twice[e, f] and atEntry[e] and some slugOf[e] and slugOf[g] = slugOf[e] }
+// Entry names 2: "A name that appears more than once takes its last
+// entry, and every other rule applies to that entry only." Entries are
+// in file order (`eo`).
+fun taken[es: set Entry]: set Entry {
+  { e: es | no f: es | twice[e, f] and f in eo/nexts[e] }
 }
 
-// KNOWN: `go/@a` given twice is a `duplicate-entry` (a name twice),
-// whose Left out is "The memo", and a pair with `@` entries, of which
-// "only the `@` entries of the pair are left out". Read one way the memo
-// `go` survives, read the other it is left out.
-assert atDuplicateReadingsAgree {
-  all es: set Entry | leftOutA[es] = leftOutB[es]
+// Problems. `duplicate-entry`: "Nothing." `entry`, for `a` beside
+// `a/b`: "those of the two that are `@` entries, if any; otherwise the
+// memo `a` when `a` is a store section; otherwise both." The vocabulary
+// has no non-`@` pair, so only the first case is reachable here.
+fun leftOut[es: set Entry]: set Entry {
+  { e: taken[es] | some a, b: taken[es] | beside[a, b] and e in a + b and
+      (some (a + b) & { x: Entry | atEntry[x] }
+        implies atEntry[e]
+        else (a.name = 0 -> EStore implies some slugOf[e] and slugOf[e] = a.name[0]
+              else e in a + b)) }
 }
-check atDuplicateReadingsAgree for 4 but 3 seq expect 1
+
+// An `@` entry, given twice or beside another entry, never costs an
+// entry that isn't one. Under the old rows `go/@a` given twice cost
+// the memo `go`.
+assert atNeverCostsMore {
+  all es: set Entry | no e: leftOut[es] | not atEntry[e]
+}
+check atNeverCostsMore for 4 but 3 seq
+
+// Every name in a store keeps exactly one entry, its last.
+assert lastEntryKept {
+  all es: set Entry, e: es | one t: taken[es] | t.name = e.name and no x: eo/nexts[t] & es | x.name = e.name
+}
+check lastEntryKept for 4 but 3 seq
+
+// `go/@a` given twice beside `go/instructions`: the memo keeps its
+// instructions.
+run atTwiceBesideMemo {
+  some disj e, f, g: Entry |
+    twice[e, f] and atEntry[e] and slugOf[e] = EGo and
+    g.name = 0 -> EGo + 1 -> EInstr and g in taken[Entry] - leftOut[Entry]
+} for 4 but 3 seq

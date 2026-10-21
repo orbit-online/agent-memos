@@ -81,7 +81,8 @@ at v0.52.0.
 2. A name may not appear twice in a store, and may not be both an
    entry and the leading elements of another (`a` beside `a/b`), so
    every store can be extracted to a directory tree. Both checks compare
-   names byte for byte. Names that differ only in ways a file system
+   names byte for byte. A name that appears more than once takes its
+   last entry, and every other rule applies to that entry only. Names that differ only in ways a file system
    ignores, such as case or Unicode normalization, are valid. How an
    extractor handles them is the extractor's.
 3. An entry whose name has no slash belongs to the store. An entry
@@ -301,12 +302,10 @@ The store model's Problems apply, with these additions.
 |---|---|---|
 | `encoding` | The file isn't UTF-8 (Layout). | The store. |
 | `version` | The `store` section is missing. | The store. |
-| `entry` | An entry name breaks Layout or names no section. | The entry; for `a` beside `a/b`, both entries. |
-| `duplicate-entry` | An entry name appears twice, or a slug equals the name of a store section the store has. | The memo; for a store section given twice, the store. |
+| `entry` | An entry name breaks Layout or names no section. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
+| `duplicate-entry` | An entry name appears more than once. | Nothing. |
 
-Each pair of entries that breaks Entry names 2 is one break. When one
-of the pair is an `@` entry, only the `@` entries of the pair are left
-out.
+Each `a` beside `a/b` pair is one problem.
 
 A line that breaks Syntaxes or its section's rules is a broken
 property of whatever the section holds: in `store` a `store` problem,
@@ -316,8 +315,6 @@ in `pragmas` a `pragmas` problem, in `imports`, `facets`, `terms` or
 leaves out only that filter. An unterminated here-document in `pragmas`
 (Key-value 2) is the exception: it breaks the section, which leaves out
 the memo.
-
-Where an entry name fits both rows, `duplicate-entry` applies.
 
 A problem's detail names the entry after the store.
 
