@@ -44,23 +44,14 @@ pred versionProblem[s: Store] { rejected[s] or rule2[s] }
 // What is left out of the store, reading A: by rule. 2 says its problem
 // "leaves out nothing", 5 that a rejected store is left out.
 pred leftOutA[s: Store] { rejected[s] }
-// Reading B: by the problem's name. The store model's table gives
-// `version` the Left out "The store", and Problems says "An encoding or
-// versions.md names the problems its own rules add. This section applies
-// to them."
-pred leftOutB[s: Store] { versionProblem[s] }
+// Reading B: by the problem's name. The store model's `version` row:
+// "A version is missing, malformed or unsupported (versions.md, Reading
+// a store)." Left out: "The store. For a newer minor memo version
+// (versions.md, Reading a store 2): nothing."
+pred leftOutB[s: Store] { versionProblem[s] and not (rule2[s] and not rejected[s]) }
 
-// KNOWN: a store with a newer minor memo version gets a `version`
-// problem. versions.md 2 says it leaves out nothing; the store model's
-// row for `version` says it leaves out the store.
+// The two readings agree.
 assert versionProblemReadingsAgree {
   all s: Store | leftOutA[s] iff leftOutB[s]
 }
-check versionProblemReadingsAgree for 3 but 1 Store, 4 int expect 1
-
-// Reading a store: every store is either used or rejected, and a store
-// that is used with a newer minor still gets its problem reported.
-assert newerMinorIsUsedAndReported {
-  all s: Store | rule2[s] and not rejected[s] implies (not leftOutA[s] and versionProblem[s])
-}
-check newerMinorIsUsedAndReported for 3 but 1 Store, 4 int
+check versionProblemReadingsAgree for 3 but 1 Store, 4 int

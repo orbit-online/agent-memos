@@ -68,10 +68,10 @@ fun allowedOrds: set Ord { { x: Ord | allowed[x] } }
 fun o3: set Ord { { x: allowedOrds | x.nlines = min[allowedOrds.nlines] } }
 
 // Order 4: "A scope's place in store order is that of its earliest
-// memo. `general` is the root. A scope's parent is the narrowest other
-// scope in the answer that it is narrower than (Scope 2). Of several
-// such scopes where none is narrower than another, the parent is the
-// one earliest in store order. Siblings follow in store order."
+// memo. `general` is the root. Of the other scopes in the answer that a
+// scope is narrower than (Scope 2), its parent is one that none of the
+// others is narrower than. When several are, the parent is the one
+// earliest in store order. Siblings follow in store order."
 fun place[s: Sc]: Block { bo/min[scope.s] }
 pred placedBefore[s, t: Sc] { bo/lt[place[s], place[t]] }
 fun narrowest[s: Sc]: set Sc { { t: s.broader | no u: s.broader | t in u.broader } }
@@ -128,18 +128,24 @@ assert shapeGroupsScopes {
 }
 check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Requirements 4: "Broader scopes come before the narrower ones within
-// them. ... (Order 3 to 5.)" Without pragmas, a block comes after every
-// block whose scope is broader than its own.
-// KNOWN: a scope narrower than two scopes that aren't narrower than each
-// other (`activity=coding language=go` under both `activity=coding` and
-// `language=go`) gets only one of them as its parent, the earlier in
-// store order. Pre-order then puts it before the other one's blocks.
-assert shapeBroaderFirst {
-  (counts and noPragmas) implies (all x: Ord | final[x] implies
-    (all a, b: Block | b.scope in a.scope.broader implies pos[x, b] < pos[x, a]))
+// Requirements 4: "The scopes form a tree of broader and narrower ones,
+// and the output follows it the way subsections follow their section,
+// unless pragmas order them otherwise. ... (Order 3 to 5.)" Without
+// pragmas, a block comes after every block whose scope is an ancestor
+// of its own in the tree, and a scope's subtree is contiguous. The old
+// promise, after every broader scope, failed for a scope under two
+// scopes that aren't narrower than each other (`activity=coding
+// language=go` under `language=go` and `activity=coding`).
+fun subtree[s: Sc]: set Block { scope.{ t: Sc | s in t.*par } }
+pred followsTree[x: Ord] {
+  all a, b: Block | b.scope in a.scope.^par implies pos[x, b] < pos[x, a]
+  all s: Sc, a, c: subtree[s], b: Block |
+    (pos[x, a] < pos[x, b] and pos[x, b] < pos[x, c]) implies b in subtree[s]
 }
-check shapeBroaderFirst for 4 but exactly 3 Block, exactly 6 Ord, 5 int expect 1
+assert shapeFollowsTree {
+  (counts and noPragmas) implies (all x: Ord | final[x] implies followsTree[x])
+}
+check shapeFollowsTree for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
 // Requirements 4: "The output then reads like a document, with each
 // store in the order its author wrote it." Without pragmas, blocks that

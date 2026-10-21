@@ -24,11 +24,9 @@ check shapeGroupsScopes4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
 pred fourBlockAnswer { counts and some x: Ord | final[x] }
 run fourBlockAnswer for 4 but exactly 4 Block, exactly 24 Ord, 6 int expect 1
 
-// Requirements 4's broader-first, over four blocks (order.als
-// shapeBroaderFirst).
-// KNOWN: as in order.als.
-assert shapeBroaderFirst4 {
-  (counts and noPragmas) implies (all x: Ord | final[x] implies
-    (all a, b: Block | b.scope in a.scope.broader implies pos[x, b] < pos[x, a]))
+// Requirements 4's tree shape, over four blocks (order.als
+// shapeFollowsTree).
+assert shapeFollowsTree4 {
+  (counts and noPragmas) implies (all x: Ord | final[x] implies followsTree[x])
 }
-check shapeBroaderFirst4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int expect 1
+check shapeFollowsTree4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int

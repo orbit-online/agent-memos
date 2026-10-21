@@ -53,9 +53,12 @@ check printedHasNoLineFeed for 3 but 4 seq
 
 // ---------------------------------------------------------------------
 // Telling report lines apart. Reports 4: "Report lines always come
-// first, before any scope line ... A line starting `MALFORMED: ` or
-// `BROKEN: ` after the first scope line is part of an instruction."
-// Listings: "Report lines come first, as in a `get` answer (Reports)."
+// first, before any scope line ... An answer with no report lines
+// starts with the line `OK` instead. One empty line follows the report
+// lines, or `OK`, when blocks or listing lines follow. A line starting
+// `MALFORMED: ` or `BROKEN: ` after that empty line is part of an
+// instruction or a listing line." Listings: "Report lines come first,
+// as in a `get` answer (Reports)."
 //
 // An answer is a sequence of lines of a kind. `marked` lines start with
 // `MALFORMED: ` or `BROKEN: `: every report line, and any other line
@@ -64,56 +67,60 @@ check printedHasNoLineFeed for 3 but 4 seq
 // line is `MALFORMED: # ...` (Listings 4).
 
 abstract sig Kind {}
-one sig Report, Scope, Block, Listing, Empty extends Kind {}
+one sig Report, Ok, Scope, Block, Listing, Empty extends Kind {}
 
 sig Answer { lines: seq Kind, marked: set Int, isList: lone Answer }
+fun header: set Kind { Report + Ok }
 fact answers {
   all a: Answer {
     a.isList in a
     a.marked in a.lines.inds
     all i: a.lines.inds | a.lines[i] = Report implies i in a.marked
-    a.lines.elems in (some a.isList implies Report + Listing + Empty else Report + Scope + Block + Empty)
-    // report lines first
+    a.lines.elems in (some a.isList implies header + Listing + Empty else header + Scope + Block + Empty)
+    // report lines first, or `OK` alone first (Reports 4, Layout 1)
+    some a.lines and a.lines[0] in header
+    all i: a.lines.inds | a.lines[i] = Ok implies i = 0
     all i, j: a.lines.inds | i < j and a.lines[j] = Report implies a.lines[i] = Report
-    // get answers: a scope line right before the first block (Layout 3);
-    // one empty line after report lines when blocks follow (Reports 4)
+    // one empty line after the header when anything follows it
+    all i: a.lines.inds | (a.lines[i] in header and some a.lines[add[i, 1]] and a.lines[add[i, 1]] not in header)
+      implies a.lines[add[i, 1]] = Empty
+    // get answers: a scope line right after that empty line and before
+    // every first block (Layout 3); empty lines otherwise only between
+    // blocks (Layout 1)
     no a.isList implies (all i: a.lines.inds | a.lines[i] = Block and
       (no j: a.lines.inds | j < i and a.lines[j] = Block) implies a.lines[sub[i, 1]] = Scope)
     no a.isList implies (all i: a.lines.inds | a.lines[i] = Empty implies
-      (a.lines[sub[i, 1]] = Report and a.lines[add[i, 1]] = Scope)
+      (a.lines[sub[i, 1]] in header and a.lines[add[i, 1]] = Scope)
       or (a.lines[sub[i, 1]] = Block and a.lines[add[i, 1]] in Block + Scope))
-    // a list answer has no blocks, so no empty line (Reports 4: "when
-    // blocks follow")
-    some a.isList implies Empty not in a.lines.elems
-    // a scope line and an empty line are never marked
-    all i: a.marked | a.lines[i] not in Scope + Empty
+    // list answers: the one empty line is the one after the header
+    some a.isList implies (all i: a.lines.inds | a.lines[i] = Empty implies
+      (a.lines[sub[i, 1]] in header and a.lines[add[i, 1]] = Listing))
+    // a scope line, `OK` and an empty line are never marked
+    all i: a.marked | a.lines[i] not in Scope + Ok + Empty
   }
 }
 
-// How a reader classifies a line: Reports 4.
+// How a reader classifies a line: a marked line before the first empty
+// line is a report line.
 pred readAsReport[a: Answer, i: Int] {
-  i in a.marked and no j: a.lines.inds | a.lines[j] = Scope and j < i
+  i in a.marked and no j: a.lines.inds | a.lines[j] = Empty and j < i
 }
 
-// A reader classifies every line correctly.
-// KNOWN: in a `list` answer there is no scope line to end the report
-// lines, and no empty line either, so a listing line for the attribute
-// name `MALFORMED:` reads as a report line.
+// A reader classifies every line correctly, in `get` and `list`
+// answers. Without `OK` and the empty line in `list` answers, a listing
+// line for the attribute name `MALFORMED:` would read as a report line.
 assert reportLinesAreRecognised {
   all a: Answer, i: a.lines.inds | readAsReport[a, i] iff a.lines[i] = Report
 }
-check reportLinesAreRecognised for 3 but 5 seq expect 1
+check reportLinesAreRecognised for 3 but 5 seq
 
-// The same for `get` answers only: holds.
-assert reportLinesAreRecognisedInGet {
-  all a: Answer, i: a.lines.inds | no a.isList implies (readAsReport[a, i] iff a.lines[i] = Report)
-}
-check reportLinesAreRecognisedInGet for 3 but 5 seq
-
-// The get check above isn't vacuous: there are get answers with report
-// lines, an empty line, and a block line starting `MALFORMED: `.
-pred getWithMarkedBlock {
-  some a: Answer | no a.isList and Report in a.lines.elems and Empty in a.lines.elems
+// The check isn't vacuous: there are `list` answers with `OK` and a
+// listing line starting `MALFORMED: `, and `get` answers with report
+// lines and a block line starting `MALFORMED: `.
+run listWithMarkedListing {
+  some a: Answer | some a.isList and a.lines[0] = Ok and some i: a.marked | a.lines[i] = Listing
+} for 3 but 5 seq
+run getWithMarkedBlock {
+  some a: Answer | no a.isList and Report in a.lines.elems
     and some i: a.marked | a.lines[i] = Block
-}
-run getWithMarkedBlock for 3 but 5 seq expect 1
+} for 3 but 5 seq
