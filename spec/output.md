@@ -42,9 +42,9 @@ Informative. Each requirement names the rules that follow from it.
 1. **Attribution.** The reader can tell what each block applies to,
    since one call can return memos from several fields. (Scope.)
 2. **Context economy.** A `get` answer carries only blocks, scope lines
-   and report lines. A `list` answer carries only its lines and report
-   lines. Neither carries memo names, stores, markers or attributes the
-   reader can't act on. (Layout 4, Scope 1, Listings.)
+   and report lines or `OK`. A `list` answer carries only its lines and
+   report lines or `OK`. Neither carries memo names, stores, markers or
+   attributes the reader can't act on. (Layout 4, Scope 1, Listings.)
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
 4. **Document shape.** Blocks that share a scope sit together under
@@ -56,8 +56,8 @@ Informative. Each requirement names the rules that follow from it.
    when they can't. (Versions.)
 6. **Degradation.** A problem in one attribute, memo or store never
    empties the answer: the implementation leaves out what it can't use,
-   says so in a report line, and answers with the rest. (Order 2,
-   Reports, Transport.)
+   says so in a report line, and answers with the rest. (Reports,
+   Transport.)
 
 ## Versions
 
@@ -153,7 +153,7 @@ Every line an answer prints ends in a line feed (0x0A).
 1. A `get` answer is the report lines (Reports), then the result's
    blocks in order. One empty line separates each block from the next.
    The answer ends in a line feed.
-   A `get` answer with no report lines and no blocks prints nothing.
+   A `get` answer with no report lines and no blocks prints only `OK`.
 2. A block is the memo's instructions (store model, Instructions) with
    each carriage return (0x0D) before a line feed removed, then leading
    and trailing blank lines removed, then a final line feed removed. A
@@ -166,6 +166,8 @@ Every line an answer prints ends in a line feed (0x0A).
    or delimiter.
 
 ```
+OK
+
 SCOPE: general
 Answer in English.
 
@@ -187,7 +189,7 @@ block is still printed as Layout 2 says.
 ## Reports
 
 Report lines say what is wrong. There are two kinds. `MALFORMED:`
-lines are about the reader's own lookup, which the reader can fix.
+lines are about the reader's own call, which the reader can fix.
 `BROKEN:` lines are about anything else, which the user has to fix.
 
 1. Each malformed explicit attribute (query language, Notifications
@@ -214,9 +216,11 @@ lines are about the reader's own lookup, which the reader can fix.
    names.
 4. Report lines always come first, before any scope line:
    `MALFORMED:` lines in the order their attributes were first passed,
-   then `BROKEN:` lines in byte order, then one empty line when blocks
-   follow. A line starting `MALFORMED: ` or `BROKEN: ` after the first
-   scope line is part of an instruction. A line feed in a report line's
+   then `BROKEN:` lines in byte order. An answer with no report lines
+   starts with the line `OK` instead. One empty line follows the report
+   lines, or `OK`, when blocks or listing lines follow. A line starting
+   `MALFORMED: ` or `BROKEN: ` after that empty line is part of an
+   instruction or a listing line. A line feed in a report line's
    ATTRIBUTE or DETAIL is printed as `\n`, so every report line is one
    line. Byte order is judged on the lines as printed, without the
    line feed that ends them.
@@ -251,9 +255,10 @@ count. Report lines come first, as in a `get` answer (Reports).
    line that isn't a glob can therefore be copied into a lookup or a
    call.
 3. Lines come in store order (store model, Memo order) of the first
-   listed filter that names them. Lines first named by the same
-   filter follow the order of its constraints, then the order of a
-   set's members.
+   listed filter that names them, the filters of one memo in their order
+   (store model, Pragmas 1). Lines first named by the same filter
+   follow the order of its constraints, then the order of a set's
+   members.
 4. An attribute name's line has the tag `type=TYPE` when its type
    isn't `string` (TYPE as in Reports 2). An attribute's line has the
    tag `matching=glob` when its value is a glob. A comment starts with
@@ -337,10 +342,11 @@ Whatever its wording, the instruction conveys:
 8. `BROKEN:` lines come right after those. Each means the setup has a
    problem the user needs to fix. The answer may lack instructions
    because of it.
-9. In a `list` answer, a line marked `matching=glob` stands for any
-   value it matches. Every other line can go into a lookup as it
-   stands. An attribute name without a `type=` is a string. Text after
-   the brackets is a definition. Several definitions are alternatives.
+9. `OK` as the first line means there is nothing to report.
+10. In a `list` answer, a line marked `matching=glob` stands for any
+    value it matches. Every other line can go into a lookup as it
+    stands. An attribute name without a `type=` is a string. Text after
+    the brackets is a definition. Several definitions are alternatives.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
