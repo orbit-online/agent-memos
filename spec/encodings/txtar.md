@@ -2,24 +2,25 @@
 
 Version: format 1.0. Status: draft. This spec is normative: an
 implementation that disagrees with it is wrong. A rule is stated in the
-indicative and "may" grants a permission; text labelled Informative or
-Suggested states no requirement.
+indicative. The word "may" grants a permission. Text labelled
+Informative or Suggested states no requirement.
 
 This spec is an encoding of the store model
-([store-model.md](../store-model.md)): it says how a store is written
-down as a txtar file. The store model specifies what a store holds and
-means. The query language ([query-language.md](../query-language.md))
-specifies what a memo's filters mean. The versions spec
-([versions.md](../versions.md)) specifies how versions work. Words
-those specs define carry the meaning those specs give them.
+([store-model.md](../store-model.md)): it specifies how a store is
+written down as a txtar file. The store model specifies what a store
+contains and the meaning of its contents. The query language
+([query-language.md](../query-language.md)) specifies the meaning of a
+memo's filters. The versions spec ([versions.md](../versions.md))
+specifies how versions work. Words those specs define have the same
+meaning in this spec.
 
 ## Model
 
 - **File**: one store. A file name has no meaning, its extension
   included. A caller that loads several files loads several stores.
 - **Entry**: a named part of a file (Layout).
-- **Section**: an entry holding one group of the store's or a memo's
-  properties (Store sections, Memo sections).
+- **Section**: an entry that contains one group of the properties of
+  the store or of a memo (Store sections, Memo sections).
 
 | Store model | File format |
 |---|---|
@@ -43,9 +44,9 @@ possible around the text that matters.
 
 ## Versions
 
-Format versions are numbered as versions.md says. A store states its
-format version in `format`. The format version is the store's encoding
-version (versions.md, What a store states).
+Format versions are numbered as versions.md specifies. A store states
+its format version in `format`. The format version is the store's
+encoding version (versions.md, What a store states).
 
 1. A file has the same meaning across minor versions when it encodes
    the same store, with the same problems.
@@ -60,14 +61,14 @@ problem (Problems). Lines end in a line feed (0x0A). Everywhere in a
 store, a carriage return (0x0D) right before a line feed is ignored.
 
 A store is a txtar archive. The txtar format specifies the rules below,
-restated so this spec stands on its own. They conform to the
+restated so this spec is self-contained. They conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
 at v0.52.0.
 
 1. A **marker line** starts with `-- `, ends with ` --`, and has text
    between the two. That text, with leading and trailing white space
    (characters with Unicode's White_Space property) removed, is the
-   entry's name. If nothing is left, the line is not a marker line.
+   entry's name. If nothing remains, the line is not a marker line.
 2. An entry starts at its marker line and runs to the next marker line
    or the end of the file. The lines in between are its content.
 3. Text before the first marker line is the store's comment. It is
@@ -78,17 +79,18 @@ at v0.52.0.
 
 1. A name is a sequence of elements separated by `/`. No element is
    empty, `.` or `..`, so a name never starts or ends with `/`.
-2. A name may not appear twice in a store, and may not be both an
-   entry and the leading elements of another (`a` beside `a/b`), so
-   every store can be extracted to a directory tree. Both checks compare
-   names byte for byte. A name that appears more than once takes its
-   last entry. Every other rule applies to that entry only. Names that
-   differ only in ways a file system ignores, such as case or Unicode
-   normalization, are valid. Each extractor defines how it handles them.
+2. A name may not appear twice in a store, and may not be both an entry
+   and the leading elements of another (`a` beside `a/b`), so every
+   store can be extracted to a directory tree. Both checks compare names
+   byte for byte. When an entry name appears more than once, the
+   implementation uses the last entry. Earlier entries with that name
+   are not checked. Names that differ only in ways a file system
+   ignores, such as case or Unicode normalization, are valid. Each
+   extractor defines how it handles them.
 3. An entry whose name has no slash belongs to the store. An entry
    named `SLUG/SECTION` belongs to the memo SLUG.
-4. An entry with any element that starts with `@` (0x40) is the
-   author's (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An
+4. An entry with any element that starts with `@` (0x40) belongs to
+   the author (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An
    implementation ignores it beyond Entry names 1 and 2. A slug that
    starts with `@` therefore names no memo.
 5. Every other entry is an error unless it is a section this spec
@@ -100,7 +102,7 @@ at v0.52.0.
    with white space (Layout 1) has no txtar form, since a marker line
    trims it from the name.
 
-Entries may come in any order. Suggested order: the store's sections
+Entries may appear in any order. Suggested order: the store's sections
 first, right after the comment (`store`, `imports`, `facets`, `terms`),
 then each memo's entries together as `pragmas`, `annotations`,
 `instructions`.
@@ -137,9 +139,10 @@ key, is an error.
 5. A key that starts with `@` is an extension property (store model,
    Extension properties). Any other key is an error unless the section
    defines it, as a fixed set or by a grammar.
-6. Each key a section defines says whether it repeats. A key that
-   doesn't repeat takes its last line (store model, Problems,
-   `duplicate-property`).
+6. A section defines, for each of its keys, whether the key repeats.
+   When a key that doesn't repeat appears on several lines, the
+   implementation uses the last line (store model, Problems,
+   `duplicate-property`). Earlier lines are not checked.
 
 ### Free-form
 
@@ -158,8 +161,8 @@ implementation prints for them (output, Layout 2).
 ### `store`
 
 Key-value: the properties of the store itself (store model, Store
-properties). The section is required, and so are `format`, `memo` and
-`output`.
+properties). The section and its keys `format`, `memo` and `output`
+are required.
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -206,9 +209,9 @@ has no txtar form.
 ### `facets` and `terms`
 
 Both sections: each line is one definition, in the order of the lines,
-so a repeated key gives an attribute name, or a value, several
-definitions. A here-document holding a line feed is an error. An `@`
-key here is an extension property (Key-value 5). Its extension
+so an attribute name, or a value, on several lines has several
+definitions. A here-document that contains a line feed is an error. An
+`@` key here is an extension property (Key-value 5). Its extension
 specifies whether it is a definition.
 
 `facets`: key-value lines defining attribute names (store model,
@@ -251,9 +254,9 @@ Key-value, one line per pragma (store model, Pragmas), keyed `filter`,
 `before`, `after` and `state`. The section is optional. A memo's
 filters are in the order of their `filter` lines.
 
-The value after `filter=` is the filter exactly as the query language
-writes it. The first `=` on the line ends the key, so the filter's own
-`=` signs are part of the value. A here-document holding a line
+The value after `filter=` is the filter exactly as written in the query
+language. The first `=` on the line ends the key, so the filter's own
+`=` signs are part of the value. A here-document that contains a line
 feed is an error.
 
 ```
@@ -293,15 +296,15 @@ Optional: a memo without this section has empty instructions.
 ## Memo order
 
 A store orders its memos by the position of their `instructions`
-entries: the memo whose `instructions` entry comes first is first. The
-other entries are ignored for order, and entries may still come in
-any order (Layout).
+entries: the memo whose `instructions` entry appears first is ordered
+first. The other entries are ignored for order. Entries may still
+appear in any order (Layout).
 
 ## Problems
 
 The store model's Problems apply, with these additions.
 
-| Problem | Rule | Left out |
+| Problem | Rule | Omitted |
 |---|---|---|
 | `encoding` | The file isn't UTF-8 (Layout). | The store. |
 | `version` | The `store` section is missing. | The store. |
@@ -310,22 +313,22 @@ The store model's Problems apply, with these additions.
 
 Each `a` beside `a/b` pair is one problem.
 
-A line that breaks Syntaxes or its section's rules, other than by
-giving a key that doesn't repeat more than once (Key-value 6), is a
-broken property of whatever the section holds: in `store` a `store`
-problem, in `pragmas` a `pragmas` problem, in `imports`, `facets`,
-`terms` or `annotations` a `property` problem. A broken `format`,
-`memo` or `output` line is a `version` problem instead. A broken
-`filter` line leaves out only that filter. An unterminated
+A line that breaks Syntaxes or the rules of its section is a broken
+property of whatever the section contains. A key that doesn't repeat,
+written on more than one line, makes no broken property (Key-value 6).
+The problem is `store` in `store`, `pragmas` in `pragmas`, and
+`property` in `imports`, `facets`, `terms` or `annotations`. A broken
+`format`, `memo` or `output` line is a `version` problem instead. For a
+broken `filter` line, only that filter is omitted. An unterminated
 here-document in `pragmas` (Key-value 2) is the exception: it breaks
-the section, which leaves out the memo.
+the section, so the memo is omitted.
 
-A problem's detail names the entry after the store.
+A problem's detail names the store, then the entry.
 
 ## Linting
 
-Valid but likely mistakes, besides the store model's (store model,
-Linting), which linters may check:
+Valid but likely mistakes, besides those of the store model (store
+model, Linting), which linters may check:
 
 1. A blank line in a key-value section.
 2. A memo whose entries are not adjacent.
