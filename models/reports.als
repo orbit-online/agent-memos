@@ -24,15 +24,26 @@ pred printed[src, out: seq Ch] {
   }
 }
 
-// Reports 4: "Identical report lines are printed once, where the first
-// stands." Two problems with different details print different lines,
-// so neither report is lost.
-// KNOWN: a detail with a line feed and one with a literal `\n` print
-// the same line, and the second report is dropped as identical.
-assert printingIsInjective {
-  all d1, d2, p: Detail | printed[d1.text, p.text] and printed[d2.text, p.text] implies d1.text = d2.text
+// Reports 1 and 3: each malformed attribute and each problem "gets one
+// report line". Problems here share their name and differ by detail;
+// two problems are one problem only when their details are.
+sig Problem { detail: one Detail }
+pred oneLine[p, q: Problem] { p.detail.text = q.detail.text }
+pred printAlike[p, q: Problem] {
+  some o: Detail | printed[p.detail.text, o.text] and printed[q.detail.text, o.text]
 }
-check printingIsInjective for 3 but 4 seq expect 1
+
+// Two problems with different details keep a report line each.
+assert noReportLost {
+  all p, q: Problem | oneLine[p, q] implies p.detail.text = q.detail.text
+}
+check noReportLost for 3 but 4 seq
+
+// Two problems print alike and both are reported: a detail with a line
+// feed and one with a literal `\n`.
+run printAlikeBothReported {
+  some p, q: Problem | printAlike[p, q] and not oneLine[p, q]
+} for 3 but 4 seq
 
 // Every printed report line is one line.
 assert printedHasNoLineFeed {

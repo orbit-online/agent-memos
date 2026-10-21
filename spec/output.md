@@ -191,10 +191,10 @@ lines are about the reader's own lookup, which the reader can fix.
 `BROKEN:` lines are about anything else, which the user has to fix.
 
 1. Each malformed explicit attribute (query language, Notifications
-   6) gets a report line, `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is
-   the attribute as written in the lookup, escapes included. When
-   another transport passed it, it is printed as passed, except for line
-   feeds (4).
+   6) gets one report line, however often it is passed:
+   `MALFORMED: REASON: ATTRIBUTE`. ATTRIBUTE is the attribute as
+   written in the lookup, escapes included. When another transport
+   passed it, it is printed as passed, except for line feeds (4).
 2. REASON is the first of these that applies:
    - `transport`: the attribute holds a byte the transport can't
      carry;
@@ -205,8 +205,8 @@ lines are about the reader's own lookup, which the reader can fix.
 
    Types are written `string`, `path`, `full-date`, `partial-time`,
    `date-time` and `boolean`.
-3. A problem the user has to fix that is present in a call gets a
-   report line, `BROKEN: PROBLEM: DETAIL`, in that call's answer,
+3. Each problem the user has to fix that is present in a call gets
+   one report line, `BROKEN: PROBLEM: DETAIL`, in that call's answer,
    whether or not it left anything out of that answer. PROBLEM is the
    name the problem's definition gives it: in the store model's
    Problems, in an encoding, in the implementation or in another spec.
@@ -214,14 +214,13 @@ lines are about the reader's own lookup, which the reader can fix.
    implementation's, beyond what the problem's definition says it
    names.
 4. Report lines always come first, before any scope line:
-   `MALFORMED:` lines in the order the attributes were passed, then
-   `BROKEN:` lines in byte order, then one empty line when blocks
-   follow. Identical report lines are printed once, where the first
-   stands. A line starting `MALFORMED: ` or `BROKEN: ` after the first
+   `MALFORMED:` lines in the order their attributes were first passed,
+   then `BROKEN:` lines in byte order, then one empty line when blocks
+   follow. A line starting `MALFORMED: ` or `BROKEN: ` after the first
    scope line is part of an instruction. A line feed in a report line's
    ATTRIBUTE or DETAIL is printed as `\n`, so every report line is one
-   line. Byte order and identical lines are judged on the lines as
-   printed, without the line feed that ends them.
+   line. Byte order is judged on the lines as printed, without the
+   line feed that ends them.
 
 ```
 MALFORMED: syntax: topic==memos

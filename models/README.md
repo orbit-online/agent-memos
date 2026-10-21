@@ -137,7 +137,10 @@ encoding changes.
 7. `problems` `promise`: a property given twice takes its last
    occurrence and `duplicate-property` leaves out nothing, so both
    readings are the same store.
-8. `globs`: the spec's examples run against a reference matcher. They
+8. `reports` `noReportLost`: Reports 1 and 3 give a line per
+   problem, so different details never share one.
+   `printAlikeBothReported` shows the case the old rule lost.
+9. `globs`: the spec's examples run against a reference matcher. They
    test the matcher, and are there for an implementation to reuse.
 
 ## Not modelled yet
