@@ -4,13 +4,16 @@
  * what the implementation prints: it never adds one or changes what one
  * says."
  *
- * The promise is read against the store taken at face value: every
- * property used as written, a property given twice with the same value
- * used once. What is printed with the parts left out has to be a subset
- * of what is printed at face value.
+ * A property that doesn't repeat "takes its last occurrence, and its
+ * value is checked after that"; giving it more than once is the problem
+ * `duplicate-property`, which leaves out "Nothing". The promise is read
+ * against the store with every earlier occurrence deleted: what is
+ * printed for the store as given has to be a subset of what is printed
+ * for that one.
  *
  * Three stores, in store order (`so`). Each memo has instructions (so
- * is in an answer unless absent) and a `state`.
+ * is in an answer unless absent) and a `state`. An earlier occurrence of
+ * `name` or `state` may hold any value, the last one's included.
  */
 // HIDE: State Enabled Disabled
 module problems
@@ -21,22 +24,22 @@ one sig Enabled, Disabled extends State {}
 
 sig SName {}
 sig St {
-  name: lone SName,
-  nameTwice: lone St      // the `name` property given twice, same value
+  name: lone SName,         // the last occurrence of `name`
+  nameEarlier: lone SName   // an earlier occurrence, if `name` is given twice
 }
 sig M {
   store: one St,
-  state: lone State,
-  stateTwice: lone M      // the `state` pragma given twice, same value
+  state: lone State,        // the last occurrence of `state`
+  stateEarlier: lone State  // an earlier occurrence, if `state` is given twice
 }
 fact {
-  all s: St | s.nameTwice in s and (some s.nameTwice implies some s.name)
-  all m: M | m.stateTwice in m and (some m.stateTwice implies some m.state)
+  all s: St | some s.nameEarlier implies some s.name
+  all m: M | some m.stateEarlier implies some m.state
 }
 
 // Pragmas: "A memo without a `state` pragma is enabled." Absent memos:
 // a disabled memo is absent from answers.
-pred enabledAs[m: M, st: lone State] { st != Disabled }
+pred enabledAs[st: lone State] { st != Disabled }
 
 // duplicate-store: "A store has the same name as one before it in store
 // order", left out: "The later store". "A store left out as a whole ...
@@ -46,70 +49,34 @@ pred enabledAs[m: M, st: lone State] { st != Disabled }
 pred duplicates[out: set St, nm: St -> lone SName] {
   all s: St | s in out iff some t: so/prevs[s] - out | some s.nm and t.nm = s.nm
 }
-// The stores each reading leaves out: at face value, and with the parts
-// left out.
+// The stores each reading leaves out: with every earlier occurrence
+// deleted, and as given.
 abstract sig Reading { out: set St }
-one sig Face, Kept extends Reading {}
+one sig Last, Given extends Reading {}
 fact {
-  duplicates[Face.out, faceName]
-  duplicates[Kept.out, keptName]
+  duplicates[Last.out, name]
+  duplicates[Given.out, givenName]
 }
 
-// At face value.
-fun faceName: St -> lone SName { name }
-fun facePrinted: set M { { m: M | m.store not in Face.out and enabledAs[m, m.state] } }
+// With every earlier occurrence deleted.
+fun lastPrinted: set M { { m: M | m.store not in Last.out and enabledAs[m.state] } }
 
-// With the parts left out. Problems: "A broken property is one with ...
-// a property that doesn't repeat and is given twice. When a property
-// that doesn't repeat is given twice, every occurrence is left out."
-// `store` row: "A broken name or description", left out: "The property.
-// A store whose name is left out is unnamed."
-fun keptName: St -> lone SName { { s: St, n: SName | s.name = n and no s.nameTwice } }
-
-// `pragmas` row: "A broken pragma", left out: "The memo." Reading A:
-// the row decides, so a memo with `state` twice is left out.
-fun printedA: set M {
-  { m: M | m.store not in Kept.out and no m.stateTwice and enabledAs[m, m.state] }
-}
-// Reading B: the paragraph decides, so every `state` is left out and the
-// memo stays, without a `state` pragma.
-fun printedB: set M {
-  { m: M | m.store not in Kept.out and
-      (some m.stateTwice implies enabledAs[m, none] else enabledAs[m, m.state]) }
-}
+// As given. `duplicate-property` leaves out nothing, and the property
+// takes its last occurrence, so the earlier ones never count. `pragmas`
+// and `store` rows: every value here is valid, so neither applies.
+fun givenName: St -> lone SName { name }
+fun givenPrinted: set M { { m: M | m.store not in Given.out and enabledAs[m.state] } }
 
 // ---------------------------------------------------------------------
 
-// The two readings of a twice-given `state` print the same.
-// KNOWN: they don't (the rule for properties given
-// twice against the `pragmas` row). Reading A
-// leaves out the memo; reading B drops `state=disabled` and prints a
-// memo its author disabled.
-assert stateTwiceReadingsAgree {
-  printedA = printedB
+// The promise, for `state` and `name` given twice with any values.
+assert promise {
+  givenPrinted in lastPrinted
 }
-check stateTwiceReadingsAgree for 3 but exactly 3 St expect 1
+check promise for 3 but exactly 3 St
 
-// The promise, reading B, with no store name given twice.
-// KNOWN: `state=disabled` given twice is left out as a property, the memo
-// is enabled, and its instructions are added.
-assert promiseStateB {
-  no nameTwice implies printedB in facePrinted
-}
-check promiseStateB for 3 but exactly 3 St expect 1
-
-// The promise, reading A, with no store name given twice: holds.
-assert promiseStateA {
-  no nameTwice implies printedA in facePrinted
-}
-check promiseStateA for 3 but exactly 3 St
-
-// The promise for a store name given twice.
-// KNOWN: two stores named `n`, one of them giving `name=n` twice. At
-// face value the second is a `duplicate-store` and left out. With the
-// twice-given name left out, that store is unnamed, there is no
-// duplicate, and the second store's memos are added.
-assert promiseName {
-  printedA in facePrinted
-}
-check promiseName for 3 but exactly 3 St expect 1
+// A store gives `state` twice with different values, and the memo is
+// printed: the instance the old rule got wrong is reachable.
+run stateTwiceDiffers {
+  some m: givenPrinted | some m.stateEarlier and m.stateEarlier != m.state
+} for 3 but exactly 3 St

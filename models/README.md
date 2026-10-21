@@ -71,7 +71,7 @@ and Show draws the instance.
 | `paths.als` | query-language.md | The home-directory rewrite against path values and globs |
 | `order.als` | output.md | Order 1 to 5 over three blocks and all six orders, against Requirements 3 and 4 |
 | `order4.als` | output.md | `order.als`'s checks over four blocks and all 24 orders |
-| `problems.als` | store-model.md | Problems' left-out parts against "it never adds one" |
+| `problems.als` | store-model.md | Problems' left-out parts against "it never adds one", properties given twice |
 | `reports.als` | output.md | Report lines as printed; telling them from the rest of an answer |
 | `listing_lines.als` | output.md | Listings 4: splitting a listing line into text, tags and definition |
 | `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `terms` split |
@@ -134,7 +134,10 @@ encoding changes.
    `/` is the one between alias and slug.
 6. `paths` `literalUnderHomeNeverMatches`: the rewrite gives a `~` root,
    and the filter has a `/` root.
-7. `globs`: the spec's examples run against a reference matcher. They
+7. `problems` `promise`: a property given twice takes its last
+   occurrence and `duplicate-property` leaves out nothing, so both
+   readings are the same store.
+8. `globs`: the spec's examples run against a reference matcher. They
    test the matcher, and are there for an implementation to reuse.
 
 ## Not modelled yet

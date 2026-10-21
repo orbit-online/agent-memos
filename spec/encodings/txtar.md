@@ -137,7 +137,8 @@ key, is an error.
    Extension properties). Any other key is an error unless the section
    defines it, as a fixed set or by a grammar.
 6. Each key a section defines says whether it repeats. A key that
-   doesn't repeat and is given twice is an error.
+   doesn't repeat takes its last line (store model, Problems,
+   `duplicate-property`).
 
 ### Free-form
 
