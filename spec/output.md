@@ -49,9 +49,11 @@ Informative. Each requirement names the rules that follow from it.
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
 4. **Document shape.** Blocks that share a scope sit together under
-   one scope line. Broader scopes come before the narrower ones within
-   them. The output then reads like a document, with each store in the
-   order its author wrote it. (Order 3 to 5.)
+   one scope line. The scopes form a tree of broader and narrower ones,
+   and the output follows it the way subsections follow their section,
+   unless pragmas order them otherwise. The output then reads like a
+   document, with each store in the order its author wrote it. (Order 3
+   to 5.)
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. (Versions.)
@@ -135,11 +137,11 @@ The result's memos are ordered as follows.
    it, then its next sibling. An order is closer to pre-order the fewer
    pairs of blocks it has in the opposite order to pre-order. An order
    in pre-order has no such pairs. A scope's place in store order is
-   that of its earliest memo. `general` is the root. A scope's parent is
-   the narrowest other scope in the answer that it is narrower than
-   (Scope 2). Of several such scopes where none is narrower than
-   another, the parent is the one earliest in store order. Siblings
-   follow in store order.
+   that of its earliest memo. `general` is the root. Of the other
+   scopes in the answer that a scope is narrower than (Scope 2), its
+   parent is one that none of the others is narrower than. When several
+   are, the parent is the one earliest in store order. Siblings follow
+   in store order.
 5. The order is stable over the store order (store model, Memo order):
    of the orders 1 to 4 allow, the output takes the earliest by store
    order, comparing block by block from the first.
