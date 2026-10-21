@@ -46,9 +46,9 @@ own rules.
 
 ## Versions
 
-Versions are numbered as [versions.md](versions.md) specifies. A store's
-store model version is determined by its memo version (versions.md, Memo
-versions).
+Versions are numbered as the versions spec ([versions.md](versions.md))
+specifies. A store's store model version is determined by its memo
+version (versions, Memo versions).
 
 1. A store has the same meaning across minor versions when it contains
    the same memos with the same properties and has the same problems.
@@ -57,8 +57,8 @@ versions).
 
 | Property | Required | Value |
 |---|---|---|
-| memo version | yes | The oldest memo version the store needs (versions.md). |
-| output version | yes | The oldest output version its instructions were written for (versions.md). |
+| memo version | yes | The oldest memo version the store needs (versions). |
+| output version | yes | The oldest output version its instructions were written for (versions). |
 | name | no | The store's name. |
 | description | no | What the store contains, as prose. An implementation never prints it. |
 | imports | no | Zero or more imports (Imports). |
@@ -212,12 +212,12 @@ never derived from slugs or store names.
 
 ## Problems
 
-An implementation that finds a problem in a store omits the part of
-it the table names, reports the problem by its name, and uses the rest.
-This section applies to every rule this spec calls a problem. Omitting
-a part only ever removes instructions from what the implementation
-prints: it never adds one or changes the text of one. An encoding or
-versions.md names the problems its own rules add. This section applies
+An implementation that finds a problem in a store omits the part of it
+the table names, reports the problem by its name, and uses the rest.
+This section applies to every rule this spec calls a problem. Omitting a
+part only ever removes instructions from what the implementation prints:
+it never adds one or changes the text of one. An encoding or the
+versions spec names the problems its own rules add. This section applies
 to them.
 
 A store omitted as a whole is not loaded: it participates in neither
@@ -231,7 +231,7 @@ occurrences are not checked.
 
 | Problem | Rule | Omitted |
 |---|---|---|
-| `version` | A version is missing, malformed or unsupported (versions.md, Reading a store). | The store. For a newer minor memo version (versions.md, Reading a store 2): nothing. |
+| `version` | A version is missing, malformed or unsupported (versions, Reading a store). | The store. For a newer minor memo version (versions, Reading a store 2): nothing. |
 | `store` | A broken name or description, or a store property this spec doesn't define, other than an extension property (Extension properties). | The property. A store whose name is omitted is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order (Memo order). | The later store. |
 | `pragmas` | A broken pragma. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |

@@ -64,14 +64,14 @@ Informative. Each requirement names the rules that follow from it.
 
 ## Versions
 
-Versions are numbered as [versions.md](versions.md) specifies. Output
-never prints its version: a reader can't act on one.
+Versions are numbered as the versions spec ([versions.md](versions.md))
+specifies. Output never prints its version: a reader can't act on one.
 
 1. Within a major version, a new minor version changes output only in
    ways that keep instructions written for an older minor correct.
    Anything else needs a new major version.
 2. A store states the oldest output version its instructions were
-   written for (versions.md, What a store states and Reading a store).
+   written for (versions, What a store states and Reading a store).
 3. An answer is printed at one version, the version of the
    implementation.
 

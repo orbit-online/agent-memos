@@ -123,10 +123,10 @@ names the rules that follow from it.
 
 ## Versions
 
-Versions are numbered as [versions.md](versions.md) specifies. One version
-spans everything this spec defines: filters, notifications and lookups.
-A store's query language version is determined by its memo version
-(versions.md, Memo versions).
+Versions are numbered as the versions spec ([versions.md](versions.md))
+specifies. One version spans everything this spec defines: filters,
+notifications and lookups. A store's query language version is
+determined by its memo version (versions, Memo versions).
 
 1. The same meaning across minor versions is:
    - for a filter, covering and overlapping the same notifications;
@@ -142,11 +142,10 @@ A store's query language version is determined by its memo version
 3. A notification has no version. It is read at the implementation's
    version.
 4. A store's filters, its definitions and the lookups in its
-   instructions are read at the implementation's version too.
-   The versions spec (versions.md) specifies whether the implementation
-   rejects or uses the store (Reading a store). The implementation
-   defines how it reads older lookups (rewriting them, supporting a
-   single major version).
+   instructions are read at the implementation's version too. The
+   versions spec specifies whether the implementation rejects or uses
+   the store (Reading a store). The implementation defines how it reads
+   older lookups (rewriting them, supporting a single major version).
 
 ## Grammar
 
