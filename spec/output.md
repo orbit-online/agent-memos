@@ -220,12 +220,12 @@ lines are about the reader's own call, which the reader can fix.
    implementation's, beyond what the problem's definition says it
    names.
 4. Report lines always come first, before any scope line:
-   `MALFORMED:` lines in the order their attributes were first passed,
-   then `BROKEN:` lines in byte order. An answer with no report lines
-   starts with the line `OK` instead. One empty line follows the report
-   lines, or `OK`, when blocks or listing lines follow. A line starting
-   `MALFORMED: ` or `BROKEN: ` after that empty line is part of an
-   instruction or a listing line. A line feed in a report line's
+   `MALFORMED:` lines in the order their written attributes were first
+   passed, then `BROKEN:` lines in byte order. An answer with no report
+   lines starts with the line `OK` instead. One empty line follows the
+   report lines, or `OK`, when blocks or listing lines follow. A line
+   starting `MALFORMED: ` or `BROKEN: ` after that empty line is part of
+   an instruction or a listing line. A line feed in a report line's
    ATTRIBUTE or DETAIL is printed as `\n`, so every report line is one
    line. Byte order is judged on the lines as printed, without the
    line feed that ends them.
