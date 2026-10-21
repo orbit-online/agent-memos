@@ -44,7 +44,8 @@ Informative. Each requirement names the rules that follow from it.
 2. **Context economy.** A `get` answer carries only blocks, scope lines
    and report lines or `OK`. A `list` answer carries only its lines and
    report lines or `OK`. Neither carries memo names, stores, markers or
-   attributes the reader can't act on. (Layout 4, Scope 1, Listings.)
+   attributes the reader can't act on. (Layout 4, Scope 1, Reports 4,
+   Listings.)
 3. **Determinism.** The same call over the same stores in the same
    store order prints the same bytes. (Order.)
 4. **Document shape.** Blocks that share a scope sit together under
@@ -279,12 +280,16 @@ count. Report lines come first, as in a `get` answer (Reports).
    Byte-identical definitions are printed once.
 
 ```
+OK
+
 topic # A system, tool or kind of artifact the work is about
 activity
 path # [type=path] The directory the work happens in
 ```
 
 ```
+OK
+
 activity
 activity=writing # Prose about concepts and ideas that stands on its own
                  # Text about how a tool works, once it no longer follows the tool
@@ -292,6 +297,8 @@ activity=authoring # Text that tells its reader what to do
 ```
 
 ```
+OK
+
 path # [type=path]
 path=~/infra/clusters/prod
 path=~/src/** # [matching=glob]
