@@ -221,8 +221,8 @@ A store left out as a whole is not loaded: it takes part in neither
 
 | Problem | Rule | Left out |
 |---|---|---|
-| `version` | A version is missing or malformed. | The store. |
-| `store` | A broken name or description. | The property. A store whose name is left out is unnamed. |
+| `version` | A version is missing, malformed or unsupported (versions.md, Reading a store). | The store. For a newer minor memo version (versions.md, Reading a store 2): nothing. |
+| `store` | A broken name or description, or a store property this spec doesn't define. | The property. A store whose name is left out is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order (Memo order). | The later store. |
 | `pragmas` | A broken pragma. | The memo. A broken filter leaves out only that filter, since filters are ORed. |
 | `property` | A broken import, definition or annotation. | The property. Imports sharing an alias or a name are all left out. |
@@ -243,7 +243,7 @@ How problems are shown is the output spec's (output, Reports).
 Valid but likely mistakes, which this spec leaves to linters:
 
 1. A memo with no filter, which never matches.
-2. A memo whose instructions are empty or hold only white space.
+2. A memo whose instructions make it absent (Absent memos).
 3. A memo reference that resolves to no memo.
 4. An attribute name or value with an empty definition.
 5. A definition of an attribute name or value no loaded filter uses, and
