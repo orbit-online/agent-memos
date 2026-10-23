@@ -19,24 +19,33 @@ Stores are portable between implementations, so a store's instructions
 can tell a reader only what this spec specifies about the answer. The
 implementation defines these ([query language, Lookups
 6](query-language.md#lookups)): how a lookup is carried out, how its
-answer reaches the reader, flags, diagnostics outside the answer, other
-commands, and files that deliver answers ahead of time to a reader that
-can't carry out a lookup. An implementation that delivers answers other
-than through a lookup also provides the instruction for reading them.
+answer reaches the reader ([Transport](#transport)), flags, diagnostics
+outside the answer, other commands, and files that deliver answers ahead
+of time to a reader that can't carry out a lookup. An implementation
+that delivers answers other than through a lookup also provides the
+instruction for reading them.
 
 ## Model
 
 - **Reader**: the agent or person that acts on the output.
+- **User**: the person who maintains the stores and the setup of the
+  implementation.
 - **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
-  memos that cover N; for `` `memo:list` `` and `` `memo:list:N` ``, the
-  memos with a listed filter ([query language,
-  Lookups](query-language.md#lookups)). A memo absent from answers
-  ([store model, Absent memos](store-model.md#absent-memos)) is never in
-  a result. A memo is identified by its store and its slug, so two memos
-  with one slug in different stores are both in the result.
+  memos that cover N with the call's injected attributes added ([query
+  language, Lookups 2](query-language.md#lookups)); for
+  `` `memo:list` `` and `` `memo:list:N` ``, the memos with a listed
+  filter ([query language, Lookups](query-language.md#lookups)). A memo
+  absent from answers ([store model, Absent
+  memos](store-model.md#absent-memos)) is never in a result. A memo is
+  identified by its store and its slug, so two memos with one slug in
+  different stores are both in the result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
+- **Report**: a line of an answer that describes a malformed explicit
+  attribute ([query language, Notifications
+  6](query-language.md#notifications)) or a problem ([query language,
+  Model](query-language.md#model)).
 
 ## Requirements
 
@@ -70,23 +79,18 @@ Informative. Each requirement names the rules that follow from it.
 
 ## Versions
 
-Versions are numbered as the versions spec ([versions.md](versions.md))
+Versions are numbered as the Versions spec ([versions.md](versions.md))
 specifies. Output never prints its version: a reader can't act on one.
 
 1. Within a major version, a new minor version changes output only in
    ways that keep instructions written for an older minor correct.
    Anything else needs a new major version.
-2. A store states the oldest output version its instructions were
-   written for ([versions, What a store
-   states](versions.md#what-a-store-states) and [Reading a
-   store](versions.md#reading-a-store)).
-3. An answer is printed at one version, the version of the
+2. An answer is printed at one version, the version of the
    implementation.
 
 ## Scope
 
-The scope provides the reader with the context for a block, and need
-not show all of why a memo matched.
+A scope informs the reader of what a block applies to.
 
 1. A memo's scope is built from its filters that cover the call's
    notification. Each becomes a **clause**: the filter's
@@ -112,8 +116,7 @@ not show all of why a memo matched.
    is dropped, by the
    [absorption law](https://en.wikipedia.org/wiki/Absorption_law)
    (A or (A and B) is A). Of two that are each narrower than the other,
-   the clause of the later filter is dropped. A scope with an empty
-   clause therefore keeps only that clause.
+   the clause of the later filter is dropped.
 4. A scope with one empty clause is written `general`. Otherwise its
    clauses are joined by ` | `, in the order of the memo's filters
    ([store model, Pragmas](store-model.md#pragmas)). The constraints in
@@ -123,8 +126,7 @@ not show all of why a memo matched.
    the first of them in the output spells it.
 6. Within a clause, constraints that more blocks of the answer
    share are ordered first. Constraints that equally many blocks share
-   keep their order in the filter. Neighbouring scope lines therefore
-   start alike.
+   keep their order in the filter.
 
 ## Order
 
@@ -164,8 +166,7 @@ Every line an answer prints ends in a line feed (0x0A).
 
 1. A `get` answer starts as [Reports 4](#reports) specifies: its report
    lines, or `OK` when there are none. The result's blocks follow in
-   order. One empty line separates each block from the next. The answer
-   ends in a line feed.
+   order. One empty line separates each block from the next.
 2. A block is the memo's instructions ([store model,
    Instructions](store-model.md#instructions)) with each carriage return
    (0x0D) before a line feed removed, then leading and trailing blank
@@ -224,14 +225,14 @@ lines are about the reader's own call, which the reader can fix.
    Types are written `string`, `path`, `full-date`, `partial-time`,
    `date-time` and `boolean`.
 3. The answer to a call has one report line, `BROKEN: PROBLEM: DETAIL`,
-   for each problem present in the call that the user has to fix. The
-   line is printed whether or not anything was omitted from the answer
-   because of it. PROBLEM is the name the problem's definition assigns
-   it: in the [store model's Problems](store-model.md#problems), in an
-   encoding, in the implementation or in another spec. DETAIL is printed
-   last and names where the problem is. The implementation defines the
-   form of DETAIL, beyond what the problem's definition requires it to
-   name.
+   for each problem ([query language, Model](query-language.md#model))
+   present in the call that the user has to fix. The line is printed
+   whether or not anything was omitted from the answer because of it.
+   PROBLEM is the name the problem's definition assigns it: in the
+   [store model's Problems](store-model.md#problems), in an encoding, in
+   the implementation or in another spec. DETAIL is printed last and
+   names where the problem is. The implementation defines the form of
+   DETAIL, beyond what the problem's definition requires it to name.
 4. Report lines are always printed first, before any scope line:
    `MALFORMED:` lines in the order their written attributes were first
    passed, then `BROKEN:` lines in byte order. An answer with no report
@@ -328,11 +329,10 @@ path=~/src/** # [matching=glob]
 
 ## Transport
 
-The implementation defines how an answer reaches the reader (see the
-start of this spec). The reader receives the bytes of the answer as this
-spec specifies them. The implementation never changes a byte to make the
-answer fit the way it delivers answers, except in a report line
-([Reports 1 and 3](#reports)). It omits only what 1 and 2 specify.
+The reader receives the bytes of the answer as this spec specifies them.
+The implementation never changes a byte to make the answer fit the way
+it delivers answers, except in a report line ([Reports 1 and
+3](#reports)). It omits only what 1 and 2 specify.
 
 1. When it can't transmit a byte of a memo's block, or of that memo's
    scope as the memo spells it ([Scope 4](#scope)), it answers as if the
@@ -352,7 +352,8 @@ the start of this spec), in its own words and at the length a given
 reader needs.
 
 The instruction builds on how the agent already reads the notation
-([query language, Requirements 9](query-language.md#requirements)).
+([query language, Filters](query-language.md#filters) and
+[Types](query-language.md#types)).
 
 Whatever its wording, the instruction conveys:
 
@@ -380,7 +381,7 @@ Whatever its wording, the instruction conveys:
     is not part of it. A line marked `matching=glob` represents any
     value it matches. Every other line, without its comment, can be
     copied unchanged into a lookup. An attribute name without a `type=`
-    has the type string. Several definitions are alternatives.
+    has the type `string`. Several definitions are alternatives.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
