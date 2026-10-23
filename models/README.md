@@ -80,6 +80,22 @@ and Show draws the instance.
 `lines.als` holds the marker-line and escape rules the models share. It
 has no commands.
 
+## Instances for the implementation
+
+`instances/` asks the models for instances the Go implementation then
+answers, so the two are tested against each other.
+`instances/query_language.als` opens `query_language.als` and records
+which filters cover and overlap which notifications as the model decides.
+
+```bash
+models/instances/export
+```
+
+Runs its commands for up to 150 solutions each (`export N` for N) and
+writes `conformance/alloy/query-language.json`, which `ql`'s
+`TestAlloyInstances` reads. Commit the regenerated file with the model
+change that caused it.
+
 ## Abstractions
 
 A model is only as good as what it leaves out.
