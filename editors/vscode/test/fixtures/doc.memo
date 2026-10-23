@@ -1,0 +1,12 @@
+-- store --
+format=1.0
+memo=1.0
+output=1.0
+-- imports --
+import=team.memo
+-- errors/pragmas --
+filter=topic=go
+filter=topic<>x
+after=team/style
+-- errors/instructions --
+Wrap errors. See `memo:get:topic=go`.

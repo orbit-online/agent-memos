@@ -1,0 +1,15 @@
+{
+  "$comment": "Fallback colors until memo lsp sends semantic tokens: markers, key-value comments and keys.",
+  "scopeName": "source.memo",
+  "patterns": [
+    {
+      "match": "^(--) (.*\\S) (--)$",
+      "captures": {
+        "1": { "name": "punctuation.definition.tag.memo" },
+        "2": { "name": "entity.name.section.memo" },
+        "3": { "name": "punctuation.definition.tag.memo" }
+      }
+    },
+    { "match": "`memo:[^`]*`", "name": "markup.inline.raw.memo" }
+  ]
+}

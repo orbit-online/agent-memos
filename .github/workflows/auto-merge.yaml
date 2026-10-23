@@ -20,7 +20,7 @@ jobs:
     steps:
     # This only *enables* GitHub's native auto-merge, which then waits for the
     # required status checks. That needs "Allow auto-merge" turned on for the
-    # repository and the `go` and `models` jobs from test.yaml set as
+    # repository and the `go`, `models` and `vscode` jobs from test.yaml set as
     # required checks on main, or it is a no-op.
     #
     # The merge runs under a personal access token because GITHUB_TOKEN has no

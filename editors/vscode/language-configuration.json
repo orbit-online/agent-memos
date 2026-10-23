@@ -1,0 +1,7 @@
+{
+  "brackets": [["{", "}"]],
+  "autoClosingPairs": [
+    { "open": "{", "close": "}" },
+    { "open": "`", "close": "`" }
+  ]
+}

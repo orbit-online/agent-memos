@@ -1,0 +1,61 @@
+{
+  "name": "memo",
+  "displayName": "memo",
+  "description": "Language support for memo stores in the txtar encoding: diagnostics, highlighting, completion, hover and go-to-definition, from `memo lsp`.",
+  "version": "0.1.0",
+  "publisher": "andsens",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/orbit-online/agent-memos"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": ["Programming Languages", "Linters"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "memo",
+        "aliases": ["memo"],
+        "extensions": [".memo"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "memo",
+        "scopeName": "source.memo",
+        "path": "./syntaxes/memo.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "memo",
+      "properties": {
+        "memo.path": {
+          "type": "string",
+          "default": "memo",
+          "description": "The memo binary, by name on PATH or as a path."
+        },
+        "memo.args": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Arguments after `memo lsp`, such as `--config=PATH` or `--store=PATH`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package --allow-missing-repository"
+  },
+  "dependencies": {
+    "vscode-languageclient": "10.1.2"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.0.0"
+  }
+}

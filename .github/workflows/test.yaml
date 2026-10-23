@@ -43,3 +43,42 @@ jobs:
         extra_nix_config: experimental-features = nix-command flakes
     - name: Check the models
       run: nix shell nixpkgs#alloy6 nixpkgs#jq --command models/check
+
+  # The VS Code extension against memo lsp, inside a real VS Code under
+  # Xvfb, then packaged.
+  vscode:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Set up Go
+      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version-file: go.mod
+    - name: Install Nix
+      uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+      with:
+        extra_nix_config: experimental-features = nix-command flakes
+    - name: Build memo
+      run: go build -o "$RUNNER_TEMP/memo" ../../cmd/memo
+    - name: Install the dependencies
+      run: nix shell nixpkgs#nodejs --command npm ci
+    # VS Code is unfree in nixpkgs. CODE is its Electron binary: the code
+    # CLI hands off to it and exits before the tests do.
+    - name: Test the extension
+      env:
+        NIXPKGS_ALLOW_UNFREE: "1"
+      run: |
+        vscode=$(nix build --no-link --print-out-paths --impure nixpkgs#vscode)
+        CODE=$vscode/lib/vscode/code MEMO_BIN=$RUNNER_TEMP/memo \
+          nix shell nixpkgs#xvfb-run nixpkgs#nodejs --command xvfb-run -a node test/run.js
+    - name: Package the extension
+      run: nix shell nixpkgs#nodejs --command npm run package
+    - name: Upload the package
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: memo-vscode
+        path: editors/vscode/*.vsix

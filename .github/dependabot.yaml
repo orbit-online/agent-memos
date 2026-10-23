@@ -8,6 +8,14 @@ updates:
     go:
       patterns:
       - '*'
+- package-ecosystem: npm
+  directory: /editors/vscode
+  schedule:
+    interval: weekly
+  groups:
+    npm:
+      patterns:
+      - '*'
 - package-ecosystem: github-actions
   directory: /
   schedule:
