@@ -175,10 +175,6 @@ var genAttr = rapid.Custom(func(r *rapid.T) Attr {
 	return Attr{name, v}
 }).Filter(func(a Attr) bool { return Fits(types(a.Name), a.Value) })
 
-var genNotification = rapid.Custom(func(r *rapid.T) Notification {
-	return NewNotification(rapid.SliceOfN(genAttr, 0, 4).Draw(r, "attrs")...)
-})
-
 // genNear draws a notification near f: for some of its constraints an
 // attribute made from one of the constraint's values, special bytes
 // filled in at random, plus random attributes. Without it random
