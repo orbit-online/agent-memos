@@ -32,7 +32,8 @@ than through a lookup also provides the instruction for reading them.
   memos with a listed filter ([query language,
   Lookups](query-language.md#lookups)). A memo absent from answers
   ([store model, Absent memos](store-model.md#absent-memos)) is never in
-  a result.
+  a result. A memo is identified by its store and its slug, so two memos
+  with one slug in different stores are both in the result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
@@ -156,9 +157,6 @@ The result's memos are ordered as follows.
    order](store-model.md#memo-order)): of the orders 1 to 4 allow, the
    output uses the earliest by store order, comparing block by block
    from the first.
-
-A memo is identified by its store and its slug, so two memos with one
-slug in different stores are both in the result.
 
 ## Layout
 
