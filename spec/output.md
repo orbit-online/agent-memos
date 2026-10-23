@@ -71,8 +71,8 @@ Informative. Each requirement names the rules that follow from it.
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. ([Versions](#versions).)
-6. **Degradation.** A problem in one attribute, memo or store never
-   empties the answer: the implementation omits what is broken ([store
+6. **Degradation.** A malformed attribute, or a problem in one memo or
+   store, never empties the answer: the implementation omits what is broken ([store
    model, Problems](store-model.md#problems)) or what it can't transmit
    ([Transport](#transport)), prints a report line for it, and answers
    with the rest. ([Reports](#reports), [Transport](#transport).)

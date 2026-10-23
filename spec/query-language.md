@@ -151,8 +151,8 @@ notifications and lookups.
 
 The grammar below, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234),
 defines a filter. The terminal values of the grammar are bytes. RFC 5234
-section 2.4 delegates that encoding to the specification that uses
-ABNF.
+section 2.4 delegates the encoding of terminal values to the
+specification that uses ABNF.
 
 ```abnf
 filter     = constraint *( 1*WSP constraint )
@@ -229,7 +229,7 @@ such a value makes its attribute malformed ([Notifications
 A `path` value is absolute: it starts with `/`, or is `~` or starts
 with `~/`. It has no trailing `/` (except `/` itself) and no empty,
 `.` or `..` elements. Symlinks aren't resolved. A filter's `path` value
-that breaks this form is a problem. Glob bytes count as ordinary
+that breaks this form is a problem. Special bytes count as literal
 bytes for this check: `~/src/**` has the form, `src/*` doesn't.
 
 A leading `~` denotes the home directory of the environment the
@@ -290,13 +290,14 @@ zeros in fractional seconds don't count (`22:00:00` is `22:00:00.0`).
 
 - A glob always matches the whole value: `go*` doesn't match `ago`, and
   `foo` doesn't match `~/x/foo`.
-- In a `string` value, `*` matches any sequence of bytes, the empty one
-  included, and `?` matches one byte.
-- In a `path` value, `*` and `?` match as in a `string` value but never
-  match `/`. A trailing `/**` matches the directory itself (`/` for
-  `/**`) and everything inside it, at any depth. `/**/` matches zero or
-  more directories. Any other `**` is two `*`. A leading `.` is matched
-  like any other byte.
+- In a string, a special `*` matches any sequence of bytes, the empty
+  one included, and a special `?` matches one byte.
+- In a `path` value, a special `*` and a special `?` match as in a
+  `string` value but never match `/`. A trailing `/**` with a special
+  `**` matches the directory itself (`/` for `/**`) and everything
+  inside it, at any depth. `/**/` with a special `**` matches zero or
+  more directories. Any other special `**` is two special `*`. A leading
+  `.` is matched like any other byte.
 - Globs aren't allowed in `full-date`, `partial-time`, `date-time` and
   `boolean` values.
 - Globs aren't allowed in ordering constraints.
