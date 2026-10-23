@@ -5,6 +5,7 @@
 package transport
 
 import (
+	"fmt"
 	"maps"
 	"os"
 	"slices"
@@ -118,16 +119,16 @@ func (s Service) List(name string) []byte { return output.List(s.call(nil), name
 
 // Check returns the problems of the stores, one per line, and whether
 // there are none.
-func (s Service) Check() (report []byte, ok bool) {
+func (s Service) Check(format Format) (report []byte, ok bool) {
 	l := s.load()
-	return lines("error", l.set.Problems), len(l.set.Problems) == 0
+	return format.lines("error", l.set.Problems), len(l.set.Problems) == 0
 }
 
 // Lint returns the likely mistakes in the stores, one per line, and
 // whether there are none.
-func (s Service) Lint() (report []byte, ok bool) {
+func (s Service) Lint(format Format) (report []byte, ok bool) {
 	ws := s.Warnings()
-	return lines("warning", ws), len(ws) == 0
+	return format.lines("warning", ws), len(ws) == 0
 }
 
 // Warnings returns the likely mistakes in the stores.
@@ -141,12 +142,48 @@ func (s Service) warnings(l loaded) []store.Problem {
 	return ws
 }
 
-func lines(level string, ps []store.Problem) []byte {
+// Format is how Check and Lint write their reports.
+type Format string
+
+const (
+	// Text is a line per problem: LEVEL: NAME: DETAIL.
+	Text Format = "text"
+	// GitHub is a GitHub Actions workflow command per problem, which
+	// annotates the file at the problem's location.
+	GitHub Format = "github"
+)
+
+func (f Format) lines(level string, ps []store.Problem) []byte {
 	var b strings.Builder
 	for _, p := range ps {
-		b.WriteString(level + ": " + p.Name + ": " + oneLine(p.Detail()) + "\n")
+		if f != GitHub {
+			b.WriteString(level + ": " + p.Name + ": " + oneLine(p.Detail()) + "\n")
+			continue
+		}
+		var props []string
+		if p.Source != "" {
+			props = append(props, "file="+ghProperty(p.Source))
+			if p.Line > 0 {
+				props = append(props, fmt.Sprintf("line=%d", p.Line))
+			}
+			if p.Col > 0 {
+				props = append(props, fmt.Sprintf("col=%d", p.Col), fmt.Sprintf("endColumn=%d", p.EndCol))
+			}
+		}
+		props = append(props, "title="+ghProperty("memo "+p.Name))
+		b.WriteString("::" + level + " " + strings.Join(props, ",") + "::" + ghData(p.Detail()) + "\n")
 	}
 	return []byte(b.String())
+}
+
+// ghData and ghProperty escape a workflow command's message and
+// properties, as the runner unescapes them.
+func ghData(s string) string {
+	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(s)
+}
+
+func ghProperty(s string) string {
+	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A", ":", "%3A", ",", "%2C").Replace(s)
 }
 
 func oneLine(s string) string { return strings.ReplaceAll(s, "\n", `\n`) }

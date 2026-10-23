@@ -1,0 +1,12 @@
+-- store --
+format=1.0
+memo=1.0
+output=1.0
+-- facets --
+topic=What the work is about
+-- terms --
+topic=memos memo itself
+-- memos/pragmas --
+filter=topic=memos
+-- memos/instructions --
+Keep each memo to one instruction.

@@ -378,3 +378,25 @@
   stdout: |
     error: config: home/.config/memo/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
   exit: 1
+
+- name: check reports as GitHub annotations
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=topic<>x
+      -- a/instructions --
+      x
+  args: [check, --format=github, --store=a.memo]
+  stdout: |
+    ::error file=a.memo,line=6,col=13,endColumn=15,title=memo pragmas::a.memo a/pragmas:6: filter: unknown operator <> at byte 6
+  exit: 1
+
+- name: an unknown format is a usage error
+  files: {}
+  args: [check, --format=json, --store=a.memo]
+  stdout: ""
+  exit: 2

@@ -1,0 +1,55 @@
+name: memo check
+description: Check memo stores for problems, and lint them, with annotations on the files.
+inputs:
+  stores:
+    description: Store files or globs (`**` included), one per line, relative to the workspace. Leave it out to use the stores of `config`.
+    required: false
+  config:
+    description: The memo config file whose stores to check, when `stores` is left out.
+    required: false
+  lint:
+    description: Also report likely mistakes, and fail on them.
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+  # memo is built from this action's own checkout, at the ref the
+  # workflow asked for.
+  - name: Set up Go
+    uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+    with:
+      go-version-file: ${{ github.action_path }}/../../go.mod
+      cache-dependency-path: ${{ github.action_path }}/../../go.sum
+  - name: Build memo
+    shell: bash
+    working-directory: ${{ github.action_path }}/../..
+    run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/memo" ./cmd/memo
+  - name: Check
+    shell: bash
+    env:
+      STORES: ${{ inputs.stores }}
+      CONFIG: ${{ inputs.config }}
+      LINT: ${{ inputs.lint }}
+    run: |
+      shopt -s globstar nullglob
+      args=(--format=github)
+      while IFS= read -r pattern; do
+        [[ -n $pattern ]] || continue
+        matched=0
+        for store in $pattern; do
+          args+=("--store=$store")
+          matched=1
+        done
+        (( matched )) || { echo "::error title=memo check::No store matches $pattern"; exit 1; }
+      done <<<"$STORES"
+      if (( ${#args[@]} == 1 )); then
+        [[ -n $CONFIG ]] || { echo "::error title=memo check::Give stores or config"; exit 1; }
+        args+=("--config=$CONFIG")
+      fi
+      status=0
+      "$RUNNER_TEMP/memo" check "${args[@]}" || status=1
+      if [[ $LINT == true ]]; then
+        "$RUNNER_TEMP/memo" lint "${args[@]}" || status=1
+      fi
+      exit "$status"

@@ -37,6 +37,8 @@ Options:
   --store=PATH     A store to load instead of the config's stores; repeat
                    it for several, in store order
   --config=PATH    The config file [default: ` + "$CONFIG" + `]
+  --format=FMT     How check and lint report: text, or github for GitHub
+                   Actions annotations [default: text]
   -h --help        Show this help
 
 The config file is YAML. Its stores are files or globs, relative to the
@@ -68,11 +70,16 @@ func main() {
 		name, _ := opts["NAME"].(string)
 		os.Stdout.Write(svc.List(name))
 	case opts["check"] == true, opts["lint"] == true:
+		format := transport.Format(opts["--format"].(string))
+		if format != transport.Text && format != transport.GitHub {
+			fmt.Fprintln(os.Stderr, "Unknown format "+string(format))
+			os.Exit(2)
+		}
 		check := svc.Check
 		if opts["lint"] == true {
 			check = svc.Lint
 		}
-		report, ok := check()
+		report, ok := check(format)
 		os.Stdout.Write(report)
 		if !ok {
 			os.Exit(1)

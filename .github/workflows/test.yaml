@@ -32,6 +32,29 @@ jobs:
     - name: Test
       run: go test -race -count=1 ./...
 
+  # actions/check, as another repo would use it.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Check a clean store
+      uses: ./actions/check
+      with:
+        stores: actions/check/test/clean.memo
+    - name: Check a broken store
+      id: broken
+      continue-on-error: true
+      uses: ./actions/check
+      with:
+        stores: |
+          actions/check/test/*.memo
+    - name: The broken store failed
+      if: steps.broken.outcome != 'failure'
+      run: |
+        echo "::error::The broken store passed"
+        exit 1
+
   # Go native fuzzing, a short budget per target. Not a required check:
   # it can find something new on any run. A failing input is uploaded;
   # commit it under the package's testdata/fuzz so go test replays it.
