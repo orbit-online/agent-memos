@@ -209,9 +209,9 @@ last occurrence. Earlier occurrences are not checked.
 | `import` | An import of a name no loaded store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `cycle` | Memos ordered both before and after each other by their `before` and `after` pragmas, directly or through other memos ([output, Order 2](output.md#order)). | Nothing. |
 
-A problem's detail names the store, then the memo or property. A
-`cycle` problem's detail names each memo of the cycle, each after its
-store, in store order. A detail names a store by its name, or, for an
+The detail of a problem names the store, then the memo or property. For
+a `cycle` problem, it names every memo of the cycle by its store and
+slug, in store order. A detail names a store by its name, or, for an
 unnamed store, by where the implementation found it. The output spec
 specifies how problems are shown ([output, Reports](output.md#reports)).
 
