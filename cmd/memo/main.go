@@ -10,6 +10,7 @@ import (
 
 	"github.com/docopt/docopt-go"
 
+	"github.com/orbit-online/agent-memos/lsp"
 	"github.com/orbit-online/agent-memos/transport"
 )
 
@@ -21,6 +22,7 @@ Usage:
   memo check [options] [--store=PATH]...
   memo lint [options] [--store=PATH]...
   memo mcp [options] [--store=PATH]...
+  memo lsp [options] [--store=PATH]...
   memo -h | --help
 
 Commands:
@@ -29,6 +31,7 @@ Commands:
   check  Report the stores' problems; exit 1 when there are any
   lint   Report likely mistakes in the stores; exit 1 when there are any
   mcp    Serve get and list as MCP tools over stdio
+  lsp    Serve a language server for txtar stores over stdio
 
 Options:
   --store=PATH     A store to load instead of the config's stores; repeat
@@ -74,6 +77,11 @@ func main() {
 		if !ok {
 			os.Exit(1)
 		}
+	case opts["lsp"] == true:
+		if err := lsp.Serve(context.Background(), svc, stdio{os.Stdin, os.Stdout}); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	case opts["mcp"] == true:
 		if err := transport.ServeMCP(context.Background(), svc); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -81,3 +89,13 @@ func main() {
 		}
 	}
 }
+
+// stdio is stdin and stdout as one stream.
+type stdio struct {
+	*os.File
+	out *os.File
+}
+
+func (s stdio) Write(p []byte) (int, error) { return s.out.Write(p) }
+
+func (s stdio) Close() error { return s.out.Close() }

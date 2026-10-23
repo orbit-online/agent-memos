@@ -5,7 +5,9 @@
 package transport
 
 import (
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -51,12 +53,41 @@ type loaded struct {
 	sources map[*store.Store][]byte
 }
 
-func (s Service) load() loaded {
+// Analysis is the loaded stores with their sources, problems and likely
+// mistakes.
+type Analysis struct {
+	Set      *store.Set
+	Sources  map[*store.Store][]byte
+	Problems []store.Problem
+	Warnings []store.Problem
+}
+
+// Analyze loads the stores with the files in overlay read from it instead
+// of disk, the way an editor sees them. Overlay files that aren't stores
+// of the call are loaded after them, in path order.
+func (s Service) Analyze(overlay map[string][]byte) Analysis {
+	l := s.loadWith(overlay)
+	return Analysis{Set: l.set, Sources: l.sources, Problems: l.set.Problems, Warnings: s.warnings(l)}
+}
+
+func (s Service) load() loaded { return s.loadWith(nil) }
+
+func (s Service) loadWith(overlay map[string][]byte) loaded {
 	var stores []*store.Store
 	problems := append([]store.Problem(nil), s.Problems...)
 	sources := map[*store.Store][]byte{}
-	for _, path := range s.Stores {
-		src, err := os.ReadFile(path)
+	paths := append([]string(nil), s.Stores...)
+	for _, p := range slices.Sorted(maps.Keys(overlay)) {
+		if !slices.Contains(paths, p) {
+			paths = append(paths, p)
+		}
+	}
+	for _, path := range paths {
+		src, ok := overlay[path]
+		var err error
+		if !ok {
+			src, err = os.ReadFile(path)
+		}
 		if err != nil {
 			problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: strings.TrimPrefix(err.Error(), "open "+path+": ")})
 			continue
@@ -100,8 +131,9 @@ func (s Service) Lint() (report []byte, ok bool) {
 }
 
 // Warnings returns the likely mistakes in the stores.
-func (s Service) Warnings() []store.Problem {
-	l := s.load()
+func (s Service) Warnings() []store.Problem { return s.warnings(s.load()) }
+
+func (s Service) warnings(l loaded) []store.Problem {
 	ws := l.set.Lint(s.Env)
 	for _, st := range l.set.Stores {
 		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label())...)

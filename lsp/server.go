@@ -1,0 +1,245 @@
+// Package lsp is a language server for txtar memo stores: diagnostics
+// from the problems and likely mistakes, semantic tokens, completion,
+// hover and go-to-definition.
+package lsp
+
+import (
+	"context"
+	"errors"
+	"io"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"unicode/utf16"
+	"unicode/utf8"
+
+	"go.lsp.dev/jsonrpc2"
+	"go.lsp.dev/protocol"
+	"go.lsp.dev/uri"
+
+	"github.com/orbit-online/agent-memos/store"
+	"github.com/orbit-online/agent-memos/transport"
+)
+
+// Server serves one client.
+type Server struct {
+	protocol.UnimplementedServer
+	svc transport.Service
+
+	exited   chan struct{}
+	shutdown atomic.Bool
+
+	mu    sync.Mutex
+	docs  map[string]string // open documents by path
+	utf8  atomic.Bool       // positions count bytes, not UTF-16 units
+	cache *transport.Analysis
+}
+
+// ErrNoShutdown is Serve's error when the client exits without asking
+// the server to shut down first.
+var ErrNoShutdown = errors.New("Exit without shutdown")
+
+// Serve runs a language server over rwc until the client exits or the
+// connection ends. A blocked read of rwc doesn't hold it up.
+func Serve(ctx context.Context, svc transport.Service, rwc io.ReadWriteCloser) error {
+	s := &Server{svc: svc, docs: map[string]string{}, exited: make(chan struct{})}
+	_, conn, _ := protocol.NewServer(ctx, s, jsonrpc2.NewStream(rwc))
+	select {
+	case <-conn.Done():
+	case <-s.exited:
+	}
+	if !s.shutdown.Load() {
+		return ErrNoShutdown
+	}
+	return nil
+}
+
+// client is the client of the connection a handler's ctx belongs to.
+func client(ctx context.Context) protocol.Client {
+	c, _ := protocol.ClientFromContext(ctx)
+	return c
+}
+
+func path(u uri.URI) string { return filepath.Clean(u.FsPath()) }
+
+func (s *Server) Initialize(_ context.Context, p *protocol.InitializeParams) (*protocol.InitializeResult, error) {
+	if g := p.Capabilities.General; g != nil && slices.Contains(g.PositionEncodings, protocol.PositionEncodingKindUTF8) {
+		s.utf8.Store(true)
+	}
+	enc := protocol.PositionEncodingKindUTF16
+	if s.utf8.Load() {
+		enc = protocol.PositionEncodingKindUTF8
+	}
+	return &protocol.InitializeResult{
+		Capabilities: protocol.ServerCapabilities{
+			PositionEncoding: enc,
+			TextDocumentSync: protocol.TextDocumentSyncKindFull,
+			CompletionProvider: &protocol.CompletionOptions{
+				TriggerCharacters: []string{"=", " ", "-", "{", ","},
+			},
+			HoverProvider:      protocol.Boolean(true),
+			DefinitionProvider: protocol.Boolean(true),
+			SemanticTokensProvider: &protocol.SemanticTokensOptions{
+				Legend: protocol.SemanticTokensLegend{TokenTypes: tokenTypes, TokenModifiers: []string{}},
+				Full:   protocol.Boolean(true),
+			},
+		},
+		ServerInfo: protocol.ServerInfo{Name: "memo"},
+	}, nil
+}
+
+func (s *Server) Shutdown(context.Context) error {
+	s.shutdown.Store(true)
+	return nil
+}
+
+func (s *Server) Exit(context.Context) error {
+	close(s.exited)
+	return nil
+}
+
+func (s *Server) DidOpen(ctx context.Context, p *protocol.DidOpenTextDocumentParams) error {
+	s.set(path(p.TextDocument.URI), &p.TextDocument.Text)
+	return s.publish(ctx)
+}
+
+func (s *Server) DidChange(ctx context.Context, p *protocol.DidChangeTextDocumentParams) error {
+	for _, c := range p.ContentChanges {
+		if w, ok := c.(*protocol.TextDocumentContentChangeWholeDocument); ok {
+			s.set(path(p.TextDocument.URI), &w.Text)
+		}
+	}
+	return s.publish(ctx)
+}
+
+func (s *Server) DidClose(ctx context.Context, p *protocol.DidCloseTextDocumentParams) error {
+	s.set(path(p.TextDocument.URI), nil)
+	err := client(ctx).PublishDiagnostics(ctx, &protocol.PublishDiagnosticsParams{URI: p.TextDocument.URI, Diagnostics: []protocol.Diagnostic{}})
+	if err != nil {
+		return err
+	}
+	return s.publish(ctx)
+}
+
+func (s *Server) set(p string, text *string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if text == nil {
+		delete(s.docs, p)
+	} else {
+		s.docs[p] = *text
+	}
+	s.cache = nil
+}
+
+// analysis loads the stores with the open documents in place of their
+// files, and caches the result until a document changes.
+func (s *Server) analysis() (*transport.Analysis, map[string]string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cache == nil {
+		overlay := map[string][]byte{}
+		for p, t := range s.docs {
+			overlay[p] = []byte(t)
+		}
+		a := s.svc.Analyze(overlay)
+		s.cache = &a
+	}
+	docs := make(map[string]string, len(s.docs))
+	for p, t := range s.docs {
+		docs[p] = t
+	}
+	return s.cache, docs
+}
+
+// publish sends every open document its diagnostics: a change to one
+// store can change another's (imports, duplicate names, cycles).
+func (s *Server) publish(ctx context.Context) error {
+	a, docs := s.analysis()
+	for p, text := range docs {
+		ds := []protocol.Diagnostic{}
+		add := func(ps []store.Problem, sev protocol.DiagnosticSeverity) {
+			for _, pr := range ps {
+				if pr.Source != p {
+					continue
+				}
+				ds = append(ds, protocol.Diagnostic{
+					Range:    s.rangeOf(text, pr.Loc),
+					Severity: sev,
+					Code:     protocol.String(pr.Name),
+					Source:   protocol.NewOptional("memo"),
+					Message:  protocol.String(pr.Msg),
+				})
+			}
+		}
+		add(a.Problems, protocol.DiagnosticSeverityError)
+		add(a.Warnings, protocol.DiagnosticSeverityWarning)
+		if err := client(ctx).PublishDiagnostics(ctx, &protocol.PublishDiagnosticsParams{URI: uri.File(p), Diagnostics: ds}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// lineOf returns line n (0-based) of text, without its line ending.
+func lineOf(text string, n int) string {
+	for range n {
+		i := strings.IndexByte(text, '\n')
+		if i < 0 {
+			return ""
+		}
+		text = text[i+1:]
+	}
+	if i := strings.IndexByte(text, '\n'); i >= 0 {
+		text = text[:i]
+	}
+	return strings.TrimSuffix(text, "\r")
+}
+
+// char converts a byte offset in a line to the client's position unit.
+func (s *Server) char(line string, b int) uint32 {
+	b = min(max(b, 0), len(line))
+	if s.utf8.Load() {
+		return uint32(b)
+	}
+	n := 0
+	for _, r := range line[:b] {
+		n += utf16.RuneLen(r)
+	}
+	return uint32(n)
+}
+
+// byteOf converts a position in the client's unit back to a byte offset.
+func (s *Server) byteOf(line string, c uint32) int {
+	if s.utf8.Load() {
+		return min(int(c), len(line))
+	}
+	n := 0
+	for i, r := range line {
+		if uint32(n) >= c {
+			return i
+		}
+		if r == utf8.RuneError {
+			n++
+		} else {
+			n += utf16.RuneLen(r)
+		}
+	}
+	return len(line)
+}
+
+// rangeOf converts a store location: Col 0 is the whole line.
+func (s *Server) rangeOf(text string, l store.Loc) protocol.Range {
+	line := max(l.Line-1, 0)
+	t := lineOf(text, line)
+	start, end := 0, len(t)
+	if l.Col > 0 {
+		start, end = l.Col-1, max(l.EndCol-1, l.Col)
+	}
+	return protocol.Range{
+		Start: protocol.Position{Line: uint32(line), Character: s.char(t, start)},
+		End:   protocol.Position{Line: uint32(line), Character: s.char(t, end)},
+	}
+}
