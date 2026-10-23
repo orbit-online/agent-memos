@@ -2,8 +2,10 @@ package output
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"pgregory.net/rapid"
 
@@ -194,3 +196,128 @@ var genCovering = rapid.Custom(func(r *rapid.T) ql.Filter {
 
 // everyShortValue is a and b with every value of up to two bytes x and y.
 const everyShortValue = "a=x a=y a=xx a=xy a=yx a=yy b=x b=y b=xx b=xy b=yx b=yy"
+
+// listedText cuts a listing line's comment: text up to the first ` # `
+// that isn't escaped.
+func listedText(l string) string {
+	for i := 0; i+3 <= len(l); i++ {
+		if l[i] == '\\' {
+			i++
+			continue
+		}
+		if l[i:i+3] == " # " {
+			return l[:i]
+		}
+	}
+	return l
+}
+
+// models/written_form.als verbatimIntoCall: a listing line that isn't a
+// glob, without its comment, reads in a call as the attribute it lists.
+func TestListingLinesCopyIntoCalls(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		var b strings.Builder
+		for i := range rapid.IntRange(1, 3).Draw(r, "memos") {
+			fmt.Fprintf(&b, "-- m%d/pragmas --\n", i)
+			for range rapid.IntRange(1, 2).Draw(r, "filters") {
+				f := ql.Filter{Constraints: rapid.SliceOfN(genConstraint, 1, 2).Draw(r, "constraints")}
+				// A txtar store is UTF-8, and has no form for a carriage
+				// return.
+				if g, ds := ql.ParseFilter([]byte(f.String())); len(ds) > 0 || len(ql.Check(g, ql.DefaultTypes)) > 0 ||
+					!utf8.ValidString(f.String()) || strings.Contains(f.String(), "\r") {
+					continue
+				}
+				fmt.Fprintf(&b, "filter=%s\n", f)
+			}
+			fmt.Fprintf(&b, "-- m%d/instructions --\nx\n", i)
+		}
+		set := load([]string{b.String()}, env)
+		names := strings.Split(strings.TrimSuffix(answerLookup(set, env, "memo:list", nil), "\n"), "\n")
+		if names[0] != "OK" {
+			r.Fatalf("report lines in %q", names)
+		}
+		for _, nl := range names[min(2, len(names)):] {
+			name := listedText(nl)
+			// OK, an empty line, N's line, then its values.
+			lines := strings.Split(strings.TrimSuffix(answerLookup(set, env, "memo:list:"+name, nil), "\n"), "\n")
+			if lines[0] != "OK" {
+				r.Fatalf("report lines in %q", lines)
+			}
+			for _, l := range lines[3:] {
+				if strings.Contains(l, "[matching=glob]") {
+					continue
+				}
+				text := listedText(l)
+				read := env.Read([]byte(text), nil, nil)
+				attrs := read.Notification.Attrs()
+				var want []byte
+				v := strings.TrimPrefix(text, name+"=")
+				for i := 0; i < len(v); i++ {
+					if v[i] == '\\' {
+						i++
+					}
+					want = append(want, v[i])
+				}
+				if len(attrs) != 1 || attrs[0].Name != name || attrs[0].Value != string(want) {
+					r.Fatalf("listing line %q reads as %v, malformed %v\nstore:\n%s", l, attrs, read.Malformed, b.String())
+				}
+			}
+		}
+	})
+}
+
+// Each clause of a scope as written reads back as a filter with the
+// same constraints.
+func TestScopeClausesReadBack(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		s := absorb(genScope.Draw(r, "scope"))
+		if s.General() {
+			return
+		}
+		for i, text := range strings.Split(s.String(), " | ") {
+			f, ds := ql.ParseFilter([]byte(text))
+			if len(ds) > 0 || len(f.Constraints) != len(s[i]) {
+				r.Fatalf("clause %q of %q: %v", text, s, ds)
+			}
+			for j, c := range f.Constraints {
+				if !c.Same(s[i][j]) {
+					r.Fatalf("clause %q: constraint %d reads as %q", text, j, c)
+				}
+			}
+		}
+	})
+}
+
+func TestAbsorbIsIdempotent(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		s := absorb(genScope.Draw(r, "scope"))
+		if again := absorb(s); again.String() != s.String() {
+			r.Fatalf("%s absorbs again to %s", s, again)
+		}
+	})
+}
+
+// Sharing reorders the constraints within each clause and nothing else.
+func TestShareOnlyReorders(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		scopes := rapid.SliceOfN(genScope, 1, 4).Draw(r, "scopes")
+		for i, s := range share(scopes) {
+			if len(s) != len(scopes[i]) {
+				r.Fatalf("%s became %s", scopes[i], s)
+			}
+			for j, c := range s {
+				key := func(c Clause) []string {
+					var ks []string
+					for _, k := range c {
+						ks = append(ks, k.String())
+					}
+					slices.Sort(ks)
+					return ks
+				}
+				if !slices.Equal(key(c), key(scopes[i][j])) {
+					r.Fatalf("clause %d of %s became %s", j, scopes[i], s)
+				}
+			}
+		}
+	})
+}

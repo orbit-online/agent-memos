@@ -13,10 +13,17 @@ func Encode(s *store.Store) []byte {
 	var b strings.Builder
 	entry := func(name string) { b.WriteString("-- " + name + " --\n") }
 	kv := func(key, value string) {
-		if strings.HasPrefix(key, `\`) || strings.HasPrefix(key, "#") {
+		heredoc := strings.Contains(value, "\n") || strings.HasPrefix(value, "<<")
+		first := key + "="
+		if !heredoc {
+			first += value
+		}
+		// A key starting with \ loses it: that escapes keys that would
+		// start a comment, an escape or a marker line.
+		if _, marker := MarkerName(first); marker || strings.HasPrefix(key, `\`) || strings.HasPrefix(key, "#") {
 			key = `\` + key
 		}
-		if !strings.Contains(value, "\n") && !strings.HasPrefix(value, "<<") {
+		if !heredoc {
 			b.WriteString(key + "=" + value + "\n")
 			return
 		}

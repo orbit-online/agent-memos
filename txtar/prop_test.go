@@ -1,7 +1,9 @@
 package txtar
 
 import (
+	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -200,5 +202,130 @@ func TestDecodeTotal(t *testing.T) {
 			"-- imports --", "-- terms --", "-- facets --", "-- @x/y --", "-- a --", "-- a/b/c --",
 			"filter=topic=a", "filter=<<E", "E", "before=x/y", "import=a.memo", "topic=a b", "x", "=", "@k=v"}), 0, 12).Draw(r, "lines")...)
 		Decode([]byte(strings.Join(lines, "\n")), "gen", ql.DefaultTypes)
+	})
+}
+
+// genFile is a store file, usually with a valid store section, whose
+// lines mix real sections and keys with random ones: broken more often
+// than not.
+var genFile = rapid.Custom(func(r *rapid.T) []byte {
+	var lines []string
+	if rapid.IntRange(0, 4).Draw(r, "header") > 0 {
+		lines = append(lines, "-- store --", "format=1.0", "memo=1.0", "output=1.0")
+	}
+	gen := rapid.OneOf(
+		genLine,
+		rapid.Custom(func(r *rapid.T) string {
+			sec := rapid.SampledFrom([]string{"pragmas", "annotations", "instructions"}).Draw(r, "section")
+			return "-- " + genSlug.Draw(r, "slug") + "/" + sec + " --"
+		}),
+		rapid.Custom(func(r *rapid.T) string {
+			return "-- " + rapid.SampledFrom([]string{"imports", "facets", "terms", "store"}).Draw(r, "section") + " --"
+		}),
+		rapid.Custom(func(r *rapid.T) string { return "filter=" + genFilterText.Draw(r, "f") }),
+		// A whole pragmas section, so filters and references land in one.
+		rapid.Custom(func(r *rapid.T) string {
+			slug := genSlug.Draw(r, "slug")
+			block := []string{"-- " + slug + "/pragmas --"}
+			for range rapid.IntRange(1, 3).Draw(r, "pragmas") {
+				switch rapid.IntRange(0, 3).Draw(r, "kind") {
+				case 0, 1:
+					block = append(block, "filter="+genFilterText.Draw(r, "f"))
+				case 2:
+					block = append(block, rapid.SampledFrom([]string{"before=", "after="}).Draw(r, "k")+genSlug.Draw(r, "ref"))
+				default:
+					block = append(block, genLine.Draw(r, "line"))
+				}
+			}
+			return strings.Join(append(block, "-- "+slug+"/instructions --", genOneLine.Draw(r, "text")), "\n")
+		}),
+		rapid.Custom(func(r *rapid.T) string {
+			k := rapid.SampledFrom([]string{"before", "after", "state", "rationale", "import", "name", "description", "topic", "@x"}).Draw(r, "key")
+			return k + "=" + genOneLine.Draw(r, "v")
+		}),
+	)
+	lines = append(lines, rapid.SliceOfN(gen, 0, 14).Draw(r, "lines")...)
+	return []byte(strings.Join(lines, "\n") + "\n")
+})
+
+// canon writes everything the model holds about a store, locations aside.
+func canon(s *store.Store) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%q %q %v %v %q\n", s.Name, s.Description, s.Memo, s.Output, s.Ext)
+	for _, im := range s.Imports {
+		fmt.Fprintf(&b, "import %q %q\n", im.Alias, im.Name)
+	}
+	for _, d := range s.Facets {
+		fmt.Fprintf(&b, "facet %q %q\n", d.Name, d.Text)
+	}
+	for _, d := range s.Terms {
+		fmt.Fprintf(&b, "term %q %q %q\n", d.Name, d.Value.String(), d.Text)
+	}
+	for _, m := range s.Memos {
+		fmt.Fprintf(&b, "memo %q disabled=%v %q %q\n", m.Slug, m.Disabled, m.Rationale, m.Instructions)
+		for _, f := range m.Filters {
+			fmt.Fprintf(&b, "  filter %q\n", f.String())
+		}
+		for _, r := range m.Before {
+			fmt.Fprintf(&b, "  before %q\n", r.String())
+		}
+		for _, r := range m.After {
+			fmt.Fprintf(&b, "  after %q\n", r.String())
+		}
+		ext := append([]store.Property(nil), m.Ext...)
+		slices.SortStableFunc(ext, func(a, b store.Property) int { return strings.Compare(a.Key, b.Key) })
+		fmt.Fprintf(&b, "  ext %q\n", ext)
+	}
+	return b.String()
+}
+
+// Whatever a file decodes to, broken or not, encodes to a file that
+// decodes to the same store without problems.
+func TestDecodeIsAFixpoint(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		src := genFile.Draw(r, "file")
+		s, _ := Decode(src, "gen", ql.DefaultTypes)
+		if s == nil {
+			return
+		}
+		again := Encode(s)
+		s2, ps := Decode(again, "gen", ql.DefaultTypes)
+		if s2 == nil || len(ps) > 0 {
+			r.Fatalf("problems %v re-reading\n%s\nfrom\n%s", ps, again, src)
+		}
+		if canon(s) != canon(s2) {
+			r.Fatalf("decoded\n%s\nre-decoded\n%s\nencoded as\n%s", canon(s), canon(s2), again)
+		}
+	})
+}
+
+// Every location the decoder and the linters report is inside the file.
+func TestLocationsInBounds(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		src := genFile.Draw(r, "file")
+		lines := Lines(src)
+		s, ps := Decode(src, "gen", ql.DefaultTypes)
+		if s != nil {
+			set := store.Load([]*store.Store{s}, nil)
+			ps = append(ps, set.Problems...)
+			ps = append(ps, set.Lint(ql.NewEnv(ql.DefaultTypes, "/home/u"))...)
+		}
+		ps = append(ps, Lint(src, "gen", "gen")...)
+		for _, p := range ps {
+			l := p.Loc
+			if l.Line < 0 || l.Line > len(lines) {
+				r.Fatalf("%s: line %d of %d", p.Detail(), l.Line, len(lines))
+			}
+			if l.Col == 0 {
+				continue
+			}
+			if l.Line == 0 {
+				r.Fatalf("%s: columns without a line", p.Detail())
+			}
+			text := lines[l.Line-1].Text
+			if l.Col < 1 || l.EndCol < l.Col || l.EndCol > len(text)+1 {
+				r.Fatalf("%s: columns %d to %d of %q", p.Detail(), l.Col, l.EndCol, text)
+			}
+		}
 	})
 }

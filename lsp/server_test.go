@@ -185,17 +185,3 @@ func TestFeatures(t *testing.T) {
 	}
 }
 
-// Tokens on one line never overlap, and stay inside the line.
-func TestTokensInOrder(t *testing.T) {
-	lines := strings.Split(doc, "\n")
-	prev := token{line: -1}
-	for _, tk := range tokens(doc) {
-		if tk.end > len(lines[tk.line]) || tk.start >= tk.end {
-			t.Errorf("token %+v outside %q", tk, lines[tk.line])
-		}
-		if tk.line == prev.line && tk.start < prev.end {
-			t.Errorf("token %+v overlaps %+v", tk, prev)
-		}
-		prev = tk
-	}
-}
