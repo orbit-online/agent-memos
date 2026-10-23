@@ -208,6 +208,22 @@ team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
 ```
 
+A name splits at each `/` into its **elements**.
+
+1. An alias is written explicitly or deduced. The **deduced alias** is the
+   name's last element up to its first dot: `best-practices` for
+   `github.com/example/handbook/best-practices.memo`,
+   `foo` for `foo.bar.memo`. No element of a name starts with a dot, so
+   a deduced alias is never empty.
+2. An explicit alias is one or more bytes other than line feed (0x0A)
+   and carriage return (0x0D). An import whose alias starts with `@`
+   (0x40) belongs to an extension, as an extension property does
+   ([store model,
+   Extension properties](../store-model.md#extension-properties)). An implementation
+   without that extension ignores the import. Rules 3 and 4 don't apply
+   to it.
+3. Two imports with the same alias, deduced or not, are a problem.
+
 An explicit alias is a key, so it contains no `=`. It also can't be
 `import`, which as a key declares a deduced alias. A store with an
 explicit alias that breaks these rules is valid in the store model but
@@ -305,6 +321,14 @@ EOF
 Instructions](../store-model.md#instructions)). Optional: a memo without
 this section has empty instructions.
 
+## Memo references
+
+2. `ALIAS/SLUG` refers to the memo SLUG in the store imported as ALIAS.
+
+Slugs can't contain `/`, so a memo reference without one is a bare
+slug. In a memo reference with a `/`, the last `/` separates the alias
+from the slug (`company/team/errors`: alias `company/team`, slug `errors`).
+
 ## Memo order
 
 A store orders its memos by the position of their `instructions`
@@ -336,6 +360,8 @@ or `annotations`. A broken `format`, `memo` or `output` line is a
 is omitted. An unterminated here-document in `pragmas` ([Key-value
 2](#key-value)) is the exception: it breaks the section, so the memo is
 omitted.
+
+Imports sharing an alias or a name are all omitted.
 
 A problem's detail names the store, then the entry.
 

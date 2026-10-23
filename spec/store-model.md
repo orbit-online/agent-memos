@@ -81,8 +81,6 @@ first      = 1*( %x61-7A / DIGIT / "-" / "." / %x80-FF )
 element    = 1*( ALPHA / DIGIT / "-" / "." / "_" / "~" / %x80-FF )
 ```
 
-A name splits at each `/` into its **elements**.
-
 1. The first element contains a dot and doesn't start with `-`.
 2. No element starts or ends with `.`.
 3. The name ends in `.memo`.
@@ -95,18 +93,7 @@ controls, which keeps names unique without a registry.
 
 An import names another store by its name, under an alias.
 
-1. An alias is written explicitly or deduced. The **deduced alias** is the
-   name's last element up to its first dot: `best-practices` for
-   `github.com/example/handbook/best-practices.memo`,
-   `foo` for `foo.bar.memo`. No element of a name starts with a dot, so
-   a deduced alias is never empty.
-2. An explicit alias is one or more bytes other than line feed (0x0A)
-   and carriage return (0x0D). An import whose alias starts with `@`
-   (0x40) belongs to an extension, as an extension property does
-   ([Extension properties](#extension-properties)). An implementation
-   without that extension ignores the import. Rules 3 and 4 don't apply
-   to it.
-3. Two imports with the same alias, deduced or not, are a problem. So
+3. So
    are two imports of the same name.
 4. An import names a store. It never loads one. An import of a name no
    loaded store has is a problem ([Problems](#problems), `import`). The
@@ -195,11 +182,6 @@ reference does.
 
 1. A bare slug refers to the memo with that slug in the referring memo's
    own store.
-2. `ALIAS/SLUG` refers to the memo SLUG in the store imported as ALIAS.
-
-Slugs can't contain `/`, so a memo reference without one is a bare
-slug. In a memo reference with a `/`, the last `/` separates the alias
-from the slug (`company/team/errors`: alias `company/team`, slug `errors`).
 
 A memo reference that resolves to no memo is valid: a store may refer to
 memos in stores the caller didn't load. A linter may check for such
@@ -238,7 +220,7 @@ last occurrence. Earlier occurrences are not checked.
 | `store` | A broken name or description, or a store property this spec doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. A store whose name is omitted is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
 | `pragmas` | A broken pragma. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
-| `property` | A broken import, definition or annotation. | The property. Imports sharing an alias or a name are all omitted. |
+| `property` | A broken import, definition or annotation. | The property. |
 | `duplicate-property` | A property that doesn't repeat is stated more than once. | Nothing. |
 | `import` | An import of a name no loaded store has ([Imports](#imports)). | Nothing. Memo references through it resolve to nothing. The definitions the store relies on from it are missing. |
 
