@@ -7,10 +7,10 @@ Informative or Suggested states no requirement.
 
 This spec is an encoding of the store model
 ([store-model.md](../store-model.md)): it specifies how a store is
-written down as a txtar file. The store model specifies what a store
-contains and the meaning of its contents. The query language
+stored in a txtar file. The store model specifies what a store contains
+and the meaning of its contents. The query language
 ([query-language.md](../query-language.md)) specifies the meaning of a
-memo's filters. The versions spec ([versions.md](../versions.md))
+memo's filters. The Versions spec ([versions.md](../versions.md))
 specifies how versions work. Words those specs define have the same
 meaning in this spec.
 
@@ -45,7 +45,7 @@ possible around the text that matters.
 
 ## Versions
 
-Format versions are numbered as the versions spec specifies. A store
+Format versions are numbered as the Versions spec specifies. A store
 states its format version in `format`. The format version is the store's
 encoding version ([versions, What a store
 states](../versions.md#what-a-store-states)).
@@ -97,8 +97,9 @@ at v0.52.0.
    A slug that starts with `@` therefore names no memo.
 5. Every other entry is an error unless it is a section this spec
    defines: a store section at the root, a memo section as
-   `SLUG/SECTION`. A slug can't equal the name of a store section the
-   store has ([Entry names 2](#entry-names)).
+   `SLUG/SECTION`. A slug is never the name of a store section this spec
+   defines (`store`, `imports`, `facets`, `terms`). An entry such as
+   `imports/instructions` therefore names no section.
 6. Besides the store model's rules for slugs ([store model,
    Slug](../store-model.md#slug)), a slug doesn't end in a space (0x20)
    or tab (0x09). A slug that starts with white space ([Layout
@@ -190,13 +191,14 @@ description=Engineering practices shared across the team's repos.
 ### `imports`
 
 [Key-value](#key-value), one line per import ([store model,
-Imports](../store-model.md#imports)). The value is the imported store's
-name.
+Imports](../store-model.md#imports)). The value of an import is the
+name of the store it imports ([store model,
+Name](../store-model.md#name)).
 
 | Key | Repeats | Value |
 |---|---|---|
 | `import` | yes | A store name, imported under its deduced alias. |
-| any other key not starting with `@` | no | A store name, imported under the key as its alias. |
+| any other key not starting with `@` | yes | A store name, imported under the key as its alias. |
 
 An `@` key here is an extension property ([Key-value 5](#key-value)).
 Its extension specifies whether it is an import.
@@ -208,26 +210,29 @@ team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
 ```
 
-A name splits at each `/` into its **elements**.
-
-1. An alias is written explicitly or deduced. The **deduced alias** is the
-   name's last element up to its first dot: `best-practices` for
+1. An alias is written explicitly as the key of its line, or deduced on
+   an `import` line. A store name splits at each `/` into elements. The
+   **deduced alias** is the last element of the store name, up to the
+   element's first dot, or the whole element if it has no dot:
+   `best-practices` for
    `github.com/example/handbook/best-practices.memo`,
-   `foo` for `foo.bar.memo`. No element of a name starts with a dot, so
-   a deduced alias is never empty.
-2. An explicit alias is one or more bytes other than line feed (0x0A)
-   and carriage return (0x0D). An import whose alias starts with `@`
-   (0x40) belongs to an extension, as an extension property does
-   ([store model,
-   Extension properties](../store-model.md#extension-properties)). An implementation
-   without that extension ignores the import. Rules 3 and 4 don't apply
-   to it.
-3. Two imports with the same alias, deduced or not, are a problem.
+   `foo` for `foo.bar.memo`.
+2. An alias, explicit or deduced, is one or more bytes other than line
+   feed (0x0A) and carriage return (0x0D). An `import` line whose
+   deduced alias would be empty, or would otherwise break this rule, is
+   broken. A broken import has no alias.
+3. An import whose alias starts with `@` (0x40) belongs to an
+   extension, as an extension property does ([store model, Extension
+   properties](../store-model.md#extension-properties)). An
+   implementation without that extension ignores the import. Rule 4 and
+   the `import` problem ([store model,
+   Imports](../store-model.md#imports)) don't apply to an import whose
+   alias starts with `@`.
+4. Two imports of different names with the same alias are a problem
+   ([Problems](#problems)).
 
 An explicit alias is a key, so it contains no `=`. It also can't be
-`import`, which as a key declares a deduced alias. A store with an
-explicit alias that breaks these rules is valid in the store model but
-has no txtar form.
+`import`, which as a key declares a deduced alias.
 
 ### `facets` and `terms`
 
@@ -281,9 +286,7 @@ and `state`. The section is optional. A memo's filters are in the order
 of their `filter` lines.
 
 The value after `filter=` is the filter exactly as written in the query
-language. The first `=` on the line ends the key, so the filter's own
-`=` signs are part of the value. A here-document that contains a line
-feed is an error.
+language. A here-document that contains a line feed is an error.
 
 ```
 -- go-errors/pragmas --
@@ -323,11 +326,15 @@ this section has empty instructions.
 
 ## Memo references
 
-2. `ALIAS/SLUG` refers to the memo SLUG in the store imported as ALIAS.
+An unqualified memo reference ([store model, Memo
+references](../store-model.md#memo-references)) is written as its slug.
+A qualified memo reference is written `ALIAS/SLUG`. It refers to the
+memo SLUG in the store imported as ALIAS ([`imports`](#imports)).
 
-Slugs can't contain `/`, so a memo reference without one is a bare
-slug. In a memo reference with a `/`, the last `/` separates the alias
-from the slug (`company/team/errors`: alias `company/team`, slug `errors`).
+Slugs can't contain `/`, so a memo reference without one is
+unqualified. In a memo reference with a `/`, the last `/` separates the
+alias from the slug (`company/team/errors`: alias `company/team`, slug
+`errors`).
 
 ## Memo order
 
@@ -361,9 +368,12 @@ is omitted. An unterminated here-document in `pragmas` ([Key-value
 2](#key-value)) is the exception: it breaks the section, so the memo is
 omitted.
 
-Imports sharing an alias or a name are all omitted.
+Imports of two or more names under one alias are one `property` problem
+([`imports` 4](#imports)). Every import with that alias is omitted.
 
-A problem's detail names the store, then the entry.
+In addition to what the store model requires ([store model,
+Problems](../store-model.md#problems)), a problem's detail names the
+entry the problem is in, if there is one.
 
 ## Linting
 
