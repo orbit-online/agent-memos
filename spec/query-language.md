@@ -290,14 +290,13 @@ zeros in fractional seconds don't count (`22:00:00` is `22:00:00.0`).
 
 - A glob always matches the whole value: `go*` doesn't match `ago`, and
   `foo` doesn't match `~/x/foo`.
-- In a string, a special `*` matches any sequence of bytes, the empty
-  one included, and a special `?` matches one byte.
-- In a `path` value, a special `*` and a special `?` match as in a
-  `string` value but never match `/`. A trailing `/**` with a special
-  `**` matches the directory itself (`/` for `/**`) and everything
-  inside it, at any depth. `/**/` with a special `**` matches zero or
-  more directories. Any other special `**` is two special `*`. A leading
-  `.` is matched like any other byte.
+- In a `string` value, a special `*` matches any sequence of bytes,
+  the empty one included, and a special `?` matches one byte.
+- In a `path` value, the glob bytes below are special ones: `*` and `?`
+  match as in a `string` value but never match `/`. A trailing `/**`
+  matches the directory itself (`/` for `/**`) and everything inside
+  it, at any depth. `/**/` matches zero or more directories. Any other
+  `**` is two `*`. A leading `.` is matched like any other byte.
 - Globs aren't allowed in `full-date`, `partial-time`, `date-time` and
   `boolean` values.
 - Globs aren't allowed in ordering constraints.
