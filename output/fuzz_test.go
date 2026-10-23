@@ -1,0 +1,28 @@
+package output
+
+import (
+	"strings"
+	"testing"
+)
+
+// Go native fuzzing over a store and a lookup, seeded from
+// conformance/output.yaml: an answer is never empty, ends in a line
+// feed, and starts with its report lines or OK.
+func FuzzAnswer(f *testing.F) {
+	for _, c := range loadOutCases(f) {
+		f.Add(strings.Join(c.Stores, "\x00"), c.Lookup)
+	}
+	f.Fuzz(func(t *testing.T, stores, lookup string) {
+		if !strings.HasPrefix(lookup, "memo:get:") && lookup != "memo:list" && !strings.HasPrefix(lookup, "memo:list:") {
+			return
+		}
+		answer := answerLookup(load(strings.Split(stores, "\x00"), env), env, lookup, nil)
+		if !strings.HasSuffix(answer, "\n") {
+			t.Fatalf("answer doesn't end in a line feed: %q", answer)
+		}
+		first := strings.SplitN(answer, "\n", 2)[0]
+		if first != "OK" && !strings.HasPrefix(first, "MALFORMED: ") && !strings.HasPrefix(first, "BROKEN: ") {
+			t.Fatalf("answer starts with %q", first)
+		}
+	})
+}

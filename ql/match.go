@@ -213,7 +213,7 @@ func satisfiable(cs []cons) bool {
 	case t.Ordered():
 		return orderedSatisfiable(cs, t)
 	default:
-		_, ok := regularWitness(cs, t)
+		_, ok, _ := regularWitness(cs, t)
 		return ok
 	}
 }
@@ -360,10 +360,18 @@ func union(ns []*nfa) *nfa {
 	return u
 }
 
+// searchLimit caps the nodes regularWitness visits. Complementing a !=
+// glob is exponential in the worst case (`*0??…?`); past the cap the
+// constraints count as satisfiable.
+const searchLimit = 1 << 16
+
 // regularWitness searches the product of the constraints' automata for a
 // shortest value without a line feed that every = constraint matches, no
-// != constraint matches, and that has the form of its type.
-func regularWitness(cs []cons, t Type) (string, bool) {
+// != constraint matches, and that has the form of its type. An = side
+// automaton takes part by single states, so their product stays
+// polynomial; a != side one by sets of states, its complement. exact is
+// false when the search hit searchLimit, and ok is then true.
+func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 	var pos, neg []*nfa
 	for _, c := range cs {
 		ns := make([]*nfa, len(c.items))
@@ -375,7 +383,7 @@ func regularWitness(cs []cons, t Type) (string, bool) {
 		}
 		if c.op == Eq {
 			if len(ns) == 0 {
-				return "", false
+				return "", false, true
 			}
 			pos = append(pos, union(ns))
 		} else if len(ns) > 0 {
@@ -387,65 +395,108 @@ func regularWitness(cs []cons, t Type) (string, bool) {
 	} else {
 		pos = append(pos, nonEmpty())
 	}
-	all := append(pos, neg...)
-	alpha := alphabet(all)
-	type tuple []map[int]bool
-	key := func(tp tuple) string {
+	alpha := alphabet(append(append([]*nfa(nil), pos...), neg...))
+	sorted := func(set map[int]bool) []int {
+		out := make([]int, 0, len(set))
+		for k := range set {
+			out = append(out, k)
+		}
+		slices.Sort(out)
+		return out
+	}
+	type node struct {
+		pos  []int
+		neg  []map[int]bool
+		word string
+	}
+	key := func(n node) string {
 		var b strings.Builder
-		for _, s := range tp {
-			ks := make([]int, 0, len(s))
-			for k := range s {
-				ks = append(ks, k)
-			}
-			slices.Sort(ks)
-			for _, k := range ks {
+		for _, s := range n.pos {
+			b.WriteString(strconv.Itoa(s))
+			b.WriteByte(',')
+		}
+		for _, set := range n.neg {
+			b.WriteByte('|')
+			for _, k := range sorted(set) {
 				b.WriteString(strconv.Itoa(k))
 				b.WriteByte(',')
 			}
-			b.WriteByte('|')
 		}
 		return b.String()
 	}
-	accepts := func(tp tuple) bool {
-		for i, n := range all {
-			if tp[i][n.accept] != (i < len(pos)) {
+	// product lists every choice of one state per = side automaton.
+	product := func(choices [][]int) [][]int {
+		out := [][]int{nil}
+		for _, cs := range choices {
+			var next [][]int
+			for _, o := range out {
+				for _, c := range cs {
+					next = append(next, append(slices.Clone(o), c))
+				}
+			}
+			out = next
+		}
+		return out
+	}
+	accepts := func(n node) bool {
+		for i, s := range n.pos {
+			if !pos[i].closure(map[int]bool{s: true})[pos[i].accept] {
+				return false
+			}
+		}
+		for i, set := range n.neg {
+			if set[neg[i].accept] {
 				return false
 			}
 		}
 		return true
 	}
-	first := make(tuple, len(all))
-	for i, n := range all {
-		first[i] = n.start()
+	var queue []node
+	seen := map[string]bool{}
+	push := func(ps [][]int, ns []map[int]bool, word string) {
+		for _, p := range ps {
+			n := node{p, ns, word}
+			if k := key(n); !seen[k] {
+				seen[k] = true
+				queue = append(queue, n)
+			}
+		}
 	}
-	type node struct {
-		tp   tuple
-		word string
+	starts := make([][]int, len(pos))
+	for i, n := range pos {
+		starts[i] = sorted(n.start())
 	}
-	seen := map[string]bool{key(first): true}
-	queue := []node{{first, ""}}
+	negStart := make([]map[int]bool, len(neg))
+	for i, n := range neg {
+		negStart[i] = n.start()
+	}
+	push(product(starts), negStart, "")
 	for len(queue) > 0 {
-		tp, word := queue[0].tp, queue[0].word
+		if len(seen) > searchLimit {
+			return "", true, false
+		}
+		n := queue[0]
 		queue = queue[1:]
-		if accepts(tp) {
-			return word, true
+		if accepts(n) {
+			return n.word, true, true
 		}
 	next:
 		for _, b := range alpha {
-			nt := make(tuple, len(all))
-			for i, n := range all {
-				nt[i] = n.step(tp[i], b)
-				if i < len(pos) && len(nt[i]) == 0 {
-					continue next // a positive automaton is dead
+			succ := make([][]int, len(pos))
+			for i, s := range n.pos {
+				succ[i] = sorted(pos[i].step(map[int]bool{s: true}, b))
+				if len(succ[i]) == 0 {
+					continue next // an = side automaton is dead
 				}
 			}
-			if k := key(nt); !seen[k] {
-				seen[k] = true
-				queue = append(queue, node{nt, word + string([]byte{b})})
+			ns := make([]map[int]bool, len(neg))
+			for i, set := range n.neg {
+				ns[i] = neg[i].step(set, b)
 			}
+			push(product(succ), ns, n.word+string([]byte{b}))
 		}
 	}
-	return "", false
+	return "", false, true
 }
 
 // alphabet returns one byte for each class of bytes the automata can tell

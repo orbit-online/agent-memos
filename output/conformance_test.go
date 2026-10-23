@@ -59,7 +59,8 @@ func answerLookup(set *store.Set, env ql.Env, lookup string, injected []string) 
 	panic("unknown lookup " + lookup)
 }
 
-func TestConformance(t *testing.T) {
+func loadOutCases(t testing.TB) []outCase {
+	t.Helper()
 	src, err := os.ReadFile("../conformance/output.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -68,6 +69,11 @@ func TestConformance(t *testing.T) {
 	if err := yaml.Unmarshal(src, &cases); err != nil {
 		t.Fatal(err)
 	}
+	return cases
+}
+
+func TestConformance(t *testing.T) {
+	cases := loadOutCases(t)
 	env := ql.NewEnv(ql.DefaultTypes, "/home/u")
 	for _, c := range cases {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {

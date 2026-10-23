@@ -2,6 +2,7 @@ package txtar
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -110,4 +111,53 @@ func Encode(s *store.Store) []byte {
 		}
 	}
 	return []byte(b.String())
+}
+
+// Writable returns why a store has no txtar form, or "" when it has one:
+// a slug that starts with white space (Entry names 6), or a line of text
+// ending in a carriage return, which reading drops.
+func Writable(s *store.Store) string {
+	cr := func(what, text string) string {
+		for _, l := range strings.Split(text, "\n") {
+			if strings.HasSuffix(l, "\r") {
+				return what + " has a line ending in a carriage return"
+			}
+		}
+		return ""
+	}
+	var texts [][2]string
+	texts = append(texts, [2]string{"name", s.Name}, [2]string{"description", s.Description})
+	for _, p := range s.Ext {
+		texts = append(texts, [2]string{p.Key, p.Value})
+	}
+	for _, im := range s.Imports {
+		texts = append(texts, [2]string{"import " + im.Alias, im.Name})
+	}
+	for _, d := range append(append([]store.Definition(nil), s.Facets...), s.Terms...) {
+		texts = append(texts, [2]string{"definition of " + d.Name, d.Text})
+	}
+	for _, m := range s.Memos {
+		if strings.TrimLeftFunc(m.Slug, unicode.IsSpace) != m.Slug {
+			return "slug " + m.Slug + " starts with white space"
+		}
+		texts = append(texts, [2]string{m.Slug + " instructions", m.Instructions})
+		for _, r := range m.Rationale {
+			texts = append(texts, [2]string{m.Slug + " rationale", r})
+		}
+		for _, f := range m.Filters {
+			texts = append(texts, [2]string{m.Slug + " filter", f.String()})
+		}
+		for _, r := range append(append([]store.Ref(nil), m.Before...), m.After...) {
+			texts = append(texts, [2]string{m.Slug + " reference", r.String()})
+		}
+		for _, p := range m.Ext {
+			texts = append(texts, [2]string{m.Slug + " " + p.Key, p.Value})
+		}
+	}
+	for _, t := range texts {
+		if why := cr(t[0], t[1]); why != "" {
+			return why
+		}
+	}
+	return ""
 }

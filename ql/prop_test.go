@@ -1,7 +1,9 @@
 package ql
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"pgregory.net/rapid"
 )
@@ -137,7 +139,10 @@ func TestOverlapsWitness(t *testing.T) {
 			if t != String && t != Path {
 				continue
 			}
-			w, ok := regularWitness(cs, t)
+			w, ok, exact := regularWitness(cs, t)
+			if !exact {
+				continue
+			}
 			if ok && (!someSat(cs, []string{w}) || !Fits(t, w)) {
 				r.Fatalf("%s: witness %q fails", f, w)
 			}
@@ -167,4 +172,38 @@ func TestOverlapsIsCoversWhenComplete(t *testing.T) {
 			r.Fatalf("covers %v, overlaps %v", m.Covers(n), m.Overlaps(n))
 		}
 	})
+}
+
+// Overlaps stays fast on globs whose complement explodes: exact on the
+// = side, capped on the != side, where hitting the cap counts as
+// satisfiable.
+func TestOverlapsBounded(t *testing.T) {
+	q := strings.Repeat("?", 30)
+	for _, c := range []struct {
+		filter string
+		exact  bool
+	}{
+		{"a=*0" + q + "01", true},
+		{"a!=*0" + q + "01", true}, // a short witness turns up at once
+		// Can't be satisfied, so the whole product is searched, and the
+		// complement of *0?…? has 2^30 states: the cap answers.
+		{"a=*0" + q + " a!=*0" + q, false},
+	} {
+		f, ds := ParseFilter([]byte(c.filter))
+		if len(ds) > 0 {
+			t.Fatal(ds)
+		}
+		start := time.Now()
+		m := testEnv.Compile(f)
+		if !m.Overlaps(Notification{}) {
+			t.Errorf("%s doesn't overlap", c.filter)
+		}
+		_, _, exact := regularWitness(m.cons["a"], String)
+		if exact != c.exact {
+			t.Errorf("%s: exact %v, want %v", c.filter, exact, c.exact)
+		}
+		if d := time.Since(start); d > 5*time.Second {
+			t.Errorf("%s took %s", c.filter, d)
+		}
+	}
 }

@@ -271,7 +271,9 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 				ds = ql.Check(f, d.types)
 			}
 			if len(ds) > 0 {
-				loc := store.Loc{Line: kv.Line, Col: kv.Col + ds[0].Span.Start, EndCol: kv.Col + max(ds[0].Span.End, ds[0].Span.Start+1)}
+				// At least one byte wide, but never past the value.
+				end := min(max(ds[0].Span.End, ds[0].Span.Start+1), len(kv.Value))
+				loc := store.Loc{Line: kv.Line, Col: kv.Col + ds[0].Span.Start, EndCol: kv.Col + max(end, ds[0].Span.Start)}
 				if kv.Here {
 					loc = store.Loc{Line: kv.Line}
 				}

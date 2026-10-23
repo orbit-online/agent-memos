@@ -26,7 +26,7 @@ type qlCase struct {
 	Lookups      []string
 }
 
-func loadCases[T any](t *testing.T, path string) []T {
+func loadCases[T any](t testing.TB, path string) []T {
 	t.Helper()
 	src, err := os.ReadFile(path)
 	if err != nil {

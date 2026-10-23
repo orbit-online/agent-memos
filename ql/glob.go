@@ -66,6 +66,9 @@ func compileGlob(it Item, t Type) *nfa {
 				continue
 			}
 		}
+		if c == '*' && it.special(i) && i > 0 && s[i-1] == '*' && it.special(i-1) {
+			continue // a run of * matches what one does
+		}
 		next := n.state()
 		switch {
 		case c == '*' && it.special(i):
