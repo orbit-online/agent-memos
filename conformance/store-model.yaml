@@ -1,0 +1,151 @@
+# Conformance cases for spec/store-model.md across loaded stores.
+#
+# Every case has a `rule` (see query-language.yaml) and `stores`: txtar
+# files in store order, each named store-N (N from 1) while it has no
+# name. Expectations:
+#
+#   memos      present memos in store order, "STORE SLUG"
+#   edges      "STORE SLUG -> STORE SLUG": a memo ordered before another
+#   problems   problem names, in any order
+
+- rule: store-model#name
+  name: a second store with the same name is omitted
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    name=x
+    -- a/instructions --
+    one
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    name=x
+    -- b/instructions --
+    two
+  memos: ["x a"]
+  problems: [duplicate-store]
+
+- rule: store-model#imports
+  name: an import of a store that isn't loaded
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- imports --
+    import=y/team.memo
+    -- a/pragmas --
+    after=team/z
+    -- a/instructions --
+    one
+  memos: ["store-1 a"]
+  edges: []
+  problems: [import]
+
+- rule: store-model#memo-references
+  name: qualified and unqualified references
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    name=team.memo
+    -- style/instructions --
+    style
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- imports --
+    import=team.memo
+    -- a/pragmas --
+    after=team/style
+    before=b
+    -- a/instructions --
+    one
+    -- b/instructions --
+    two
+  memos: ["team.memo style", "store-2 a", "store-2 b"]
+  edges: ["team.memo style -> store-2 a", "store-2 a -> store-2 b"]
+  problems: []
+
+- rule: store-model#absent-memos
+  name: a reference to an absent memo resolves to nothing
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/pragmas --
+    before=b
+    -- a/instructions --
+    one
+    -- b/pragmas --
+    state=disabled
+    -- b/instructions --
+    two
+  memos: ["store-1 a"]
+  edges: []
+  problems: []
+
+- rule: store-model#problems
+  name: a cycle is a problem and omits nothing
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/pragmas --
+    before=b
+    -- a/instructions --
+    one
+    -- b/pragmas --
+    before=a
+    -- b/instructions --
+    two
+  memos: ["store-1 a", "store-1 b"]
+  problems: [cycle]
+
+- rule: store-model#problems
+  name: a memo ordered before itself is a cycle
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/pragmas --
+    before=a
+    -- a/instructions --
+    one
+  problems: [cycle]
+
+- rule: store-model#problems
+  name: an omitted store takes part in nothing
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=2.0
+    output=1.0
+    name=x
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    name=x
+    -- a/instructions --
+    one
+  memos: ["x a"]
+  problems: [version]

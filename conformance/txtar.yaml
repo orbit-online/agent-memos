@@ -1,0 +1,493 @@
+# Conformance cases for spec/encodings/txtar.md.
+#
+# Every case has a `rule` (see query-language.yaml) and a `store`: the
+# file, or `store_base64` for bytes a YAML string can't hold. Expectations, each optional:
+#
+#   omitted    true when the store is omitted as a whole
+#   store_name the store's name
+#   imports    "ALIAS=NAME", in order
+#   facets     "NAME=DEFINITION"
+#   terms      "NAME=VALUE DEFINITION" (VALUE as in a filter)
+#   memos      the slugs of the memos, in store order
+#   memo       per slug: filters, before, after, disabled, rationale,
+#              instructions
+#   problems   "NAME WHERE:LINE", WHERE being the entry and LINE the
+#              line, either left out when the problem has none; in any
+#              order
+
+- rule: encodings/txtar#example
+  name: the spec's example
+  store: |
+    Notes for whoever maintains this store.
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    name=github.com/example/notes/go.memo
+    description=Go conventions.
+    -- imports --
+    team=github.com/example/team/conventions.memo
+    -- facets --
+    language=The programming language the work is in
+    -- terms --
+    language=go Go, the language at go.dev
+    -- go-errors/pragmas --
+    # Reviews get it too.
+    filter=activity=coding language=go
+    filter=activity=reviewing language=go
+    after=team/go-style
+    -- go-errors/annotations --
+    rationale=The call site's context ends up in the message.
+    -- go-errors/instructions --
+    Wrap errors with fmt.Errorf("...: %w", err).
+  store_name: github.com/example/notes/go.memo
+  imports: ["team=github.com/example/team/conventions.memo"]
+  facets: ["language=The programming language the work is in"]
+  terms: ["language=go Go, the language at go.dev"]
+  memos: [go-errors]
+  memo:
+    go-errors:
+      filters: ["activity=coding language=go", "activity=reviewing language=go"]
+      after: [team/go-style]
+      rationale: ["The call site's context ends up in the message."]
+      instructions: 'Wrap errors with fmt.Errorf("...: %w", err).'
+  problems: []
+
+- rule: encodings/txtar#layout
+  name: not UTF-8
+  store_base64: LS0gc3RvcmUgLS0KZm9ybWF0PTEuMAptZW1vPTEuMApvdXRwdXQ9MS4wCi0tIGEvaW5zdHJ1Y3Rpb25zIC0tCv8K
+  omitted: true
+  problems: [encoding]
+
+- rule: encodings/txtar#layout
+  name: carriage returns before line feeds are ignored
+  store: "-- store --\r\nformat=1.0\r\nmemo=1.0\r\noutput=1.0\r\n-- a/instructions --\r\nx\r\n"
+  memos: [a]
+  memo:
+    a:
+      instructions: x
+  problems: []
+
+- rule: encodings/txtar#problems
+  name: no store section
+  store: |
+    -- a/instructions --
+    x
+  omitted: true
+  problems: [version]
+
+- rule: encodings/txtar#store
+  name: missing output version
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+  omitted: true
+  problems: ["version store:1"]
+
+- rule: encodings/txtar#store
+  name: malformed version
+  store: |
+    -- store --
+    format=1.0
+    memo=01.0
+    output=1.0
+  omitted: true
+  problems: ["version store:3"]
+
+- rule: versions#reading-a-store/2
+  name: newer minor memo version is used with a version problem
+  store: |
+    -- store --
+    format=1.0
+    memo=1.3
+    output=1.0
+    -- a/instructions --
+    x
+  memos: [a]
+  problems: [version]
+
+- rule: versions#reading-a-store/3
+  name: newer minor output version rejects
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.1
+  omitted: true
+  problems: [version]
+
+- rule: versions#reading-a-store/4
+  name: newer minor format version rejects
+  store: |
+    -- store --
+    format=1.1
+    memo=1.0
+    output=1.0
+  omitted: true
+  problems: ["version store:2"]
+
+- rule: encodings/txtar#key-value/6
+  name: a key stated twice uses the last line
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    name=first
+    name=second
+  store_name: second
+  problems: ["duplicate-property store:5"]
+
+- rule: encodings/txtar#key-value
+  name: escaped key
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- facets --
+    \#x=hash
+  facets: ["#x=hash"]
+  problems: []
+
+- rule: encodings/txtar#key-value/1
+  name: here-document
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    description=<<EOF
+    two
+    lines
+    EOF
+    -- a/annotations --
+    rationale=<<END
+    \-- not a marker --
+    # not a comment
+    END
+    -- a/instructions --
+    x
+  memos: [a]
+  memo:
+    a:
+      rationale: ["-- not a marker --\n# not a comment"]
+  problems: []
+
+- rule: encodings/txtar#key-value/2
+  name: unterminated here-document in pragmas omits the memo
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/pragmas --
+    filter=<<EOF
+    topic=a
+    -- a/instructions --
+    x
+    -- b/instructions --
+    y
+  memos: [b]
+  problems: ["pragmas a/pragmas:6"]
+
+- rule: encodings/txtar#problems
+  name: a broken filter omits only that filter
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/pragmas --
+    filter=topic=a
+    filter=topic<>b
+    -- a/instructions --
+    x
+  memos: [a]
+  memo:
+    a:
+      filters: ["topic=a"]
+  problems: ["pragmas a/pragmas:7"]
+
+- rule: encodings/txtar#problems
+  name: a filter here-document with a line feed
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/pragmas --
+    filter=<<EOF
+    topic=a
+    topic=b
+    EOF
+    -- a/instructions --
+    x
+  memos: [a]
+  memo:
+    a:
+      filters: []
+  problems: ["pragmas a/pragmas:6"]
+
+- rule: encodings/txtar#problems
+  name: an unknown pragma omits the memo
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/pragmas --
+    sort=1
+    -- a/instructions --
+    x
+  memos: []
+  problems: ["pragmas a/pragmas:6"]
+
+- rule: encodings/txtar#pragmas
+  name: disabled memo
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- go-errors/pragmas --
+    state=disabled
+    filter=activity=coding language=go
+    -- go-errors/instructions --
+    x
+  memos: [go-errors]
+  memo:
+    go-errors:
+      disabled: true
+  problems: []
+
+- rule: encodings/txtar#memo-order
+  name: memo order is the order of instructions entries
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- b/pragmas --
+    filter=topic=b
+    -- a/instructions --
+    first
+    -- b/instructions --
+    second
+  memos: [a, b]
+  problems: []
+
+- rule: encodings/txtar#entry-names/2
+  name: duplicate entry uses the last
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/instructions --
+    first
+    -- a/instructions --
+    second
+  memos: [a]
+  memo:
+    a:
+      instructions: second
+  problems: ["duplicate-entry a/instructions:7"]
+
+- rule: encodings/txtar#entry-names/4
+  name: author entries are ignored
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- @notes --
+    anything
+    -- go-errors/@notes --
+    anything
+    -- @draft/instructions --
+    anything
+  memos: []
+  problems: []
+
+- rule: encodings/txtar#entry-names/5
+  name: a slug can't be a store section name
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- imports/instructions --
+    x
+  memos: []
+  problems: ["entry imports/instructions:5"]
+
+- rule: encodings/txtar#entry-names/5
+  name: unknown memo section
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/tests --
+    x
+  memos: []
+  problems: ["entry a/tests:5"]
+
+- rule: encodings/txtar#problems
+  name: a beside a/b, a a store section
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- facets --
+    -- facets/instructions --
+    x
+  memos: []
+  problems: ["entry facets:5"]
+
+- rule: encodings/txtar#problems
+  name: a beside a/b with an author entry
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/instructions --
+    x
+    -- a/instructions/@notes --
+    y
+  memos: [a]
+  problems: ["entry a/instructions:5"]
+
+- rule: encodings/txtar#entry-names/6
+  name: slug ending in a space
+  store: "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n-- a \t/instructions --\nx\n"
+  memos: []
+  problems: ["entry a \t/instructions:5"]
+
+- rule: encodings/txtar#layout/1
+  name: marker name is trimmed
+  store: "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n--   a/instructions  --\nx\n"
+  memos: [a]
+  problems: []
+
+- rule: encodings/txtar#free-form
+  name: escaped marker lines in instructions
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/instructions --
+
+    \-- x --
+    \\-- x --
+    \x
+
+  memos: [a]
+  memo:
+    a:
+      instructions: "-- x --\n\\-- x --\n\\x"
+  problems: []
+
+- rule: store-model#absent-memos
+  name: whitespace-only instructions are still a memo
+  store: "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n-- a/instructions --\n \t\n"
+  memos: [a]
+  problems: []
+
+- rule: encodings/txtar#imports
+  name: deduced and explicit aliases
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- imports --
+    import=github.com/example/handbook/best-practices.memo
+    import=foo.bar.memo
+    vendor=github.com/x/product-details.memo
+  imports: ["best-practices=github.com/example/handbook/best-practices.memo", "foo=foo.bar.memo", "vendor=github.com/x/product-details.memo"]
+  problems: []
+
+- rule: encodings/txtar#imports/2
+  name: deduced alias would be empty
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- imports --
+    import=github.com/x/.memo
+  imports: []
+  problems: ["property imports:6"]
+
+- rule: encodings/txtar#imports/4
+  name: the last import of an alias wins
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- imports --
+    team=a
+    import=x/team.memo
+  imports: ["team=x/team.memo"]
+  problems: ["duplicate-property imports:6"]
+
+- rule: encodings/txtar#facets-and-terms
+  name: terms with escaped spaces, globs and sets
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- terms --
+    topic=release\ notes Notes shipped with a release
+    repo=example/* The team's open-source repos
+    topic={a,b}	two at once
+    topic=bare
+  terms: ['topic=release\ notes Notes shipped with a release', "repo=example/* The team's open-source repos", "topic={a,b} two at once", "topic=bare"]
+  problems: []
+
+- rule: encodings/txtar#store
+  name: unknown store key
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    sort=1
+    @x=ext
+  problems: ["store store:5"]
+
+- rule: encodings/txtar#annotations
+  name: unknown annotation
+  store: |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/annotations --
+    kind=fact
+    @kind=fact
+    -- a/instructions --
+    x
+  memos: [a]
+  memo:
+    a:
+      rationale: []
+  problems: ["property a/annotations:6"]
+
+- rule: encodings/txtar#layout/3
+  name: comment before the first marker is ignored
+  store: |
+    -- not a marker
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+  problems: []
