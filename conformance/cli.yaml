@@ -1,6 +1,8 @@
 # Cases for the memo CLI (cmd/memo). Not from a spec: the CLI is the
-# implementation's own. Every case has `args`, `files` (name → content,
-# created in the working directory), the expected `stdout` and `exit`.
+# implementation's own. Every case has `args`, `files` (path → content,
+# created under the working directory), the expected `stdout` and `exit`.
+# HOME is home/ in the working directory, and the default config file
+# home/.config/memo/config.yaml.
 # date and time are injected as the clock says, so cases only use dates
 # in the past.
 
@@ -204,4 +206,130 @@
     warning: no-filter: a.memo b: the memo has no filter, so it never matches
     warning: empty: a.memo b: the memo's instructions are empty, so it is absent
     warning: scattered-memo: a.memo a/annotations:10: the entries of memo a are not adjacent
+  exit: 1
+
+- name: the default config names the stores
+  files:
+    home/.config/memo/config.yaml: |
+      stores:
+      - ~/memos/b.memo
+      - a.memo
+    home/.config/memo/a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=topic=x
+      -- a/instructions --
+      From a.
+    home/memos/b.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- b/pragmas --
+      filter=topic=x
+      -- b/instructions --
+      From b.
+  args: [get, topic=x]
+  stdout: |
+    OK
+
+    SCOPE: topic=x
+    From b.
+
+    From a.
+  exit: 0
+
+- name: a glob in the config, in file name order
+  files:
+    home/.config/memo/config.yaml: |
+      stores:
+      - stores/*.memo
+    home/.config/memo/stores/2.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- two/pragmas --
+      filter=topic=x
+      -- two/instructions --
+      Two.
+    home/.config/memo/stores/1.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- one/pragmas --
+      filter=topic=x
+      -- one/instructions --
+      One.
+  args: [get, topic=x]
+  stdout: |
+    OK
+
+    SCOPE: topic=x
+    One.
+
+    Two.
+  exit: 0
+
+- name: --store replaces the config's stores
+  files:
+    home/.config/memo/config.yaml: |
+      stores:
+      - nope.memo
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=topic=x
+      -- a/instructions --
+      From a.
+  args: [get, --store=a.memo, topic=x]
+  stdout: |
+    OK
+
+    SCOPE: topic=x
+    From a.
+  exit: 0
+
+- name: --config names another config file
+  files:
+    other.yaml: |
+      stores: [a.memo]
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=topic=x
+      -- a/instructions --
+      From a.
+  args: [get, --config=other.yaml, topic=x]
+  stdout: |
+    OK
+
+    SCOPE: topic=x
+    From a.
+  exit: 0
+
+- name: no config file is reported
+  files: {}
+  args: [list]
+  stdout: |
+    BROKEN: config: home/.config/memo/config.yaml: no such file or directory
+  exit: 0
+
+- name: an unknown config key is reported
+  files:
+    home/.config/memo/config.yaml: |
+      store: [a.memo]
+  args: [check]
+  stdout: |
+    error: config: home/.config/memo/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
   exit: 1

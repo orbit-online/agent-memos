@@ -20,8 +20,9 @@ const PRead = "read"
 
 // Service answers calls over stores.
 type Service struct {
-	Stores []string // store files, in store order
-	Env    ql.Env
+	Stores   []string        // store files, in store order
+	Problems []store.Problem // found before loading, such as the config's
+	Env      ql.Env
 	// Injected returns the injected attributes of a call.
 	Injected func() []ql.Attr
 	// Transmits reports which bytes the transport can transmit; nil means
@@ -31,12 +32,12 @@ type Service struct {
 
 // New returns a Service over stores with memo's typing, the environment's
 // home directory, and date and time injected in the local timezone.
-func New(stores []string) Service {
+func New(stores []string, problems []store.Problem) Service {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = ""
 	}
-	return Service{Stores: stores, Env: ql.NewEnv(ql.DefaultTypes, home), Injected: Now}
+	return Service{Stores: stores, Problems: problems, Env: ql.NewEnv(ql.DefaultTypes, home), Injected: Now}
 }
 
 // Now injects date and time, in the machine's local timezone.
@@ -52,7 +53,7 @@ type loaded struct {
 
 func (s Service) load() loaded {
 	var stores []*store.Store
-	var problems []store.Problem
+	problems := append([]store.Problem(nil), s.Problems...)
 	sources := map[*store.Store][]byte{}
 	for _, path := range s.Stores {
 		src, err := os.ReadFile(path)
@@ -90,17 +91,19 @@ func (s Service) Check() (report []byte, ok bool) {
 	l := s.load()
 	var lines []string
 	for _, p := range l.set.Problems {
-		lines = append(lines, "error: "+p.Name+": "+p.Detail())
+		lines = append(lines, "error: "+p.Name+": "+oneLine(p.Detail()))
 	}
 	warnings := l.set.Lint()
 	for _, st := range l.set.Stores {
 		warnings = append(warnings, txtar.Lint(l.sources[st], st.Label())...)
 	}
 	for _, p := range warnings {
-		lines = append(lines, "warning: "+p.Name+": "+p.Detail())
+		lines = append(lines, "warning: "+p.Name+": "+oneLine(p.Detail()))
 	}
 	if len(lines) == 0 {
 		return nil, true
 	}
 	return []byte(strings.Join(lines, "\n") + "\n"), len(l.set.Problems) == 0
 }
+
+func oneLine(s string) string { return strings.ReplaceAll(s, "\n", `\n`) }

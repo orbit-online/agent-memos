@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
@@ -20,7 +21,7 @@ type cliCase struct {
 
 func TestCLI(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "memo")
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-trimpath", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	src, err := os.ReadFile("../../conformance/cli.yaml")
@@ -35,12 +36,18 @@ func TestCLI(t *testing.T) {
 		t.Run(c.Name, func(t *testing.T) {
 			dir := t.TempDir()
 			for name, content := range c.Files {
-				if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+				p := filepath.Join(dir, name)
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 					t.Fatal(err)
 				}
 			}
 			cmd := exec.Command(bin, c.Args...)
 			cmd.Dir = dir
+			// The default config is home/.config/memo/config.yaml.
+			cmd.Env = append(os.Environ(), "HOME="+filepath.Join(dir, "home"), "XDG_CONFIG_HOME="+filepath.Join(dir, "home/.config"))
 			out, err := cmd.Output()
 			code := 0
 			var exit *exec.ExitError
@@ -49,6 +56,7 @@ func TestCLI(t *testing.T) {
 			} else if err != nil {
 				t.Fatal(err)
 			}
+			out = []byte(strings.ReplaceAll(string(out), dir+string(filepath.Separator), ""))
 			if string(out) != c.Stdout || code != c.Exit {
 				t.Errorf("exit %d, stdout:\n%s\nwant exit %d, stdout:\n%s", code, out, c.Exit, c.Stdout)
 			}

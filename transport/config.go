@@ -1,0 +1,95 @@
+package transport
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/orbit-online/agent-memos/store"
+)
+
+// PConfig is the problem of a config file that can't be used.
+const PConfig = "config"
+
+// Config is memo's config file.
+type Config struct {
+	// Stores are store files or globs, in store order. A relative path is
+	// relative to the config file's directory; `~` is the home directory.
+	// A glob's matches are in file name order.
+	Stores []string `yaml:"stores"`
+}
+
+// DefaultConfig is config.yaml in memo's directory of the user's config
+// directory: $XDG_CONFIG_HOME/memo on Linux, ~/Library/Application
+// Support/memo on macOS, %AppData%\memo on Windows.
+func DefaultConfig() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("No config directory: %w", err)
+	}
+	return filepath.Join(dir, "memo", "config.yaml"), nil
+}
+
+// LoadConfig reads a config file and returns its stores as paths.
+func LoadConfig(path string) ([]string, error) {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var c Config
+	dec := yaml.NewDecoder(strings.NewReader(string(src)))
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("Malformed config: %w", err)
+	}
+	home, _ := os.UserHomeDir()
+	var stores []string
+	for _, s := range c.Stores {
+		if s == "~" || strings.HasPrefix(s, "~/") {
+			if home == "" {
+				return nil, fmt.Errorf("Can't expand %s: no home directory", s)
+			}
+			s = home + s[1:]
+		}
+		if !filepath.IsAbs(s) {
+			s = filepath.Join(filepath.Dir(path), s)
+		}
+		if !strings.ContainsAny(s, "*?[") {
+			stores = append(stores, s)
+			continue
+		}
+		matches, err := filepath.Glob(s)
+		if err != nil {
+			return nil, fmt.Errorf("Malformed glob %s: %w", s, err)
+		}
+		stores = append(stores, matches...) // Glob sorts them
+	}
+	return stores, nil
+}
+
+// Stores resolves the stores of a call: the given ones when there are
+// any, otherwise those of the config file at config, or of the default
+// config file when config is "". A config file that can't be used is a
+// problem.
+func Stores(given []string, config string) ([]string, []store.Problem) {
+	if len(given) > 0 {
+		return given, nil
+	}
+	path := config
+	if path == "" {
+		var err error
+		if path, err = DefaultConfig(); err != nil {
+			return nil, []store.Problem{{Name: PConfig, Msg: err.Error()}}
+		}
+	}
+	stores, err := LoadConfig(path)
+	if err != nil {
+		return nil, []store.Problem{{Name: PConfig, Store: path, Msg: strings.TrimPrefix(err.Error(), "open "+path+": ")}}
+	}
+	return stores, nil
+}

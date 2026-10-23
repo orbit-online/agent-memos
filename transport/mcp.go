@@ -1,0 +1,50 @@
+package transport
+
+import (
+	"context"
+	"runtime/debug"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type getInput struct {
+	Notification string `json:"notification" jsonschema:"N of the lookup memo:get:N, as written, e.g. topic=memos activity=coding"`
+}
+
+type listInput struct {
+	Name string `json:"name,omitempty" jsonschema:"N of the lookup memo:list:N; leave it out for memo:list"`
+}
+
+func text(b []byte) *mcp.CallToolResult {
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}
+}
+
+// NewMCP returns an MCP server with the tools get and list over svc. It
+// loads the stores on every call, so edits show up without a restart.
+// JSON strings carry only UTF-8, which txtar stores and the calls they
+// arrive in already are, so no byte of an answer is changed.
+func NewMCP(svc Service) *mcp.Server {
+	version := "devel"
+	if bi, ok := debug.ReadBuildInfo(); ok {
+		version = bi.Main.Version
+	}
+	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Version: version}, nil)
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "get",
+		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N.",
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in getInput) (*mcp.CallToolResult, any, error) {
+		return text(svc.Get([]byte(in.Notification))), nil, nil
+	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "list",
+		Description: "Carries out the lookup `memo:list` (no name) or `memo:list:N`: the attribute names to pass, or the values of N.",
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in listInput) (*mcp.CallToolResult, any, error) {
+		return text(svc.List(in.Name)), nil, nil
+	})
+	return s
+}
+
+// ServeMCP serves NewMCP over stdio until the client disconnects.
+func ServeMCP(ctx context.Context, svc Service) error {
+	return NewMCP(svc).Run(ctx, &mcp.StdioTransport{})
+}

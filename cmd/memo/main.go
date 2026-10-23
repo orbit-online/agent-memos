@@ -3,8 +3,10 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/docopt/docopt-go"
 
@@ -14,29 +16,45 @@ import (
 const usage = `memo - instructions selected by what the work is about
 
 Usage:
-  memo get [--store=PATH]... [NOTIFICATION]
-  memo list [--store=PATH]... [NAME]
-  memo check [--store=PATH]...
+  memo get [options] [--store=PATH]... [NOTIFICATION]
+  memo list [options] [--store=PATH]... [NAME]
+  memo check [options] [--store=PATH]...
+  memo mcp [options] [--store=PATH]...
   memo -h | --help
 
 Commands:
   get    The memos that cover NOTIFICATION, written as N in ` + "`memo:get:N`" + `
   list   Attribute names, or the values of NAME, as ` + "`memo:list[:N]`" + `
   check  Report the stores' problems and likely mistakes
+  mcp    Serve get and list as MCP tools over stdio
 
 Options:
-  --store=PATH  A store to load; repeat it for several, in store order
-  -h --help     Show this help
+  --store=PATH     A store to load instead of the config's stores; repeat
+                   it for several, in store order
+  --config=PATH    The config file [default: ` + "$CONFIG" + `]
+  -h --help        Show this help
+
+The config file is YAML. Its stores are files or globs, relative to the
+config file's directory:
+
+  stores:
+  - ~/memos/general.memo
+  - work/*.memo
 `
 
 func main() {
-	opts, err := docopt.ParseDoc(usage)
+	def, err := transport.DefaultConfig()
+	if err != nil {
+		def = "none"
+	}
+	opts, err := docopt.ParseDoc(strings.ReplaceAll(usage, "$CONFIG", def))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	stores, _ := opts["--store"].([]string)
-	svc := transport.New(stores)
+	given, _ := opts["--store"].([]string)
+	config, _ := opts["--config"].(string)
+	svc := transport.New(transport.Stores(given, config))
 	switch {
 	case opts["get"] == true:
 		n, _ := opts["NOTIFICATION"].(string)
@@ -48,6 +66,11 @@ func main() {
 		report, ok := svc.Check()
 		os.Stdout.Write(report)
 		if !ok {
+			os.Exit(1)
+		}
+	case opts["mcp"] == true:
+		if err := transport.ServeMCP(context.Background(), svc); err != nil {
+			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 	}
