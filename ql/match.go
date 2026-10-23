@@ -1,0 +1,469 @@
+package ql
+
+import (
+	"math/big"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/orbit-online/agent-memos/internal/parse"
+)
+
+// Env is what matching depends on besides filters and notifications.
+type Env struct {
+	Types Types
+	// Home is the home directory with trailing slashes removed, or "" when
+	// it can't be determined.
+	Home string
+}
+
+// NewEnv returns an Env for home as found.
+func NewEnv(types Types, home string) Env {
+	return Env{Types: types, Home: strings.TrimRight(home, "/")}
+}
+
+// HomeOK reports whether `~` can be expanded.
+func (e Env) HomeOK() bool { return strings.HasPrefix(e.Home, "/") && IsPathForm(e.Home) }
+
+func (e Env) typeOf(name string) Type {
+	if e.Types == nil {
+		return DefaultTypes(name)
+	}
+	return e.Types(name)
+}
+
+// tilde reports whether a path value starts with a literal `~`.
+func tilde(it Item) bool { return strings.HasPrefix(it.Bytes, "~") && !it.special(0) }
+
+// expand replaces the leading `~` of a path value with the home directory.
+func (e Env) expand(it Item) Item {
+	if !tilde(it) {
+		return it
+	}
+	out := Item{Bytes: e.Home + it.Bytes[1:]}
+	if it.Special != nil {
+		out.Special = append(make([]bool, len(e.Home)), it.Special[1:]...)
+	}
+	return out
+}
+
+// Check checks a filter's values against the types of their attribute
+// names. Every diagnostic is a problem.
+func Check(f Filter, types Types) []parse.Diag {
+	var diags []parse.Diag
+	for _, c := range f.Constraints {
+		t := types(c.Name)
+		bad := func(msg string) { diags = append(diags, parse.Diag{Span: c.Span, Msg: msg}) }
+		if c.Op.Ordering() {
+			switch {
+			case !t.Ordered():
+				bad("ordering constraint on " + t.String() + " " + c.Name)
+				continue
+			case c.Value.Set:
+				bad("ordering constraint with a set")
+				continue
+			case c.Value.Items[0].IsGlob():
+				bad("glob in an ordering constraint")
+				continue
+			}
+		}
+		for _, it := range c.Value.Items {
+			switch {
+			case it.IsGlob() && !t.globs():
+				bad("glob in a " + t.String() + " value")
+			case !Fits(t, it.Bytes):
+				bad("value " + it.String() + " doesn't fit " + t.String())
+			}
+		}
+	}
+	return diags
+}
+
+type cons struct {
+	op    Op
+	t     Type
+	items []Item
+	nfas  []*nfa
+	ord   *big.Rat
+}
+
+func (c cons) sat(v string) bool {
+	if c.op.Ordering() {
+		x, ok := ordinal(c.t, v)
+		if !ok {
+			return false
+		}
+		switch r := x.Cmp(c.ord); c.op {
+		case Lt:
+			return r < 0
+		case Le:
+			return r <= 0
+		case Gt:
+			return r > 0
+		default:
+			return r >= 0
+		}
+	}
+	m := false
+	for i, it := range c.items {
+		if c.nfas[i] != nil {
+			m = c.nfas[i].match(v)
+		} else {
+			m = matchItem(it, c.t, v)
+		}
+		if m {
+			break
+		}
+	}
+	return m == (c.op == Eq)
+}
+
+// Matcher is a filter compiled for matching in an Env.
+type Matcher struct {
+	names []string
+	cons  map[string][]cons
+	never bool
+}
+
+// Compile prepares a checked filter for matching.
+func (e Env) Compile(f Filter) Matcher {
+	m := Matcher{cons: map[string][]cons{}}
+	for _, c := range f.Constraints {
+		t := e.typeOf(c.Name)
+		if strings.HasPrefix(c.Name, "@") {
+			m.never = true // no extensions
+		}
+		k := cons{op: c.Op, t: t}
+		for _, it := range c.Value.Items {
+			if t == Path && tilde(it) {
+				if !e.HomeOK() {
+					m.never = true // no usable home directory
+				}
+				it = e.expand(it)
+			}
+			k.items = append(k.items, it)
+			var n *nfa
+			if it.IsGlob() {
+				n = compileGlob(it, t)
+			}
+			k.nfas = append(k.nfas, n)
+		}
+		if c.Op.Ordering() {
+			k.ord, _ = ordinal(t, c.Value.Items[0].Bytes)
+		}
+		if _, ok := m.cons[c.Name]; !ok {
+			m.names = append(m.names, c.Name)
+		}
+		m.cons[c.Name] = append(m.cons[c.Name], k)
+	}
+	return m
+}
+
+// someSat reports whether one of vs satisfies all of cs: one single-valued
+// notification takes one value per attribute name.
+func someSat(cs []cons, vs []string) bool {
+	return slices.ContainsFunc(vs, func(v string) bool {
+		for _, c := range cs {
+			if !c.sat(v) {
+				return false
+			}
+		}
+		return true
+	})
+}
+
+// Covers reports whether the filter covers n.
+func (m Matcher) Covers(n Notification) bool {
+	if m.never {
+		return false
+	}
+	for _, name := range m.names {
+		if !someSat(m.cons[name], n.Values(name)) {
+			return false
+		}
+	}
+	return true
+}
+
+// Overlaps reports whether the filter covers some completion of n.
+func (m Matcher) Overlaps(n Notification) bool {
+	if m.never {
+		return false
+	}
+	for _, name := range m.names {
+		cs := m.cons[name]
+		if vs := n.Values(name); vs != nil {
+			if !someSat(cs, vs) {
+				return false
+			}
+		} else if !satisfiable(cs) {
+			return false
+		}
+	}
+	return true
+}
+
+// satisfiable reports whether some value a notification can have for the
+// constraints' attribute name satisfies all of them.
+func satisfiable(cs []cons) bool {
+	switch t := cs[0].t; {
+	case t == Boolean:
+		return someSat(cs, []string{"true", "false"})
+	case t.Ordered():
+		return orderedSatisfiable(cs, t)
+	default:
+		_, ok := regularWitness(cs, t)
+		return ok
+	}
+}
+
+// orderedSatisfiable: candidates are the members of any = constraint; with
+// none, the bounds of the ordering constraints minus the != points.
+func orderedSatisfiable(cs []cons, t Type) bool {
+	for _, c := range cs {
+		if c.op == Eq {
+			for _, it := range c.items {
+				if someSat(cs, []string{it.Bytes}) {
+					return true
+				}
+			}
+			return false
+		}
+	}
+	lo, hi := domain(t)
+	loIn, hiIn := true, t == FullDate
+	var excl []*big.Rat
+	for _, c := range cs {
+		switch c.op {
+		case Ne:
+			for _, it := range c.items {
+				x, _ := ordinal(t, it.Bytes)
+				excl = append(excl, x)
+			}
+		case Gt, Ge:
+			if r := c.ord.Cmp(lo); r > 0 || (r == 0 && c.op == Gt) {
+				lo, loIn = c.ord, c.op == Ge
+			}
+		case Lt, Le:
+			if r := c.ord.Cmp(hi); r < 0 || (r == 0 && c.op == Lt) {
+				hi, hiIn = c.ord, c.op == Le
+			}
+		}
+	}
+	excluded := func(x *big.Rat) bool {
+		return slices.ContainsFunc(excl, func(e *big.Rat) bool { return e.Cmp(x) == 0 })
+	}
+	if t != FullDate { // dense: fractional seconds
+		switch r := lo.Cmp(hi); {
+		case r < 0:
+			return true
+		case r == 0:
+			return loIn && hiIn && !excluded(lo)
+		}
+		return false
+	}
+	one := big.NewRat(1, 1)
+	x := new(big.Rat).Set(lo)
+	if !loIn {
+		x.Add(x, one)
+	}
+	for range len(excl) + 1 {
+		if r := x.Cmp(hi); r > 0 || (r == 0 && !hiIn) {
+			return false
+		}
+		if !excluded(x) {
+			return true
+		}
+		x = new(big.Rat).Add(x, one)
+	}
+	return false
+}
+
+// domain returns the least value and the least value above every value of
+// an ordered type. For full-date both bounds are days that exist.
+func domain(t Type) (*big.Rat, *big.Rat) {
+	switch t {
+	case FullDate:
+		lo, _ := parseFullDate("0000-01-01")
+		hi, _ := parseFullDate("9999-12-31")
+		return lo, hi
+	case PartialTime:
+		return new(big.Rat), big.NewRat(86400, 1)
+	}
+	lo, _ := parseDateTime("0000-01-01T00:00:00+23:59")
+	hi, _ := parseDateTime("9999-12-31T23:59:59-23:59")
+	return lo, hi.Add(hi, big.NewRat(1, 1))
+}
+
+// pathForm accepts the expanded values of the path type: `/`, or `/`
+// separated elements that are neither empty, `.` nor `..`.
+func pathForm() *nfa {
+	n := &nfa{}
+	start, root, slash, dot, dotdot, seg := n.state(), n.state(), n.state(), n.state(), n.state(), n.state()
+	n.add(start, lit('/', root))
+	for _, s := range []int{root, slash} {
+		n.add(s, lit('.', dot))
+		n.add(s, edge{lo: 0, hi: 255, not: '/', notSet: true, to: seg})
+	}
+	n.add(dot, lit('.', dotdot))
+	n.add(dot, edge{lo: 0, hi: 255, not: '/', notSet: true, to: seg})
+	n.add(dotdot, edge{lo: 0, hi: 255, not: '/', notSet: true, to: seg})
+	n.add(seg, edge{lo: 0, hi: 255, not: '/', notSet: true, to: seg})
+	n.add(seg, lit('/', slash))
+	// Two accepting states: root and seg. Fold them into one.
+	acc := n.state()
+	n.eps[root] = append(n.eps[root], acc)
+	n.eps[seg] = append(n.eps[seg], acc)
+	n.accept = acc
+	return n
+}
+
+// nonEmpty accepts every non-empty string.
+func nonEmpty() *nfa {
+	n := &nfa{}
+	s, a := n.state(), n.state()
+	n.add(s, anyB(a))
+	n.add(a, anyB(a))
+	n.accept = a
+	return n
+}
+
+// union returns an NFA accepting what any of ns accepts.
+func union(ns []*nfa) *nfa {
+	u := &nfa{}
+	start := u.state()
+	accept := u.state()
+	for _, n := range ns {
+		off := len(u.edges)
+		for s := range n.edges {
+			u.state()
+			for _, e := range n.edges[s] {
+				e.to += off
+				u.add(off+s, e)
+			}
+			for _, t := range n.eps[s] {
+				u.eps[off+s] = append(u.eps[off+s], t+off)
+			}
+		}
+		u.eps[start] = append(u.eps[start], off)
+		u.eps[off+n.accept] = append(u.eps[off+n.accept], accept)
+	}
+	u.accept = accept
+	return u
+}
+
+// regularWitness searches the product of the constraints' automata for a
+// shortest value without a line feed that every = constraint matches, no
+// != constraint matches, and that has the form of its type.
+func regularWitness(cs []cons, t Type) (string, bool) {
+	var pos, neg []*nfa
+	for _, c := range cs {
+		ns := make([]*nfa, len(c.items))
+		for i, it := range c.items {
+			ns[i] = c.nfas[i]
+			if ns[i] == nil {
+				ns[i] = compileGlob(it, t)
+			}
+		}
+		if c.op == Eq {
+			if len(ns) == 0 {
+				return "", false
+			}
+			pos = append(pos, union(ns))
+		} else if len(ns) > 0 {
+			neg = append(neg, union(ns))
+		}
+	}
+	if t == Path {
+		pos = append(pos, pathForm())
+	} else {
+		pos = append(pos, nonEmpty())
+	}
+	all := append(pos, neg...)
+	alpha := alphabet(all)
+	type tuple []map[int]bool
+	key := func(tp tuple) string {
+		var b strings.Builder
+		for _, s := range tp {
+			ks := make([]int, 0, len(s))
+			for k := range s {
+				ks = append(ks, k)
+			}
+			slices.Sort(ks)
+			for _, k := range ks {
+				b.WriteString(strconv.Itoa(k))
+				b.WriteByte(',')
+			}
+			b.WriteByte('|')
+		}
+		return b.String()
+	}
+	accepts := func(tp tuple) bool {
+		for i, n := range all {
+			if tp[i][n.accept] != (i < len(pos)) {
+				return false
+			}
+		}
+		return true
+	}
+	first := make(tuple, len(all))
+	for i, n := range all {
+		first[i] = n.start()
+	}
+	type node struct {
+		tp   tuple
+		word string
+	}
+	seen := map[string]bool{key(first): true}
+	queue := []node{{first, ""}}
+	for len(queue) > 0 {
+		tp, word := queue[0].tp, queue[0].word
+		queue = queue[1:]
+		if accepts(tp) {
+			return word, true
+		}
+	next:
+		for _, b := range alpha {
+			nt := make(tuple, len(all))
+			for i, n := range all {
+				nt[i] = n.step(tp[i], b)
+				if i < len(pos) && len(nt[i]) == 0 {
+					continue next // a positive automaton is dead
+				}
+			}
+			if k := key(nt); !seen[k] {
+				seen[k] = true
+				queue = append(queue, node{nt, word + string(b)})
+			}
+		}
+	}
+	return "", false
+}
+
+// alphabet returns one byte for each class of bytes the automata can tell
+// apart. Line feeds are never in a value.
+func alphabet(ns []*nfa) []byte {
+	named := map[byte]bool{'/': true}
+	for _, n := range ns {
+		for _, es := range n.edges {
+			for _, e := range es {
+				if e.lo == e.hi {
+					named[e.lo] = true
+				}
+			}
+		}
+	}
+	delete(named, '\n')
+	var out []byte
+	for b := range named {
+		out = append(out, b)
+	}
+	for b := range 256 {
+		if !named[byte(b)] && b != '\n' {
+			out = append(out, byte(b))
+			break
+		}
+	}
+	slices.Sort(out)
+	return out
+}

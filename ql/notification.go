@@ -1,0 +1,193 @@
+package ql
+
+import (
+	"strings"
+
+	"github.com/orbit-online/agent-memos/internal/parse"
+)
+
+// Attr is a notification attribute: a name and a concrete value.
+type Attr struct{ Name, Value string }
+
+func (a Attr) String() string { return a.Name + "=" + Lit(a.Value).Escape(isBacktick) }
+
+func isBacktick(b byte) bool { return b == '`' }
+
+// Notification is a set of attributes, kept in the order first given.
+type Notification struct{ attrs []Attr }
+
+// NewNotification returns the notification of attrs, each counted once.
+func NewNotification(attrs ...Attr) Notification {
+	var n Notification
+	for _, a := range attrs {
+		n.add(a)
+	}
+	return n
+}
+
+func (n *Notification) add(a Attr) {
+	for _, b := range n.attrs {
+		if a == b {
+			return
+		}
+	}
+	n.attrs = append(n.attrs, a)
+}
+
+// Attrs returns the attributes.
+func (n Notification) Attrs() []Attr { return n.attrs }
+
+// Values returns the values of name, nil when n has none.
+func (n Notification) Values(name string) []string {
+	var vs []string
+	for _, a := range n.attrs {
+		if a.Name == name {
+			vs = append(vs, a.Value)
+		}
+	}
+	return vs
+}
+
+// Reason says why an attribute is malformed.
+type Reason uint8
+
+const (
+	Transport Reason = iota
+	Syntax
+	TypeMismatch
+)
+
+// Malformed is a malformed attribute.
+type Malformed struct {
+	Written string // the written attribute as passed, escapes included
+	Name    string // the attribute name, "" when it can't be read
+	Reason  Reason
+	Type    Type // for TypeMismatch
+}
+
+// ReasonText is REASON as output Reports 2 writes it.
+func (m Malformed) ReasonText() string {
+	switch m.Reason {
+	case Transport:
+		return "transport"
+	case Syntax:
+		return "syntax"
+	}
+	return "type " + m.Type.String()
+}
+
+// Call is what a call's notification reads to.
+type Call struct {
+	Notification Notification
+	Malformed    []Malformed // malformed explicit attributes, in order, once each
+	Injected     []Attr      // malformed injected attributes
+	Home         bool        // the `home` problem
+}
+
+// Read reads the written notification of a call and merges the injected
+// attributes into it. transmits reports which bytes the call's transport
+// can transmit; nil means all.
+func (e Env) Read(written []byte, injected []Attr, transmits func(byte) bool) Call {
+	var call Call
+	var explicit []Attr
+	replaced := map[string]bool{}
+	seen := map[string]bool{}
+	for _, sp := range splitWSP(written) {
+		w := written[sp.Start:sp.End]
+		if len(w) == 0 {
+			continue
+		}
+		a, m, ok := e.readAttr(w, transmits, &call.Home)
+		if ok {
+			explicit = append(explicit, a)
+			replaced[a.Name] = true
+			continue
+		}
+		if m.Name != "" {
+			replaced[m.Name] = true
+		}
+		if !seen[m.Written] {
+			seen[m.Written] = true
+			call.Malformed = append(call.Malformed, m)
+		}
+	}
+	for _, a := range injected {
+		v, ok := e.typed(a.Name, a.Value, &call.Home)
+		if !ok {
+			call.Injected = append(call.Injected, a)
+			continue
+		}
+		if !replaced[a.Name] {
+			call.Notification.add(Attr{a.Name, v})
+		}
+	}
+	for _, a := range explicit {
+		call.Notification.add(a)
+	}
+	return call
+}
+
+// typed checks v against the type of name and expands a path's `~`.
+func (e Env) typed(name, v string, home *bool) (string, bool) {
+	t := e.typeOf(name)
+	if t == Path && IsPathForm(v) && strings.HasPrefix(v, "~") {
+		if !e.HomeOK() {
+			*home = true
+			return "", false
+		}
+		v = e.Home + v[1:]
+	}
+	return v, Fits(t, v)
+}
+
+func (e Env) readAttr(w []byte, transmits func(byte) bool, home *bool) (Attr, Malformed, bool) {
+	m := Malformed{Written: string(w)}
+	s := &parse.State{Src: w}
+	name, ok := nameP(s)
+	if ok {
+		m.Name = string(name)
+	}
+	if transmits != nil {
+		for _, b := range w {
+			if !transmits(b) {
+				m.Reason = Transport
+				return Attr{}, m, false
+			}
+		}
+	}
+	m.Reason = Syntax
+	op, _ := opP(s)
+	if !ok || string(op) != "=" || s.Pos == len(w) {
+		return Attr{}, m, false
+	}
+	var v strings.Builder
+	for i := s.Pos; i < len(w); i++ {
+		c := w[i]
+		switch {
+		case c == '\\':
+			if i+1 == len(w) || w[i+1] == '\n' {
+				return Attr{}, m, false
+			}
+			i++
+			c = w[i]
+		case i == s.Pos && !IsNameChar(c), !isWChar(c):
+			return Attr{}, m, false
+		}
+		v.WriteByte(c)
+	}
+	val, ok := e.typed(m.Name, v.String(), home)
+	if !ok {
+		m.Reason, m.Type = TypeMismatch, e.typeOf(m.Name)
+		return Attr{}, m, false
+	}
+	return Attr{m.Name, val}, m, true
+}
+
+// isWChar: any byte but HTAB LF SP * , ? [ \ ] ` { }.
+func isWChar(b byte) bool {
+	switch b {
+	case '\t', '\n', ' ', '*', ',', '?', '[', '\\', ']', '`', '{', '}':
+		return false
+	}
+	return true
+}
