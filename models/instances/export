@@ -1,87 +1,150 @@
 #!/usr/bin/env python3
 """Export instances of the models in this directory to conformance/alloy.
 
-Usage: models/instances/export [N]
+Usage: models/instances/export [N] [MODEL...]
 
-Runs every command of query_language.als for up to N solutions each
-(default 150) and writes conformance/alloy/query-language.json: per
-instance its names (and which are ordered), its values in their order,
-its globs and what they match, its filters and notifications, and the
-pairs the model says cover and overlap. Needs alloy6 on PATH, or nix.
+Runs every command of each model here (default: all of them) for up to
+N solutions each (default 150) and writes conformance/alloy/MODEL.json,
+with the instances and the answers the model gives for them:
+
+  query_language  names, values, globs, filters, notifications; which
+                  filters cover and overlap which notifications
+  output          scopes of clauses of constraints; which scopes are
+                  narrower than which
+  order           scopes and which are broader, blocks in store order
+                  with their scopes, hidden memos, before and after
+                  pragmas; the order Order 4 prints
+
+Needs alloy6 on PATH, or nix.
 """
 import json, os, shutil, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(os.path.dirname(here))
-n = sys.argv[1] if len(sys.argv) > 1 else "150"
+args = sys.argv[1:]
+n = args.pop(0) if args and args[0].isdigit() else "150"
+models = args or ["query_language", "output", "order"]
 alloy = ["alloy6"] if shutil.which("alloy6") else ["nix", "shell", "nixpkgs#alloy6", "--command", "alloy6"]
 
-def atoms(inst, sig):
-    s = inst.find(f"sig[@label='{sig}']")
-    return [] if s is None else [a.get("label") for a in s.findall("atom")]
 
-def field(inst, sig, name):
-    s = inst.find(f"sig[@label='{sig}']")
-    f = inst.find(f"field[@label='{name}'][@parentID='{s.get('ID')}']")
-    return [] if f is None else [[a.get("label") for a in t.findall("atom")] for t in f.findall("tuple")]
+class Inst:
+    def __init__(self, el):
+        self.el = el
+
+    def atoms(self, sig):
+        s = self.el.find(f"sig[@label='{sig}']")
+        return [] if s is None else [a.get("label") for a in s.findall("atom")]
+
+    def field(self, sig, name):
+        s = self.el.find(f"sig[@label='{sig}']")
+        f = self.el.find(f"field[@label='{name}'][@parentID='{s.get('ID')}']")
+        return [] if f is None else [[a.get("label") for a in t.findall("atom")] for t in f.findall("tuple")]
+
 
 def short(label):
     return label.rsplit("/", 1)[-1]
 
-def instance(inst):
-    q = "query_language/"
-    ordered = set(atoms(inst, "query_language/OrderedName"))
-    values = atoms(inst, q + "Value")
-    below = {v: 0 for v in values}
-    for a, b in field(inst, q + "Value", "lt"):
-        below[b] += 1
-    values.sort(key=lambda v: below[v])
-    matches = {}
-    for p, v in field(inst, q + "Pattern", "matches"):
-        matches.setdefault(short(p), []).append(short(v))
-    cons = {}
-    for c in atoms(inst, q + "Constraint"):
-        cons[c] = {"vals": []}
+
+def constraints(i, q):
+    cons = {c: {"vals": []} for c in i.atoms(q + "Constraint")}
     for key in ("name", "op", "shape"):
-        for c, v in field(inst, q + "Constraint", key):
-            cons[c][key] = short(v).split("$")[0] if key != "name" else short(v)
-    for c, v in field(inst, q + "Constraint", "vals"):
+        for c, v in i.field(q + "Constraint", key):
+            cons[c][key] = short(v) if key == "name" else short(v).split("$")[0]
+    for c, v in i.field(q + "Constraint", "vals"):
         cons[c]["vals"].append(short(v))
-    filters = {f: [] for f in atoms(inst, q + "Filter")}
-    for f, c in field(inst, q + "Filter", "cs"):
+    return cons
+
+
+def values(i, q):
+    vs = i.atoms(q + "Value")
+    below = {v: 0 for v in vs}
+    for a, b in i.field(q + "Value", "lt"):
+        below[b] += 1
+    return [short(v) for v in sorted(vs, key=lambda v: below[v])]
+
+
+def query_language(i):
+    q = "query_language/"
+    ordered = set(i.atoms(q + "OrderedName"))
+    matches = {}
+    for p, v in i.field(q + "Pattern", "matches"):
+        matches.setdefault(short(p), []).append(short(v))
+    cons = constraints(i, q)
+    filters = {f: [] for f in i.atoms(q + "Filter")}
+    for f, c in i.field(q + "Filter", "cs"):
         filters[f].append(cons[c])
-    notifs = {nt: [] for nt in atoms(inst, q + "Notif")}
-    for nt, nm, v in field(inst, q + "Notif", "a"):
+    notifs = {nt: [] for nt in i.atoms(q + "Notif")}
+    for nt, nm, v in i.field(q + "Notif", "a"):
         notifs[nt].append([short(nm), short(v)])
-    fi = {f: i for i, f in enumerate(filters)}
-    ni = {nt: i for i, nt in enumerate(notifs)}
-    rel = lambda name: sorted([fi[f], ni[nt]] for _, f, nt in field(inst, "this/R", name))
+    fi = {f: k for k, f in enumerate(filters)}
+    ni = {nt: k for k, nt in enumerate(notifs)}
+    rel = lambda name: sorted([fi[f], ni[nt]] for _, f, nt in i.field("this/R", name))
     return {
-        "names": [{"id": short(nm), "ordered": nm in ordered} for nm in atoms(inst, q + "Name")],
-        "values": [short(v) for v in values],
-        "globs": {short(g): matches.get(short(g), []) for g in atoms(inst, q + "Glob")},
+        "names": [{"id": short(nm), "ordered": nm in ordered} for nm in i.atoms(q + "Name")],
+        "values": values(i, q),
+        "globs": {short(g): matches.get(short(g), []) for g in i.atoms(q + "Glob")},
         "filters": list(filters.values()),
         "notifications": list(notifs.values()),
         "covers": rel("cov"),
         "overlaps": rel("ovl"),
     }
 
-out, seen = [], set()
-with tempfile.TemporaryDirectory() as tmp:
-    subprocess.run(alloy + ["exec", "-q", "-f", "-t", "xml", "-r", n, "-o", tmp, os.path.join(here, "query_language.als")],
-                   check=True, stdout=subprocess.DEVNULL)
-    for name in sorted(os.listdir(tmp)):
-        if not name.endswith(".xml"):
-            continue
-        inst = ET.parse(os.path.join(tmp, name)).getroot().find("instance")
-        case = instance(inst)
-        key = json.dumps(case, sort_keys=True)
-        if key not in seen:
-            seen.add(key)
-            out.append(case)
-path = os.path.join(root, "conformance", "alloy", "query-language.json")
-with open(path, "w") as f:
-    json.dump(out, f, separators=(",", ":"))
-    f.write("\n")
-print(f"{len(out)} instances in {os.path.relpath(path, root)}")
+
+def output(i):
+    q = "output/query_language/"
+    cons = constraints(i, q)
+    clauses = {c: [] for c in i.atoms("output/Clause")}
+    for c, k in i.field("output/Clause", "ccs"):
+        clauses[c].append(cons[k])
+    scopes = {s: [] for s in i.atoms("output/Scope")}
+    for s, idx, c in i.field("output/Scope", "clauses"):
+        scopes[s].append((int(idx), clauses[c]))
+    si = {s: k for k, s in enumerate(scopes)}
+    return {
+        "globs": [short(g) for g in i.atoms(q + "Glob")],
+        "scopes": [[c for _, c in sorted(cs, key=lambda x: x[0])] for cs in scopes.values()],
+        "narrower": sorted([si[s], si[t]] for _, s, t in i.field("this/R", "nar")),
+    }
+
+
+def order(i):
+    o = "order/"
+    first = i.field(o + "bo/Ord", "First")
+    nxt = {a: b for _, a, b in i.field(o + "bo/Ord", "Next")}
+    blocks, b = [], first[0][1] if first else None
+    while b:
+        blocks.append(b)
+        b = nxt.get(b)
+    scope = {b: short(s) for b, s in i.field(o + "Block", "scope")}
+    fin = [x for _, x in i.field("this/R", "fin")]
+    seq = sorted((int(idx), short(b)) for x, idx, b in i.field(o + "Ord", "o") if x == fin[0])
+    return {
+        "scopes": [short(s) for s in i.atoms(o + "Sc")],
+        "broader": [[short(a), short(b)] for a, b in i.field(o + "Sc", "broader")],
+        "blocks": [{"id": short(b), "scope": scope[b]} for b in blocks],
+        "hidden": [short(h) for h in i.atoms(o + "Hidden")],
+        "after": [[short(a), short(b)] for a, b in i.field(o + "Memo", "afterP")],
+        "before": [[short(a), short(b)] for a, b in i.field(o + "Memo", "beforeP")],
+        "final": [b for _, b in seq],
+    }
+
+
+for model in models:
+    convert = globals()[model]
+    out, seen = [], set()
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(alloy + ["exec", "-q", "-f", "-t", "xml", "-r", n, "-o", tmp, os.path.join(here, model + ".als")],
+                       check=True, stdout=subprocess.DEVNULL)
+        for name in sorted(os.listdir(tmp)):
+            if name.endswith(".xml"):
+                case = convert(Inst(ET.parse(os.path.join(tmp, name)).getroot().find("instance")))
+                key = json.dumps(case, sort_keys=True)
+                if key not in seen:
+                    seen.add(key)
+                    out.append(case)
+    path = os.path.join(root, "conformance", "alloy", model.replace("_", "-") + ".json")
+    with open(path, "w") as f:
+        json.dump(out, f, separators=(",", ":"))
+        f.write("\n")
+    print(f"{len(out)} instances in {os.path.relpath(path, root)}")

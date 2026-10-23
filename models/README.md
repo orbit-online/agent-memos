@@ -83,18 +83,27 @@ has no commands.
 ## Instances for the implementation
 
 `instances/` asks the models for instances the Go implementation then
-answers, so the two are tested against each other.
-`instances/query_language.als` opens `query_language.als` and records
-which filters cover and overlap which notifications as the model decides.
+answers, so the two are tested against each other. Each model there
+opens one of the models above and records its answers in a sig `R`:
+
+| Model | Opens | Answers | Go test |
+|---|---|---|---|
+| `query_language.als` | `query_language.als` | which filters cover and overlap which notifications | `ql` `TestAlloyInstances` |
+| `output.als` | `output.als` | which scopes are narrower than which | `output` `TestAlloyNarrower` |
+| `order.als` | `order.als` | the order Order 4 prints | `output` `TestAlloyOrder` |
 
 ```bash
-models/instances/export
+models/instances/export [N] [MODEL...]
 ```
 
-Runs its commands for up to 150 solutions each (`export N` for N) and
-writes `conformance/alloy/query-language.json`, which `ql`'s
-`TestAlloyInstances` reads. Commit the regenerated file with the model
-change that caused it.
+Runs the commands of each model for up to N solutions each (default
+150) and writes `conformance/alloy/MODEL.json`, which the Go tests read.
+Commit the regenerated files with the model change that caused them.
+
+The first run found a model error: in `output.als`'s `holds`, `or` fell
+inside `some k` without parentheses, so a clause whose only constraint
+is its `=` set wasn't narrower than itself. `narrowerIsReflexive` now
+checks it.
 
 ## Abstractions
 

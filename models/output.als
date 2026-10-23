@@ -43,7 +43,7 @@ fun picks[c: Clause]: set Pattern {
 // written as `d` would be after `d`'s own expansion picking `q`: same
 // attribute name, same operator, values that read the same.
 pred holds[c: Clause, p: Pattern, n: Name, o: Op, v: set Pattern] {
-  some k: c.ccs - eqSet[c] | k.name = n and k.op = o and k.vals = v
+  (some k: c.ccs - eqSet[c] | k.name = n and k.op = o and k.vals = v)
   or (some eqSet[c] and eqSet[c].name = n and o = Eq and v = p)
 }
 // Scope 2: "the check finds a scope narrower than another when each of
@@ -156,3 +156,10 @@ assert orderingOnlyComparedForSameness {
     implies not narrower[s, t]
 }
 check orderingOnlyComparedForSameness for 3 but 2 Scope
+
+// Narrower is reflexive (Scope 5: a scope is the same as itself). Found
+// by the Go implementation's differential test: without the parentheses
+// in `holds`, `or` fell inside `some k`, which is false for a clause
+// whose only constraint is its `=` set.
+assert narrowerIsReflexive { all s: Scope | narrower[s, s] }
+check narrowerIsReflexive for 4 but 2 Scope
