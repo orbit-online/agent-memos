@@ -478,13 +478,6 @@ Informative.
    facets.[^isko]
 2. Facets are open, so they are not collectively exhaustive.
 
-## Conformance cases
-
-The examples in this spec are its conformance cases, as in
-[CommonMark](https://github.com/commonmark/commonmark-spec): tests of the
-query language extract them from this document and run them. Every
-example refers back to the rule it tests.
-
 [^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and
     Evaluation of a Wide-Area Event Notification Service", *ACM
     Transactions on Computer Systems* 19(3), 2001, sections 3.1-3.4.
