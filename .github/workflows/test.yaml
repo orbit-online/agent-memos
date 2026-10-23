@@ -32,6 +32,25 @@ jobs:
     - name: Test
       run: go test -race -count=1 ./...
 
+  # The Neovim, Helix and Zed setups against memo lsp.
+  editors:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Set up Go
+      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version-file: go.mod
+    - name: Install Nix
+      uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+      with:
+        extra_nix_config: experimental-features = nix-command flakes
+    - name: Build memo
+      run: go build -o "$RUNNER_TEMP/memo" ./cmd/memo
+    - name: Test the editor setups
+      run: editors/test "$RUNNER_TEMP/memo"
+
   # actions/check, as another repo would use it.
   action:
     runs-on: ubuntu-latest

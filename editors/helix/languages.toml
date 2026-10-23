@@ -1,0 +1,22 @@
+# memo stores (*.memo) with `memo lsp`: diagnostics, completion, hover and
+# go-to-definition. Helix doesn't use semantic tokens, so highlighting
+# comes from the txtar tree-sitter grammar. Merge this into
+# ~/.config/helix/languages.toml, copy runtime/ to ~/.config/helix/runtime/,
+# then run `hx --grammar fetch` and `hx --grammar build`.
+
+[language-server.memo]
+command = "memo"
+# Add "--config=PATH" or "--store=PATH" to pick the stores.
+args = ["lsp"]
+
+[[language]]
+name = "memo"
+scope = "source.memo"
+file-types = ["memo"]
+roots = [".git"]
+language-servers = ["memo"]
+grammar = "txtar"
+
+[[grammar]]
+name = "txtar"
+source = { git = "https://github.com/FollowTheProcess/tree-sitter-txtar", rev = "fe42e8d49bcfe523222ecdfb615cb9e545fa9aa6" }

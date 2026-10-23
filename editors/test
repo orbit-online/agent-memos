@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Checks the editor setups in this directory against memo lsp. Usage:
+# editors/test MEMO, with MEMO the memo binary. Needs nix.
+#
+# - Neovim: opens a broken store headless and waits for the diagnostics
+#   and semantic tokens memo lsp sends.
+# - Helix: fetches and builds the txtar grammar, and checks hx --health.
+# - Zed: runs the highlight queries against the grammar, and cargo check.
+#
+# VS Code has its own test (vscode/test/run.js).
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+memo=$(realpath "${1:?usage: editors/test MEMO}")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/bin" && ln -s "$memo" "$tmp/bin/memo"
+export PATH=$tmp/bin:$PATH
+broken=$here/../actions/check/test/broken.memo
+rev=$(grep -oP 'rev = "\K[0-9a-f]{40}' "$here/zed/extension.toml")
+grep -q "rev = \"$rev\"" "$here/helix/languages.toml" || { echo "Helix and Zed pin different txtar grammars"; exit 1; }
+
+echo "== Neovim"
+# Neovim quits whatever happens in the check: an error left uncaught
+# would keep it open.
+cat >"$tmp/check.lua" <<'LUA'
+local ok, out = pcall(function()
+  vim.wait(10000, function() return #vim.diagnostic.get(0) > 0 end, 100)
+  local codes = {}
+  for _, d in ipairs(vim.diagnostic.get(0)) do codes[#codes + 1] = d.code end
+  table.sort(codes)
+  local tokens = vim.lsp.semantic_tokens.get_at_pos(0, 5, 0) or {}
+  return vim.bo.filetype .. ' ' .. table.concat(codes, ',') .. ' tokens=' .. #tokens
+end)
+io.stdout:write((ok and '' or 'error: ') .. tostring(out) .. '\n')
+vim.cmd('qa!')
+LUA
+got=$(timeout 60 nix shell nixpkgs#neovim --command nvim --headless --clean -u "$here/neovim/memo.lua" "$broken" \
+  -c 'sleep 2' -c "luafile $tmp/check.lua" </dev/null)
+[[ $got == "memo no-filter,pragmas tokens=1" ]] || { echo "Neovim: $got"; exit 1; }
+echo "$got"
+
+echo "== Helix"
+mkdir -p "$tmp/config/helix"
+# Only the txtar grammar: without use-grammars, fetch clones every grammar
+# Helix knows. It has to come before the sections.
+{ echo 'use-grammars = { only = ["txtar"] }'; cat "$here/helix/languages.toml"; } >"$tmp/config/helix/languages.toml"
+cp -r "$here/helix/runtime" "$tmp/config/helix/"
+health=$(XDG_CONFIG_HOME=$tmp/config timeout 300 nix shell nixpkgs#helix nixpkgs#gcc nixpkgs#git --command bash -c \
+  'hx --grammar fetch >/dev/null && hx --grammar build >/dev/null && hx --health memo' | sed 's/\x1b\[[0-9;]*m//g')
+for want in "✓ memo: $tmp/bin/memo" "Tree-sitter parser: ✓" "Highlight queries: ✓"; do
+  grep -qF "$want" <<<"$health" || { echo "Helix: no \"$want\" in"; echo "$health"; exit 1; }
+done
+echo "language server, parser and highlight queries found"
+
+echo "== Zed"
+timeout 120 git clone -q https://github.com/FollowTheProcess/tree-sitter-txtar "$tmp/txtar"
+git -C "$tmp/txtar" checkout -q "$rev"
+printf 'A comment\n' | cat - "$broken" >"$tmp/sample.memo"
+for q in "$here/zed/languages/memo/highlights.scm" "$here/helix/runtime/queries/memo/highlights.scm"; do
+  captures=$(cd "$tmp/txtar" && timeout 300 nix shell nixpkgs#tree-sitter nixpkgs#gcc nixpkgs#nodejs --command bash -c \
+    "tree-sitter generate >/dev/null 2>&1 && tree-sitter query '$q' '$tmp/sample.memo' 2>/dev/null" | grep -c 'capture:')
+  (( captures > 3 )) || { echo "$q: $captures captures"; exit 1; }
+done
+echo "both highlight queries capture"
+(cd "$here/zed" && timeout 600 nix shell nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc --command cargo check --quiet)
+echo "the extension compiles"

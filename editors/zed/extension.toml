@@ -1,0 +1,15 @@
+id = "memo"
+name = "memo"
+description = "memo stores: diagnostics, completion, hover, go-to-definition and highlighting from memo lsp."
+version = "0.1.0"
+schema_version = 1
+authors = ["Anders Ingemann"]
+repository = "https://github.com/orbit-online/agent-memos"
+
+[grammars.txtar]
+repository = "https://github.com/FollowTheProcess/tree-sitter-txtar"
+rev = "fe42e8d49bcfe523222ecdfb615cb9e545fa9aa6"
+
+[language_servers.memo]
+name = "memo"
+languages = ["memo"]

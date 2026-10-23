@@ -1,0 +1,3 @@
+name = "memo"
+grammar = "txtar"
+path_suffixes = ["memo"]
