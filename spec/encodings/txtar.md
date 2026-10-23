@@ -95,11 +95,11 @@ at v0.52.0.
    author (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An
    implementation ignores it beyond [Entry names 1 and 2](#entry-names).
    A slug that starts with `@` therefore names no memo.
-5. Every other entry is an error unless it is a section this spec
+5. Every other entry is a problem unless it is a section this spec
    defines: a store section at the root, a memo section as
-   `SLUG/SECTION`. A slug is never the name of a store section this spec
-   defines (`store`, `imports`, `facets`, `terms`). An entry such as
-   `imports/instructions` therefore names no section.
+   `SLUG/SECTION`. A slug is never the name of a store section this
+   spec defines (`store`, `imports`, `facets`, `terms`). An entry such
+   as `imports/instructions` therefore names no section.
 6. Besides the store model's rules for slugs ([store model,
    Slug](../store-model.md#slug)), a slug doesn't end in a space (0x20)
    or tab (0x09). A slug that starts with white space ([Layout
@@ -122,7 +122,7 @@ One `KEY=VALUE` per line. The first `=` ends the key. A key contains no
 with `\` as its first byte has that byte removed: `\#x` is the key `#x`,
 `\\x` is `\x`. Every later rule on keys applies to the key after that
 removal. Outside a here-document, a line with no `=`, or with an empty
-key, is an error.
+key, is a problem.
 
 1. A value that is exactly `<<WORD` opens a **here-document**: the value
    is the lines that follow, up to the first line that is exactly
@@ -142,7 +142,7 @@ key, is an error.
    here-documents are dropped when parsing.
 5. A key that starts with `@` is an extension property ([store model,
    Extension properties](../store-model.md#extension-properties)). Any
-   other key is an error unless the section defines it, as a fixed set
+   other key is a problem unless the section defines it, as a fixed set
    or by a grammar.
 6. A section defines, for each of its keys, whether the key repeats.
    When a key that doesn't repeat appears on several lines, the
@@ -198,7 +198,7 @@ Name](../store-model.md#name)).
 | Key | Repeats | Value |
 |---|---|---|
 | `import` | yes | A store name, imported under its deduced alias. |
-| any other key not starting with `@` | yes | A store name, imported under the key as its alias. |
+| any other key not starting with `@` | no | A store name, imported under the key as its alias. |
 
 An `@` key here is an extension property ([Key-value 5](#key-value)).
 Its extension specifies whether it is an import.
@@ -219,17 +219,20 @@ import=github.com/example/handbook/best-practices.memo
    `foo` for `foo.bar.memo`.
 2. An alias, explicit or deduced, is one or more bytes other than line
    feed (0x0A) and carriage return (0x0D). An `import` line whose
-   deduced alias would be empty, or would otherwise break this rule, is
-   broken. A broken import has no alias.
-3. An import whose alias starts with `@` (0x40) belongs to an
+   deduced alias would be empty is broken. An `import` line whose
+   deduced alias would start with `@` (0x40) is broken too. A broken
+   import has no alias.
+3. An import whose explicit alias starts with `@` belongs to an
    extension, as an extension property does ([store model, Extension
    properties](../store-model.md#extension-properties)). An
    implementation without that extension ignores the import. Rule 4 and
    the `import` problem ([store model,
    Imports](../store-model.md#imports)) don't apply to an import whose
    alias starts with `@`.
-4. Two imports of different names with the same alias are a problem
-   ([Problems](#problems)).
+4. An alias names one import. When several imports have the same alias,
+   explicit or deduced, the implementation uses the last of them ([store
+   model, Problems](../store-model.md#problems), `duplicate-property`).
+   Earlier imports with that alias are not checked.
 
 An explicit alias is a key, so it contains no `=`. It also can't be
 `import`, which as a key declares a deduced alias.
@@ -238,9 +241,9 @@ An explicit alias is a key, so it contains no `=`. It also can't be
 
 Both sections: each line is one definition, in the order of the lines,
 so an attribute name, or a value, on several lines has several
-definitions. A here-document that contains a line feed is an error. An
-`@` key here is an extension property ([Key-value 5](#key-value)). Its
-extension specifies whether it is a definition.
+definitions. A here-document that contains a line feed is a problem.
+An `@` key here is an extension property ([Key-value 5](#key-value)).
+Its extension specifies whether it is a definition.
 
 `facets`: key-value lines defining attribute names ([store model,
 Definitions](../store-model.md#definitions)). The section is optional.
@@ -286,7 +289,7 @@ and `state`. The section is optional. A memo's filters are in the order
 of their `filter` lines.
 
 The value after `filter=` is the filter exactly as written in the query
-language. A here-document that contains a line feed is an error.
+language. A here-document that contains a line feed is a problem.
 
 ```
 -- go-errors/pragmas --
@@ -367,9 +370,6 @@ or `annotations`. A broken `format`, `memo` or `output` line is a
 is omitted. An unterminated here-document in `pragmas` ([Key-value
 2](#key-value)) is the exception: it breaks the section, so the memo is
 omitted.
-
-Imports of two or more names under one alias are one `property` problem
-([`imports` 4](#imports)). Every import with that alias is omitted.
 
 In addition to what the store model requires ([store model,
 Problems](../store-model.md#problems)), a problem's detail names the
