@@ -130,7 +130,7 @@ Model](query-language.md#model)).
    name's type, so it may be a glob whatever the type. A set defines
    each of its members.
 5. A definition defines the value it is written as ([query language,
-   Grammar](query-language.md#grammar)): a definition of
+   Filters](query-language.md#filters)): a definition of
    `repo=example/*` defines the glob, not the repos it matches.
 6. A store may define attribute names and values its own filters don't
    use. A store with only definitions is valid.
@@ -152,8 +152,8 @@ same only if their bytes are. An encoding may restrict slugs further.
 | `after` | yes | A memo reference. The instructions of this memo are ordered after those of the memo it refers to. |
 | `state` | no | `enabled` or `disabled`. A memo without a `state` pragma is enabled. |
 
-1. A memo's filters are ORed ([query language, Matching
-   1](query-language.md#matching)). They are ordered as in the store.
+1. A memo's filters are ORed ([query language, Covers
+   1](query-language.md#covers)). They are ordered as in the store.
 2. The output spec specifies how an implementation orders instructions
    through `before` and `after` ([output, Order](output.md#order)).
 

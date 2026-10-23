@@ -101,7 +101,7 @@ not show all of why a memo matched.
    constraints of some clause of the other. Two constraints are the same
    when they have the same attribute name and the same operator, and
    their values read the same ([query language,
-   Grammar](query-language.md#grammar)): `rel\ease` is `release`. Globs,
+   Filters](query-language.md#filters)): `rel\ease` is `release`. Globs,
    `!=` and ordering constraints are only compared for sameness, so a
    scope can be narrower in meaning without the check finding it.
    `activity=coding language=go` is narrower than `activity=coding`,
@@ -268,9 +268,9 @@ printed first, as in a `get` answer ([Reports](#reports)).
    of the call's injected attributes, or no listed filter constrains
    it). Then it prints one line per value the listed filters name for N,
    as an attribute: `N=VALUE`. Values that read the same ([query
-   language, Grammar](query-language.md#grammar)) share one line. VALUE
+   language, Filters](query-language.md#filters)) share one line. VALUE
    is the value as read. Every reserved byte ([query language,
-   Grammar](query-language.md#grammar)) in it that is literal is
+   Filters](query-language.md#filters)) in it that is literal is
    escaped, at any position, so a glob's literal `*` and `?` are escaped
    and its special ones aren't. A backtick is escaped too ([query
    language, Lookups 1](query-language.md#lookups)), and so is `#` (4).
