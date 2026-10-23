@@ -13,10 +13,10 @@ func (set *Set) Lint() []Problem {
 	warn := func(name string, s *Store, where, msg string) {
 		out = append(out, Problem{Name: name, Store: s.Label(), Where: where, Msg: msg})
 	}
-	defined := map[string]bool{}  // attribute names
-	definedV := []Definition{}    // values
-	used := map[string]bool{}     // attribute names
-	usedV := []ql.Constraint{}    // values, as constraints
+	defined := map[string]bool{} // attribute names
+	definedV := []Definition{}   // values
+	used := map[string]bool{}    // attribute names
+	usedV := []ql.Constraint{}   // values, as constraints
 	for _, s := range set.Stores {
 		for _, d := range s.Facets {
 			defined[d.Name] = true
