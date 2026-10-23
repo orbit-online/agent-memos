@@ -1,0 +1,460 @@
+# Conformance cases for spec/output.md.
+#
+# Every case has a `rule` (see query-language.yaml), `stores` (txtar
+# files in store order, named store-N while unnamed), a `lookup` (the
+# text inside the backticks: `memo:get:N`, `memo:list`,
+# `memo:list:N`), optional `injected` attributes (written), and the
+# expected `answer`, byte for byte.
+#
+# A store without a store section gets one prepended: format, memo and
+# output 1.0, no name.
+
+- rule: output#layout
+  name: the spec's layout example
+  stores:
+  - |
+    -- english/pragmas --
+    filter=topic=memos
+    filter=activity=coding
+    filter=language=go
+    -- english/annotations --
+    -- english/instructions --
+    Answer in English.
+    -- fmt/pragmas --
+    filter=activity=coding
+    -- fmt/instructions --
+    Run the formatter before committing.
+    -- wrap/pragmas --
+    filter=activity=coding language=go
+    -- wrap/instructions --
+    Wrap errors with fmt.Errorf("...: %w", err).
+    -- lower/pragmas --
+    filter=language=go activity=coding
+    -- lower/instructions --
+    Start error messages lower-case.
+    -- rules/pragmas --
+    filter=topic=memos
+    filter=activity=authoring
+    -- rules/instructions --
+    State each rule in general terms.
+  lookup: "memo:get:activity=coding language=go topic=memos activity=authoring"
+  injected: []
+  answer: |
+    OK
+
+    SCOPE: topic=memos | activity=coding | language=go
+    Answer in English.
+
+    SCOPE: activity=coding
+    Run the formatter before committing.
+
+    SCOPE: activity=coding language=go
+    Wrap errors with fmt.Errorf("...: %w", err).
+
+    Start error messages lower-case.
+
+    SCOPE: topic=memos | activity=authoring
+    State each rule in general terms.
+
+- rule: output#scope/1
+  name: injected attributes never appear in a scope
+  stores:
+  - |
+    -- a/pragmas --
+    filter=arch=arm64
+    -- a/instructions --
+    On arm64.
+    -- b/pragmas --
+    filter=arch=arm64 topic=memos
+    -- b/instructions --
+    Memos on arm64.
+  lookup: "memo:get:topic=memos"
+  injected: ["arch=arm64"]
+  answer: |
+    OK
+
+    SCOPE: general
+    On arm64.
+
+    SCOPE: topic=memos
+    Memos on arm64.
+
+- rule: output#scope/3
+  name: absorption drops the narrower clause
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=memos activity=coding
+    filter=topic=memos
+    -- a/instructions --
+    x
+  lookup: "memo:get:topic=memos activity=coding"
+  answer: |
+    OK
+
+    SCOPE: topic=memos
+    x
+
+- rule: output#scope/5
+  name: same scopes share one scope line, spelled as the first
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic={memos}
+    -- a/instructions --
+    x
+    -- b/pragmas --
+    filter=topic=memos
+    -- b/instructions --
+    y
+  lookup: "memo:get:topic=memos"
+  answer: |
+    OK
+
+    SCOPE: topic={memos}
+    x
+
+    y
+
+- rule: output#scope/6
+  name: shared constraints first
+  stores:
+  - |
+    -- a/pragmas --
+    filter=language=go activity=coding
+    -- a/instructions --
+    x
+    -- b/pragmas --
+    filter=activity=coding topic=y
+    -- b/instructions --
+    y
+  lookup: "memo:get:activity=coding language=go topic=y"
+  answer: |
+    OK
+
+    SCOPE: activity=coding language=go
+    x
+
+    SCOPE: activity=coding topic=y
+    y
+
+- rule: output#order/3
+  name: narrower scopes follow their parent, siblings in store order
+  stores:
+  - |
+    -- go/pragmas --
+    filter=activity=coding language=go
+    -- go/instructions --
+    go
+    -- nix/pragmas --
+    filter=topic=nix
+    -- nix/instructions --
+    nix
+    -- coding/pragmas --
+    filter=activity=coding
+    -- coding/instructions --
+    coding
+  lookup: "memo:get:activity=coding language=go topic=nix"
+  answer: |
+    OK
+
+    SCOPE: topic=nix
+    nix
+
+    SCOPE: activity=coding
+    coding
+
+    SCOPE: activity=coding language=go
+    go
+
+- rule: output#order/1
+  name: an after pragma wins over the tree
+  stores:
+  - |
+    -- coding/pragmas --
+    filter=activity=coding
+    after=go
+    -- coding/instructions --
+    coding
+    -- go/pragmas --
+    filter=activity=coding language=go
+    -- go/instructions --
+    go
+  lookup: "memo:get:activity=coding language=go"
+  answer: |
+    OK
+
+    SCOPE: activity=coding language=go
+    go
+
+    SCOPE: activity=coding
+    coding
+
+- rule: output#order/1
+  name: ordering is transitive through memos outside the result
+  stores:
+  - |
+    -- c/pragmas --
+    filter=topic=a
+    -- c/instructions --
+    third
+    -- b/pragmas --
+    filter=topic=nothing
+    before=c
+    -- b/instructions --
+    outside
+    -- a/pragmas --
+    filter=topic=a
+    before=b
+    -- a/instructions --
+    first
+  lookup: "memo:get:topic=a"
+  answer: |
+    OK
+
+    SCOPE: topic=a
+    first
+
+    third
+
+- rule: output#order/2
+  name: a cycle is reported and orders nothing
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=x
+    before=b
+    -- a/instructions --
+    a
+    -- b/pragmas --
+    filter=topic=x
+    before=a
+    -- b/instructions --
+    b
+  lookup: "memo:get:topic=x"
+  answer: |
+    BROKEN: cycle: store-1 a, store-1 b
+
+    SCOPE: topic=x
+    a
+
+    b
+
+- rule: output#order/4
+  name: a scope whose block waits on another scope comes later
+  stores:
+  - |
+    -- x1/pragmas --
+    filter=topic=x
+    -- x1/instructions --
+    x1
+    -- x2/pragmas --
+    filter=topic=x
+    after=y1
+    -- x2/instructions --
+    x2
+    -- y1/pragmas --
+    filter=topic=y
+    -- y1/instructions --
+    y1
+  lookup: "memo:get:topic=x topic=y"
+  answer: |
+    OK
+
+    SCOPE: topic=y
+    y1
+
+    SCOPE: topic=x
+    x1
+
+    x2
+
+- rule: output#reports
+  name: the spec's reports example
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    name=github.com/example/notes/go.memo
+    -- imports --
+    team=github.com/example/team/conventions.memo
+    -- english/instructions --
+    Answer in English.
+    -- english/pragmas --
+    filter=topic=memos
+  lookup: "memo:get:topic==memos date=2026-10-16T12:00:00Z topic=memos"
+  answer: |
+    MALFORMED: syntax: topic==memos
+    MALFORMED: type full-date: date=2026-10-16T12:00:00Z
+    BROKEN: import: github.com/example/notes/go.memo: imports github.com/example/team/conventions.memo, which isn't loaded
+
+    SCOPE: topic=memos
+    Answer in English.
+
+- rule: output#reports/4
+  name: OK alone when nothing covers
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=a
+    -- a/instructions --
+    x
+  lookup: "memo:get:topic=b"
+  answer: |
+    OK
+
+- rule: output#listings
+  name: the spec's name listing example
+  stores:
+  - |
+    -- facets --
+    topic=A system, tool or kind of artifact the work is about
+    path=The directory the work happens in
+    -- a/pragmas --
+    filter=topic=memos activity=coding path=~/src
+    -- a/instructions --
+    x
+  lookup: "memo:list"
+  answer: |
+    OK
+
+    topic # A system, tool or kind of artifact the work is about
+    activity
+    path # [type=path] The directory the work happens in
+
+- rule: output#listings/6
+  name: the spec's definitions example
+  stores:
+  - |
+    -- terms --
+    activity=writing Prose about concepts and ideas that stands on its own
+    activity=writing Text about how a tool works, once it no longer follows the tool
+    activity=authoring Text that tells its reader what to do
+    -- a/pragmas --
+    filter=activity={writing,authoring}
+    -- a/instructions --
+    x
+  lookup: "memo:list:activity"
+  answer: |
+    OK
+
+    activity
+    activity=writing # Prose about concepts and ideas that stands on its own
+                     # Text about how a tool works, once it no longer follows the tool
+    activity=authoring # Text that tells its reader what to do
+
+- rule: output#listings/2
+  name: the spec's glob listing example
+  stores:
+  - |
+    -- a/pragmas --
+    filter=path=~/infra/clusters/prod
+    filter=path=~/src/**
+    -- a/instructions --
+    x
+  lookup: "memo:list:path"
+  injected: []
+  answer: |
+    OK
+
+    path # [type=path]
+    path=~/infra/clusters/prod
+    path=~/src/** # [matching=glob]
+
+- rule: output#listings/2
+  name: literal reserved bytes, backticks and hashes are escaped
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=a\*b\ c
+    filter=topic=x`y
+    filter=topic=#1
+    -- a/instructions --
+    x
+  lookup: "memo:list:topic"
+  answer: |
+    OK
+
+    topic
+    topic=a\*b\ c
+    topic=x\`y
+    topic=\#1
+
+- rule: output#listings/4
+  name: a definition starting with a bracket
+  stores:
+  - |
+    -- facets --
+    topic=[draft] what it's about
+    -- a/pragmas --
+    filter=topic=a
+    -- a/instructions --
+    x
+  lookup: "memo:list"
+  answer: |
+    OK
+
+    topic # \[draft] what it's about
+
+- rule: query-language#lookups/4
+  name: listed filters exclude what injected attributes rule out
+  stores:
+  - |
+    -- a/pragmas --
+    filter=arch=amd64 topic=x
+    filter=topic=y
+    -- a/instructions --
+    x
+  lookup: "memo:list:topic"
+  injected: ["arch=arm64"]
+  answer: |
+    OK
+
+    topic
+    topic=y
+
+- rule: query-language#lookups/3
+  name: memo:list leaves out injected names
+  stores:
+  - |
+    -- a/pragmas --
+    filter=arch=arm64 topic=x
+    -- a/instructions --
+    x
+  lookup: "memo:list"
+  injected: ["arch=arm64"]
+  answer: |
+    OK
+
+    topic
+
+- rule: output#listings/2
+  name: list N prints N's line even for an injected name
+  stores:
+  - |
+    -- a/pragmas --
+    filter=arch=arm64 topic=x
+    -- a/instructions --
+    x
+  lookup: "memo:list:arch"
+  injected: ["arch=arm64"]
+  answer: |
+    OK
+
+    arch
+    arch=arm64
+
+- rule: store-model#absent-memos
+  name: an absent memo's filters are never listed
+  stores:
+  - |
+    -- a/pragmas --
+    state=disabled
+    filter=topic=x
+    -- a/instructions --
+    x
+  lookup: "memo:list"
+  answer: |
+    OK

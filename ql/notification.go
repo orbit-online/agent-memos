@@ -82,13 +82,16 @@ type Call struct {
 	Malformed    []Malformed // malformed explicit attributes, in order, once each
 	Injected     []Attr      // malformed injected attributes
 	Home         bool        // the `home` problem
+	// InjectedNames are the attribute names whose attributes in the
+	// notification are all injected.
+	InjectedNames map[string]bool
 }
 
 // Read reads the written notification of a call and merges the injected
 // attributes into it. transmits reports which bytes the call's transport
 // can transmit; nil means all.
 func (e Env) Read(written []byte, injected []Attr, transmits func(byte) bool) Call {
-	var call Call
+	call := Call{InjectedNames: map[string]bool{}}
 	var explicit []Attr
 	replaced := map[string]bool{}
 	seen := map[string]bool{}
@@ -119,6 +122,7 @@ func (e Env) Read(written []byte, injected []Attr, transmits func(byte) bool) Ca
 		}
 		if !replaced[a.Name] {
 			call.Notification.add(Attr{a.Name, v})
+			call.InjectedNames[a.Name] = true
 		}
 	}
 	for _, a := range explicit {
@@ -129,7 +133,7 @@ func (e Env) Read(written []byte, injected []Attr, transmits func(byte) bool) Ca
 
 // typed checks v against the type of name and expands a path's `~`.
 func (e Env) typed(name, v string, home *bool) (string, bool) {
-	t := e.typeOf(name)
+	t := e.TypeOf(name)
 	if t == Path && IsPathForm(v) && strings.HasPrefix(v, "~") {
 		if !e.HomeOK() {
 			*home = true
@@ -177,7 +181,7 @@ func (e Env) readAttr(w []byte, transmits func(byte) bool, home *bool) (Attr, Ma
 	}
 	val, ok := e.typed(m.Name, v.String(), home)
 	if !ok {
-		m.Reason, m.Type = TypeMismatch, e.typeOf(m.Name)
+		m.Reason, m.Type = TypeMismatch, e.TypeOf(m.Name)
 		return Attr{}, m, false
 	}
 	return Attr{m.Name, val}, m, true

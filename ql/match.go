@@ -25,7 +25,8 @@ func NewEnv(types Types, home string) Env {
 // HomeOK reports whether `~` can be expanded.
 func (e Env) HomeOK() bool { return strings.HasPrefix(e.Home, "/") && IsPathForm(e.Home) }
 
-func (e Env) typeOf(name string) Type {
+// TypeOf returns the type of an attribute name.
+func (e Env) TypeOf(name string) Type {
 	if e.Types == nil {
 		return DefaultTypes(name)
 	}
@@ -129,7 +130,7 @@ type Matcher struct {
 func (e Env) Compile(f Filter) Matcher {
 	m := Matcher{cons: map[string][]cons{}}
 	for _, c := range f.Constraints {
-		t := e.typeOf(c.Name)
+		t := e.TypeOf(c.Name)
 		if strings.HasPrefix(c.Name, "@") {
 			m.never = true // no extensions
 		}
@@ -466,4 +467,15 @@ func alphabet(ns []*nfa) []byte {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// UsesTilde reports whether a filter has a `path` value starting with `~`,
+// which needs the home directory.
+func (e Env) UsesTilde(f Filter) bool {
+	for _, c := range f.Constraints {
+		if e.TypeOf(c.Name) == Path && slices.ContainsFunc(c.Value.Items, tilde) {
+			return true
+		}
+	}
+	return false
 }

@@ -1,0 +1,80 @@
+package output
+
+import (
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/orbit-online/agent-memos/ql"
+	"github.com/orbit-online/agent-memos/store"
+	"github.com/orbit-online/agent-memos/txtar"
+)
+
+type outCase struct {
+	Rule     string
+	Name     string
+	Stores   []string
+	Lookup   string
+	Injected []string
+	Answer   string
+}
+
+const header = "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n"
+
+// load decodes txtar stores, named store-N while unnamed.
+func load(files []string, env ql.Env) *store.Set {
+	var stores []*store.Store
+	var problems []store.Problem
+	for i, f := range files {
+		if !strings.HasPrefix(f, "-- store --") {
+			f = header + f
+		}
+		s, ps := txtar.Decode([]byte(f), fmt.Sprintf("store-%d", i+1), env.Types)
+		problems = append(problems, ps...)
+		if s != nil {
+			stores = append(stores, s)
+		}
+	}
+	return store.Load(stores, problems)
+}
+
+// answerLookup carries out a lookup's text.
+func answerLookup(set *store.Set, env ql.Env, lookup string, injected []string) string {
+	var inj []ql.Attr
+	for _, w := range injected {
+		k, v, _ := strings.Cut(w, "=")
+		inj = append(inj, ql.Attr{Name: k, Value: v})
+	}
+	switch {
+	case strings.HasPrefix(lookup, "memo:get:"):
+		read := env.Read([]byte(strings.TrimPrefix(lookup, "memo:get:")), inj, nil)
+		return string(Get(Call{Set: set, Env: env, Read: read}))
+	case lookup == "memo:list" || strings.HasPrefix(lookup, "memo:list:"):
+		read := env.Read(nil, inj, nil)
+		return string(List(Call{Set: set, Env: env, Read: read}, strings.TrimPrefix(strings.TrimPrefix(lookup, "memo:list"), ":")))
+	}
+	panic("unknown lookup " + lookup)
+}
+
+func TestConformance(t *testing.T) {
+	src, err := os.ReadFile("../conformance/output.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []outCase
+	if err := yaml.Unmarshal(src, &cases); err != nil {
+		t.Fatal(err)
+	}
+	env := ql.NewEnv(ql.DefaultTypes, "/home/u")
+	for _, c := range cases {
+		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {
+			got := answerLookup(load(c.Stores, env), env, c.Lookup, c.Injected)
+			if got != c.Answer {
+				t.Errorf("answer:\n%s\nwant:\n%s", got, c.Answer)
+			}
+		})
+	}
+}
