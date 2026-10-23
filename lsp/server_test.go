@@ -184,4 +184,3 @@ func TestFeatures(t *testing.T) {
 		t.Errorf("%d semantic token integers", len(toks.Data))
 	}
 }
-
