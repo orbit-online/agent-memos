@@ -1,0 +1,182 @@
+# Cases for the memo CLI (cmd/memo). Not from a spec: the CLI is the
+# implementation's own. Every case has `args`, `files` (name → content,
+# created in the working directory), the expected `stdout` and `exit`.
+# date and time are injected as the clock says, so cases only use dates
+# in the past.
+
+- name: get prints the covering memos
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- go/pragmas --
+      filter=topic=go
+      -- go/instructions --
+      Wrap errors.
+  args: [get, --store=a.memo, topic=go]
+  stdout: |
+    OK
+
+    SCOPE: topic=go
+    Wrap errors.
+  exit: 0
+
+- name: arguments are joined into one written notification
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- go/pragmas --
+      filter=topic=go activity=coding
+      -- go/instructions --
+      Wrap errors.
+  args: [get, --store=a.memo, "topic=go activity=coding", ""]
+  stdout: |
+    OK
+
+    SCOPE: topic=go activity=coding
+    Wrap errors.
+  exit: 0
+
+- name: date is injected
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- old/pragmas --
+      filter=date<2026-01-01
+      -- old/instructions --
+      Old.
+      -- now/pragmas --
+      filter=date>=2026-10-01 topic=x
+      -- now/instructions --
+      Now.
+  args: [get, --store=a.memo, topic=x]
+  stdout: |
+    OK
+
+    SCOPE: topic=x
+    Now.
+  exit: 0
+
+- name: stores in the order of the flags
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=topic=x
+      -- a/instructions --
+      From a.
+    b.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- b/pragmas --
+      filter=topic=x
+      -- b/instructions --
+      From b.
+  args: [get, --store=b.memo, --store=a.memo, topic=x]
+  stdout: |
+    OK
+
+    SCOPE: topic=x
+    From b.
+
+    From a.
+  exit: 0
+
+- name: a missing store is reported
+  files: {}
+  args: [get, --store=nope.memo, topic=x]
+  stdout: |
+    BROKEN: read: nope.memo: no such file or directory
+  exit: 0
+
+- name: list
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=topic=x date>=2026-01-01
+      -- a/instructions --
+      x
+  args: [list, --store=a.memo]
+  stdout: |
+    OK
+
+    topic
+  exit: 0
+
+- name: list a name
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=date>=2026-01-01
+      -- a/instructions --
+      x
+  args: [list, --store=a.memo, date]
+  stdout: |
+    OK
+
+    date # [type=full-date]
+    date=2026-01-01
+  exit: 0
+
+- name: check passes a clean store
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- facets --
+      topic=What it's about
+      -- terms --
+      topic=x An x
+      -- a/pragmas --
+      filter=topic=x
+      -- a/instructions --
+      x
+  args: [check, --store=a.memo]
+  stdout: ""
+  exit: 0
+
+- name: check fails on a problem and warns on a likely mistake
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=topic<>x
+      -- a/instructions --
+      x
+      -- b/instructions --
+      -- a/annotations --
+      rationale=r
+  args: [check, --store=a.memo]
+  stdout: |
+    error: pragmas: a.memo a/pragmas:6: filter: unknown operator <> at byte 6
+    warning: no-filter: a.memo a: the memo has no filter, so it never matches
+    warning: no-filter: a.memo b: the memo has no filter, so it never matches
+    warning: empty: a.memo b: the memo's instructions are empty, so it is absent
+    warning: scattered-memo: a.memo a/annotations:10: the entries of memo a are not adjacent
+  exit: 1
