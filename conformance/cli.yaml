@@ -185,7 +185,7 @@
   stdout: ""
   exit: 0
 
-- name: check fails on a problem and warns on a likely mistake
+- name: check fails on a problem
   files:
     a.memo: |
       -- store --
@@ -196,17 +196,62 @@
       filter=topic<>x
       -- a/instructions --
       x
-      -- b/instructions --
-      -- a/annotations --
-      rationale=r
   args: [check, --store=a.memo]
   stdout: |
     error: pragmas: a.memo a/pragmas:6: filter: unknown operator <> at byte 6
-    warning: no-filter: a.memo a: the memo has no filter, so it never matches
-    warning: no-filter: a.memo b: the memo has no filter, so it never matches
-    warning: empty: a.memo b: the memo's instructions are empty, so it is absent
-    warning: scattered-memo: a.memo a/annotations:10: the entries of memo a are not adjacent
   exit: 1
+
+- name: lint reports likely mistakes
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- facets --
+      topic=What it's about
+      -- terms --
+      topic=x An x
+      -- a/pragmas --
+      filter=topic=x
+      -- a/instructions --
+      See `memo:get:topic=x language=go` and `memo:list:repo`.
+      -- b/instructions --
+      -- a/annotations --
+      rationale=r
+      -- c/pragmas --
+      filter=topic=x topic=y
+      -- c/instructions --
+      Never.
+  args: [lint, --store=a.memo]
+  stdout: |
+    warning: no-filter: a.memo b:13: the memo has no filter, so it never matches
+    warning: empty: a.memo b:13: the memo's instructions are empty, so it is absent
+    warning: unsatisfiable: a.memo c:17: filter topic=x topic=y can't be satisfied
+    warning: unknown-lookup: a.memo a:12: no loaded filter constrains language
+    warning: unknown-lookup: a.memo a:12: no loaded filter constrains repo
+    warning: undefined: a.memo c:17: no loaded store defines topic=y
+    warning: scattered-memo: a.memo a/annotations:14: the entries of memo a are not adjacent
+  exit: 1
+
+- name: lint passes a clean store
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- facets --
+      topic=What it's about
+      -- terms --
+      topic=x An x
+      -- a/pragmas --
+      filter=topic=x
+      -- a/instructions --
+      x
+  args: [lint, --store=a.memo]
+  stdout: ""
+  exit: 0
 
 - name: the default config names the stores
   files:

@@ -114,7 +114,7 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 		strip := func(s *store.Store) any {
 			type memo struct {
 				Slug, Filters, Instructions string
-				Before                      []store.Ref
+				Before                      []string
 				Disabled                    bool
 				Rationale                   []string
 			}
@@ -124,7 +124,11 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 				for _, f := range m.Filters {
 					fs = append(fs, f.String())
 				}
-				ms = append(ms, memo{m.Slug, strings.Join(fs, "|"), m.Instructions, m.Before, m.Disabled, m.Rationale})
+				var before []string
+				for _, r := range m.Before {
+					before = append(before, r.String())
+				}
+				ms = append(ms, memo{m.Slug, strings.Join(fs, "|"), m.Instructions, before, m.Disabled, m.Rationale})
 			}
 			return []any{s.Name, s.Description, ms}
 		}

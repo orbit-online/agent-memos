@@ -38,9 +38,15 @@ var (
 	OutputVersion = Version{1, 0}
 )
 
+// Loc is where a part of a store is in its source, as its encoding
+// numbers it: a 1-based line, and the 1-based byte columns [Col, EndCol)
+// in that line. Col 0 is the whole line, Line 0 no line at all.
+type Loc struct{ Line, Col, EndCol int }
+
 // Store is a store as the model defines it.
 type Store struct {
 	Source      string // where the store was found, to name an unnamed store
+	Loc         Loc    // of the store's own properties
 	Name        string // "" when unnamed
 	Description string
 	Memo        Version
@@ -65,6 +71,7 @@ func (s *Store) Label() string {
 type Import struct {
 	Alias string
 	Name  string
+	Loc   Loc
 }
 
 // Definition is one line of prose for an attribute name, or for a value
@@ -73,6 +80,7 @@ type Definition struct {
 	Name  string
 	Value *ql.Value // nil for a definition of the attribute name
 	Text  string
+	Loc   Loc
 }
 
 // Property is an extension property: an `@` key and its value.
@@ -81,13 +89,18 @@ type Property struct{ Key, Value string }
 // Memo is a memo with its pragmas, annotations and instructions.
 type Memo struct {
 	Slug         string
+	Loc          Loc // of the memo's first entry
 	Filters      []ql.Filter
+	FilterLocs   []Loc // one per filter
 	Before       []Ref
 	After        []Ref
 	Disabled     bool
 	Rationale    []string
 	Instructions string
-	Ext          []Property
+	// InstructionsLine is the line of the first line of Instructions, 0
+	// when they are empty.
+	InstructionsLine int
+	Ext              []Property
 }
 
 // Absent reports whether the memo is absent from answers.
@@ -96,7 +109,10 @@ func (m *Memo) Absent() bool {
 }
 
 // Ref is a memo reference: unqualified when Alias is "".
-type Ref struct{ Alias, Slug string }
+type Ref struct {
+	Alias, Slug string
+	Loc         Loc
+}
 
 func (r Ref) String() string {
 	if r.Alias == "" {
@@ -117,14 +133,14 @@ const (
 	PCycle             = "cycle"
 )
 
-// Problem is a problem in a store. Line is 1-based, 0 when the problem
-// has no line.
+// Problem is a problem in a store, or a likely mistake a linter finds.
 type Problem struct {
-	Name  string
-	Store string // the store's label
-	Where string // memo, property or entry, as the encoding names it
-	Line  int
-	Msg   string
+	Name   string
+	Source string // where the store was found, "" when the problem has no store
+	Store  string // the store's label
+	Where  string // memo, property or entry, as the encoding names it
+	Loc
+	Msg string
 }
 
 // Detail names the store, then where in it, then what is wrong.

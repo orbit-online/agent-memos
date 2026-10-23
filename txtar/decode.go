@@ -25,7 +25,11 @@ type decoder struct {
 }
 
 func (d *decoder) problem(name, where string, line int, msg string) {
-	d.problems = append(d.problems, store.Problem{Name: name, Where: where, Line: line, Msg: msg})
+	d.problemAt(name, where, store.Loc{Line: line}, msg)
+}
+
+func (d *decoder) problemAt(name, where string, loc store.Loc, msg string) {
+	d.problems = append(d.problems, store.Problem{Name: name, Source: d.s.Source, Where: where, Loc: loc, Msg: msg})
 }
 
 // Decode reads a store. source names the store while it has no name. The
@@ -51,6 +55,7 @@ func (d *decoder) decode(src []byte) *store.Store {
 		d.problem(store.PVersion, "", 0, "no store section")
 		return nil
 	}
+	d.s.Loc = store.Loc{Line: st.Line}
 	if !d.storeSection(st) {
 		return nil
 	}

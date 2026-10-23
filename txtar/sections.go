@@ -126,7 +126,7 @@ func (d *decoder) imports(e *Entry) {
 				continue
 			}
 		}
-		ims = append(ims, imp{store.Import{Alias: alias, Name: kv.Value}, kv.Line})
+		ims = append(ims, imp{store.Import{Alias: alias, Name: kv.Value, Loc: valueLoc(kv)}, kv.Line})
 	}
 	lastAt := map[string]int{}
 	for i, im := range ims {
@@ -162,7 +162,7 @@ func (d *decoder) definitions(e *Entry, terms bool) {
 			bad("definition spans lines")
 			continue
 		}
-		def := store.Definition{Name: kv.Key, Text: kv.Value}
+		def := store.Definition{Name: kv.Key, Text: kv.Value, Loc: store.Loc{Line: kv.Line}}
 		if terms {
 			val, text := splitTerm(kv.Value)
 			c, ds := ql.ParseFilter([]byte(kv.Key + "=" + val))
@@ -221,6 +221,11 @@ func (d *decoder) memos(entries map[string]*Entry) {
 	}
 	for _, slug := range slugs {
 		m := &store.Memo{Slug: slug}
+		for _, sec := range []string{"pragmas", "annotations", "instructions"} {
+			if e, has := entries[slug+"/"+sec]; has && (m.Loc.Line == 0 || e.Line < m.Loc.Line) {
+				m.Loc = store.Loc{Line: e.Line}
+			}
+		}
 		ok := true
 		if e, has := entries[slug+"/pragmas"]; has {
 			ok = d.pragmas(e, m)
@@ -230,6 +235,12 @@ func (d *decoder) memos(entries map[string]*Entry) {
 		}
 		if e, has := entries[slug+"/instructions"]; has {
 			m.Instructions = FreeForm(e.Content)
+			for _, l := range e.Content {
+				if !blank(l.Text) {
+					m.InstructionsLine = l.Num
+					break
+				}
+			}
 		}
 		if ok {
 			d.s.Memos = append(d.s.Memos, m)
@@ -260,12 +271,18 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 				ds = ql.Check(f, d.types)
 			}
 			if len(ds) > 0 {
-				d.problem(store.PPragmas, e.Name, kv.Line, "filter: "+diagText(kv.Value, ds[0]))
+				loc := store.Loc{Line: kv.Line, Col: kv.Col + ds[0].Span.Start, EndCol: kv.Col + max(ds[0].Span.End, ds[0].Span.Start+1)}
+				if kv.Here {
+					loc = store.Loc{Line: kv.Line}
+				}
+				d.problemAt(store.PPragmas, e.Name, loc, "filter: "+diagText(kv.Value, ds[0]))
 				continue
 			}
 			m.Filters = append(m.Filters, f)
+			m.FilterLocs = append(m.FilterLocs, valueLoc(kv))
 		case kv.Key == "before" || kv.Key == "after":
 			r, rok := parseRef(kv.Value)
+			r.Loc = valueLoc(kv)
 			if !rok {
 				bad(kv, "broken memo reference "+kv.Value)
 				continue
@@ -293,6 +310,16 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 func diagText(src string, d parse.Diag) string {
 	return d.Msg + " at byte " + strconv.Itoa(d.Span.Start+1)
 }
+
+// valueLoc is the location of a key-value line's value: its columns on a
+// line of its own, the line of its key for a here-document.
+func valueLoc(kv KV) store.Loc {
+	if kv.Here {
+		return store.Loc{Line: kv.Line}
+	}
+	return store.Loc{Line: kv.Line, Col: kv.Col, EndCol: kv.Col + len(kv.Value)}
+}
+
 func (d *decoder) annotations(e *Entry, m *store.Memo) {
 	for _, kv := range KeyValue(e.Content) {
 		switch {

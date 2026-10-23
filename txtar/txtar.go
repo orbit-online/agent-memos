@@ -117,6 +117,7 @@ type KV struct {
 	Key   string
 	Value string
 	Line  int
+	Col   int    // the 1-based byte column the value starts at
 	Err   string // why the line is broken, "" when it isn't
 	Here  bool
 }
@@ -131,7 +132,7 @@ func KeyValue(lines []Line) []KV {
 		}
 		key, value, ok := strings.Cut(l.Text, "=")
 		key = strings.TrimPrefix(key, `\`)
-		kv := KV{Key: key, Value: value, Line: l.Num}
+		kv := KV{Key: key, Value: value, Line: l.Num, Col: len(l.Text) - len(value) + 1}
 		switch {
 		case !ok:
 			kv.Err = "line has no ="

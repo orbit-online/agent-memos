@@ -19,13 +19,15 @@ Usage:
   memo get [options] [--store=PATH]... [NOTIFICATION]
   memo list [options] [--store=PATH]... [NAME]
   memo check [options] [--store=PATH]...
+  memo lint [options] [--store=PATH]...
   memo mcp [options] [--store=PATH]...
   memo -h | --help
 
 Commands:
   get    The memos that cover NOTIFICATION, written as N in ` + "`memo:get:N`" + `
   list   Attribute names, or the values of NAME, as ` + "`memo:list[:N]`" + `
-  check  Report the stores' problems and likely mistakes
+  check  Report the stores' problems; exit 1 when there are any
+  lint   Report likely mistakes in the stores; exit 1 when there are any
   mcp    Serve get and list as MCP tools over stdio
 
 Options:
@@ -62,8 +64,12 @@ func main() {
 	case opts["list"] == true:
 		name, _ := opts["NAME"].(string)
 		os.Stdout.Write(svc.List(name))
-	case opts["check"] == true:
-		report, ok := svc.Check()
+	case opts["check"] == true, opts["lint"] == true:
+		check := svc.Check
+		if opts["lint"] == true {
+			check = svc.Lint
+		}
+		report, ok := check()
 		os.Stdout.Write(report)
 		if !ok {
 			os.Exit(1)

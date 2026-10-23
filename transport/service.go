@@ -85,25 +85,36 @@ func (s Service) Get(written []byte) []byte { return output.Get(s.call(written))
 // List answers `memo:list` (name "") and `memo:list:N`.
 func (s Service) List(name string) []byte { return output.List(s.call(nil), name) }
 
-// Check returns the problems of the stores as errors and their likely
-// mistakes as warnings, one per line, and whether there are no errors.
+// Check returns the problems of the stores, one per line, and whether
+// there are none.
 func (s Service) Check() (report []byte, ok bool) {
 	l := s.load()
-	var lines []string
-	for _, p := range l.set.Problems {
-		lines = append(lines, "error: "+p.Name+": "+oneLine(p.Detail()))
-	}
-	warnings := l.set.Lint()
+	return lines("error", l.set.Problems), len(l.set.Problems) == 0
+}
+
+// Lint returns the likely mistakes in the stores, one per line, and
+// whether there are none.
+func (s Service) Lint() (report []byte, ok bool) {
+	ws := s.Warnings()
+	return lines("warning", ws), len(ws) == 0
+}
+
+// Warnings returns the likely mistakes in the stores.
+func (s Service) Warnings() []store.Problem {
+	l := s.load()
+	ws := l.set.Lint(s.Env)
 	for _, st := range l.set.Stores {
-		warnings = append(warnings, txtar.Lint(l.sources[st], st.Label())...)
+		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label())...)
 	}
-	for _, p := range warnings {
-		lines = append(lines, "warning: "+p.Name+": "+oneLine(p.Detail()))
+	return ws
+}
+
+func lines(level string, ps []store.Problem) []byte {
+	var b strings.Builder
+	for _, p := range ps {
+		b.WriteString(level + ": " + p.Name + ": " + oneLine(p.Detail()) + "\n")
 	}
-	if len(lines) == 0 {
-		return nil, true
-	}
-	return []byte(strings.Join(lines, "\n") + "\n"), len(l.set.Problems) == 0
+	return []byte(b.String())
 }
 
 func oneLine(s string) string { return strings.ReplaceAll(s, "\n", `\n`) }

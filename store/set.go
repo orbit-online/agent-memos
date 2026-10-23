@@ -24,7 +24,9 @@ type Set struct {
 // CheckVersions applies Reading a store to a store's memo and output
 // versions. reject means the store is omitted as a whole.
 func CheckVersions(s *Store) (reject bool, problems []Problem) {
-	p := func(msg string) Problem { return Problem{Name: PVersion, Store: s.Label(), Msg: msg} }
+	p := func(msg string) Problem {
+		return Problem{Name: PVersion, Source: s.Source, Store: s.Label(), Loc: s.Loc, Msg: msg}
+	}
 	switch {
 	case s.Memo.Major != MemoVersion.Major:
 		return true, []Problem{p("unsupported memo version " + s.Memo.String())}
@@ -44,7 +46,7 @@ func Load(stores []*Store, problems []Problem) *Set {
 	for _, s := range stores {
 		if s.Name != "" {
 			if _, dup := set.byName[s.Name]; dup {
-				set.problem(Problem{Name: PDuplicateStore, Store: s.Source, Msg: "store " + s.Name + " is loaded twice"})
+				set.problem(Problem{Name: PDuplicateStore, Source: s.Source, Store: s.Source, Loc: s.Loc, Msg: "store " + s.Name + " is loaded twice"})
 				continue
 			}
 			set.byName[s.Name] = s
@@ -63,7 +65,7 @@ func Load(stores []*Store, problems []Problem) *Set {
 	for _, s := range set.Stores {
 		for _, im := range s.Imports {
 			if _, ok := set.byName[im.Name]; !ok {
-				set.problem(Problem{Name: PImport, Store: s.Label(), Msg: "imports " + im.Name + ", which isn't loaded"})
+				set.problem(Problem{Name: PImport, Source: s.Source, Store: s.Label(), Loc: im.Loc, Msg: "imports " + im.Name + ", which isn't loaded"})
 			}
 		}
 	}
@@ -174,6 +176,6 @@ func (set *Set) findCycles() {
 		for i, e := range c {
 			parts[i] = e.Store.Label() + " " + e.Memo.Slug
 		}
-		set.problem(Problem{Name: PCycle, Msg: strings.Join(parts, ", ")})
+		set.problem(Problem{Name: PCycle, Source: c[0].Store.Source, Loc: c[0].Memo.Loc, Msg: strings.Join(parts, ", ")})
 	}
 }

@@ -7,12 +7,12 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Lint returns the likely mistakes of this encoding's Linting 1 to 3.
-// label names the store in the details.
-func Lint(src []byte, label string) []store.Problem {
+// Lint returns the likely mistakes of this encoding's Linting 1 to 3 in
+// the store found at source, named label in the details.
+func Lint(src []byte, source, label string) []store.Problem {
 	var out []store.Problem
 	warn := func(name, where string, line int, msg string) {
-		out = append(out, store.Problem{Name: name, Store: label, Where: where, Line: line, Msg: msg})
+		out = append(out, store.Problem{Name: name, Source: source, Store: label, Where: where, Loc: store.Loc{Line: line}, Msg: msg})
 	}
 	if bytes.HasPrefix(src, []byte("\xef\xbb\xbf")) {
 		warn("bom", "", 1, "the file starts with a byte order mark")
