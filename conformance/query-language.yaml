@@ -438,6 +438,12 @@
   covers: false
   overlaps: false
 - rule: query-language#overlaps
+  name: a path glob whose only match left is a dot element
+  filter: "path=/.* path!=/.?*"
+  notification: "topic=x"
+  covers: false
+  overlaps: false
+- rule: query-language#overlaps
   name: both booleans excluded
   filter: "capability.shell!={true,false}"
   notification: "topic=x"

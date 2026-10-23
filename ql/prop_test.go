@@ -1,80 +1,19 @@
 package ql
 
 import (
-	"strings"
 	"testing"
 
 	"pgregory.net/rapid"
 )
 
 // Properties ported from models/query_language.als and
-// models/written_form.als. Names and values come from small alphabets so
-// collisions, and therefore matches, are common.
+// models/written_form.als, over the generators in gen_test.go.
 
-var genName = rapid.SampledFrom([]string{"a", "b", "path"})
-
-func genItem(t Type) *rapid.Generator[Item] {
-	return rapid.Custom(func(r *rapid.T) Item {
-		var b strings.Builder
-		var special []bool
-		if t == Path {
-			b.WriteByte('/')
-			special = append(special, false)
-		}
-		for range rapid.IntRange(0, 4).Draw(r, "len") {
-			c := rapid.SampledFrom([]byte("xy/.*?\\ ,{")).Draw(r, "c")
-			s := (c == '*' || c == '?') && rapid.Bool().Draw(r, "special")
-			b.WriteByte(c)
-			special = append(special, s)
-		}
-		if b.Len() == 0 {
-			b.WriteByte('x')
-			special = append(special, false)
-		}
-		it := Item{Bytes: b.String(), Special: special}
-		if !it.IsGlob() {
-			it.Special = nil
-		}
-		return it
-	})
-}
-
-var genFilter = rapid.Custom(func(r *rapid.T) Filter {
-	var f Filter
-	for range rapid.IntRange(1, 3).Draw(r, "n") {
-		name := genName.Draw(r, "name")
-		t := DefaultTypes(name)
-		c := Constraint{Name: name, Op: rapid.SampledFrom([]Op{Eq, Ne}).Draw(r, "op")}
-		if rapid.Bool().Draw(r, "set") {
-			c.Value = Value{Set: true, Items: rapid.SliceOfN(genItem(t), 0, 2).Draw(r, "items")}
-		} else {
-			c.Value = Value{Items: []Item{genItem(t).Draw(r, "item")}}
-		}
-		if len(Check(Filter{[]Constraint{c}}, DefaultTypes)) == 0 {
-			f.Constraints = append(f.Constraints, c)
-		}
-	}
-	return f
-})
-
-var genAttr = rapid.Custom(func(r *rapid.T) Attr {
-	name := genName.Draw(r, "name")
-	if name == "path" {
-		v := "/" + rapid.SampledFrom([]string{"", "x", "y", "x/y", "x/x"}).Draw(r, "path")
-		return Attr{name, v}
-	}
-	return Attr{name, rapid.StringOfN(rapid.SampledFrom([]rune("xy/.*")), 1, 3, -1).Draw(r, "v")}
-})
-
-var genNotification = rapid.Custom(func(r *rapid.T) Notification {
-	return NewNotification(rapid.SliceOfN(genAttr, 0, 4).Draw(r, "attrs")...)
-})
-
-var env = NewEnv(DefaultTypes, "/home/u")
+var env = testEnv
 
 func TestItemRoundTrip(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		it := genItem(String).Draw(r, "item")
+		it := rapid.Custom(func(r *rapid.T) Item { return genValue(r, String, true) }).Draw(r, "item")
 		got, ds := parseItem([]byte(it.String()), 0, len(it.String()))
 		if len(ds) > 0 || !got.Same(it) {
 			r.Fatalf("%q read back as %q %v (%v)", it.String(), got.Bytes, got.Special, ds)
@@ -102,7 +41,10 @@ func TestFilterRoundTrip(t *testing.T) {
 
 func TestWrittenRoundTrip(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		a := Attr{"a", rapid.StringOfN(rapid.SampledFrom([]rune("x= *?`{},[]\\\t!<>")), 1, 5, -1).Draw(r, "v")}
+		a := Attr{genName.Draw(r, "name"), rapid.Custom(func(r *rapid.T) string { return genBytes(r, valByte, 1, 6, false).Bytes }).Draw(r, "v")}
+		if types(a.Name) != String {
+			a.Name = "a"
+		}
 		call := env.Read([]byte(a.String()), nil, nil)
 		if got := call.Notification.Attrs(); len(got) != 1 || got[0] != a {
 			r.Fatalf("%q read back as %v (%v)", a.String(), got, call.Malformed)
@@ -135,8 +77,8 @@ func singleValued(n Notification) []Notification {
 // Requirements 6.
 func TestMonotonicity(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		m := env.Compile(genFilter.Draw(r, "f"))
-		n := genNotification.Draw(r, "n")
+		f := genFilter.Draw(r, "f")
+		m, n := env.Compile(f), genNear(r, f)
 		more := NewNotification(append(n.Attrs(), genAttr.Draw(r, "a"))...)
 		if m.Covers(n) && !m.Covers(more) {
 			r.Fatal("adding an attribute removed a cover")
@@ -147,8 +89,8 @@ func TestMonotonicity(t *testing.T) {
 // Requirements 7, Covers 3.
 func TestUnion(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		m := env.Compile(genFilter.Draw(r, "f"))
-		n := genNotification.Draw(r, "n")
+		f := genFilter.Draw(r, "f")
+		m, n := env.Compile(f), genNear(r, f)
 		any := false
 		for _, sv := range singleValued(n) {
 			any = any || m.Covers(sv)
@@ -161,8 +103,8 @@ func TestUnion(t *testing.T) {
 
 func TestCoversImpliesOverlaps(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		m := env.Compile(genFilter.Draw(r, "f"))
-		n := genNotification.Draw(r, "n")
+		f := genFilter.Draw(r, "f")
+		m, n := env.Compile(f), genNear(r, f)
 		if m.Covers(n) && !m.Overlaps(n) {
 			r.Fatal("covers without overlapping")
 		}
@@ -192,6 +134,9 @@ func TestOverlapsWitness(t *testing.T) {
 		for _, name := range m.names {
 			cs := m.cons[name]
 			t := cs[0].t
+			if t != String && t != Path {
+				continue
+			}
 			w, ok := regularWitness(cs, t)
 			if ok && (!someSat(cs, []string{w}) || !Fits(t, w)) {
 				r.Fatalf("%s: witness %q fails", f, w)
@@ -211,7 +156,7 @@ func TestOverlapsWitness(t *testing.T) {
 func TestOverlapsIsCoversWhenComplete(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		f := genFilter.Draw(r, "f")
-		n := genNotification.Draw(r, "n")
+		n := genNear(r, f)
 		for _, c := range f.Constraints {
 			if n.Values(c.Name) == nil {
 				return

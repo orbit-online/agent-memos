@@ -301,15 +301,22 @@ func domain(t Type) (*big.Rat, *big.Rat) {
 func pathForm() *nfa {
 	n := &nfa{}
 	start, root, slash, dot, dotdot, seg := n.state(), n.state(), n.state(), n.state(), n.state(), n.state()
+	// Any byte but . and /, which are 0x2E and 0x2F.
+	other := func(from, to int) {
+		n.add(from, edge{lo: 0, hi: '.' - 1, to: to})
+		n.add(from, edge{lo: '/' + 1, hi: 255, to: to})
+	}
 	n.add(start, lit('/', root))
 	for _, s := range []int{root, slash} {
 		n.add(s, lit('.', dot))
-		n.add(s, edge{lo: 0, hi: 255, not: '/', notSet: true, to: seg})
+		other(s, seg)
 	}
 	n.add(dot, lit('.', dotdot))
-	n.add(dot, edge{lo: 0, hi: 255, not: '/', notSet: true, to: seg})
-	n.add(dotdot, edge{lo: 0, hi: 255, not: '/', notSet: true, to: seg})
-	n.add(seg, edge{lo: 0, hi: 255, not: '/', notSet: true, to: seg})
+	other(dot, seg)
+	n.add(dotdot, lit('.', seg))
+	other(dotdot, seg)
+	n.add(seg, lit('.', seg))
+	other(seg, seg)
 	n.add(seg, lit('/', slash))
 	// Two accepting states: root and seg. Fold them into one.
 	acc := n.state()
@@ -434,7 +441,7 @@ func regularWitness(cs []cons, t Type) (string, bool) {
 			}
 			if k := key(nt); !seen[k] {
 				seen[k] = true
-				queue = append(queue, node{nt, word + string(b)})
+				queue = append(queue, node{nt, word + string([]byte{b})})
 			}
 		}
 	}

@@ -12,10 +12,33 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-var genLine = rapid.Custom(func(r *rapid.T) string {
-	return rapid.SampledFrom([]string{"", "x", " ", "# c", "-- a --", `\-- a --`, `\\-- b --`,
-		"-- --", "--  --", "-- a/b --", "k=v", "EOF", "<<EOF"}).Draw(r, "line")
+// Generators built rune by rune: often from a small alphabet, so lines
+// collide with markers, keys and here-document words, and from the
+// bytes txtar gives a meaning and any other rune too.
+var (
+	smallRune   = rapid.SampledFrom([]rune("ab"))
+	specialRune = rapid.SampledFrom([]rune("-=#\\<@/ .\t{}*\u00a0\u2003"))
+	anyRune     = rapid.Rune().Filter(func(r rune) bool { return r != '\n' && r != '\r' })
+	textRune    = rapid.OneOf(smallRune, smallRune, specialRune, specialRune, anyRune)
+	genWord     = rapid.StringOfN(rapid.OneOf(smallRune, anyRune.Filter(func(r rune) bool { return r != ' ' && r != '\t' })), 1, 3, -1)
+)
+
+var genMarker = rapid.Custom(func(r *rapid.T) string {
+	return "-- " + rapid.StringOfN(textRune, 0, 6, -1).Draw(r, "name") + " --"
 })
+
+var genLine = rapid.OneOf(
+	genMarker,
+	rapid.Custom(func(r *rapid.T) string {
+		return strings.Repeat(`\`, rapid.IntRange(1, 3).Draw(r, "n")) + genMarker.Draw(r, "marker")
+	}),
+	rapid.Custom(func(r *rapid.T) string {
+		return rapid.StringOfN(textRune, 0, 4, -1).Draw(r, "key") + "=" + rapid.StringOfN(textRune, 0, 6, -1).Draw(r, "value")
+	}),
+	rapid.Custom(func(r *rapid.T) string { return "k=<<" + genWord.Draw(r, "word") }),
+	genWord,
+	rapid.StringOfN(textRune, 0, 10, -1),
+)
 
 // The txtar split agrees with golang.org/x/tools/txtar, which txtar.md
 // restates.
@@ -60,7 +83,30 @@ var genText = rapid.Custom(func(r *rapid.T) string {
 	return strings.Join(rapid.SliceOfN(genLine, 0, 4).Draw(r, "lines"), "\n")
 })
 
-var genOneLine = rapid.StringOfN(rapid.SampledFrom([]rune("ab =#<\\-")), 1, 6, -1)
+var genOneLine = rapid.StringOfN(textRune, 1, 6, -1)
+
+// genSlug: a slug with a txtar form: no /, not . or .., no white space at
+// either end, not starting with @, not a store section.
+var genSlug = rapid.StringOfN(textRune, 1, 4, -1).Filter(func(s string) bool {
+	return !strings.Contains(s, "/") && s != "." && s != ".." && strings.TrimSpace(s) == s && !strings.HasPrefix(s, "@") && !storeSections[s]
+})
+
+// genFilterText writes a filter of random constraints and values.
+var genFilterText = rapid.Custom(func(r *rapid.T) string {
+	var cs []string
+	for range rapid.IntRange(1, 3).Draw(r, "constraints") {
+		name := rapid.StringOfN(rapid.OneOf(smallRune, anyRune).Filter(func(c rune) bool {
+			return c < 0x80 && ql.IsNameChar(byte(c)) || c >= 0x80
+		}), 1, 3, -1).Draw(r, "name")
+		op := rapid.SampledFrom([]string{"=", "!="}).Draw(r, "op")
+		val := ql.Lit(rapid.StringOfN(textRune, 1, 4, -1).Draw(r, "value")).String()
+		cs = append(cs, name+op+val)
+	}
+	return strings.Join(cs, " ")
+}).Filter(func(f string) bool {
+	fl, ds := ql.ParseFilter([]byte(f))
+	return len(ds) == 0 && len(ql.Check(fl, ql.DefaultTypes)) == 0
+})
 
 var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 	s := &store.Store{Source: "gen", Memo: store.MemoVersion, Output: store.OutputVersion}
@@ -68,24 +114,32 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 		s.Name = genOneLine.Draw(r, "name")
 	}
 	s.Description = genText.Draw(r, "description")
-	for i, slug := range rapid.SliceOfNDistinct(rapid.SampledFrom([]string{"a", "b", "c d", "e.f"}), 0, 3, rapid.ID[string]).Draw(r, "slugs") {
+	for _, slug := range rapid.SliceOfNDistinct(genSlug, 0, 3, rapid.ID[string]).Draw(r, "slugs") {
 		m := &store.Memo{Slug: slug, Disabled: rapid.Bool().Draw(r, "disabled")}
 		for range rapid.IntRange(0, 2).Draw(r, "filters") {
-			f, ds := ql.ParseFilter([]byte(rapid.SampledFrom([]string{"topic=a", "a=b c!={d,e*}", `x=\ y`, "date>=2026-10-01"}).Draw(r, "f")))
-			if len(ds) > 0 {
-				panic(ds)
-			}
+			f, _ := ql.ParseFilter([]byte(genFilterText.Draw(r, "f")))
 			m.Filters = append(m.Filters, f)
 		}
-		if rapid.Bool().Draw(r, "before") {
-			m.Before = append(m.Before, store.Ref{Alias: rapid.SampledFrom([]string{"", "x", "x/y"}).Draw(r, "alias"), Slug: "z"})
+		for range rapid.IntRange(0, 2).Draw(r, "before") {
+			alias := ""
+			if rapid.Bool().Draw(r, "qualified") {
+				alias = genSlug.Draw(r, "alias")
+			}
+			m.Before = append(m.Before, store.Ref{Alias: alias, Slug: genSlug.Draw(r, "ref")})
 		}
 		for range rapid.IntRange(0, 2).Draw(r, "rationale") {
 			m.Rationale = append(m.Rationale, genText.Draw(r, "r"))
 		}
 		// Instructions in their printed form: no leading or trailing blank line.
-		m.Instructions = strings.Trim(genText.Draw(r, "i")+string(rune('a'+i)), "\n ")
-		if strings.Trim(m.Instructions, " \n") == "" || blank(strings.SplitN(m.Instructions, "\n", 2)[0]) {
+		lines := strings.Split(genText.Draw(r, "i"), "\n")
+		for len(lines) > 0 && blank(lines[0]) {
+			lines = lines[1:]
+		}
+		for len(lines) > 0 && blank(lines[len(lines)-1]) {
+			lines = lines[:len(lines)-1]
+		}
+		m.Instructions = strings.Join(lines, "\n")
+		if m.Instructions == "" {
 			m.Instructions = "x"
 		}
 		s.Memos = append(s.Memos, m)
