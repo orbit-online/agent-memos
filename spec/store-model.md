@@ -24,14 +24,14 @@ an implementation prints. An encoding specifies how a store is stored:
   filters, its place relative to other memos, whether it is enabled.
 - **Annotation**: a property of a memo for the people and tools
   maintaining it. An implementation never prints one.
-- **Memo reference**: how one memo names another, in its own store or in
-  an imported one.
-- **Encoding**: a way of writing stores down. An encoding maps every
+- **Memo reference**: how a memo or a store names a memo ([Memo
+  references](#memo-references)).
+- **Encoding**: a form stores are stored in. An encoding maps every
   part of this model to its own form. It conforms to every rule of this
   spec. It may add rules of its own.
 
 A store that is valid in one encoding has the same meaning in another
-that can write it: converting a store between encodings changes no
+that can store it: converting a store between encodings changes no
 meaning.
 
 ## Principle
@@ -78,7 +78,7 @@ return (0x0D). Two names are the same only if their bytes are.
 
 ### Imports
 
-An import names another store by its name. It never loads one. An
+An import names another store by its name. It doesn't load one. An
 import of a name no loaded store has is a problem ([Problems](#problems),
 `import`). The store remains usable.
 
@@ -203,7 +203,7 @@ last occurrence. Earlier occurrences are not checked.
 | `version` | A version is missing, malformed or unsupported ([versions, Reading a store](versions.md#reading-a-store)). | The store. For a newer minor memo version ([versions, Reading a store 2](versions.md#reading-a-store)): nothing. |
 | `store` | A broken name or description, or a store property this spec doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. A store whose name is omitted is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
-| `pragmas` | A broken pragma, or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
+| `pragmas` | A broken pragma, including a filter with a problem under the query language ([query language, Model](query-language.md#model)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, definition or annotation. | The property. |
 | `duplicate-property` | A property that doesn't repeat is stated more than once. | Nothing. |
 | `import` | An import of a name no loaded store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
