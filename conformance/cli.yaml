@@ -23,7 +23,7 @@
     Wrap errors.
   exit: 0
 
-- name: arguments are joined into one written notification
+- name: the notification is one argument, as N in memo:get:N
   files:
     a.memo: |
       -- store --
@@ -34,7 +34,7 @@
       filter=topic=go activity=coding
       -- go/instructions --
       Wrap errors.
-  args: [get, --store=a.memo, "topic=go activity=coding", ""]
+  args: [get, --store=a.memo, "topic=go activity=coding"]
   stdout: |
     OK
 
@@ -93,6 +93,31 @@
     From b.
 
     From a.
+  exit: 0
+
+- name: a second argument is a usage error
+  files: {}
+  args: [get, topic=go, activity=coding]
+  stdout: ""
+  exit: 1
+
+- name: no notification is a call with only injected attributes
+  files:
+    a.memo: |
+      -- store --
+      format=1.0
+      memo=1.0
+      output=1.0
+      -- a/pragmas --
+      filter=date>=2000-01-01
+      -- a/instructions --
+      Always.
+  args: [get, --store=a.memo]
+  stdout: |
+    OK
+
+    SCOPE: general
+    Always.
   exit: 0
 
 - name: a missing store is reported

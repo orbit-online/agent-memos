@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/docopt/docopt-go"
 
@@ -15,13 +14,13 @@ import (
 const usage = `memo - instructions selected by what the work is about
 
 Usage:
-  memo get [--store=PATH]... [ATTR...]
+  memo get [--store=PATH]... [NOTIFICATION]
   memo list [--store=PATH]... [NAME]
   memo check [--store=PATH]...
   memo -h | --help
 
 Commands:
-  get    The memos that cover the notification ATTR..., as ` + "`memo:get:N`" + `
+  get    The memos that cover NOTIFICATION, written as N in ` + "`memo:get:N`" + `
   list   Attribute names, or the values of NAME, as ` + "`memo:list[:N]`" + `
   check  Report the stores' problems and likely mistakes
 
@@ -40,8 +39,8 @@ func main() {
 	svc := transport.New(stores)
 	switch {
 	case opts["get"] == true:
-		attrs, _ := opts["ATTR"].([]string)
-		os.Stdout.Write(svc.Get([]byte(strings.Join(attrs, " "))))
+		n, _ := opts["NOTIFICATION"].(string)
+		os.Stdout.Write(svc.Get([]byte(n)))
 	case opts["list"] == true:
 		name, _ := opts["NAME"].(string)
 		os.Stdout.Write(svc.List(name))
