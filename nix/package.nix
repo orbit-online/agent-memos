@@ -1,0 +1,25 @@
+{ lib, buildGo126Module }:
+buildGo126Module {
+  name = "memo";
+  meta.mainProgram = "memo";
+  # The Go module and the conformance cases its tests read.
+  src = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ../go.mod
+      ../go.sum
+      ../cmd
+      ../internal
+      ../lsp
+      ../output
+      ../ql
+      ../store
+      ../transport
+      ../txtar
+      ../conformance
+    ];
+  };
+  vendorHash = "sha256-X0ymX8IHUC3ZbZfzQltjY10te99hoYhS/V4y3v/7oPM=";
+  env.CGO_ENABLED = 0;
+  ldflags = [ "-s" "-w" ];
+}

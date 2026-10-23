@@ -86,6 +86,23 @@ jobs:
         name: fuzz-${{ matrix.target.name }}
         path: ${{ matrix.target.pkg }}/testdata/fuzz
 
+  # The flake: the package's build runs the Go tests in the Nix sandbox,
+  # and fails when vendorHash doesn't match go.sum (pins.yaml fixes that
+  # on Dependabot's branches).
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install Nix
+      uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+      with:
+        extra_nix_config: experimental-features = nix-command flakes
+    - name: Build the package
+      run: nix build --print-build-logs .#default
+    - name: Check the flake
+      run: nix flake check
+
   # The Alloy models of the specs: every check holds, every known spec
   # error still has its counterexample.
   models:
