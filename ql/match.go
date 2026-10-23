@@ -138,7 +138,7 @@ func (e Env) Compile(f Filter) Matcher {
 		for _, it := range c.Value.Items {
 			if t == Path && tilde(it) {
 				if !e.HomeOK() {
-					m.never = true // no usable home directory
+					m.never = true // the `home` problem omits the filter
 				}
 				it = e.expand(it)
 			}
