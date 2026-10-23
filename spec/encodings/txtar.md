@@ -3,7 +3,7 @@
 Version: format 1.0. Status: draft. This spec is normative: an
 implementation that disagrees with it is wrong. A rule is stated in the
 indicative. The word "may" grants a permission. Text labelled
-Informative or Suggested states no requirement.
+Informative states no requirement.
 
 This spec is an encoding of the store model
 ([store-model.md](../store-model.md)): it specifies how a store is
@@ -106,10 +106,7 @@ at v0.52.0.
    1](#layout)) has no txtar form, since a marker line trims it from the
    name.
 
-Entries may appear in any order. Suggested order: the store's sections
-first, right after the comment (`store`, `imports`, `facets`, `terms`),
-then each memo's entries together as `pragmas`, `annotations`,
-`instructions`.
+Entries may appear in any order.
 
 ## Syntaxes
 

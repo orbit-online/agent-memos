@@ -3,7 +3,7 @@
 Version: model 1.0. Status: draft. This spec is normative: an
 implementation that disagrees with it is wrong. A rule is stated in the
 indicative. The word "may" grants a permission. Text labelled
-Informative or Suggested states no requirement.
+Informative states no requirement.
 
 This spec specifies what a store contains and the meaning of its
 contents, whatever the store is stored in. The query language

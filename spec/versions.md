@@ -2,8 +2,8 @@
 
 Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. A rule is stated in the indicative. The word "may"
-grants a permission. Text labelled Informative or Suggested states no
-requirement. This spec has no version. Each row of its table ([Memo
+grants a permission. Text labelled Informative states no requirement.
+This spec has no version. Each row of its table ([Memo
 versions](#memo-versions)) is a memo version.
 
 This spec specifies how the specs are versioned, which versions a store
