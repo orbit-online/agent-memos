@@ -67,7 +67,7 @@ Informative. Each requirement names the rules that follow from it.
    tree, the way subsections follow their section. Apart from that,
    memos are printed in store order ([store model, Memo
    order](store-model.md#memo-order)). The output then has the shape of
-   a document. ([Order 3 to 5](#order).)
+   a document. ([Order 3 and 4](#order).)
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. ([Versions](#versions).)
@@ -135,30 +135,32 @@ The result's memos are ordered as follows.
 1. A memo with an `after` pragma X is ordered after the memo X refers to
    ([store model, Pragmas](store-model.md#pragmas) and [Memo
    references](store-model.md#memo-references)). A memo with a `before`
-   pragma X is ordered before the memo X refers to. Both apply only when
-   the two memos are in the result.
-2. Memos ordered both before and after each other by 1, directly or
-   through other memos, form a cycle. 1 sets no order among the memos
-   of a cycle. Their pragmas toward memos outside it still apply. A
-   cycle is not a problem.
-3. Among the orders 1 allows, the output has as few scope lines as
-   possible ([Layout 3](#layout)).
-4. Of the orders 3 allows, the output uses those closest to
+   pragma X is ordered before the memo X refers to. The order is
+   transitive: a memo ordered before a second one that is ordered
+   before a third is ordered before the third, whether or not the
+   second is in the result. An order between two memos applies only
+   when both are in the result.
+2. Memos ordered both before and after each other by 1 form a cycle. 1
+   sets no order among the memos of a cycle. Their orders toward memos
+   outside it still apply. A cycle is a problem ([store model,
+   Problems](store-model.md#problems)).
+3. The answer's scopes form a tree. `general` is the root. The
+   candidate parents of a scope are the other scopes in the answer that
+   it is narrower than ([Scope 2](#scope)). Its parent is a candidate
+   that no other candidate is narrower than. When several candidates
+   qualify, the parent is the one earliest in store order ([store
+   model, Memo order](store-model.md#memo-order)). A scope's place in
+   store order is that of its earliest memo. Siblings are ordered by
+   store order. The tree's
    [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR)
-   over a tree of the answer's scopes: a scope, then everything below
-   it, then its next sibling. An order is closer to pre-order the fewer
-   pairs of blocks it has in the opposite order to pre-order. An order
-   in pre-order has no such pairs. A scope's place in store order is
-   that of its earliest memo. `general` is the root. The candidate
-   parents of a scope are the other scopes in the answer that it is
-   narrower than ([Scope 2](#scope)). Its parent is a candidate that no
-   other candidate is narrower than. When several candidates qualify,
-   the parent is the one earliest in store order. Siblings are ordered
-   by store order.
-5. The order is stable over the store order ([store model, Memo
-   order](store-model.md#memo-order)): of the orders 1 to 4 allow, the
-   output uses the earliest by store order, comparing block by block
-   from the first.
+   is a scope, then everything below it, then its next sibling.
+4. A block is available once every block that 1 and 2 order before it
+   has been printed. The next block is the earliest available block, in
+   store order, of the current scope. When the current scope has none,
+   it's the earliest available block of the first scope in this list:
+   the scopes with an available block, none of whose blocks waits on a
+   block of another scope, in pre-order; then the other scopes with an
+   available block, in pre-order.
 
 ## Layout
 
@@ -390,3 +392,43 @@ Whatever its wording, the instruction conveys:
     Knowledge Organization System Reference", Recommendation, 18 August
     2009, section 8, Semantic Relations.
     <https://www.w3.org/TR/skos-reference/#L1930>
+
+## Order procedure
+
+Informative. One way to compute [Order](#order) 1 to 4. `memos` are the
+memos of the loaded stores, without absent ones ([store model, Absent
+memos](store-model.md#absent-memos)) and omitted ones ([store model,
+Problems](store-model.md#problems)). A block's scope rank is its
+scope's place in the pre-order of Order 3, its store rank its memo's
+place in store order.
+
+```
+edges  = {(a, b) in memos × memos : a has a before pragma referring to b,
+                                    or b has an after pragma referring to a}
+comp   = the strongly connected components of (memos, edges)
+cycles = the components with more than one memo, or with one memo and
+         an edge from it to itself
+before = {(a, b) in result × result : comp[a] ≠ comp[b],
+                                      comp[b] is reachable from comp[a]}
+
+for each block b:
+    waits[b] = |{a : (a, b) in before}|
+    away[b]  = |{a : (a, b) in before, scope[a] ≠ scope[b]}|
+
+current = none
+while some block is unprinted:
+    blocked = {scope[b] : b unprinted, away[b] > 0}
+    next    = the unprinted block b with waits[b] = 0 that is least by
+              (scope[b] ≠ current, scope[b] in blocked,
+               scope rank of b, store rank of b), with false < true
+    print next
+    current = scope[next]
+    for each b with (next, b) in before:
+        waits[b] -= 1
+        if scope[b] ≠ scope[next]:
+            away[b] -= 1
+```
+
+Each of `cycles` is a `cycle` problem. `before` is Order 1 and 2:
+`comp` drops the order among the memos of a cycle, and reachability
+carries the order through memos outside the result.

@@ -181,13 +181,13 @@ never derived from slugs or store names.
 
 ## Problems
 
-An implementation that finds a problem in a store omits the part of it
-the table names, reports the problem by its name, and uses the rest.
-This section applies to every rule this spec calls a problem. Omitting a
-part only ever removes instructions from what the implementation prints:
-it never adds one or changes the text of one. An encoding or the
-Versions spec names the problems its own rules add. This section applies
-to them.
+An implementation that finds a problem in the loaded stores omits the
+part the table names, reports the problem by its name, and uses the
+rest. This section applies to every rule this spec calls a problem.
+Omitting a part only ever removes instructions from what the
+implementation prints: it never adds one or changes the text of one. An
+encoding or the Versions spec names the problems its own rules add. This
+section applies to them.
 
 A store omitted as a whole is not loaded: it participates in neither
 `duplicate-store` nor imports.
@@ -207,11 +207,13 @@ last occurrence. Earlier occurrences are not checked.
 | `property` | A broken import, definition or annotation. | The property. |
 | `duplicate-property` | A property that doesn't repeat is stated more than once. | Nothing. |
 | `import` | An import of a name no loaded store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
+| `cycle` | Memos ordered both before and after each other by their `before` and `after` pragmas, directly or through other memos ([output, Order 2](output.md#order)). | Nothing. |
 
-A problem's detail names the store, then the memo or property. It names
-the store by its name, or, for an unnamed store, by where the
-implementation found it. The output spec specifies how problems are
-shown ([output, Reports](output.md#reports)).
+A problem's detail names the store, then the memo or property. A
+`cycle` problem's detail names each memo of the cycle, each after its
+store, in store order. A detail names a store by its name, or, for an
+unnamed store, by where the implementation found it. The output spec
+specifies how problems are shown ([output, Reports](output.md#reports)).
 
 ## Linting
 
@@ -226,4 +228,3 @@ Valid but likely mistakes, which linters may check:
    an attribute name or value used by a filter that no loaded store
    defines.
 6. A store whose memo version is older than that of a store it imports.
-7. A cycle of `before` and `after` pragmas.
