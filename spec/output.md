@@ -42,8 +42,8 @@ instruction for reading them.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
-- **Report**: a line of an answer that describes a malformed explicit
-  attribute ([query language, Notifications
+- **Report line**: a line of an answer that describes a malformed
+  explicit attribute ([query language, Notifications
   6](query-language.md#notifications)) or a problem ([query language,
   Model](query-language.md#model)).
 
@@ -140,7 +140,7 @@ The result's memos are ordered as follows.
 2. Memos ordered both before and after each other by 1, directly or
    through other memos, form a cycle. 1 sets no order among the memos
    of a cycle. Their pragmas toward memos outside it still apply. A
-   cycle is not an error.
+   cycle is not a problem.
 3. Among the orders 1 allows, the output has as few scope lines as
    possible ([Layout 3](#layout)).
 4. Of the orders 3 allows, the output uses those closest to
@@ -347,9 +347,8 @@ it delivers answers, except in a report line ([Reports 1 and
 ## Reading instruction
 
 Informative. An implementation that delivers answers other than through
-a lookup provides its reader with an instruction for reading them (see
-the start of this spec), in its own words and at the length a given
-reader needs.
+a lookup provides its reader with an instruction for reading them, in
+its own words and at the length a given reader needs.
 
 The instruction builds on how the agent already reads the notation
 ([query language, Filters](query-language.md#filters) and
