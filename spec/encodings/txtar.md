@@ -7,14 +7,11 @@ Informative states no requirement.
 
 This spec is an encoding of the store model
 ([store-model.md](../store-model.md)): it specifies how a store is
-stored in a txtar file. The store model specifies what a store contains
-and the meaning of its contents. The query language
-([query-language.md](../query-language.md)) specifies the meaning of a
-memo's filters. The Numbering spec ([numbering.md](../numbering.md))
-specifies how versions are numbered. The Versions spec
-([versions.md](../versions.md)) specifies which versions a store states
-and what an implementation does with a store whose versions differ from
-its own. Words those specs define have the same meaning in this spec.
+stored in a txtar file. Words the store model, the query language
+([query-language.md](../query-language.md)), the Numbering spec
+([numbering.md](../numbering.md)) and the Versions spec
+([versions.md](../versions.md)) define have the same meaning in this
+spec.
 
 ## Model
 

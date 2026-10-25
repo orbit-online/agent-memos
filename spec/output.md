@@ -5,16 +5,12 @@ implementation that disagrees with it is wrong. A rule is stated in the
 indicative. The word "may" grants a permission. Text labelled
 Informative states no requirement.
 
-This spec specifies what an implementation prints for a reader to act
-on: which memos' instructions appear, in what order, and how the reader
-learns what each applies to. The query language
-([query-language.md](query-language.md)) specifies which memos a call
-selects. The store model ([store-model.md](store-model.md)) specifies
-what a store contains, however it is stored. Words those specs define
-have the same meaning in this spec.
-
 This spec specifies what the answer to a lookup (`` `memo:get:N` ``, ``
 `memo:list` `` or `` `memo:list:N` ``) contains and how it is laid out.
+Words the query language ([query-language.md](query-language.md)) and
+the store model ([store-model.md](store-model.md)) define have the same
+meaning in this spec.
+
 Stores are portable between implementations, so a store's instructions
 can tell a reader only what this spec specifies about the answer. The
 implementation defines these ([query language, Lookups

@@ -6,11 +6,10 @@ indicative. The word "may" grants a permission. Text labelled
 Informative states no requirement.
 
 This spec specifies what a store contains and the meaning of its
-contents, whatever the store is stored in. The query language
-([query-language.md](query-language.md)) specifies the meaning of a
-memo's filters. The output spec ([output.md](output.md)) specifies what
-an implementation prints. An encoding specifies how a store is stored:
-[encodings/txtar.md](encodings/txtar.md) defines one.
+contents, whatever encoding ([Model](#model)) the store is stored in,
+such as txtar ([encodings/txtar.md](encodings/txtar.md)). Words the
+query language ([query-language.md](query-language.md)) defines have the
+same meaning in this spec.
 
 ## Model
 
