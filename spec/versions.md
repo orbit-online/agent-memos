@@ -3,14 +3,14 @@
 Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. A rule is stated in the indicative. The word "may"
 grants a permission. Text labelled Informative states no requirement.
-This spec has no version. Each row of its table ([Memo
-versions](#memo-versions)) is a memo version.
+This spec has no version. Each row of the table in [Memo
+versions](#memo-versions) is a memo version.
 
-This spec specifies how the specs are versioned, which versions a store
-states, and what an implementation does with a store whose versions
-differ from the versions of the implementation. The specs it covers are
-the query language ([query-language.md](query-language.md)), the store
-model ([store-model.md](store-model.md)), the output spec
+This spec specifies the memo versions, which versions a store states,
+and what an implementation does with a store whose versions differ from
+the versions of the implementation. The specs it covers are the query
+language ([query-language.md](query-language.md)), the store model
+([store-model.md](store-model.md)), the output spec
 ([output.md](output.md)), and each encoding, such as txtar
 ([encodings/txtar.md](encodings/txtar.md)). The Numbering spec
 ([numbering.md](numbering.md)) specifies how versions are numbered.
