@@ -114,16 +114,16 @@ A scope informs the reader of what a block applies to.
    `activity=coding language=go` is narrower than `activity=coding`,
    `topic=memos` than `topic={memos,nix}`, and every scope than
    `general`.
-3. A clause narrower than another clause of the same scope
+3. Two scopes are the same when each is narrower than the other.
+4. A clause narrower than another clause of the same scope
    is dropped, by the
    [absorption law](https://en.wikipedia.org/wiki/Absorption_law)
    (A or (A and B) is A). Of two that are each narrower than the other,
    the clause of the later filter is dropped.
-4. A scope with one empty clause is written `general`. Otherwise its
+5. A scope with one empty clause is written `general`. Otherwise its
    clauses are joined by ` | `, in the order of the memo's filters
    ([store model, Pragmas](store-model.md#pragmas)). The constraints in
    each clause are joined by a space, as in a filter.
-5. Two scopes are the same when each is narrower than the other.
 6. Within a clause, constraints that more blocks of the answer
    share are ordered first. Constraints that equally many blocks share
    keep their order in the filter.
