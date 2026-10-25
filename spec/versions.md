@@ -61,3 +61,9 @@ A store's encoding specifies how the store states them.
    instructions.
 5. A rejected store is omitted as a whole, with a `version` problem
    ([store model, Problems](store-model.md#problems)).
+
+## Problems
+
+| Problem | Rule | Omitted |
+|---|---|---|
+| `version` | A version is missing, malformed or unsupported ([versions, Reading a store](versions.md#reading-a-store)). | The store. For a newer minor memo version ([versions, Reading a store 2](versions.md#reading-a-store)): nothing. |
