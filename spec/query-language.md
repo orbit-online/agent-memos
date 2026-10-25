@@ -171,9 +171,10 @@ A value that the `value` rule matches is in **filter notation**.
 
 - Notation is never ambiguous: a byte is escaped wherever it would
   otherwise be read with its meaning.
-- Only the bytes the notation uses, and `[` and `]`, are reserved:
+- Only the bytes the notation uses, line feed, and `[` and `]`, are
+  reserved:
   - space and tab separate constraints;
-  - a line feed ends a filter;
+  - a line feed is never part of a filter;
   - `=`, `!`, `<` and `>` form operators;
   - `\`, `,`, `{`, `}`, `*` and `?` have a meaning in values;
   - `[` and `]` have no meaning yet, so a value escapes them.
