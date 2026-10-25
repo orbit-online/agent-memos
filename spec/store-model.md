@@ -174,11 +174,12 @@ A memo is **absent** from answers when:
   line feeds (0x0A) and carriage returns (0x0D); or
 - an extension's rule makes it absent.
 
-An absent memo is in no answer to a lookup. Its filters are never
-listed. Its `before` and `after` pragmas order nothing. A memo reference
-to it resolves to no memo. Nothing else about it changes. It is still
-checked for problems. Its slug still counts toward uniqueness within its
-store.
+An absent memo is in no answer to a lookup and has no listed filter
+([query language, Lookups 4](query-language.md#lookups)). A memo
+reference to it resolves as if the memo didn't exist.
+
+In every other way it is part of its store. It is checked for problems
+like any other memo. Its slug counts toward uniqueness within its store.
 
 ## Extension properties
 
