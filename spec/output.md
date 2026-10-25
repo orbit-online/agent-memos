@@ -236,9 +236,10 @@ lines are about the reader's own call, which the reader can fix.
    PROBLEM is the name the problem's definition assigns it: in the
    [store model's Problems](store-model.md#problems), in an encoding, in
    the implementation, in another spec, or in an injector's report
-   ([store model, Injectors 5](store-model.md#injectors)). DETAIL is printed last and
-   names where the problem is. The implementation defines the form of
-   DETAIL, beyond what the problem's definition requires it to name.
+   ([store model, Injectors 5](store-model.md#injectors)). DETAIL is
+   printed last and names where the problem is. The implementation
+   defines the form of DETAIL, beyond what the problem's definition
+   requires it to name.
 4. Report lines are always printed first, before any scope line:
    `MALFORMED:` lines in the order their written attributes were first
    passed, then `BROKEN:` lines in byte order. An answer with no report

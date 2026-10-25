@@ -296,14 +296,13 @@ repo=example/* The team's open-source repos
 A term's value is in filter notation ([query language,
 Filters](../query-language.md#filters)), since it defines a value as
 filters write it ([store model, Definitions
-6](../store-model.md#definitions)). The value ends at the first space
-or tab that isn't escaped, so a space in it is `\ `. A value with no
+6](../store-model.md#definitions)). The value ends at the first space or
+tab that isn't escaped, so a space in it is `\ `. A value with no
 definition after it has an empty definition, which is valid ([store
 model, Linting 4](../store-model.md#linting)). Every byte of a
-definition is literal. Two lines with the same key whose
-values read the same ([query language,
-Filters](../query-language.md#filters)) define one value: the
-implementation uses the last line ([store model,
+definition is literal. Two lines with the same key whose values read the
+same ([query language, Filters](../query-language.md#filters)) define
+one value: the implementation uses the last line ([store model,
 Problems](../store-model.md#problems), `duplicate-property`).
 
 ### `store/values/static`
@@ -471,11 +470,11 @@ repeat, written on more than one line, makes no broken property
 ([Key-value 6](#key-value)). The problem is `store` in
 `store/properties`, `pragmas` in `pragmas`, and `property` in
 `store/imports`, `store/types`, `store/facets`, `store/terms`,
-`store/values/static`, `store/values/dynamic` or `annotations`. A broken `format`, `memo` or `output` line is a
-`version` problem instead. For a broken `filter` line, only that filter
-is omitted. An unterminated here-document in `pragmas` ([Key-value
-2](#key-value)) is the exception: it breaks the section, so the memo is
-omitted.
+`store/values/static`, `store/values/dynamic` or `annotations`. A broken
+`format`, `memo` or `output` line is a `version` problem instead. For a
+broken `filter` line, only that filter is omitted. An unterminated
+here-document in `pragmas` ([Key-value 2](#key-value)) is the exception:
+it breaks the section, so the memo is omitted.
 
 In addition to what the store model requires ([store model,
 Problems](../store-model.md#problems)), a problem's detail names the

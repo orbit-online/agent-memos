@@ -262,10 +262,11 @@ of these that the store has:
    - `MEMO_MCP_META`: for a call through the Model Context Protocol at
      protocol version 2026-07-28 or later, the call's `_meta` object as
      JSON. It contains the client's name and version.
-3. The injector writes its attributes to standard output, one line
-   each, in raw form ([query language,
-   Notifications](query-language.md#notifications)). One carriage return (0x0D) right before the line feed is
-   dropped. A blank line ([Model](#model)) is skipped.
+3. The injector writes its attributes to standard output, one line each,
+   in raw form ([query language,
+   Notifications](query-language.md#notifications)). One carriage return
+   (0x0D) right before the line feed is dropped. A blank line
+   ([Model](#model)) is skipped.
 4. A line without `=`, or with an attribute name the query language
    can't read ([query language, Filters](query-language.md#filters),
    `name`), is the problem `injector`, with the line as its detail. The
