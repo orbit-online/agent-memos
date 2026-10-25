@@ -178,8 +178,8 @@ Every line an answer prints ends in a line feed (0x0A).
    final line feed removed.
 3. Right before the first block, and right before every block whose
    scope differs from the scope of the previous block, a scope line is
-   printed: `SCOPE: ` followed by the scope of that block as [Scope
-   4](#scope) writes it.
+   printed: `SCOPE: ` followed by the scope of that block as [Scope 5
+   and 6](#scope) write it.
 4. Nothing else is printed in a `get` answer: no memo slug, store, path
    or delimiter.
 
@@ -334,8 +334,8 @@ it delivers answers, except in a report line ([Reports 1 and
 3](#reports)). It omits only what 1 and 2 specify.
 
 1. When it can't transmit a byte of a memo's block, or of the scope of
-   that memo as [Scope 4](#scope) writes it, it answers as if the memo
-   weren't in the result.
+   that memo as [Scope 5 and 6](#scope) write it, it answers as if the
+   memo weren't in the result.
 2. When it can't transmit a byte of a definition in a `list` answer, it
    omits that definition. When it can't transmit a byte of an
    attribute name or attribute, it omits that line and its
