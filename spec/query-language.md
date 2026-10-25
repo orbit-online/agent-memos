@@ -238,10 +238,10 @@ equality of their type, or, in an ordering constraint, by the order of
 their type.
 
 A glob always matches the whole value: `go*` doesn't match `ago`, and
-`foo` doesn't match `~/x/foo`. Of the types above, only `string` and
-`path` allow globs, and their sections define how a glob matches. A
-glob in a value of another type, or in an ordering constraint, is a
-problem.
+`foo` doesn't match `~/x/foo`. `string` and `path` allow globs, and
+their sections define how a glob matches. The other types listed here
+don't. A glob in a value of one of them, or in an ordering constraint,
+is a problem.
 
 ### `string`
 
