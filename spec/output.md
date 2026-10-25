@@ -391,7 +391,7 @@ Whatever its wording, the instruction conveys:
 ## Order procedure
 
 Informative. The procedure below is one way to compute [Order](#order)
-1 to 4. `memos` are the memos of the loaded stores, without absent ones
+1 to 4. `memos` are the memos of the stores, without absent ones
 ([store model, Absent memos](store-model.md#absent-memos)) and omitted
 ones ([store model, Problems](store-model.md#problems)). The scope rank
 of a block is the place of its scope in the pre-order of [Order

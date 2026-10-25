@@ -75,19 +75,18 @@ and query language version are determined by its memo version
 
 ### Name
 
-The name identifies the store wherever it is loaded. Nothing resolves it
-to a location. A store without a name can't be imported. Two loaded
-stores with the same name are a problem ([Problems](#problems),
-`duplicate-store`).
+The name identifies the store. Nothing resolves it to a location. A
+store without a name can't be imported. Two stores with the same name
+are a problem ([Problems](#problems), `duplicate-store`).
 
 A name is one or more bytes other than line feed (0x0A) and carriage
 return (0x0D). Two names are the same only if their bytes are.
 
 ### Imports
 
-An import names another store by its name. It doesn't load one. An
-import of a name no loaded store has is a problem ([Problems](#problems),
-`import`). The store remains usable.
+An import names another store by its name. An import of a name no
+store has is a problem ([Problems](#problems), `import`). The store
+remains usable.
 
 ### Types
 
@@ -155,12 +154,12 @@ same only if their bytes are. An encoding may restrict slugs further.
    1](query-language.md#covers)). They are ordered as in the store.
 2. The output spec specifies how an implementation orders instructions
    through `before` and `after` ([output, Order](output.md#order)).
-3. This item ranges over the memos of the loaded stores that are
-   neither absent ([Absent memos](#absent-memos)) nor omitted
-   ([Problems](#problems)). A memo is **ordered before** another when it
-   has a `before` pragma referring to it, or the other has an `after`
-   pragma referring to it, directly or through other memos. Memos
-   ordered before each other both ways form a **cycle**.
+3. Memos that are neither absent ([Absent memos](#absent-memos)) nor
+   omitted ([Problems](#problems)) are ordered by their pragmas: a memo
+   is **ordered before** another when it has a `before` pragma referring
+   to the other, or the other has an `after` pragma referring to it,
+   directly or through other such memos. Memos ordered before each other
+   both ways form a **cycle**.
 
 ### Annotations
 
@@ -208,7 +207,7 @@ for such references ([Linting 3](#linting)).
 ## Memo order
 
 A store orders its memos. Each encoding specifies how they are ordered.
-The implementation orders the stores it loads. The **store order** is
+The implementation orders its stores. The **store order** is
 the order of the memos across stores: stores in that order, and the
 memos of one store as the store orders them. It is never derived from
 slugs or store names.
@@ -217,7 +216,7 @@ slugs or store names.
 
 A call's injected attributes ([query language,
 Model](query-language.md#model)) and the types of its attribute names
-come from the loaded stores. The implementation assigns no
+come from the stores. The implementation assigns no
 type and injects no attribute of its own, except through an extension
 ([query language, Extensions](query-language.md#extensions)).
 
@@ -338,16 +337,16 @@ store, or from the call.
 
 ## Problems
 
-An implementation that finds a problem in the loaded stores omits the
-part the table names, reports the problem by its name, and uses the
-rest. This section applies to every rule this spec calls a problem.
+An implementation that finds a problem in a store omits the part the
+table names, reports the problem by its name, and uses the rest. This
+section applies to every rule this spec calls a problem.
 Omitting a part only ever removes instructions from what the
 implementation prints: it never adds one or changes the text of one. An
 encoding or the Versions spec names the problems its own rules add. This
 section applies to them.
 
-A store omitted as a whole is not loaded: it participates in neither
-`duplicate-store` nor imports.
+A store omitted as a whole participates in neither `duplicate-store`
+nor imports.
 
 A **broken property** is one with a value its rules reject, or a
 property this spec doesn't define, other than an extension property
@@ -362,7 +361,7 @@ last occurrence. Earlier occurrences are not checked.
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([query language, Model](query-language.md#model)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, type, definition, injector, script or annotation. | The property. |
 | `duplicate-property` | A property that doesn't repeat is stated more than once. | Nothing. |
-| `import` | An import of a name no loaded store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
+| `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Types](#types)). | The definition or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
@@ -386,9 +385,8 @@ Valid but likely mistakes, which linters may check:
    memos](#absent-memos)).
 3. A memo reference that resolves to no memo.
 4. An attribute name or value with an empty definition.
-5. A definition of an attribute name or value no loaded filter uses, and
-   an attribute name or value used by a filter that no loaded store
-   defines.
+5. A definition of an attribute name or value no filter uses, and an
+   attribute name or value used by a filter that no store defines.
 6. A store whose memo version is older than that of a store it imports.
 7. A store with an injector for any operating system beside injectors
    for Windows and for every operating system but Windows: it never

@@ -17,8 +17,7 @@ meaning in this spec.
 ## Model
 
 - **File**: one store. A file name has no meaning, its extension
-  included. An implementation that loads several files loads several
-  stores.
+  included.
 - **Entry**: a named part of a file ([Layout](#layout)).
 - **Section**: an entry that contains one group of the properties of the
   store or of a memo ([Store sections](#store-sections), [Memo
