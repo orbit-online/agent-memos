@@ -269,9 +269,10 @@ determine the home directory, a call with a `path` value starting with
 `~` has the problem `home`. When the home directory, with every trailing
 `/` removed, doesn't have the form of the `path` type or doesn't start
 with `/`, such a call also has the problem `home`. In such a call, a
-notification attribute with a `path` value starting with `~` is
-malformed ([Notifications 5](#notifications)). In values of other types,
-`~` is literal.
+filter with a `path` value starting with `~` covers and overlaps no
+notification. In such a call, a notification attribute with a `path`
+value starting with `~` is malformed ([Notifications
+5](#notifications)). In values of other types, `~` is literal.
 
 Two `path` values are equal when their bytes are.
 
