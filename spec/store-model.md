@@ -302,11 +302,10 @@ or from the call.
    has none from any store, also when the injector of the last claimant
    failed or was refused.
 3. An attribute name that no store claims has the type `string`.
-4. The call's explicit attributes are merged last, and have no type or
-   definition. For each attribute name the call passes, the explicit
-   attributes with that attribute name replace the injected attributes
-   of the last claimant. A malformed explicit attribute whose attribute
-   name can be read ([query language, Notifications
+4. For each attribute name the call passes, the explicit attributes
+   with that attribute name replace the injected attributes of the last
+   claimant. A malformed explicit attribute whose attribute name can be
+   read ([query language, Notifications
    4](query-language.md#notifications)) replaces them too.
 5. A definition of a value doesn't make its store claim the attribute
    name. Definitions of values are merged per attribute name and value:
