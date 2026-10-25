@@ -156,7 +156,8 @@ encoding changes.
    Order 3's choices is a total order on distinct blocks, since
    pre-order is total on distinct scopes. `orderIsTransitive`
    restates how `ord` encodes store model Pragmas 3.
-4. `versions` `newerMinorIsUsedAndReported` restates the definitions.
+4. `versions` `versionProblemReadingsAgree`: reading B minus the
+   newer-minor case is reading A, by propositional logic alone.
 5. `store_model` `referenceReadsBack`: a slug has no `/`, so the last
    `/` is the one between alias and slug.
 6. `paths` `formsAgree`: matching sees only the expanded path, so two

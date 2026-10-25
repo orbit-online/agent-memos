@@ -35,11 +35,11 @@ check leftOutIsUnique for 5
 
 // Problems: of two stores with the same name, the later one is omitted,
 // unless the earlier one already is.
-assert firstLoadedNameWins {
+assert earlierNameWins {
   all out: set LStore | leftOut[out] implies
     (all disj s, t: LStore - out | some s.sname implies s.sname != t.sname)
 }
-check firstLoadedNameWins for 5
+check earlierNameWins for 5
 
 // ---------------------------------------------------------------------
 // Imports 1: "The deduced alias is the name's last element up to its
