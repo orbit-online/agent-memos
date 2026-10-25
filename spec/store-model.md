@@ -280,10 +280,9 @@ of these that the store has:
    succeeds.
 6. An injector **fails** when it exits with a status other than zero,
    when it can't start, or when it runs past the implementation's time
-   limit. The implementation chooses the time limit, and the user can
-   change it. A failed injector supplies no attributes, not even those
-   it wrote. Its failure is the problem `injector`, with a detail that
-   says why. The store's static values still count, and the store
+   limit. The implementation chooses the time limit. A failed injector
+   supplies no attributes, not even those it wrote. Its failure is the
+   problem `injector`, with a detail that says why. The store's static values still count, and the store
    still claims the attribute names it types ([Merging
    stores](#merging-stores)).
 7. The implementation may refuse to run a store's injector. A refused
