@@ -25,8 +25,8 @@ this spec.
 - **Transport**: the means by which a call reaches the implementation
   and its answer reaches the caller (a command line, a tool call). A
   transport transmits bytes. Some transports can't transmit every byte.
-- **Notification**: a set of attributes that filters are matched
-  against. A notification is data: every value in it is concrete.
+- **Notification**: a set of attributes with concrete values that
+  filters are matched against.
 - **Memo**: instructions together with the filters that select them.
 - **Filter**: a list of constraints. A filter can be thought of as a
   query.
@@ -46,8 +46,7 @@ this spec.
 - **Problem**: a fault the implementation finds while answering a call.
   A problem has a name and a detail that locates the fault.
 
-There are two kinds of attributes. Matching treats both kinds alike.
-They differ in what they describe.
+There are two kinds of attributes, which differ in what they describe.
 
 - **Classification**: what an instruction is about. The attribute name
   of a classification attribute is a **facet**, its value a **term**,
@@ -59,9 +58,7 @@ They differ in what they describe.
 
 The line between the two isn't sharp: a path can be what an instruction
 is about as much as where it is delivered. Nothing in the query language
-depends on it. Facet, focus and term are the words for what
-instructions are classified by. Attribute name, attribute and value are
-the words for the notation, and apply to every attribute.
+depends on it.
 
 Attributes also differ in who supplies them:
 
@@ -74,9 +71,8 @@ Attributes also differ in who supplies them:
 The query language doesn't specify which attributes are injected into
 a call, or how they combine with its explicit attributes.
 
-The two distinctions are independent: the implementation may inject a
-classification attribute into a notification. An explicit attribute may
-be a situation, such as `path` or `hook`.
+The two distinctions are independent: an attribute of either kind may be
+explicit or injected.
 
 ## Requirements
 
@@ -132,21 +128,15 @@ this spec defines: filters, notifications and lookups.
      5](#notifications)).
    - for a lookup: it has the same answer under both versions, over the
      same memos.
-
-   A newly reserved byte needs a new major version, since values that
-   use it unescaped would change meaning.
-2. A notification has no version. It is read at the version the
-   implementation implements.
-3. A filter or a lookup is read at that version too. The implementation
-   defines how it reads a lookup written for an older version (rewriting
-   it, supporting a single major version).
+2. Filters, notifications and lookups are read at the version the
+   implementation implements. A notification has no version.
+3. The implementation defines how it reads a lookup written for an older
+   version (rewriting it, supporting a single major version).
 
 ## Filters
 
 The grammar below, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234),
-defines a filter. The terminal values of the grammar are bytes. RFC 5234
-section 2.4 delegates the encoding of terminal values to the
-specification that uses ABNF.
+defines a filter. The terminal values of the grammar are bytes.
 
 ```abnf
 filter     = constraint *( 1*WSP constraint )
@@ -205,10 +195,6 @@ A value that the `value` rule matches is in **filter notation**.
   problem. A set may be empty: an `=` constraint with the empty set
   (`NAME={}`) can't be satisfied.
 - Unescaped `*` and `?` form a glob ([Types](#types)).
-- Every byte with a meaning is ASCII. Bytes from 0x80 up have no
-  meaning: the query language requires no encoding.
-- The grammar reads every value as bytes. The type of a value
-  determines how it is interpreted (as a glob, a date).
 
 ## Types
 
@@ -327,9 +313,7 @@ Every value fits `version`. Two `version` values are ordered in parts:
    first. Two pre-releases are compared component by component as in
    3, and a missing component sorts first (`rc` before `rc.1`).
 
-Two `version` values are equal when neither sorts before the other. As
-`number` values `5.10` is less than `5.9`. As `version` values it is
-greater.
+Two `version` values are equal when neither sorts before the other.
 
 ### Date and time types
 
@@ -344,8 +328,7 @@ extensions.
 | `date-time` | `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
 
 - `T` and `Z` are upper case. `T` is never replaced by a space.
-- Seconds are required, as in RFC 3339. Fractional seconds are allowed.
-  Seconds of `60` and the offset `-00:00` are invalid.
+- Seconds of `60` and the offset `-00:00` are invalid.
 - A `date-time` always ends in `Z` or an offset, so it names one
   instant. A `full-date` or a `partial-time` has neither: it is local,
   in a timezone the query language doesn't specify.
@@ -384,9 +367,8 @@ wchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            ; any byte but HTAB LF SP * , ? [ \ ] ` { }
 ```
 
-A written notification has no sets, no globs and no unescaped backtick
-([Lookups 1](#lookups)). Its **written attributes** are its longest runs
-of bytes without an unescaped space or tab. In a value, a backslash
+The **written attributes** of a written notification are its longest
+runs of bytes without an unescaped space or tab. In a value, a backslash
 makes the next byte literal. Reading a written attribute consumes its
 escapes and yields an attribute: the attribute name and the bytes of its
 value, every byte literal.
@@ -406,9 +388,6 @@ passes the attribute on, as malformed (5).
    `!`, `=`, `<` and `>` bytes after the attribute name. In a
    notification, the operator is `=`.
 3. A notification is a set: an attribute listed twice counts once.
-   Several attributes with the same attribute name make several
-   single-valued notifications ([Covers 3](#covers)): `topic=a
-   topic=b`.
 4. In a `path` value that fits `path`, a leading `~` is expanded
    ([`path`](#path)).
 5. An attribute is **malformed** when its written attribute doesn't
@@ -417,9 +396,7 @@ passes the attribute on, as malformed (5).
    a byte the transport can't transmit. The implementation doesn't
    repair a malformed attribute.
    - A malformed explicit attribute is omitted. The implementation
-     reports it. By monotonicity ([Requirements 6](#requirements)), the memos
-     that cover the notification are then a subset of those that cover
-     the correct one.
+     reports it.
    - A malformed injected attribute is omitted, for covers and overlaps
      alike. Every malformed injected attribute is reported as the
      problem `injected`, with the attribute in raw form as its detail,
@@ -429,17 +406,13 @@ passes the attribute on, as malformed (5).
 
 ### Covers
 
-1. A memo covers a notification when any of its filters does. A
-   memo's filters are ORed. The constraints in a filter are ANDed. A
-   memo is therefore a condition in
-   [disjunctive normal form](https://en.wikipedia.org/wiki/Disjunctive_normal_form).
+1. A memo covers a notification when any of its filters does.
 2. A filter covers a notification when the notification satisfies every
    constraint in it.
 3. A notification with several attributes with the same attribute name
    represents the set of its **single-valued notifications**, one for
    each combination across attribute names. A filter covers the
-   notification when it covers one of them. Multiple attributes with
-   the same attribute name are therefore alternatives.
+   notification when it covers one of them.
 4. A single-valued notification satisfies a constraint when:
    - `NAME=VALUE`: its attribute NAME has VALUE.
    - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
@@ -449,11 +422,7 @@ passes the attribute on, as malformed (5).
    - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for
      ordered types: its attribute NAME compares so with VALUE.
 
-   `NAME={A,B}` and `NAME!={A,B}` are **set constraints**. A constraint
-   is satisfied only when the notification has an attribute with its
-   attribute name, whatever its operator (superset matching).
-5. Values in `=`, `!=` and set constraints may be globs
-   ([Types](#types)).
+   `NAME={A,B}` and `NAME!={A,B}` are **set constraints**.
 
 ### Overlaps
 
@@ -506,14 +475,10 @@ Only text in an instruction that matches `lookup` is a lookup.
    `arch=arm64`, `` `memo:list:topic` `` lists `y` and not `x`.
 5. The values a filter names for N are the values of its constraints on
    N, whatever their operator. A set constraint names its members. A
-   glob is listed as a pattern: any value it matches can be passed. The
-   listed values are the ones in use, not the ones that match: passing
-   `finance` stops `topic!=finance` from matching. A value that isn't
-   listed is still valid.
-6. An agent needs an instruction that tells it what to do with a
-   lookup. The query language doesn't specify how the agent carries one
-   out (a command, a tool call, a library call) or how the answer is
-   printed ([output](output.md)).
+   glob is listed as a pattern: any value it matches can be passed.
+6. The query language doesn't specify how an agent carries out a lookup
+   (a command, a tool call, a library call) or how the answer is printed
+   ([output](output.md)).
 
 ## Extensions
 
@@ -521,10 +486,9 @@ An attribute name that starts with `@` (0x40) belongs to an extension,
 which defines its type, its values and how it matches. The query
 language defines none.
 
-1. When the implementation has no extension for an `@` attribute
-   name, a filter that constrains that attribute name never overlaps a
-   notification. Such a filter therefore never covers a notification and
-   is never a listed filter.
+1. When the implementation has no extension for an `@` attribute name, a
+   filter that constrains that attribute name never overlaps a
+   notification.
 2. A notification attribute with such an attribute name is valid.
 
 ## Deviations from the literature
