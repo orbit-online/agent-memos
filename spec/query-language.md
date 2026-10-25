@@ -384,9 +384,8 @@ passes the attribute on, as malformed (4).
    once read, they have no escapes, no sets and no globs. A value may
    start with any byte.
 2. The attribute name of a written attribute is its longest leading run
-   of bytes that `namechar` matches. The operator is the whole run of
-   `!`, `=`, `<` and `>` bytes after the attribute name. In a
-   notification, the operator is `=`.
+   of bytes that `namechar` matches. The operator is read as in a filter
+   ([Filters](#filters)). In a notification, the operator is `=`.
 3. A notification is a set: an attribute listed twice counts once.
 4. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
