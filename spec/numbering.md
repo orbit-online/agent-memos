@@ -11,8 +11,7 @@ A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
 Corrections to the text that change no meaning don't change the
 version number.
 
-Within a major version of a spec that defines what is valid, a new
-minor version only widens what is valid. What was valid keeps its
-meaning. Any other change needs a new major version. For example, what
-is valid under 1.1 is valid under 1.4, with the same meaning. Each spec
-defines what the same meaning is for the things it specifies.
+Within a major version of a spec that defines what is valid, a new minor
+version only widens what is valid. What was valid keeps its meaning. Any
+other change needs a new major version. Each spec defines what the same
+meaning is for the things it specifies.
