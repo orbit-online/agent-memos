@@ -345,13 +345,11 @@ it delivers answers, except in a report line ([Reports 1 and
 
 ## Reading instruction
 
-An implementation
-that delivers answers other than through a lookup also provides the
-instruction for reading them.
+An implementation that delivers answers other than through a lookup
+provides the instruction for reading them.
 
-Informative. An implementation that delivers answers other than through
-a lookup provides its reader with an instruction for reading them, in
-its own words and at the length a given reader needs.
+Informative. The implementation words the instruction itself, at the
+length a given reader needs.
 
 The instruction builds on how the agent already reads the notation
 ([query language, Filters](query-language.md#filters) and
