@@ -76,7 +76,7 @@
   omitted: true
   problems: [version]
 
-- rule: encodings/txtar#store
+- rule: encodings/txtar#storeproperties
   name: missing output version
   store: |
     -- store --
@@ -85,7 +85,7 @@
   omitted: true
   problems: ["version store:1"]
 
-- rule: encodings/txtar#store
+- rule: encodings/txtar#storeproperties
   name: malformed version
   store: |
     -- store --
@@ -399,7 +399,7 @@
   memos: [a]
   problems: []
 
-- rule: encodings/txtar#imports
+- rule: encodings/txtar#storeimports
   name: deduced and explicit aliases
   store: |
     -- store --
@@ -413,7 +413,7 @@
   imports: ["best-practices=github.com/example/handbook/best-practices.memo", "foo=foo.bar.memo", "vendor=github.com/x/product-details.memo"]
   problems: []
 
-- rule: encodings/txtar#imports/2
+- rule: encodings/txtar#storeimports/2
   name: deduced alias would be empty
   store: |
     -- store --
@@ -425,7 +425,7 @@
   imports: []
   problems: ["property imports:6"]
 
-- rule: encodings/txtar#imports/4
+- rule: encodings/txtar#storeimports/4
   name: the last import of an alias wins
   store: |
     -- store --
@@ -438,7 +438,7 @@
   imports: ["team=x/team.memo"]
   problems: ["duplicate-property imports:6"]
 
-- rule: encodings/txtar#facets-and-terms
+- rule: encodings/txtar#storefacets-and-storeterms
   name: terms with escaped spaces, globs and sets
   store: |
     -- store --
@@ -453,7 +453,7 @@
   terms: ['topic=release\ notes Notes shipped with a release', "repo=example/* The team's open-source repos", "topic={a,b} two at once", "topic=bare"]
   problems: []
 
-- rule: encodings/txtar#store
+- rule: encodings/txtar#storeproperties
   name: unknown store key
   store: |
     -- store --
