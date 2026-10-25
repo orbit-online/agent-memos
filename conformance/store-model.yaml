@@ -8,7 +8,7 @@
 #   edges      "STORE SLUG -> STORE SLUG": a memo ordered before another
 #   problems   problem names, in any order
 
-- rule: store-model#name
+- rule: memo#name
   name: a second store with the same name is omitted
   stores:
   - |
@@ -30,7 +30,7 @@
   memos: ["x a"]
   problems: [duplicate-store]
 
-- rule: store-model#imports
+- rule: memo#imports
   name: an import of a store that isn't loaded
   stores:
   - |
@@ -48,7 +48,7 @@
   edges: []
   problems: [import]
 
-- rule: store-model#memo-references
+- rule: memo#memo-references
   name: qualified and unqualified references
   stores:
   - |
@@ -77,7 +77,7 @@
   edges: ["team.memo style -> store-2 a", "store-2 a -> store-2 b"]
   problems: []
 
-- rule: store-model#absent-memos
+- rule: memo#absent-memos
   name: a reference to an absent memo resolves to nothing
   stores:
   - |
@@ -97,7 +97,7 @@
   edges: []
   problems: []
 
-- rule: store-model#problems
+- rule: memo#store-problems
   name: a cycle is a problem and omits nothing
   stores:
   - |
@@ -116,7 +116,7 @@
   memos: ["store-1 a", "store-1 b"]
   problems: [cycle]
 
-- rule: store-model#problems
+- rule: memo#store-problems
   name: a memo ordered before itself is a cycle
   stores:
   - |
@@ -130,7 +130,7 @@
     one
   problems: [cycle]
 
-- rule: store-model#problems
+- rule: memo#store-problems
   name: an omitted store takes part in nothing
   stores:
   - |

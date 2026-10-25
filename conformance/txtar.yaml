@@ -95,7 +95,7 @@
   omitted: true
   problems: ["version store:3"]
 
-- rule: versions#reading-a-store/2
+- rule: memo#reading-a-store/2
   name: newer minor memo version is used with a version problem
   store: |
     -- store --
@@ -107,7 +107,7 @@
   memos: [a]
   problems: [version]
 
-- rule: versions#reading-a-store/3
+- rule: memo#reading-a-store/3
   name: newer minor output version rejects
   store: |
     -- store --
@@ -117,7 +117,7 @@
   omitted: true
   problems: [version]
 
-- rule: versions#reading-a-store/4
+- rule: memo#reading-a-store/4
   name: newer minor format version rejects
   store: |
     -- store --
@@ -393,7 +393,7 @@
       instructions: "-- x --\n\\-- x --\n\\x"
   problems: []
 
-- rule: store-model#absent-memos
+- rule: memo#absent-memos
   name: whitespace-only instructions are still a memo
   store: "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n-- a/instructions --\n \t\n"
   memos: [a]

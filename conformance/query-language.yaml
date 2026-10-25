@@ -1,7 +1,8 @@
 # Conformance cases for spec/memo.md, Query language.
 #
-# Every case has a `rule`: the spec file without `.md`, `#`, the section
-# anchor, and optionally `/N` for the numbered rule. Then one of:
+# Every case has a `rule`: `memo` (spec/memo.md) or an encoding's file
+# under spec/ without `.md` (`encodings/txtar`), `#`, the section anchor,
+# and optionally `/N` for the numbered rule. Then one of:
 #
 #   filter + notification   expect `covers` and `overlaps`
 #   filter                  expect `problem` (true when the filter has one)
@@ -15,157 +16,157 @@
 
 # Filters
 
-- rule: query-language#filters
+- rule: memo#filters
   name: unknown operator
   filter: "a<>b"
   problem: true
-- rule: query-language#filters
+- rule: memo#filters
   name: escaped operator byte at the start of a value
   filter: 'date<\=b'
   problem: true # syntax is fine; b isn't a full-date
-- rule: query-language#filters
+- rule: memo#filters
   name: escaped operator byte, string type
   filter: 'a=\=b'
   problem: false
-- rule: query-language#filters
+- rule: memo#filters
   name: empty value
   filter: "topic="
   problem: true
-- rule: query-language#filters
+- rule: memo#filters
   name: empty set is valid
   filter: "topic={}"
   problem: false
-- rule: query-language#filters
+- rule: memo#filters
   name: brace inside a value
   filter: "topic=a{b"
   problem: true
-- rule: query-language#filters
+- rule: memo#filters
   name: unescaped bracket
   filter: "topic=a[b]"
   problem: true
-- rule: query-language#filters
+- rule: memo#filters
   name: escaped brackets
   filter: 'topic=a\[b\]'
   problem: false
-- rule: query-language#filters
+- rule: memo#filters
   name: comma outside a set
   filter: "topic=a,b"
   problem: true
-- rule: query-language#filters
+- rule: memo#filters
   name: backtick in a filter value
   filter: "topic=a`b"
   problem: false
-- rule: query-language#filters
+- rule: memo#filters
   name: operator bytes after the first byte of a value
   filter: "topic=a=b"
   problem: false
-- rule: query-language#filters
+- rule: memo#filters
   name: backslash at the end
   filter: 'topic=a\'
   problem: true
-- rule: query-language#filters
+- rule: memo#filters
   name: two spaces between constraints
   filter: "topic=a  activity=b"
   problem: false
-- rule: query-language#filters
+- rule: memo#filters
   name: leading space
   filter: " topic=a"
   problem: true
-- rule: query-language#filters
+- rule: memo#filters
   name: missing attribute name
   filter: "=a"
   problem: true
 
 # Types
 
-- rule: query-language#types
+- rule: memo#types
   name: date out of range
   filter: "date=2026-02-30"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: glob in a date
   filter: "date=2026-*"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: ordering on a string
   filter: "topic<b"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: ordering with a set
   filter: "date<{2026-01-01}"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: relative path
   filter: "path=src/*"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: path with a glob has the form
   filter: "path=~/src/**"
   problem: false
-- rule: query-language#types
+- rule: memo#types
   name: trailing slash
   filter: "path=/a/"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: dot element
   filter: "path=/a/./b"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: boolean
   filter: "capability.shell=yes"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: seconds of 60
   filter: "time=23:59:60"
   problem: true
-- rule: query-language#types
+- rule: memo#types
   name: lower-case T
   filter: "date-time=2026-10-15t07:00:00Z"
   problem: false # date-time isn't a typed name, so it's a string
-- rule: query-language#types
+- rule: memo#types
   name: date window
   filter: "date>=2026-10-01 date<=2026-12-31"
   notification: "date=2026-10-15"
   covers: true
   overlaps: true
-- rule: query-language#types
+- rule: memo#types
   name: date outside the window
   filter: "date>=2026-10-01 date<=2026-12-31"
   notification: "date=2027-01-01"
   covers: false
   overlaps: false
-- rule: query-language#types
+- rule: memo#types
   name: trailing zeros in fractional seconds
   filter: "time=22:00:00"
   notification: "time=22:00:00.0"
   covers: true
   overlaps: true
-- rule: query-language#types
+- rule: memo#types
   name: tilde expands in filters
   filter: "path=~/src"
   notification: "path=/home/u/src"
   covers: true
   overlaps: true
-- rule: query-language#types
+- rule: memo#types
   name: tilde expands in notifications
   filter: "path=/home/u/src"
   notification: "path=~/src"
   covers: true
   overlaps: true
-- rule: query-language#types
+- rule: memo#types
   name: tilde alone is the home directory
   filter: "path=/home/u"
   notification: "path=~"
   covers: true
   overlaps: true
-- rule: query-language#types
+- rule: memo#types
   name: unknown home makes a tilde path malformed
   notification: "path=~/src topic=a"
   home: ""
   attrs: ["topic=a"]
   malformed: ["type path: path=~/src"]
   home_problem: true
-- rule: query-language#types
+- rule: memo#types
   name: tilde is literal in strings
   filter: "topic=~"
   notification: "topic=~"
@@ -174,145 +175,145 @@
 
 # Globs
 
-- rule: query-language#globs
+- rule: memo#types
   name: go* doesn't match ago
   filter: "topic=go*"
   notification: "topic=ago"
   covers: false
   overlaps: false
-- rule: query-language#globs
+- rule: memo#string
   name: go* matches go
   filter: "topic=go*"
   notification: "topic=go"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#string
   name: question mark is one byte
   filter: "topic=a?c"
   notification: "topic=abc"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#string
   name: question mark is one byte, not two
   filter: "topic=a?c"
   notification: "topic=abbc"
   covers: false
   overlaps: false
-- rule: query-language#globs
+- rule: memo#filters
   name: escaped star is literal
   filter: 'topic=a\*'
   notification: "topic=ab"
   covers: false
   overlaps: false
-- rule: query-language#globs
+- rule: memo#path
   name: path star stops at slash
   filter: "path=/a/*"
   notification: "path=/a/b/c"
   covers: false
   overlaps: false
-- rule: query-language#globs
+- rule: memo#path
   name: trailing /** matches the directory itself
   filter: "path=/a/**"
   notification: "path=/a"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#path
   name: trailing /** matches at any depth
   filter: "path=/a/**"
   notification: "path=/a/b/c"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#path
   name: /** matches the root
   filter: "path=/**"
   notification: "path=/"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#path
   name: /** sees the home directory
   filter: "path=/**"
   notification: "path=~/src"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#path
   name: /**/ matches zero directories
   filter: "path=/a/**/b"
   notification: "path=/a/b"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#path
   name: /**/ matches several directories
   filter: "path=/a/**/b"
   notification: "path=/a/x/y/b"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#path
   name: other ** is two stars
   filter: "path=/a**"
   notification: "path=/ab/c"
   covers: false
   overlaps: false
-- rule: query-language#globs
+- rule: memo#string
   name: string star crosses slashes
   filter: "topic=a*"
   notification: "topic=a/b"
   covers: true
   overlaps: true
-- rule: query-language#globs
+- rule: memo#path
   name: a relative path glob is a problem
   filter: "path=foo*"
   problem: true
 
 # Notifications
 
-- rule: query-language#notifications/6
+- rule: memo#notifications/6
   name: double equals
   notification: "topic==a"
   attrs: []
   malformed: ["syntax: topic==a"]
-- rule: query-language#notifications/6
+- rule: memo#notifications/6
   name: not-equals in a notification
   notification: "topic!=a"
   attrs: []
   malformed: ["syntax: topic!=a"]
-- rule: query-language#notifications/6
+- rule: memo#notifications/6
   name: empty value
   notification: "topic="
   attrs: []
   malformed: ["syntax: topic="]
-- rule: query-language#notifications/6
+- rule: memo#notifications/6
   name: glob in a notification
   notification: "topic=a*"
   attrs: []
   malformed: ["syntax: topic=a*"]
-- rule: query-language#notifications/6
+- rule: memo#notifications/6
   name: escaped star in a notification
   notification: 'topic=a\*'
   attrs: ['topic=a\*']
   malformed: []
-- rule: query-language#notifications/6
+- rule: memo#notifications/6
   name: type mismatch
   notification: "date=2026-10-16T12:00:00Z"
   attrs: []
   malformed: ["type full-date: date=2026-10-16T12:00:00Z"]
-- rule: query-language#notifications/3
+- rule: memo#notifications/3
   name: an attribute listed twice counts once
   notification: "topic=a topic=a topic=b"
   attrs: ["topic=a", "topic=b"]
   malformed: []
-- rule: query-language#notifications/4
+- rule: memo#notifications/4
   name: explicit replaces injected
   notification: "arch=amd64"
   injected: ["arch=arm64", "date=2026-10-15"]
   attrs: ["date=2026-10-15", "arch=amd64"]
   malformed: []
-- rule: query-language#notifications/6
+- rule: memo#notifications/6
   name: malformed explicit still replaces injected
   notification: "date=tomorrow"
   injected: ["date=2026-10-15"]
   attrs: []
   malformed: ["type full-date: date=tomorrow"]
-- rule: query-language#notifications/1
+- rule: memo#notifications/1
   name: a value may start with an escaped operator byte
   notification: 'topic=\=a'
   attrs: ['topic=\=a']
@@ -320,55 +321,55 @@
 
 # Covers
 
-- rule: query-language#covers/3
+- rule: memo#covers/3
   name: several values are alternatives
   filter: "topic=a"
   notification: "topic=a topic=b"
   covers: true
   overlaps: true
-- rule: query-language#covers/4
+- rule: memo#covers/4
   name: not-equals passes when another value has it
   filter: "topic!=finance"
   notification: "topic=a topic=finance"
   covers: true
   overlaps: true
-- rule: query-language#covers/4
+- rule: memo#covers/4
   name: not-equals needs the attribute
   filter: "topic!=finance"
   notification: "activity=coding"
   covers: false
   overlaps: true
-- rule: query-language#covers/4
+- rule: memo#covers/4
   name: set constraint
   filter: "topic={memos,nix}"
   notification: "topic=nix"
   covers: true
   overlaps: true
-- rule: query-language#covers/4
+- rule: memo#covers/4
   name: negated set
   filter: "topic!={memos,nix}"
   notification: "topic=nix"
   covers: false
   overlaps: false
-- rule: query-language#covers/4
+- rule: memo#covers/4
   name: empty set can't be satisfied
   filter: "topic={}"
   notification: "topic=a"
   covers: false
   overlaps: false
-- rule: query-language#covers/2
+- rule: memo#covers/2
   name: unconstrained attributes are ignored
   filter: "topic=memos"
   notification: "topic=memos activity=coding"
   covers: true
   overlaps: true
-- rule: query-language#covers/3
+- rule: memo#covers/3
   name: one single-valued notification satisfies all constraints on a name
   filter: "topic=a topic!=a"
   notification: "topic=a topic=b"
   covers: false
   overlaps: false
-- rule: query-language#covers/3
+- rule: memo#covers/3
   name: constraints on one name meet in one value
   filter: "topic=a* topic!=ab"
   notification: "topic=ab topic=ac"
@@ -377,73 +378,73 @@
 
 # Overlaps
 
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: missing name can be completed
   filter: "topic=memos activity=coding"
   notification: "topic=memos"
   covers: false
   overlaps: true
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: present name decides
   filter: "topic=nix activity=coding"
   notification: "topic=memos"
   covers: false
   overlaps: false
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: empty set on a missing name
   filter: "topic=memos activity={}"
   notification: "topic=memos"
   covers: false
   overlaps: false
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: contradictory constraints on a missing name
   filter: "activity=a activity=b"
   notification: "topic=x"
   covers: false
   overlaps: false
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: a glob and its negation on a missing name
   filter: "activity=a* activity!=a*"
   notification: "topic=x"
   covers: false
   overlaps: false
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: a glob minus one value on a missing name
   filter: "activity=a* activity!=a"
   notification: "topic=x"
   covers: false
   overlaps: true
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: empty date window on a missing name
   filter: "date>2026-10-01 date<2026-10-02"
   notification: "topic=x"
   covers: false
   overlaps: false
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: date window with its only day excluded
   filter: "date>2026-10-01 date<2026-10-03 date!=2026-10-02"
   notification: "topic=x"
   covers: false
   overlaps: false
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: time window is dense
   filter: "time>22:00:00 time<22:00:01"
   notification: "topic=x"
   covers: false
   overlaps: true
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: path glob that only matches non-paths
   filter: "path=/a/*. path!=/a/*"
   notification: "topic=x"
   covers: false
   overlaps: false
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: a path glob whose only match left is a dot element
   filter: "path=/.* path!=/.?*"
   notification: "topic=x"
   covers: false
   overlaps: false
-- rule: query-language#overlaps
+- rule: memo#overlaps
   name: both booleans excluded
   filter: "capability.shell!={true,false}"
   notification: "topic=x"
@@ -452,13 +453,13 @@
 
 # Extensions
 
-- rule: query-language#extensions/1
+- rule: memo#extensions/1
   name: an unknown extension never overlaps
   filter: "@kind=fact"
   notification: "@kind=fact"
   covers: false
   overlaps: false
-- rule: query-language#extensions/2
+- rule: memo#extensions/2
   name: an extension attribute in a notification is valid
   notification: "@kind=fact"
   attrs: ["@kind=fact"]
@@ -466,23 +467,23 @@
 
 # Lookups
 
-- rule: query-language#lookups
+- rule: memo#lookups
   name: all three kinds
   text: "Run `memo:list`, then `memo:list:topic`, then `memo:get:topic=memos activity=coding`."
   lookups: ["list", "list:topic", "get:topic=memos activity=coding"]
-- rule: query-language#lookups/3
+- rule: memo#lookups/3
   name: list N may contain colons
   text: "`memo:list:a:b`"
   lookups: ["list:a:b"]
-- rule: query-language#lookups/1
+- rule: memo#lookups/1
   name: escaped backtick inside a lookup
   text: 'See `memo:get:topic=a\`b`.'
   lookups: ['get:topic=a\`b']
-- rule: query-language#lookups
+- rule: memo#lookups
   name: a malformed get is no lookup
   text: "`memo:get:topic==a` and `memo:get:topic=*`"
   lookups: []
-- rule: query-language#lookups
+- rule: memo#lookups
   name: case-sensitive
   text: "`memo:LIST` `MEMO:list`"
   lookups: []

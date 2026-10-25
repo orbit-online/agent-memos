@@ -9,7 +9,7 @@
 # A store without a store section gets one prepended: format, memo and
 # output 1.0, no name.
 
-- rule: output#layout
+- rule: memo#layout
   name: the spec's layout example
   stores:
   - |
@@ -56,7 +56,7 @@
     SCOPE: topic=memos | activity=authoring
     State each rule in general terms.
 
-- rule: output#scope/1
+- rule: memo#scope/1
   name: injected attributes never appear in a scope
   stores:
   - |
@@ -79,7 +79,7 @@
     SCOPE: topic=memos
     Memos on arm64.
 
-- rule: output#scope/3
+- rule: memo#scope/3
   name: absorption drops the narrower clause
   stores:
   - |
@@ -95,7 +95,7 @@
     SCOPE: topic=memos
     x
 
-- rule: output#scope/5
+- rule: memo#scope/5
   name: same scopes share one scope line, spelled as the first
   stores:
   - |
@@ -116,7 +116,7 @@
 
     y
 
-- rule: output#scope/6
+- rule: memo#scope/6
   name: shared constraints first
   stores:
   - |
@@ -138,7 +138,7 @@
     SCOPE: activity=coding topic=y
     y
 
-- rule: output#order/3
+- rule: memo#order/3
   name: narrower scopes follow their parent, siblings in store order
   stores:
   - |
@@ -167,7 +167,7 @@
     SCOPE: activity=coding language=go
     go
 
-- rule: output#order/1
+- rule: memo#order/1
   name: an after pragma wins over the tree
   stores:
   - |
@@ -190,7 +190,7 @@
     SCOPE: activity=coding
     coding
 
-- rule: output#order/1
+- rule: memo#order/1
   name: ordering is transitive through memos outside the result
   stores:
   - |
@@ -217,7 +217,7 @@
 
     third
 
-- rule: output#order/2
+- rule: memo#order/2
   name: a cycle is reported and orders nothing
   stores:
   - |
@@ -240,7 +240,7 @@
 
     b
 
-- rule: output#order/4
+- rule: memo#order/4
   name: a scope whose block waits on another scope comes later
   stores:
   - |
@@ -269,7 +269,7 @@
 
     x2
 
-- rule: output#reports
+- rule: memo#reports
   name: the spec's reports example
   stores:
   - |
@@ -293,7 +293,7 @@
     SCOPE: topic=memos
     Answer in English.
 
-- rule: output#reports/4
+- rule: memo#reports/4
   name: OK alone when nothing covers
   stores:
   - |
@@ -305,7 +305,7 @@
   answer: |
     OK
 
-- rule: output#listings
+- rule: memo#listings
   name: the spec's name listing example
   stores:
   - |
@@ -324,7 +324,7 @@
     activity
     path # [type=path] The directory the work happens in
 
-- rule: output#listings/6
+- rule: memo#listings/6
   name: the spec's definitions example
   stores:
   - |
@@ -345,7 +345,7 @@
                      # Text about how a tool works, once it no longer follows the tool
     activity=authoring # Text that tells its reader what to do
 
-- rule: output#listings/2
+- rule: memo#listings/2
   name: the spec's glob listing example
   stores:
   - |
@@ -363,7 +363,7 @@
     path=~/infra/clusters/prod
     path=~/src/** # [matching=glob]
 
-- rule: output#listings/2
+- rule: memo#listings/2
   name: literal reserved bytes, backticks and hashes are escaped
   stores:
   - |
@@ -382,7 +382,7 @@
     topic=x\`y
     topic=\#1
 
-- rule: output#listings/4
+- rule: memo#listings/4
   name: a definition starting with a bracket
   stores:
   - |
@@ -398,7 +398,7 @@
 
     topic # \[draft] what it's about
 
-- rule: query-language#lookups/4
+- rule: memo#lookups/4
   name: listed filters exclude what injected attributes rule out
   stores:
   - |
@@ -415,7 +415,7 @@
     topic
     topic=y
 
-- rule: query-language#lookups/3
+- rule: memo#lookups/3
   name: memo:list leaves out injected names
   stores:
   - |
@@ -430,7 +430,7 @@
 
     topic
 
-- rule: output#listings/2
+- rule: memo#listings/2
   name: list N prints N's line even for an injected name
   stores:
   - |
@@ -446,7 +446,7 @@
     arch
     arch=arm64
 
-- rule: store-model#absent-memos
+- rule: memo#absent-memos
   name: an absent memo's filters are never listed
   stores:
   - |
