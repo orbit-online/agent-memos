@@ -49,17 +49,18 @@ fact setup {
 
 fun pos[x: Ord, b: Block]: Int { x.o.idxOf[b] }
 
-// Order 1: "A memo with an `after` pragma X is ordered after the memo X
-// refers to ... A memo with a `before` pragma X is ordered before the
-// memo X refers to." `prec` holds X->A when X has to come before A.
+// store model Pragmas 3: "a memo is **ordered before** another when it
+// has a `before` pragma referring to the other, or the other has an
+// `after` pragma referring to it". `prec` holds X->A when X has to come
+// before A.
 fun prec: Memo -> Memo { ~afterP + beforeP }
-// Order 1: "The order is transitive: a memo ordered before a second one
-// that is ordered before a third is ordered before the third, whether
-// or not the second is in the result. An order between two memos
-// applies only when both are in the result."
-// Order 2: "Memos ordered both before and after each other by 1 form a
-// cycle. 1 sets no order among the memos of a cycle. Their orders
-// toward memos outside it still apply."
+// store model Pragmas 3: "directly or through other such memos. Memos
+// ordered before each other both ways form a **cycle**."
+// Order 1: "When a memo is ordered before another (store model,
+// Pragmas) and both are in the result, the memo is printed before the
+// other."
+// Order 2: "The ordering sets no order among the memos of a cycle. Their
+// ordering toward memos outside the cycle still applies."
 fun ord: Block -> Block { { a, b: Block | a -> b in ^prec and b -> a not in ^prec } }
 pred allowed[x: Ord] { all a, b: Block | a -> b in ord implies pos[x, a] < pos[x, b] }
 
@@ -147,8 +148,8 @@ fun scopeOrd: Sc -> Sc { { s, t: Sc | s != t and some a: scope.s, b: scope.t | a
 
 // ---------------------------------------------------------------------
 
-// Order 2: "1 sets no order among the memos of a cycle." Some order is
-// always allowed.
+// Order 2: "The ordering sets no order among the memos of a cycle."
+// Some order is always allowed.
 assert someOrderAllowed { some x: Ord | allowed[x] }
 check someOrderAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // Requirements 3 (Determinism): Order 1 to 4 pick one order.
@@ -157,10 +158,10 @@ check oneFinalOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // Order 4's procedure prints an order 1 and 2 allow.
 assert finalIsAllowed { all x: Ord | final[x] implies allowed[x] }
 check finalIsAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// Order 1: "The order is transitive ... whether or not the second is in
-// the result." Order 2: "Their orders toward memos outside it still
-// apply." Two blocks joined by pragmas through any memos, a cycle
-// included, keep their order unless they are in one cycle.
+// store model Pragmas 3: "directly or through other such memos". Order
+// 2: "Their ordering toward memos outside the cycle still applies." Two
+// blocks joined by pragmas through any memos, a cycle included, keep
+// their order unless they are in one cycle.
 assert orderIsTransitive {
   all x: Ord, a, c: Block, m: Memo |
     (final[x] and a -> m in ^prec and m -> c in ^prec and c -> a not in ^prec)

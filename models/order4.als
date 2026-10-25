@@ -4,8 +4,8 @@
 module order4
 open order
 
-// Order 2: "1 sets no order among the memos of a cycle." Some order is
-// always allowed.
+// Order 2: "The ordering sets no order among the memos of a cycle."
+// Some order is always allowed.
 assert someOrderAllowed4 { some x: Ord | allowed[x] }
 check someOrderAllowed4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
 

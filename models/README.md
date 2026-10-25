@@ -66,7 +66,7 @@ and Show draws the instance.
 | `output.als` | output.md | Scope 2 to 5: the narrower check, absorption, sameness |
 | `listings.als` | output.md | Listings 3 against Requirements 3 |
 | `txtar.als` | encodings/txtar.md | The marker-line escape; entry-name problems with `@` entries |
-| `versions.als` | versions.md, store-model.md | Reading a store against the `version` problem |
+| `versions.als` | versions.md | Reading a store against the `version` problem |
 | `store_model.als` | store-model.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
 | `paths.als` | query-language.md | `~` expansion against path values, globs and `!=`; the `home` problem |
 | `order.als` | output.md | Order 1 to 4 over three blocks and all six orders, against Requirements 3 and 4 and the exact order the procedure replaced |

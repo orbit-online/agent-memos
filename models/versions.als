@@ -1,6 +1,5 @@
 /*
- * spec/versions.md Reading a store, against spec/store-model.md
- * Problems.
+ * spec/versions.md Reading a store, against its Problems.
  *
  * Versions are pairs of small numbers. An implementation reads memo and
  * encoding versions up to a highest minor per major it supports, and
@@ -45,10 +44,10 @@ pred versionProblem[s: Store] { rejected[s] or rule2[s] }
 // problem "for which nothing is omitted", 5 that a rejected store is
 // omitted.
 pred leftOutA[s: Store] { rejected[s] }
-// Reading B: by the problem's name. The store model's `version` row:
-// "A version is missing, malformed or unsupported (versions, Reading a
-// store)." Omitted: "The store. For a newer minor memo version
-// (versions, Reading a store 2): nothing."
+// Reading B: by the problem's name. versions.md Problems' `version`
+// row: "A version is missing, malformed or unsupported (Reading a
+// store)." Omitted: "The store. For a newer minor memo version (Reading
+// a store 2): nothing."
 pred leftOutB[s: Store] { versionProblem[s] and not (rule2[s] and not rejected[s]) }
 
 // The two readings agree.
