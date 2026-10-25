@@ -6,7 +6,7 @@
  * Blocks are ranked by store order (store model, Memo order). Scopes are
  * atoms with a strict partial order `broader` (Scope 2; output.als checks
  * that the narrower check is transitive), one atom per scope after
- * Scope 5's sameness.
+ * Scope 3's sameness.
  *
  * The candidate orders are atoms: each command fixes exactly N! of
  * them over exactly N blocks, all distinct, so they are every

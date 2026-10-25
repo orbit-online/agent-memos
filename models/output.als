@@ -6,14 +6,14 @@
  *
  * Abstractions (see README.md):
  * - A clause is a set of constraints, a scope a sequence of clauses in
- *   the order of the memo's filters (Scope 4).
+ *   the order of the memo's filters (Scope 5).
  * - Scope 2 expands each `=` set constraint into one clause per member.
  *   The model allows at most one `=` set constraint per clause, so a
  *   clause's expansions are its set's members (or the clause itself).
  * - Two constraints are the same (Scope 2) when they have the same
  *   attribute name and operator and their values read the same: as
  *   sets of patterns, a single value reading as a set of one (query
- *   language, Grammar).
+ *   language, Filters).
  */
 // HIDE: Op Shape Eq Ne Lt Le Gt Ge Single SetOf
 module output
@@ -60,7 +60,7 @@ pred narrower[s, t: Scope] {
 
 // What a scope means: a single-valued notification satisfies a clause
 // when it satisfies every constraint in it, and a scope when it
-// satisfies one of its clauses (Scope 4, ` | `).
+// satisfies one of its clauses (Scope 5, ` | `).
 pred clauseHolds[c: Clause, n: Notif] {
   all k: c.ccs | some x: n.a[k.name] | sat[k, x]
 }
@@ -87,7 +87,7 @@ assert narrowerIsTransitive {
 }
 check narrowerIsTransitive for 4 but 3 Scope
 
-// Scope 2: "every scope [is narrower] than `general`". Scope 4: "A scope
+// Scope 2: "every scope [is narrower] than `general`". Scope 5: "A scope
 // with one empty clause is written `general`."
 assert everythingNarrowerThanGeneral {
   all s, g: Scope | (g.clauses.elems.ccs = none and one g.clauses.elems) implies narrower[s, g]
@@ -127,14 +127,14 @@ assert absorptionKeepsMeaning {
 }
 check absorptionKeepsMeaning for 3 but 1 Scope
 
-// Scope 3: "A scope with an empty clause therefore keeps only that
-// clause."
+// Scope 4 drops every clause narrower than an empty one, so a scope
+// with an empty clause keeps only that clause.
 assert emptyClauseLeavesItself {
   all s: Scope | (some c: s.clauses.elems | no c.ccs) implies (one kept[s] and no kept[s].ccs)
 }
 check emptyClauseLeavesItself for 4 but 1 Scope
 
-// Scope 5: "Two scopes are the same when each is narrower than the
+// Scope 3: "Two scopes are the same when each is narrower than the
 // other." Same scopes mean the same.
 assert sameScopesMeanTheSame {
   all s, t: Scope | narrower[s, t] and narrower[t, s] implies
@@ -158,7 +158,7 @@ assert orderingOnlyComparedForSameness {
 }
 check orderingOnlyComparedForSameness for 3 but 2 Scope
 
-// Narrower is reflexive (Scope 5: a scope is the same as itself). Found
+// Narrower is reflexive (Scope 3: a scope is the same as itself). Found
 // by the Go implementation's differential test: without the parentheses
 // in `holds`, `or` fell inside `some k`, which is false for a clause
 // whose only constraint is its `=` set.
