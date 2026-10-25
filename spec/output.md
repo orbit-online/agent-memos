@@ -81,8 +81,9 @@ Informative. Each requirement names the rules that follow from it.
 
 ## Versions
 
-Versions are numbered as the Versions spec ([versions.md](versions.md))
-specifies. Output never prints its version: a reader can't act on one.
+Versions are numbered as the Numbering spec
+([numbering.md](numbering.md)) specifies. Output never prints its
+version: a reader can't act on one.
 
 1. Within a major version, a new minor version changes output only in
    ways that keep instructions written for an older minor correct.

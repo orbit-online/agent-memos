@@ -46,10 +46,10 @@ reject only on the same grounds.
 
 ## Versions
 
-Versions are numbered as the Versions spec ([versions.md](versions.md))
-specifies. A store's store model version and query language version
-are determined by its memo version ([versions, Memo
-versions](versions.md#memo-versions)).
+Versions are numbered as the Numbering spec
+([numbering.md](numbering.md)) specifies. A store's store model version
+and query language version are determined by its memo version
+([versions, Memo versions](versions.md#memo-versions)).
 
 1. A store has the same meaning across minor versions when it contains
    the same memos with the same properties and has the same problems.

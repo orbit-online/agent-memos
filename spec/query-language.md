@@ -117,9 +117,9 @@ names the rules that follow from it.
 
 ## Versions
 
-Versions are numbered as the Versions spec ([versions.md](versions.md))
-specifies. One version spans everything this spec defines: filters,
-notifications and lookups.
+Versions are numbered as the Numbering spec
+([numbering.md](numbering.md)) specifies. One version spans everything
+this spec defines: filters, notifications and lookups.
 
 1. The same meaning under two minor versions is:
    - for a filter: it covers a notification under one version exactly

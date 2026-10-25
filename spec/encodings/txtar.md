@@ -51,10 +51,10 @@ possible around the text that matters.
 
 ## Versions
 
-Format versions are numbered as the Versions spec specifies. A store
-states its format version in `format`. The format version is the store's
-encoding version ([versions, What a store
-states](../versions.md#what-a-store-states)).
+Format versions are numbered as the Numbering spec
+([numbering.md](../numbering.md)) specifies. A store states its format
+version in `format`. The format version is the store's encoding version
+([versions, What a store states](../versions.md#what-a-store-states)).
 
 1. A file has the same meaning across minor versions when it encodes
    the same store, with the same problems.

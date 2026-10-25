@@ -12,7 +12,8 @@ differ from the versions of the implementation. The specs it covers are
 the query language ([query-language.md](query-language.md)), the store
 model ([store-model.md](store-model.md)), the output spec
 ([output.md](output.md)), and each encoding, such as txtar
-([encodings/txtar.md](encodings/txtar.md)).
+([encodings/txtar.md](encodings/txtar.md)). The Numbering spec
+([numbering.md](numbering.md)) specifies how versions are numbered.
 
 ## What a store states
 
