@@ -1,16 +1,16 @@
 /*
- * spec/query-language.md Types (paths), Notifications 4, Globs (paths).
+ * spec/query-language.md Types, `path`; Notifications 4.
  *
  * A path is a root (`/` or `~`) and a sequence of elements. The home
- * directory is `/home/u`. Types: "A leading `~` denotes the home
+ * directory is `/home/u`. `path`: "A leading `~` denotes the home
  * directory ... Before matching, the implementation replaces it with
- * that directory, in a filter's path value as read (Grammar) and in a
- * notification's path value alike."
+ * that directory, in the `path` values of filters, as read (Filters),
+ * and of notifications alike".
  *
  * Path globs here are a literal path, optionally followed by a trailing
- * `/**`: "A trailing `/**` matches the directory itself (`/` for `/**`)
- * and everything inside it, at any depth." A pattern is an `=` or a
- * `!=` constraint on `path`.
+ * `/**`. `path`: "A trailing `/**` matches the directory itself (`/`
+ * for `/**`) and everything inside it, at any depth." A pattern is an
+ * `=` or a `!=` constraint on `path`.
  */
 // RENDER: Home=home/ U=u/ Src=src/
 // HIDE: Elem Home U Src Root Slash Tilde
@@ -38,7 +38,7 @@ pred matchesExp[g: Pattern, p: Path] {
     some g.starStar implies (#pel >= #gel and pel.subseq[0, sub[#gel, 1]] = gel)
     else pel = gel
 }
-// Matching 4: `=` holds when the value matches, `!=` when it doesn't.
+// Covers 4: `=` holds when the value matches, `!=` when it doesn't.
 pred satisfied[g: Pattern, p: Path] { some g.neg implies not matchesExp[g, p] else matchesExp[g, p] }
 
 // A path that is the same after expansion, whichever form it was given
@@ -61,19 +61,20 @@ assert globAboveHomeSeesHome {
 }
 check globAboveHomeSeesHome for 3 but 5 seq
 
-// Globs: "A trailing `/**` matches the directory itself (`/` for `/**`)".
+// `path`: "A trailing `/**` matches the directory itself (`/` for
+// `/**`)".
 assert starStarMatchesItself {
   all g: Pattern, p: Path |
     (some g.starStar and p.root = g.proot and p.els = g.pels) implies matchesExp[g, p]
 }
 check starStarMatchesItself for 3 but 5 seq
 
-// Types: with the problem `home`, "a filter with a path value starting
-// with `~` covers no notification. A notification's path value
-// starting with `~` doesn't fit the path type", so it is omitted
-// (Notifications 4) and no constraint on `path` holds (Matching 4,
-// superset matching). What is satisfied then is a subset of what is
-// satisfied with the home directory known, `!=` included.
+// `path`: with the problem `home`, "a `path` value starting with `~`
+// makes a filter cover and overlap no notification, and makes a
+// notification attribute malformed", so it is omitted (Notifications 4)
+// and no constraint on `path` holds (Covers 4). What is satisfied then
+// is a subset of what is satisfied with the home directory known, `!=`
+// included.
 pred satisfiedBroken[g: Pattern, p: Path] {
   g.proot = Slash and p.root = Slash and satisfied[g, p]
 }

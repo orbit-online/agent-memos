@@ -3,9 +3,9 @@
  * comments and marker lines; the `terms` split of value and definition.
  *
  * Byte classes: a letter, `\`, `#`, `=`, `-`, space (0x20), and every
- * other White_Space byte (tab included). Values here are inline: a
- * value that is exactly `<<WORD` "can only be written as a
- * here-document", and here-documents are txtar.als's.
+ * other White_Space byte (tab included). Values here are inline: "A
+ * value that is exactly `<<WORD` opens a here-document" (Key-value 1),
+ * and here-documents are txtar.als's.
  */
 // RENDER: K=k Bs=\\ Hash=# Eq== D=- Sp=␣ W=⇥
 // HIDE: Ch K Bs Hash Eq D Sp W

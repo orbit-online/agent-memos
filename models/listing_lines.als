@@ -9,7 +9,7 @@
  *
  * The text before the comment is a listing line as Listings 1 and 2
  * print it: every space in it is escaped (`\ `), since space is reserved
- * (query language, Grammar), and so is every `#` (Listings 2).
+ * (query language, Filters), and so is every `#` (Listings 2).
  * Definitions are prose: any bytes but line feeds (store model,
  * Definitions 2).
  */

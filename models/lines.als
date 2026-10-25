@@ -16,7 +16,7 @@ pred marker[s: seq univ, dash, sp: univ, white: set univ] {
   some i: s.inds | i >= 3 and i <= sub[#s, 4] and s[i] not in white
 }
 
-// query-language.md Grammar: "a backslash makes the next byte literal".
+// query-language.md Filters: "a backslash makes the next byte literal".
 // `esc` holds the index of every `\` (`bs`) that starts an escape.
 pred escapes[s: seq univ, esc: set Int, bs: univ] {
   esc in s.inds

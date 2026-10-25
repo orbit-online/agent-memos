@@ -1,13 +1,14 @@
-// spec/query-language.md Globs.
+// spec/query-language.md Types, `string` and `path`: globs.
 //
 // Strings: bytes by class (`a`, `g`, `o`); a pattern is literal bytes,
 // `*` and `?`. Paths: element by element, after the root; a pattern
-// element is a literal element, `*` (any one element: "`*` and `?` match
-// as in a string but never match `/`") or `**` (an element that is
-// exactly `**`: "A trailing `/**` matches the directory itself ... and
-// everything inside it, at any depth. `/**/` matches zero or more
-// directories."). "Any other `**` is two `*`", which inside an element
-// matches as `*` does, so it needs no token of its own.
+// element is a literal element, `*` (any one element: "A special `*` or
+// `?` matches as in a `string` value but never matches `/`") or `**`
+// (an element that is exactly `**`: "A trailing `/**` matches the
+// directory itself ... and everything inside it, at any depth. `/**/`
+// matches zero or more directories."). "Any other `**` is two `*`",
+// which inside an element matches as `*` does, so it needs no token of
+// its own.
 //
 // Matching is the usual dynamic programme: `m` holds (i, j) when the
 // first i pattern tokens match the first j bytes or elements.
@@ -34,14 +35,16 @@ fact stringMatching {
 pred matches[g: SG] { let a = #g.pat, b = #g.val | a -> b in g.m }
 
 
-// Globs: "A glob always matches the whole value: `go*` doesn't match
+// Types: "A glob always matches the whole value: `go*` doesn't match
 // `ago`".
 assert goStarNotAgo {
   all g: SG | (g.pat = 0 -> GG + 1 -> GO + 2 -> Star and g.val = 0 -> GA + 1 -> GG + 2 -> GO) implies not matches[g]
 }
 check goStarNotAgo for 2 but 4 seq, 5 int
 
-// Globs: "`a*` is prefix, `*a` suffix, `*a*` substring and `*` any."
+// `string`: "A special `*` matches any sequence of bytes, the empty one
+// included", so `a*` is prefix, `*a` suffix, `*a*` substring and `*`
+// any.
 assert prefix {
   all g: SG, b: Byte | g.pat = 0 -> b + 1 -> Star implies (matches[g] iff (some g.val and g.val[0] = b))
 }
@@ -58,7 +61,7 @@ assert anyValue {
   all g: SG | g.pat = 0 -> Star implies matches[g]
 }
 check anyValue for 2 but 4 seq, 5 int
-// "`?` matches one byte."
+// `string`: "a special `?` matches one byte."
 assert questionIsOneByte {
   all g: SG | g.pat = 0 -> Q implies (matches[g] iff #g.val = 1)
 }
@@ -85,8 +88,8 @@ fact pathMatching {
 }
 pred pmatches[g: PG] { let a = #g.ppat, b = #g.pval | a -> b in g.pm }
 
-// "A trailing `/**` matches the directory itself (`/` for `/**`) and
-// everything inside it, at any depth."
+// `path`: "A trailing `/**` matches the directory itself (`/` for
+// `/**`) and everything inside it, at any depth."
 assert trailingStarStar {
   all g: PG, e: El | g.ppat = 0 -> e + 1 -> PDStar implies
     (pmatches[g] iff (some g.pval and g.pval[0] = e))
@@ -96,13 +99,13 @@ assert rootStarStar {
   all g: PG | g.ppat = 0 -> PDStar implies pmatches[g]
 }
 check rootStarStar for 2 but 4 seq, 5 int
-// "`/**/` matches zero or more directories."
+// `path`: "`/**/` matches zero or more directories."
 assert middleStarStar {
   all g: PG, e: El | g.ppat = 0 -> PDStar + 1 -> e implies
     (pmatches[g] iff (some g.pval and g.pval.last = e))
 }
 check middleStarStar for 2 but 4 seq, 5 int
-// "`*` ... never match[es] `/`": one element exactly.
+// `path`: "A special `*` ... never matches `/`": one element exactly.
 assert starIsOneElement {
   all g: PG | g.ppat = 0 -> PStar implies (pmatches[g] iff #g.pval = 1)
 }
