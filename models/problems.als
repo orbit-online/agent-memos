@@ -1,8 +1,8 @@
 /*
  * spec/store-model.md Problems: what a broken store omits, against its
- * promise, "Omitting a memo, a filter, an attribute, a type or a store
- * only ever removes instructions from what the implementation prints: it
- * never adds one or changes the text of one."
+ * promise, "Omitting a memo, a filter, an attribute or a type only ever
+ * removes instructions from what the implementation prints: it never
+ * adds one or changes the text of one."
  *
  * For a key that doesn't repeat, txtar Key-value 6: "the implementation
  * uses the last line ... Earlier lines are not checked." Stating it more
