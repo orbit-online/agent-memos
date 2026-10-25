@@ -213,33 +213,42 @@ A value that the `value` rule matches is in **filter notation**.
 ## Types
 
 Values are typed: `string`, `path`, `boolean`, `number`, `version`, and
-the date and time types `full-date`, `partial-time` and `date-time`.
+the **date and time types** `full-date`, `partial-time` and
+`date-time`. The section of each type defines its form, when two of its
+values are equal, and, where the type has them, its order and its
+globs.
 
 In a call, every attribute name has exactly one type. The query
-language doesn't specify how types are assigned. A value
-in a filter that doesn't fit the type of its attribute name is a
-problem. In a set, each member is checked separately. In a notification,
-such a value makes its attribute malformed ([Notifications
-5](#notifications)).
+language doesn't specify how types are assigned.
 
-The date and time types are ordered, and so are `number` and `version`
-([`number`](#number), [`version`](#version)). An ordering constraint is
-a problem when its attribute name has an unordered type or its value is
-a set.
+A value **fits** a type when it has the form the section of the type
+defines. A value in a filter that doesn't fit the type of its attribute
+name is a problem. In a set, each member is checked separately. In a
+notification, such a value makes its attribute malformed
+([Notifications 5](#notifications)).
 
 When a constraint is checked ([Covers](#covers)), each value is first
-read. The values are then compared by the equality of their type.
+read ([Filters](#filters)). The values are then compared by the
+equality of their type, or, in an ordering constraint, by its order.
+
+A constraint with the operator `<`, `<=`, `>` or `>=` is an **ordering
+constraint**. The **ordered** types are `number`, `version` and the
+date and time types. An ordering constraint is a problem when its
+attribute name has a type that isn't ordered or its value is a set.
 
 A glob always matches the whole value: `go*` doesn't match `ago`, and
-`foo` doesn't match `~/x/foo`. Globs aren't allowed in `full-date`,
-`partial-time`, `date-time`, `boolean`, `number` and `version` values.
-Globs aren't allowed in ordering constraints.
+`foo` doesn't match `~/x/foo`. Of the types above, only `string` and
+`path` allow globs, and their sections define how a glob matches. A
+glob in a value of another type, or in an ordering constraint, is a
+problem.
 
 ### `string`
 
-`string` values are equal when their bytes are. In a `string` value, a
-special `*` matches any sequence of bytes, the empty one included, and
-a special `?` matches one byte.
+Every value fits `string`. Two `string` values are equal when their
+bytes are.
+
+A special `*` matches any sequence of bytes, the empty one included,
+and a special `?` matches one byte.
 
 ### `path`
 
@@ -263,23 +272,23 @@ notification attribute with a `path` value starting with `~` is
 malformed ([Notifications 5](#notifications)). In values of other types,
 `~` is literal.
 
-`path` values are equal when their bytes are.
+Two `path` values are equal when their bytes are.
 
-In a `path` value, the glob bytes below are special ones: `*` and `?`
-match as in a `string` value but never match `/`. A trailing `/**`
-matches the directory itself (`/` for `/**`) and everything inside it,
-at any depth. `/**/` matches zero or more directories. Any other `**`
-is two `*`. A leading `.` is matched like any other byte.
+A special `*` or `?` matches as in a `string` value but never matches
+`/`. A trailing `/**` matches the directory itself (`/` for `/**`) and
+everything inside it, at any depth. `/**/` matches zero or more
+directories. Any other `**` is two `*`. A leading `.` is matched like
+any other byte.
 
 ### `boolean`
 
-The `boolean` values are `true` and `false`. `boolean` values are equal
-when their bytes are.
+The values that fit `boolean` are `true` and `false`. Two `boolean`
+values are equal when their bytes are.
 
 ### `number`
 
-A `number` value is an exact decimal, written as this ABNF over bytes
-specifies, as in [Filters](#filters):
+A value fits `number` when it matches this ABNF over bytes, as in
+[Filters](#filters):
 
 ```abnf
 number     = [ "-" ] int [ frac ]
@@ -287,14 +296,12 @@ int        = "0" / ( %x31-39 *DIGIT )
 frac       = "." 1*DIGIT
 ```
 
-`number` values are equal when they are the same decimal. `number`
-values are compared as the decimals they denote, without rounding:
-`0.1` equals `0.10`, and `-0` equals `0`.
+`number` values are equal and ordered as the decimals they denote,
+without rounding: `0.1` equals `0.10`, and `-0` equals `0`.
 
 ### `version`
 
-Every value is a valid `version`. Two `version` values are compared in
-parts:
+Every value fits `version`. Two `version` values are ordered in parts:
 
 1. A value's **build metadata** starts at its first `+` and is
    ignored. Before it, the first `-` ends the **release** and starts
@@ -318,10 +325,9 @@ parts:
    first. Two pre-releases are compared component by component as in
    3, and a missing component sorts first (`rc` before `rc.1`).
 
-`version` values are equal when neither sorts before the other.
-
-As `number` values `5.10` is less than `5.9`. As `version` values it
-is greater.
+Two `version` values are equal when neither sorts before the other. As
+`number` values `5.10` is less than `5.9`. As `version` values it is
+greater.
 
 ### Date and time types
 
@@ -342,11 +348,15 @@ extensions.
   instant. A `full-date` or a `partial-time` has neither: it is local,
   in a timezone the query language doesn't specify.
 
-`full-date` values are equal when their bytes are. `partial-time`
-values are equal when they are the same time, so trailing zeros in
-fractional seconds don't count (`22:00:00` is `22:00:00.0`).
-`date-time` values are equal when they name the same instant
-(`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
+A `full-date` value is equal to another when their bytes are. A
+`partial-time` value is equal to another when they are the same time,
+so trailing zeros in fractional seconds don't count (`22:00:00` is
+`22:00:00.0`). A `date-time` value is equal to another when they name
+the same instant (`2026-10-15T07:00:00Z` is
+`2026-10-15T09:00:00+02:00`).
+
+The earlier value sorts first: a `full-date` by its date, a
+`partial-time` by its time of day, a `date-time` by its instant.
 
 With `date` declared a `full-date`, a memo valid from one date until
 another constrains it: `date>=2026-10-01 date<=2026-12-31`. With `time`
