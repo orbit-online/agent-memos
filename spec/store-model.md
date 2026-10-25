@@ -306,7 +306,7 @@ or from the call.
    attributes with that attribute name replace the injected attributes
    of the last claimant. A malformed explicit attribute whose attribute
    name can be read ([query language, Notifications
-   5](query-language.md#notifications)) replaces them too.
+   4](query-language.md#notifications)) replaces them too.
 5. A definition of a value doesn't make its store claim the attribute
    name. Definitions of values are merged per attribute name and value:
    a store's definition of a value replaces an earlier store's

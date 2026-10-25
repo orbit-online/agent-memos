@@ -125,7 +125,7 @@ this spec defines: filters, notifications and lookups.
    - for a notification: it reads as the same attributes under both
      versions. An attribute is malformed under one version exactly when
      it is malformed under the other ([Notifications
-     5](#notifications)).
+     4](#notifications)).
    - for a lookup: it has the same answer under both versions, over the
      same memos.
 2. Filters, notifications and lookups are read at the version the
@@ -211,7 +211,7 @@ A value **fits** a type when it has the form the section of the type
 defines. A value in a filter that doesn't fit the type of its attribute
 name is a problem. In a set, each member is checked separately. In a
 notification, such a value makes its attribute malformed
-([Notifications 5](#notifications)).
+([Notifications 4](#notifications)).
 
 A constraint with the operator `<`, `<=`, `>` or `>=` is an **ordering
 constraint**. The **ordered** types are `number`, `version` and the
@@ -257,7 +257,7 @@ determine the home directory, a call with a `path` value starting with
 with `/`, such a call also has the problem `home`. In such a call, a
 `path` value starting with `~` makes a filter cover and overlap no
 notification, and makes a notification attribute malformed
-([Notifications 5](#notifications)). In values of other types, `~` is
+([Notifications 4](#notifications)). In values of other types, `~` is
 literal.
 
 Two `path` values are equal when their bytes are.
@@ -378,7 +378,7 @@ of its value, every byte literal. Nothing in it is escaped.
 
 Each transport defines how a call passes the written notification.
 A transport that can't transmit a byte of a written attribute still
-passes the attribute on, as malformed (5).
+passes the attribute on, as malformed (4).
 
 1. A notification is data, never a query. Its values are concrete:
    once read, they have no escapes, no sets and no globs. A value may
@@ -388,9 +388,7 @@ passes the attribute on, as malformed (5).
    `!`, `=`, `<` and `>` bytes after the attribute name. In a
    notification, the operator is `=`.
 3. A notification is a set: an attribute listed twice counts once.
-4. In a `path` value that fits `path`, a leading `~` is expanded
-   ([`path`](#path)).
-5. An attribute is **malformed** when its written attribute doesn't
+4. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
    fit the type of its attribute name, or its written attribute contains
    a byte the transport can't transmit. The implementation doesn't

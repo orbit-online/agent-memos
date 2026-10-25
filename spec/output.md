@@ -39,7 +39,7 @@ of time to a reader that can't carry out a lookup.
 - **Scope line**: the line that states a scope.
 - **Report line**: a line of an answer that describes a malformed
   explicit attribute ([query language, Notifications
-  5](query-language.md#notifications)) or a problem ([query language,
+  4](query-language.md#notifications)) or a problem ([query language,
   Model](query-language.md#model)).
 
 ## Requirements
@@ -69,7 +69,7 @@ Informative. Each requirement names the rules that follow from it.
 6. **Degradation.** A malformed attribute, or a problem in one memo or
    store, never empties the answer: the implementation omits the
    malformed attribute ([query language,
-   Notifications 5](query-language.md#notifications)), what is broken
+   Notifications 4](query-language.md#notifications)), what is broken
    ([store model, Problems](store-model.md#problems)) or what it can't
    transmit ([Transport](#transport)), prints a report line for it, and
    answers with the rest. ([Reports](#reports),
@@ -192,7 +192,7 @@ lines are about the reader's own call, which the reader can fix.
 
 1. An answer has one report line, `MALFORMED: REASON: ATTRIBUTE`, per
    written attribute of a malformed explicit attribute ([query language,
-   Notifications 5](query-language.md#notifications)). Written
+   Notifications 4](query-language.md#notifications)). Written
    attributes with the same bytes are counted once, however often they
    are passed. ATTRIBUTE is the written attribute ([query language,
    Notifications](query-language.md#notifications)) as the call passed
