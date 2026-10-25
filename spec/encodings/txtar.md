@@ -245,7 +245,7 @@ here is an extension property ([Key-value 5](#key-value)).
 
 | Key | Repeats | Value |
 |---|---|---|
-| an attribute name | no | A type, written as in [output, Reports 2](../output.md#reports). |
+| an attribute name | no | A type, written as in [query language, Types](../query-language.md#types). |
 
 ```
 -- store/types --
