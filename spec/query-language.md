@@ -389,9 +389,7 @@ A written notification has no sets, no globs and no unescaped backtick
 of bytes without an unescaped space or tab. In a value, a backslash
 makes the next byte literal. Reading a written attribute consumes its
 escapes and yields an attribute: the attribute name and the bytes of its
-value, every byte literal. Lookups and listing lines ([output,
-Listings](output.md#listings)) use the same form, so an agent copies an
-attribute unchanged from one to another, or into a call.
+value, every byte literal.
 
 An attribute's **raw form** is its attribute name, `=`, and the bytes
 of its value, every byte literal. Nothing in it is escaped.
