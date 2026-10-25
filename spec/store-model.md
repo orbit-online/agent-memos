@@ -121,10 +121,15 @@ Model](query-language.md#model)).
    set defines each of its members. Whether
    a value fits the type of its attribute name is checked after
    merging stores ([Merging stores 6](#merging-stores)).
-5. A definition defines the value it is written as ([query language,
+5. The value of a definition is checked against its attribute name's
+   type as the value of an `=` constraint is ([query language,
+   Types](query-language.md#types)): `priority=high` and `priority=*`
+   don't fit a `number`. A definition whose value doesn't fit is
+   broken ([Problems](#problems), `property`).
+6. A definition defines the value it is written as ([query language,
    Filters](query-language.md#filters)): a definition of
    `repo=example/*` defines the glob, not the repos it matches.
-6. A store may define attribute names and values its own filters don't
+7. A store may define attribute names and values its own filters don't
    use. A store with only definitions is valid.
 
 ## Memo properties
@@ -319,12 +324,7 @@ store, or from the call.
    attribute name with a type other than that of the previous store
    that claims it, the earlier stores' definitions of its values are
    ignored.
-6. The value of a definition is checked against its attribute name's
-   type as the value of an `=` constraint is ([query language,
-   Types](query-language.md#types)): `priority=high` and `priority=*`
-   don't fit a `number`. A definition whose value doesn't fit is
-   broken ([Problems](#problems), `property`).
-7. A store that claims an attribute name with a type other than that of
+6. A store that claims an attribute name with a type other than that of
    the previous store that claims it is a problem (`retyped`). A
    definition that replaces an earlier store's definition (2, 5) and
    differs from it in any byte is a problem (`redefined`). Both are
