@@ -15,6 +15,10 @@
  * Three stores, in store order (`so`). Each memo has instructions (so
  * is in an answer unless absent) and a `state`. An earlier occurrence of
  * `name` or `state` may hold any value, the last one's included.
+ *
+ * Store properties: `name` is required. The `store` problem omits a
+ * store with a missing name "as a whole". Every value here is valid, so
+ * a name is only ever missing, never broken.
  */
 // HIDE: State Enabled Disabled
 module problems
@@ -42,13 +46,16 @@ fact {
 // a disabled memo is absent from answers.
 pred enabledAs[st: lone State] { st != Disabled }
 
-// duplicate-store: "A store has the same name as one before it in store
-// order", omitted: "The later store". "A store omitted as a whole
-// participates in neither `duplicate-store` nor imports", so the rule
-// refers to itself; store_model.als checks it has one answer. `nm` is
-// the name of each store, `out` the stores omitted.
+// `store`: "A missing or broken name", omitted: "For a missing or
+// broken name, the store as a whole." duplicate-store: "A store has the
+// same name as one before it in store order", omitted: "The later
+// store". "A store omitted as a whole participates in neither
+// `duplicate-store` nor imports", so the rule refers to itself;
+// store_model.als checks it has one answer. `nm` is the name of each
+// store, `out` the stores omitted.
 pred duplicates[out: set St, nm: St -> lone SName] {
-  all s: St | s in out iff some t: so/prevs[s] - out | some s.nm and t.nm = s.nm
+  all s: St | s in out iff
+    (no s.nm or some t: so/prevs[s] - out | some s.nm and t.nm = s.nm)
 }
 // The stores each reading omits: with every earlier occurrence
 // deleted, and as given.
@@ -64,7 +71,8 @@ fun lastPrinted: set M { { m: M | m.store not in Last.out and enabledAs[m.state]
 
 // As given. `duplicate-property` omits nothing, and the property
 // takes its last occurrence, so the earlier ones never count. `pragmas`
-// and `store` rows: every value here is valid, so neither applies.
+// row: every value here is valid, so it doesn't apply. `store` row:
+// only for a missing name, in `duplicates`.
 fun givenName: St -> lone SName { name }
 fun givenPrinted: set M { { m: M | m.store not in Given.out and enabledAs[m.state] } }
 
