@@ -273,10 +273,10 @@ repo=example/* The team's open-source repos
 The value ends at the first space or tab that isn't escaped, so a space
 in it is `\ `. A value with no definition after it has an empty
 definition. Every byte of a definition is literal. Two lines with the
-same key whose values read the same ([query language,
-Filters](../query-language.md#filters)) define one value: the
-implementation uses the last line ([Problems](#problems),
-`duplicate-property`).
+same key that define values that read the same ([store model,
+Definitions](../store-model.md#definitions)) define that value once:
+the implementation uses the definition on the last of them
+([Problems](#problems), `duplicate-property`).
 
 ### `store/values/static`
 
@@ -429,7 +429,7 @@ additions.
 | `version` | The `store/properties` section is missing. | The store. |
 | `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
-| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 6](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or there are two `store/terms` lines with the same key whose values read the same. | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 6](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/terms` lines with the same key define values that read the same. | Nothing. |
 
 Each `a` beside `a/b` pair is one problem.
 

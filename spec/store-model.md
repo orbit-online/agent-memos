@@ -114,8 +114,9 @@ of prose.
    most once.
 4. A value is in filter notation ([query language,
    Filters](query-language.md#filters)), so it may be a glob or a set. A
-   set defines each of its members. Whether a value fits the type of
-   its attribute name is checked after merging stores, as 5 specifies.
+   definition of a set is a separate definition of each of its members.
+   Whether a value fits the type of its attribute name is checked after
+   merging stores, as 5 specifies.
 5. The value a definition defines is checked against the type of its
    attribute name as the value of an `=` constraint is ([query language,
    Types](query-language.md#types)): `priority=high` and `priority=*`
