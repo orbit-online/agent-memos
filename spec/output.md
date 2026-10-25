@@ -125,9 +125,7 @@ A scope informs the reader of what a block applies to.
    clauses are joined by ` | `, in the order of the memo's filters
    ([store model, Pragmas](store-model.md#pragmas)). The constraints in
    each clause are joined by a space, as in a filter.
-5. Two scopes are the same when each is narrower than the other. A
-   scope line shared by blocks that spell it differently is written as
-   the first of them in the output spells it.
+5. Two scopes are the same when each is narrower than the other.
 6. Within a clause, constraints that more blocks of the answer
    share are ordered first. Constraints that equally many blocks share
    keep their order in the filter.
@@ -180,9 +178,10 @@ Every line an answer prints ends in a line feed (0x0A).
    (0x0D) before a line feed removed, then leading and trailing blank
    lines removed, then a final line feed removed. A **blank line** is
    one that is empty or contains only spaces (0x20) and tabs (0x09).
-3. A scope line, `SCOPE: ` followed by the scope, is printed right
-   before the first block and right before every block whose scope
-   differs from the scope of the previous block.
+3. Right before the first block, and right before every block whose
+   scope differs from the scope of the previous block, a scope line is
+   printed: `SCOPE: ` followed by the scope of that block as [Scope
+   4](#scope) writes it.
 4. Nothing else is printed in a `get` answer: no memo slug, store, path
    or delimiter.
 
@@ -336,9 +335,9 @@ The implementation never changes a byte to make the answer fit the way
 it delivers answers, except in a report line ([Reports 1 and
 3](#reports)). It omits only what 1 and 2 specify.
 
-1. When it can't transmit a byte of a memo's block, or of that memo's
-   scope as the memo spells it ([Scope 4](#scope)), it answers as if the
-   memo weren't in the result.
+1. When it can't transmit a byte of a memo's block, or of the scope of
+   that memo as [Scope 4](#scope) writes it, it answers as if the memo
+   weren't in the result.
 2. When it can't transmit a byte of a definition in a `list` answer, it
    omits that definition. When it can't transmit a byte of an
    attribute name or attribute, it omits that line and its
