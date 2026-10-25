@@ -141,7 +141,7 @@ key, is a problem.
    The marker line bounds it, so the next entry is unaffected.
 3. Outside here-documents, a line starting with `#` is a comment and is
    dropped when parsing. Inside a here-document, it is content.
-4. Blank lines ([output, Layout 2](../output.md#layout)) outside
+4. Blank lines ([store model, Model](../store-model.md#model)) outside
    here-documents are dropped when parsing.
 5. A key that starts with `@` is an extension property ([store model,
    Extension properties](../store-model.md#extension-properties)). Any
@@ -157,7 +157,7 @@ key, is a problem.
 
 Text in whatever form the implementation and its readers use: prose,
 Markdown, YAML or anything else. Leading and trailing blank lines
-([output, Layout 2](../output.md#layout)) are trimmed. A line made of
+([store model, Model](../store-model.md#model)) are trimmed. A line made of
 one or more `\` and then a marker line loses one `\`. For example, `\--
 x --` reads as `-- x --`, and `\\-- x --` as `\-- x --`. Every other
 line is kept as written. The line feed ending the last line is not part

@@ -30,6 +30,8 @@ an implementation prints. An encoding specifies how a store is stored:
 - **Encoding**: a form stores are stored in. An encoding maps every
   part of this model to its own form. It conforms to every rule of this
   spec. It may add rules of its own.
+- **Blank line**: a line that is empty or contains only spaces (0x20)
+  and tabs (0x09).
 
 A store that is valid in one encoding has the same meaning in another
 that can store it: converting a store between encodings changes no
@@ -255,8 +257,7 @@ of these that the store has:
 3. The injector writes its attributes to standard output, one line
    each, in raw form ([query language,
    Notifications](query-language.md#notifications)). One carriage return (0x0D) right before the line feed is
-   dropped. A blank line ([output, Layout 2](output.md#layout)) is
-   skipped.
+   dropped. A blank line ([Model](#model)) is skipped.
 4. A line without `=`, or with an attribute name the query language
    can't read ([query language, Filters](query-language.md#filters),
    `name`), is the problem `injector`, with the line as its detail. The

@@ -176,8 +176,8 @@ Every line an answer prints ends in a line feed (0x0A).
 2. A block is the memo's instructions ([store model,
    Instructions](store-model.md#instructions)) with each carriage return
    (0x0D) before a line feed removed, then leading and trailing blank
-   lines removed, then a final line feed removed. A **blank line** is
-   one that is empty or contains only spaces (0x20) and tabs (0x09).
+   lines ([store model, Model](store-model.md#model)) removed, then a
+   final line feed removed.
 3. Right before the first block, and right before every block whose
    scope differs from the scope of the previous block, a scope line is
    printed: `SCOPE: ` followed by the scope of that block as [Scope
