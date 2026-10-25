@@ -134,8 +134,8 @@ A scope informs the reader of what a block applies to.
 The result's memos are ordered as follows.
 
 1. When a memo is ordered before another ([store model,
-   Pragmas](store-model.md#pragmas)) and both are in the result, it is
-   printed before it.
+   Pragmas](store-model.md#pragmas)) and both are in the result, the
+   memo is printed before the other.
 2. The ordering sets no order among the memos of a cycle. Their ordering
    toward memos outside the cycle still applies.
 3. The answer's scopes form a tree. `general` is the root. The
