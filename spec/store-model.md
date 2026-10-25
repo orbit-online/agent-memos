@@ -243,8 +243,15 @@ of these that the store has:
 
 1. An injector's program is a script the store carries, or else the
    program the operating system finds for its name as a command. A
-   store carries zero or more scripts, each a named file. The
-   implementation runs the program without a shell.
+   store carries zero or more scripts, each a named file.
+   - Except on Windows, a script names its interpreter in a first line
+     that starts with `#!`, which the operating system reads.
+   - On Windows, the extension of NAME selects the interpreter: `.ps1`
+     runs under PowerShell, `.cmd` and `.bat` under `cmd.exe`.
+   - A script without its interpreter selected so can't start, and its
+     injector fails ([store model, Injectors 6](../store-model.md#injectors)).
+
+   The implementation runs the program without a shell.
 2. The injector inherits the implementation's environment, with these
    variables added:
    - `MEMO_TRANSPORT`: the transport the call came through ([query

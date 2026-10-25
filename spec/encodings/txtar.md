@@ -369,15 +369,10 @@ Injectors 1](../store-model.md#injectors)). NAME is one element
 ([Entry names 1](#entry-names)). The script is the entry's text
 followed by a line feed.
 
-1. Except on Windows, a script names its interpreter in a first line
-   that starts with `#!`, which the operating system reads.
-2. On Windows, the extension of NAME selects the interpreter: `.ps1`
-   runs under PowerShell, `.cmd` and `.bat` under `cmd.exe`. A `.cmd`
-   or `.bat` script has a carriage return (0x0D) before each line
-   feed, since `cmd.exe` can miss a `goto` or `call` label in a script
-   without them.
-3. A script without its interpreter selected so can't start, and its
-   injector fails ([store model, Injectors 6](../store-model.md#injectors)).
+A `.cmd`
+or `.bat` script has a carriage return (0x0D) before each line
+feed, since `cmd.exe` can miss a `goto` or `call` label in a script
+without them.
 
 ```
 -- store/bin/detect-model --
