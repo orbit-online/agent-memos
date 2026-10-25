@@ -249,8 +249,7 @@ The `boolean` values are `true` and `false`.
 
 The date and time types are written as the rules of the same names in
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with no
-extensions. RFC 3339 is a profile of
-[ISO 8601](https://en.wikipedia.org/wiki/ISO_8601).
+extensions.
 The date and time types are ordered, and so are `number` and `version`
 ([Numbers](#numbers), [Version values](#version-values)).
 
@@ -290,9 +289,8 @@ equal when neither sorts before the other.
 
 ### Numbers
 
-A `number` value is an exact decimal, written as a JSON number without
-the exponent ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259#section-6)).
-In ABNF over bytes, as in [Filters](#filters):
+A `number` value is an exact decimal, written as this ABNF over bytes
+specifies, as in [Filters](#filters):
 
 ```abnf
 number     = [ "-" ] int [ frac ]
