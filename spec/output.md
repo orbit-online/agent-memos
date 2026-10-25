@@ -21,9 +21,7 @@ implementation defines these ([query language, Lookups
 6](query-language.md#lookups)): how a lookup is carried out, how its
 answer reaches the reader ([Transport](#transport)), flags, diagnostics
 outside the answer, other commands, and files that deliver answers ahead
-of time to a reader that can't carry out a lookup. An implementation
-that delivers answers other than through a lookup also provides the
-instruction for reading them.
+of time to a reader that can't carry out a lookup.
 
 ## Model
 
@@ -346,6 +344,10 @@ it delivers answers, except in a report line ([Reports 1 and
    ([Reports 3](#reports)). The implementation names the problem.
 
 ## Reading instruction
+
+An implementation
+that delivers answers other than through a lookup also provides the
+instruction for reading them.
 
 Informative. An implementation that delivers answers other than through
 a lookup provides its reader with an instruction for reading them, in
