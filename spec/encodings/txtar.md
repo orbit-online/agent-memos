@@ -274,17 +274,9 @@ topic=release\ notes Notes shipped with a release
 repo=example/* The team's open-source repos
 ```
 
-A term's value is in filter notation ([query language,
-Filters](../query-language.md#filters)), since it defines a value as
-filters write it ([store model, Definitions
-6](../store-model.md#definitions)). The value ends at the first space or
-tab that isn't escaped, so a space in it is `\ `. A value with no
-definition after it has an empty definition, which is valid ([store
-model, Linting 4](../store-model.md#linting)). Every byte of a
-definition is literal. Two lines with the same key whose values read the
-same ([query language, Filters](../query-language.md#filters)) define
-one value: the implementation uses the last line ([store model,
-Problems](../store-model.md#problems), `duplicate-property`).
+The value ends at the first space or tab that isn't escaped, so a space
+in it is `\ `. A value with no definition after it has an empty
+definition. Every byte of a definition is literal.
 
 ### `store/values/static`
 
