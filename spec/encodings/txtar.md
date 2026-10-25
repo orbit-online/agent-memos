@@ -403,10 +403,9 @@ references](../store-model.md#memo-references)) is written as its slug.
 A qualified memo reference is written `ALIAS/SLUG`. It refers to the
 memo SLUG in the store imported as ALIAS ([`store/imports`](#storeimports)).
 
-Slugs can't contain `/`, so a memo reference without one is
-unqualified. In a memo reference with a `/`, the last `/` separates the
-alias from the slug (`company/team/errors`: alias `company/team`, slug
-`errors`).
+A memo reference without a `/` is unqualified. In one with a `/`, the
+last `/` separates the alias from the slug (`company/team/errors`: alias
+`company/team`, slug `errors`).
 
 ## Memo order
 
