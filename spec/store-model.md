@@ -125,8 +125,9 @@ Model](query-language.md#model)).
 5. The value a definition defines is checked against the type of its
    attribute name as the value of an `=` constraint is ([query language,
    Types](query-language.md#types)): `priority=high` and `priority=*`
-   don't fit a `number`. A definition of a value that doesn't fit is
-   broken ([Problems](#problems), `property`).
+   don't fit a `number`. A definition of a value that would be a problem
+   as the value of an `=` constraint is broken ([Problems](#problems),
+   `property`).
 6. A definition defines the value it is written as ([query language,
    Filters](query-language.md#filters)): a definition of
    `repo=example/*` defines the glob, not the repos it matches.
