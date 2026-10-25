@@ -84,9 +84,8 @@ return (0x0D). Two names are the same only if their bytes are.
 
 ### Imports
 
-An import names another store by its name. An import of a name no
-store has is a problem ([Problems](#problems), `import`). The store
-remains usable.
+An import names another store by its name. An import of a name no store
+has is a problem ([Problems](#problems), `import`).
 
 ### Types
 
@@ -96,19 +95,16 @@ attribute name at most once. An attribute name that starts with `@`
 has no type in a store: its extension assigns it one ([query language,
 Extensions](query-language.md#extensions)).
 
-A store types each attribute name that its definitions of attribute
-names, its static values and its injector's attributes use
-([Definitions](#definitions), [Value sources](#value-sources)). A
-definition of a value needs no type. A definition of an attribute
-name, or an attribute, whose attribute name its store doesn't type is
-a problem ([Problems](#problems), `untyped`).
+A definition of an attribute name ([Definitions](#definitions)), or an
+attribute from the value sources of its store ([Value
+sources](#value-sources)), whose attribute name the store doesn't type
+is a problem ([Problems](#problems), `untyped`). A definition of a value
+needs no type.
 
 ### Definitions
 
 A definition describes an attribute name or a value of one, as one line
-of prose. Definitions of attribute names are mostly of facets,
-definitions of values mostly of terms ([query language,
-Model](query-language.md#model)).
+of prose.
 
 1. An attribute name that starts with `@` belongs to an extension
    ([query language, Extensions](query-language.md#extensions)). A store
@@ -130,8 +126,6 @@ Model](query-language.md#model)).
 6. A definition defines the value it is written as ([query language,
    Filters](query-language.md#filters)): a definition of
    `repo=example/*` defines the glob, not the repos it matches.
-7. A store may define attribute names and values its own filters don't
-   use. A store with only definitions is valid.
 
 ## Memo properties
 
@@ -152,14 +146,12 @@ same only if their bytes are. An encoding may restrict slugs further.
 
 1. A memo's filters are ORed ([query language, Covers
    1](query-language.md#covers)). They are ordered as in the store.
-2. The output spec specifies how an implementation orders instructions
-   through `before` and `after` ([output, Order](output.md#order)).
-3. Memos that are neither absent ([Absent memos](#absent-memos)) nor
+2. Memos that are neither absent ([Absent memos](#absent-memos)) nor
    omitted ([Problems](#problems)) are ordered by their pragmas. Memos
    whose `before` and `after` pragmas place each before the other,
    directly or through other such memos, form a **cycle**. A memo is
-   **ordered before** another when it has a `before` pragma referring
-   to the other, or the other has an `after` pragma referring to it,
+   **ordered before** another when it has a `before` pragma referring to
+   the other, or the other has an `after` pragma referring to it,
    directly or through other such memos, unless the two are in one
    cycle.
 
@@ -203,8 +195,7 @@ A memo reference is **qualified** when it names the store the memo is
 in, and **unqualified** when it names only a slug. An unqualified memo
 reference refers to a memo in the store that contains it.
 
-A memo reference that resolves to no memo is valid. A linter may check
-for such references ([Linting 3](#linting)).
+A memo reference that resolves to no memo is valid.
 
 ## Memo order
 
@@ -232,10 +223,6 @@ alternatives ([query language, Covers 3](query-language.md#covers)).
 - A **static value** is an attribute written in the store.
 - An **injector** is a program the implementation runs, with its
   arguments, to obtain attributes ([Injectors](#injectors)).
-
-A static value or an attribute from an injector whose value doesn't
-fit the type of its attribute name is a malformed injected attribute
-([query language, Notifications 5](query-language.md#notifications)).
 
 ### Injectors
 
@@ -277,10 +264,9 @@ of these that the store has:
    ([Model](#model)) is skipped.
 4. A line without `=`, or with an attribute name the query language
    can't read ([query language, Filters](query-language.md#filters),
-   `name`), is the problem `injector`, with the line as its detail. The
-   rest of the output stands. A line whose attribute name starts with `@`
-   belongs to its extension. Without the extension, the line is
-   ignored and not reported.
+   `name`), is the problem `injector`, with the line as its detail. A
+   line whose attribute name starts with `@` belongs to its extension.
+   Without the extension, the line is ignored and not reported.
 5. A line `NAME=PROBLEM DETAIL` on standard error is the problem
    PROBLEM, with a detail that names the store, the attribute name NAME
    and DETAIL. Any other text on standard error is one `injector`
@@ -290,14 +276,11 @@ of these that the store has:
    when it can't start, or when it runs past the implementation's time
    limit. The implementation chooses the time limit. A failed injector
    supplies no attributes, not even those it wrote. Its failure is the
-   problem `injector`, with a detail that says why. The store's static
-   values still count, and the store still claims the attribute names it
-   types ([Merging stores](#merging-stores)).
+   problem `injector`, with a detail that says why.
 7. The implementation may refuse to run a store's injector. A refused
-   injector supplies no attributes, and its store still claims the
-   attribute names it types. Each refusal is the problem `refused`.
-   A refusal never depends on the name a store states, since any store
-   can state any name.
+   injector supplies no attributes. Each refusal is the problem
+   `refused`. A refusal never depends on the name a store states, since
+   any store can state any name.
 
 ## Merging stores
 
@@ -316,13 +299,12 @@ store, or from the call.
    supplies no attribute with that attribute name, no store does, also
    when the owner's injector failed or was refused.
 3. An attribute name that no store claims has the type `string`.
-4. The call's explicit attributes are merged last, and supply
-   attributes only. For each attribute name the call passes, the
-   explicit attributes with that attribute name replace the owner's
-   injected attributes. A malformed explicit attribute whose attribute
-   name can be read ([query language, Notifications
-   5](query-language.md#notifications)) replaces them too. The type and
-   the definition remain the owner's.
+4. The call's explicit attributes are merged last, and supply attributes
+   only. For each attribute name the call passes, the explicit
+   attributes with that attribute name replace the owner's injected
+   attributes. A malformed explicit attribute whose attribute name can
+   be read ([query language, Notifications
+   5](query-language.md#notifications)) replaces them too.
 5. A definition of a value doesn't make its store claim the attribute
    name. Definitions of values are merged per attribute name and value:
    a store's definition of a value replaces an earlier store's
@@ -334,8 +316,7 @@ store, or from the call.
 6. A store that claims an attribute name with a type other than that of
    the previous store that claims it is a problem (`retyped`). A
    definition that replaces an earlier store's definition (2, 5) and
-   differs from it in any byte is a problem (`redefined`). Both are
-   resolved as 2 and 5 specify.
+   differs from it in any byte is a problem (`redefined`).
 
 ## Problems
 
@@ -369,7 +350,7 @@ last occurrence. Earlier occurrences are not checked.
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
-| `cycle` | A cycle ([Pragmas 3](#pragmas)). | Nothing. |
+| `cycle` | A cycle ([Pragmas 2](#pragmas)). | Nothing. |
 
 The detail of a problem names the store, then the memo or property. For
 a `cycle` problem, it names every memo of the cycle by its store and
