@@ -299,8 +299,7 @@ frac       = "." 1*DIGIT
 ```
 
 `number` values are compared as the decimals they denote, without
-rounding: `0.1` equals `0.10`, `-0` equals `0`, and
-`9007199254740993` is greater than `9007199254740992`.
+rounding: `0.1` equals `0.10`, and `-0` equals `0`.
 
 ### Version values
 
