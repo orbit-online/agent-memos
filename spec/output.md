@@ -25,15 +25,12 @@ of time to a reader that can't carry out a lookup.
 - **User**: the person who maintains the stores and the setup of the
   implementation.
 - **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
-  memos that cover the notification of a call whose explicit
-  attributes are N ([query language, Lookups
-  2](query-language.md#lookups)); for
+  memos that cover the notification of a call whose explicit attributes
+  are N ([query language, Lookups 2](query-language.md#lookups)); for
   `` `memo:list` `` and `` `memo:list:N` ``, the memos with a listed
   filter ([query language, Lookups](query-language.md#lookups)). A memo
   absent from answers ([store model, Absent
-  memos](store-model.md#absent-memos)) is never in a result. A memo is
-  identified by its store and its slug, so two memos with one slug in
-  different stores are both in the result.
+  memos](store-model.md#absent-memos)) is never in a result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
