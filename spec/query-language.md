@@ -203,8 +203,7 @@ A value that the `value` rule matches is in **filter notation**.
   anywhere else must be escaped. A value is never empty: `NAME=` is a
   problem. A set may be empty: an `=` constraint with the empty set
   (`NAME={}`) can't be satisfied.
-- Unescaped `*` and `?` form a glob ([Types](#types)). An unescaped glob
-  byte where globs aren't allowed ([Types](#types)) is a problem.
+- Unescaped `*` and `?` form a glob ([Types](#types)).
 - Every byte with a meaning is ASCII. Bytes from 0x80 up have no
   meaning: the query language requires no encoding.
 - The grammar reads every value as bytes. The type of a value
