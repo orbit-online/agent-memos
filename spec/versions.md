@@ -14,20 +14,6 @@ model ([store-model.md](store-model.md)), the output spec
 ([output.md](output.md)), and each encoding, such as txtar
 ([encodings/txtar.md](encodings/txtar.md)).
 
-## Numbering
-
-A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
-Corrections to the text that change no meaning don't change the
-version number.
-
-Within a major version, a new minor version only widens what is valid.
-What was valid keeps its meaning. Any other change needs a new major
-version. For example, what is valid under 1.1 is valid under 1.4, with
-the same meaning. Each spec defines what the same meaning is for the
-things it specifies. Output, where nothing is valid or invalid, states
-its own rule for minor versions instead ([output, Versions
-1](output.md#versions)).
-
 ## What a store states
 
 - **Memo version**: the oldest memo version the store needs. A memo
