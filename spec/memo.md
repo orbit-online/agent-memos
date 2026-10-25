@@ -23,7 +23,7 @@ meaning is for the things it specifies.
 
 Version: query 1.0.
 
-### Model
+### Query terms
 
 Each memo has filters. A memo applies to a call when any of its
 filters matches the call's notification.
@@ -92,7 +92,7 @@ a call, or how they combine with its explicit attributes.
 The two distinctions are independent: an attribute of either kind may be
 explicit or injected.
 
-### Requirements
+### Query requirements
 
 Informative. Why the language is shaped the way it is. Each requirement
 names the rules that follow from it.
@@ -129,7 +129,7 @@ names the rules that follow from it.
    known version, so a change to the language has a source and a target
    version. ([Versions](#versions).)
 
-### Versions
+### Query versions
 
 Versions are numbered as the Numbering spec
 ([numbering.md](numbering.md)) specifies. One version spans everything
@@ -526,7 +526,7 @@ such as txtar ([encodings/txtar.md](encodings/txtar.md)). Words the
 query language ([query-language.md](query-language.md)) defines have the
 same meaning in this spec.
 
-### Model
+### Store terms
 
 - **Store**: zero or more memos and the store's own properties: its
   versions, name, description, imports, types, definitions and value
@@ -558,7 +558,7 @@ ambiguous or harmful. What is merely pointless, such as a memo with no
 filters, is valid. A linter may check for it. An encoding's rules
 reject only on the same grounds.
 
-### Versions
+### Store versions
 
 Versions are numbered as the Numbering spec
 ([numbering.md](numbering.md)) specifies. A store's store model version
@@ -601,7 +601,7 @@ return (0x0D). Two names are the same only if their bytes are.
 An import names another store by its name. An import of a name no store
 has is a problem ([Problems](#problems), `import`).
 
-#### Types
+#### Typing
 
 A type assigns an attribute name one of the query language's types
 ([query language, Types](query-language.md#types)). A store types an
@@ -836,7 +836,7 @@ or from the call.
    definition that replaces an earlier store's definition (2, 5) and
    differs from it in any byte is a problem (`redefined`).
 
-### Problems
+### Store problems
 
 An implementation that finds a problem in a store omits the part the
 table names, reports the problem by its name, and uses the rest. This
@@ -914,7 +914,7 @@ answer reaches the reader ([Transport](#transport)), flags, diagnostics
 outside the answer, other commands, and files that deliver answers ahead
 of time to a reader that can't carry out a lookup.
 
-### Model
+### Output terms
 
 - **Reader**: the agent or person that acts on the output.
 - **User**: the person who maintains the stores and the setup of the
@@ -934,7 +934,7 @@ of time to a reader that can't carry out a lookup.
   4](query-language.md#notifications)) or a problem ([query language,
   Model](query-language.md#model)).
 
-### Requirements
+### Output requirements
 
 Informative. Each requirement names the rules that follow from it.
 
@@ -967,7 +967,7 @@ Informative. Each requirement names the rules that follow from it.
    answers with the rest. ([Reports](#reports),
    [Transport](#transport).)
 
-### Versions
+### Output versions
 
 Versions are numbered as the Numbering spec
 ([numbering.md](numbering.md)) specifies.
@@ -1348,7 +1348,7 @@ A store's encoding specifies how the store states them.
    too.
 5. A rejected store has a `version` problem ([Problems](#problems)).
 
-### Problems
+### Version problems
 
 This spec adds one problem to those of the store model ([store model,
 Problems](store-model.md#problems)).
