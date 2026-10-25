@@ -291,19 +291,20 @@ or from the call.
 
 1. A store **claims** each attribute name it types ([Types](#types)),
    whether or not its value sources have an attribute with it.
-2. An attribute name's **owner** is the last store that claims it, in
-   store order ([Memo order](#memo-order)). The type of the attribute
-   name, its definition and its injected attributes are those of the
-   owner. Earlier stores' types, definitions and attributes for that
-   attribute name are ignored. When the owner has no attribute with that
-   attribute name, the notification has none from any store, also when
-   the owner's injector failed or was refused.
+2. The **last claimant** of an attribute name is the last store that
+   claims it, in store order ([Memo order](#memo-order)). The type of
+   the attribute name, its definition and its injected attributes are
+   those of the last claimant. Earlier stores' types, definitions and
+   attributes for that attribute name are ignored. When the last
+   claimant has no attribute with that attribute name, the notification
+   has none from any store, also when the injector of the last claimant
+   failed or was refused.
 3. An attribute name that no store claims has the type `string`.
 4. The call's explicit attributes are merged last, and have no type or
    definition. For each attribute name the call passes, the explicit
-   attributes with that attribute name replace the owner's injected
-   attributes. A malformed explicit attribute whose attribute name can
-   be read ([query language, Notifications
+   attributes with that attribute name replace the injected attributes
+   of the last claimant. A malformed explicit attribute whose attribute
+   name can be read ([query language, Notifications
    5](query-language.md#notifications)) replaces them too.
 5. A definition of a value doesn't make its store claim the attribute
    name. Definitions of values are merged per attribute name and value:
