@@ -396,3 +396,4 @@ Valid but likely mistakes, which linters may check:
 8. A `version` value in a store, in a filter, a definition or a static
    value, whose release components don't all start with a digit
    ([query language, `version`](query-language.md#version)).
+9. A memo whose `before` or `after` pragma refers to itself.

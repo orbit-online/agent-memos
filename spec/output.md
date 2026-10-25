@@ -400,8 +400,7 @@ order.
 edges  = {(a, b) in memos × memos : a has a before pragma referring to b,
                                     or b has an after pragma referring to a}
 comp   = the strongly connected components of (memos, edges)
-cycles = the components with more than one memo, or with one memo and
-         an edge from it to itself
+cycles = the components with more than one memo
 before = {(a, b) in result × result : comp[a] ≠ comp[b],
                                       comp[b] is reachable from comp[a]}
 
