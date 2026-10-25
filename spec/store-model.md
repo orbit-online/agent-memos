@@ -325,9 +325,9 @@ or from the call.
 An implementation that finds a problem in a store omits the part the
 table names, reports the problem by its name, and uses the rest. This
 section applies to every rule this spec calls a problem. Omitting a
-memo, a filter, an attribute, a type or a store only ever removes
-instructions from what the implementation prints: it never adds one or
-changes the text of one. An encoding or the Versions spec names the
+memo, a filter, an attribute or a type only ever removes instructions
+from what the implementation prints: it never adds one or changes the
+text of one. An encoding or the Versions spec names the
 problems its own rules add. This section applies to them.
 
 A store omitted as a whole participates in neither `duplicate-store`
