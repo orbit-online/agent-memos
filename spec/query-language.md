@@ -254,9 +254,9 @@ and a special `?` matches one byte.
 
 A `path` value is absolute: it starts with `/`, or is `~` or starts
 with `~/`. It has no trailing `/` (except `/` itself) and no empty,
-`.` or `..` elements. Symlinks aren't resolved. A filter's `path` value
-that breaks this form is a problem. Special bytes count as literal
-bytes for this check: `~/src/**` has the form, `src/*` doesn't.
+`.` or `..` elements. Symlinks aren't resolved. Special bytes count as
+literal bytes when a filter value is checked against this form:
+`~/src/**` fits `path`, `src/*` doesn't.
 
 A leading `~` denotes the home directory of the environment the
 implementation runs in. Before matching, the implementation replaces it
@@ -410,8 +410,8 @@ passes the attribute on, as malformed (5).
    single-valued notifications ([Covers 3](#covers)): `topic=a
    topic=b`.
 4. A `path` value that doesn't have the form of the `path` type
-   ([`path`](#path)) is malformed (5). In a `path` value of that form, a
-   leading `~` is expanded ([`path`](#path)).
+   ([`path`](#path)) is malformed (5). In a `path` value that fits
+   `path`, a leading `~` is expanded ([`path`](#path)).
 5. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
    fit the type of its attribute name, or its written attribute contains
