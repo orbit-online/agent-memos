@@ -21,15 +21,20 @@ meaning in this spec.
 - **Entry**: a named part of a file ([Layout](#layout)).
 - **Section**: an entry that contains one group of the properties of the
   store or of a memo ([Store sections](#store-sections), [Memo
-  sections](#memo-sections)).
+  sections](#memo-sections)). A script is an entry, not a section
+  ([`store/bin/NAME`](#storebinname)).
 
 | Store model | File format |
 |---|---|
-| memo version, output version | `store` section, `memo`, `output` |
-| name, description | `store` section, `name`, `description` |
-| imports | `imports` section |
-| definitions of attribute names | `facets` section |
-| definitions of values | `terms` section |
+| memo version, output version | `store/properties` section, `memo`, `output` |
+| name, description | `store/properties` section, `name`, `description` |
+| imports | `store/imports` section |
+| types | `store/types` section |
+| definitions of attribute names | `store/facets` section |
+| definitions of values | `store/terms` section |
+| static values | `store/values/static` section |
+| injectors | `store/values/dynamic` section |
+| scripts | `store/bin/NAME` entries |
 | a memo | the entries `SLUG/SECTION` |
 | pragmas | `SLUG/pragmas` |
 | annotations | `SLUG/annotations` |
@@ -60,7 +65,8 @@ states](../versions.md#what-a-store-states)).
 
 A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
 ([Problems](#problems)). Lines end in a line feed (0x0A). Everywhere in
-a store, a carriage return (0x0D) right before a line feed is ignored.
+a store, one carriage return (0x0D) right before a line feed is ignored.
+A carriage return before that one is kept.
 
 A store is a txtar archive. The txtar format specifies the rules below,
 restated so this spec is self-contained. They conform to the
@@ -89,17 +95,16 @@ at v0.52.0.
    are not checked. Names that differ only in ways a file system
    ignores, such as case or Unicode normalization, are valid. Each
    extractor defines how it handles them.
-3. An entry whose name has no slash belongs to the store. An entry
-   named `SLUG/SECTION` belongs to the memo SLUG.
+3. An entry whose first element is `store` belongs to the store. Every
+   other entry named `SLUG/SECTION` belongs to the memo SLUG.
 4. An entry with any element that starts with `@` (0x40) belongs to the
    author (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An
    implementation ignores it beyond [Entry names 1 and 2](#entry-names).
    A slug that starts with `@` therefore names no memo.
-5. Every other entry is a problem unless it is a section this spec
-   defines: a store section at the root, a memo section as
-   `SLUG/SECTION`. A slug is never the name of a store section this
-   spec defines (`store`, `imports`, `facets`, `terms`). An entry such
-   as `imports/instructions` therefore names no section.
+5. Every other entry is a problem unless this spec defines it: a store
+   section or a script under `store/`, a memo section as
+   `SLUG/SECTION`. A slug is never `store`, so `store/instructions`
+   names no section.
 6. Besides the store model's rules for slugs ([store model,
    Slug](../store-model.md#slug)), a slug doesn't end in a space (0x20)
    or tab (0x09). A slug that starts with white space ([Layout
@@ -162,7 +167,7 @@ implementation prints for them ([output, Layout
 
 ## Store sections
 
-### `store`
+### `store/properties`
 
 [Key-value](#key-value): the properties of the store itself ([store
 model, Store properties](../store-model.md#store-properties)). The
@@ -177,7 +182,7 @@ section and its keys `format`, `memo` and `output` are required.
 | `description` | no | The store's description. |
 
 ```
--- store --
+-- store/properties --
 format=1.0
 memo=1.0
 output=1.0
@@ -185,7 +190,7 @@ name=github.com/example/handbook/best-practices.memo
 description=Engineering practices shared across the team's repos.
 ```
 
-### `imports`
+### `store/imports`
 
 [Key-value](#key-value), one line per import ([store model,
 Imports](../store-model.md#imports)). The value of an import is the
@@ -201,7 +206,7 @@ An `@` key here is an extension property ([Key-value 5](#key-value)).
 Its extension specifies whether it is an import.
 
 ```
--- imports --
+-- store/imports --
 vendor=github.com/example/vendor-docs/product-details.memo
 team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
@@ -234,47 +239,149 @@ import=github.com/example/handbook/best-practices.memo
 An explicit alias is a key, so it contains no `=`. It also can't be
 `import`, which as a key declares a deduced alias.
 
-### `facets` and `terms`
+### `store/types`
 
-Both sections: each line is one definition, in the order of the lines,
-so an attribute name, or a value, on several lines has several
-definitions. A here-document that contains a line feed is a problem.
-An `@` key here is an extension property ([Key-value 5](#key-value)).
-Its extension specifies whether it is a definition.
+[Key-value](#key-value), one line per type ([store model,
+Types](../store-model.md#types)). The section is optional. An `@` key
+here is an extension property ([Key-value 5](#key-value)).
 
-`facets`: key-value lines defining attribute names ([store model,
+| Key | Repeats | Value |
+|---|---|---|
+| an attribute name | no | A type, written as in [output, Reports 2](../output.md#reports). |
+
+```
+-- store/types --
+topic=string
+priority=number
+```
+
+### `store/facets` and `store/terms`
+
+Both sections: each line is one definition. A here-document that
+contains a line feed is a problem. An `@` key here is an extension
+property ([Key-value 5](#key-value)). Its extension specifies whether
+it is a definition.
+
+`store/facets`: key-value lines defining attribute names ([store model,
 Definitions](../store-model.md#definitions)). The section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
-| an attribute name | yes | A definition of the attribute name. |
+| an attribute name | no | A definition of the attribute name. |
 
 ```
--- facets --
+-- store/facets --
 topic=A system, tool or kind of artifact the work is about
 activity=The kind of work done within a topic
 ```
 
-`terms`: key-value lines defining values of attribute names ([store
-model, Definitions](../store-model.md#definitions)). The section is
-optional.
+`store/terms`: key-value lines defining values of attribute names
+([store model, Definitions](../store-model.md#definitions)). The
+section is optional.
 
 | Key | Repeats | Value |
 |---|---|---|
 | an attribute name | yes | A value, optionally followed by one or more spaces or tabs and a definition of the value. |
 
 ```
--- terms --
+-- store/terms --
 activity=writing Prose about concepts and ideas that stands on its own
-activity=writing Text about how a tool works, once it no longer follows the tool
 topic=release\ notes Notes shipped with a release
 repo=example/* The team's open-source repos
 ```
 
-The value ends at the first space or tab that isn't escaped, so a space
-in it is `\ `. A value with no definition after it has an empty
+A term's value is in filter notation ([query language,
+Filters](../query-language.md#filters)), since it defines a value as
+filters write it ([store model, Definitions
+5](../store-model.md#definitions)). Every other value in a `store/`
+section is raw, except an injector's command line
+([`store/values/dynamic`](#storevaluesdynamic)). The value ends at the
+first space or tab that isn't escaped, so a space in it is `\ `. A value with no definition after it has an empty
 definition, which is valid ([store model, Linting
-4](../store-model.md#linting)).
+4](../store-model.md#linting)). Two lines with the same key whose
+values read the same ([query language,
+Filters](../query-language.md#filters)) define one value: the
+implementation uses the last line ([store model,
+Problems](../store-model.md#problems), `duplicate-property`).
+
+### `store/values/static`
+
+[Key-value](#key-value), one line per static value ([store model,
+Value sources](../store-model.md#value-sources)). The section is
+optional. An `@` key here is an extension property ([Key-value
+5](#key-value)).
+
+| Key | Repeats | Value |
+|---|---|---|
+| an attribute name | yes | The attribute's value. |
+
+Each line is a static value in raw form ([query language,
+Notifications](../query-language.md#notifications)), as an injector
+writes it ([store model, Injectors 3](../store-model.md#injectors)). A
+here-document that contains a line feed is a problem.
+
+```
+-- store/values/static --
+arch=arm64
+os=linux
+os=unix
+```
+
+### `store/values/dynamic`
+
+[Key-value](#key-value): the store's injectors ([store model,
+Injectors](../store-model.md#injectors)). The section is optional.
+
+| Key | Repeats | Value |
+|---|---|---|
+| `linux` | no | The injector for Linux. |
+| `darwin` | no | The injector for macOS. |
+| `windows` | no | The injector for Windows. |
+| `unix` | no | The injector for every operating system but Windows. |
+| `default` | no | The injector for any operating system. |
+
+A value is a command line: the injector's program and its arguments,
+as words.
+
+1. The words are the longest runs of bytes without an unescaped space
+   (0x20) or tab (0x09).
+2. A `\` before a space, a tab or another `\` makes that byte literal
+   and is removed. Every other `\` is literal, and so is every other
+   byte: `C:\ProgramData\x` is one word with its backslashes.
+3. A value with no word is broken.
+4. The first word names the program: the script
+   `store/bin/WORD` when the store has one ([`store/bin/NAME`](#storebinname)),
+   otherwise what the operating system finds for WORD as a command.
+   The other words are its arguments.
+
+```
+-- store/values/dynamic --
+linux=detect-model
+windows=json-injector C:\ProgramData\memo\machine\ name.json machine=.name
+```
+
+### `store/bin/NAME`
+
+[Free-form](#free-form): a script an injector can run ([store model,
+Injectors 1](../store-model.md#injectors)). NAME is one element
+([Entry names 1](#entry-names)). The script is the entry's text
+followed by a line feed.
+
+1. Except on Windows, a script names its interpreter in a first line
+   that starts with `#!`, which the operating system reads.
+2. On Windows, the extension of NAME selects the interpreter: `.ps1`
+   runs under PowerShell, `.cmd` and `.bat` under `cmd.exe`. A `.cmd`
+   or `.bat` script has a carriage return (0x0D) before each line
+   feed, since `cmd.exe` can miss a `goto` or `call` label in a script
+   without them.
+3. A script without its interpreter selected so can't start, and its
+   injector fails ([store model, Injectors 6](../store-model.md#injectors)).
+
+```
+-- store/bin/detect-model --
+#!/bin/sh
+tr '\0' '\n' </proc/"$CLAUDE_PID"/cmdline | sed -n 's/^--model=/model=/p'
+```
 
 ## Memo sections
 
@@ -329,7 +436,7 @@ this section has empty instructions.
 An unqualified memo reference ([store model, Memo
 references](../store-model.md#memo-references)) is written as its slug.
 A qualified memo reference is written `ALIAS/SLUG`. It refers to the
-memo SLUG in the store imported as ALIAS ([`imports`](#imports)).
+memo SLUG in the store imported as ALIAS ([`store/imports`](#storeimports)).
 
 Slugs can't contain `/`, so a memo reference without one is
 unqualified. In a memo reference with a `/`, the last `/` separates the
@@ -351,7 +458,7 @@ these additions.
 | Problem | Rule | Omitted |
 |---|---|---|
 | `encoding` | The file isn't UTF-8 ([Layout](#layout)). | The store. |
-| `version` | The `store` section is missing. | The store. |
+| `version` | The `store/properties` section is missing. | The store. |
 | `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
 
@@ -360,9 +467,10 @@ Each `a` beside `a/b` pair is one problem.
 A line that breaks [Syntaxes](#syntaxes) or the rules of its section is
 a broken property of whatever the section contains. A key that doesn't
 repeat, written on more than one line, makes no broken property
-([Key-value 6](#key-value)). The problem is `store` in `store`,
-`pragmas` in `pragmas`, and `property` in `imports`, `facets`, `terms`
-or `annotations`. A broken `format`, `memo` or `output` line is a
+([Key-value 6](#key-value)). The problem is `store` in
+`store/properties`, `pragmas` in `pragmas`, and `property` in
+`store/imports`, `store/types`, `store/facets`, `store/terms`,
+`store/values/static`, `store/values/dynamic` or `annotations`. A broken `format`, `memo` or `output` line is a
 `version` problem instead. For a broken `filter` line, only that filter
 is omitted. An unterminated here-document in `pragmas` ([Key-value
 2](#key-value)) is the exception: it breaks the section, so the memo is
@@ -385,21 +493,32 @@ model, Linting](../store-model.md#linting)), which linters may check:
 
 ```
 Notes for whoever maintains this store.
--- store --
+-- store/properties --
 format=1.0
 memo=1.0
 output=1.0
 name=github.com/example/notes/go.memo
-description=Go conventions.
--- imports --
+description=Go conventions, and the model the work is done with.
+-- store/imports --
 team=github.com/example/team/conventions.memo
--- facets --
+-- store/types --
+language=string
+model=string
+priority=number
+-- store/facets --
 language=The programming language the work is in
--- terms --
+model=The model answering, as its API id
+priority=How urgent the work is, 1 to 5, passed by the caller
+-- store/terms --
 language=go Go, the language at go.dev
+-- store/values/dynamic --
+linux=detect-model
+-- store/bin/detect-model --
+#!/bin/sh
+tr '\0' '\n' </proc/"$CLAUDE_PID"/cmdline | sed -n 's/^--model=/model=/p'
 -- go-errors/pragmas --
 # Reviews get it too.
-filter=activity=coding language=go
+filter=activity=coding language=go priority>=3
 filter=activity=reviewing language=go
 after=team/go-style
 -- go-errors/annotations --

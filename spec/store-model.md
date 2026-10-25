@@ -15,7 +15,8 @@ an implementation prints. An encoding specifies how a store is stored:
 ## Model
 
 - **Store**: zero or more memos and the store's own properties: its
-  versions, name, description, imports and definitions.
+  versions, name, description, imports, types, definitions and value
+  sources.
 - **Memo**: a memo as the query language defines it, with a slug,
   pragmas and annotations. Its filters are its `filter` pragmas
   ([Pragmas](#pragmas)).
@@ -52,8 +53,8 @@ versions](versions.md#memo-versions)).
    the same memos with the same properties and has the same problems.
 2. The lookups in a memo's instructions are written in the store's
    query language version.
-3. A store's definitions are read at the query language version the
-   implementation implements.
+3. A store's types, definitions and static values are read at the
+   query language version the implementation implements.
 
 ## Store properties
 
@@ -64,7 +65,11 @@ versions](versions.md#memo-versions)).
 | name | no | The store's name. |
 | description | no | What the store contains, as prose. An implementation never prints it. |
 | imports | no | Zero or more imports ([Imports](#imports)). |
+| types | no | Zero or more types of attribute names ([Types](#types)). |
 | definitions | no | Zero or more definitions ([Definitions](#definitions)). |
+| static values | no | Zero or more attributes ([Value sources](#value-sources)). |
+| injectors | no | Injectors for operating systems ([Injectors](#injectors)). |
+| scripts | no | Zero or more named files an injector can run ([Injectors](#injectors)). |
 
 ### Name
 
@@ -82,6 +87,21 @@ An import names another store by its name. It doesn't load one. An
 import of a name no loaded store has is a problem ([Problems](#problems),
 `import`). The store remains usable.
 
+### Types
+
+A type assigns an attribute name one of the query language's types
+([query language, Types](query-language.md#types)). A store types an
+attribute name at most once. An attribute name that starts with `@`
+has no type in a store: its extension assigns it one ([query language,
+Extensions](query-language.md#extensions)).
+
+A store types each attribute name that its definitions of attribute
+names, its static values and its injector's attributes use
+([Definitions](#definitions), [Value sources](#value-sources)). A
+definition of a value needs no type. A definition of an attribute
+name, or an attribute, whose attribute name its store doesn't type is
+a problem ([Problems](#problems), `untyped`).
+
 ### Definitions
 
 A definition describes an attribute name or a value of one, as one line
@@ -93,12 +113,13 @@ Model](query-language.md#model)).
    ([query language, Extensions](query-language.md#extensions)). A store
    may define it or its values like any other.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
-3. An attribute name, or a value, may have several definitions. They
-   are ordered as in the store.
-4. A value is written as in an `=` constraint of a filter, escapes,
-   globs and sets included. It isn't checked against its attribute
-   name's type, so it may be a glob whatever the type. A set defines
-   each of its members.
+3. A store defines an attribute name, or a value, at most once
+   ([Problems](#problems), `duplicate-property`).
+4. A value is in filter notation ([query language,
+   Filters](query-language.md#filters)), so it may be a glob or a set. A
+   set defines each of its members. Whether
+   a value fits the type of its attribute name is checked after
+   merging stores ([Merging stores 6](#merging-stores)).
 5. A definition defines the value it is written as ([query language,
    Filters](query-language.md#filters)): a definition of
    `repo=example/*` defines the glob, not the repos it matches.
@@ -179,6 +200,135 @@ the order the call lists them (a call parameter, which this spec doesn't
 specify), and the memos of one store as the store orders them. It is
 never derived from slugs or store names.
 
+The implementation may add a store to a call that the call doesn't
+list. The user can turn off each store the implementation adds.
+
+## Injected attributes
+
+A call's injected attributes ([query language,
+Model](query-language.md#model)) and the types of its attribute names
+come from the stores the call loads. The implementation assigns no
+type and injects no attribute of its own, except through an extension
+([query language, Extensions](query-language.md#extensions)).
+
+### Value sources
+
+A store has two value sources: its static values and its injector. A
+store's injected attributes are every attribute either of them
+supplies. Several attributes with the same attribute name are
+alternatives ([query language, Covers 3](query-language.md#covers)).
+
+- A **static value** is an attribute written in the store.
+- An **injector** is a program the implementation runs, with its
+  arguments, to obtain attributes ([Injectors](#injectors)).
+
+A static value or an attribute from an injector whose value doesn't
+fit the type of its attribute name is a malformed injected attribute
+([query language, Notifications 5](query-language.md#notifications)).
+
+### Injectors
+
+A store may have an injector for Linux, for macOS, for Windows, for
+every operating system but Windows, and for any operating system. The
+implementation runs at most one injector of a store. It runs the first
+of these that the store has:
+
+- the injector for the operating system the implementation runs on;
+- the injector for every operating system but Windows, except on
+  Windows;
+- the injector for any operating system.
+
+1. An injector's program is a script the store carries, or else the
+   program the operating system finds for its name as a command. A
+   store carries zero or more scripts, each a named file. The
+   implementation runs the program without a shell.
+2. The injector inherits the implementation's environment, with these
+   variables added:
+   - `MEMO_TRANSPORT`: the transport the call came through ([query
+     language, Model](query-language.md#model)), `cli` for a command
+     line and `mcp` for the Model Context Protocol. The implementation
+     names any other transport.
+   - `MEMO_MCP_META`: for a call through the Model Context Protocol at
+     protocol version 2026-07-28 or later, the call's `_meta` object as
+     JSON. It contains the client's name and version.
+3. The injector writes its attributes to standard output, one line
+   each, in raw form ([query language,
+   Notifications](query-language.md#notifications)). One carriage return (0x0D) right before the line feed is
+   dropped. A blank line ([output, Layout 2](output.md#layout)) is
+   skipped.
+4. A line without `=`, or with an attribute name the query language
+   can't read ([query language, Filters](query-language.md#filters),
+   `name`), is the problem `injector`, with the line as its detail. The
+   rest of the output stands. A line whose attribute name starts with `@`
+   belongs to its extension. Without the extension, the line is
+   ignored and not reported.
+5. A line `NAME=PROBLEM DETAIL` on standard error is the problem
+   PROBLEM, with a detail that names the store, the attribute name NAME
+   and DETAIL. Any other text on standard error is one `injector`
+   problem with that text as its detail, also when the injector
+   succeeds.
+6. An injector **fails** when it exits with a status other than zero,
+   when it can't start, or when it runs past the implementation's time
+   limit. The implementation chooses the time limit, and the user can
+   change it. A failed injector supplies no attributes, not even those
+   it wrote. Its failure is the problem `injector`, with a detail that
+   says why. The store's static values still count, and the store
+   still claims the attribute names it types ([Merging
+   stores](#merging-stores)).
+7. The implementation may refuse to run a store's injector. A refused
+   injector supplies no attributes, and its store still claims the
+   attribute names it types. Each refusal is the problem `refused`.
+   Which stores may run their injectors is set in the implementation's
+   configuration, by where a store is loaded from, never by its name,
+   since any store can state any name. An injector is code that comes
+   with its store, and loading a store doesn't make its code trusted.
+   By default, the implementation therefore runs only the injectors of
+   the stores it adds to a call itself ([Memo order](#memo-order)),
+   since those come with the implementation.
+
+### Merging stores
+
+One store, or the call, may supply several attributes with the same
+attribute name. Stores are therefore merged per attribute name: all of
+a notification's attributes with one attribute name come from one
+store, or from the call.
+
+1. A store **claims** each attribute name it types ([Types](#types)),
+   whether or not it supplies an attribute with it.
+2. An attribute name's **owner** is the last store that claims it, in
+   the order the call lists stores ([Memo order](#memo-order)). The
+   owner supplies the attribute name's type, its definition and its
+   injected attributes. Earlier stores' types, definitions and
+   attributes for that attribute name are ignored. An owner that
+   supplies no attribute with the attribute name leaves it without
+   injected attributes, also when its injector failed or was refused.
+3. An attribute name that no store claims has the type `string`.
+4. The call's explicit attributes are merged last, and supply
+   attributes only. For each attribute name the call passes, the
+   explicit attributes with that attribute name replace the owner's
+   injected attributes. A malformed explicit attribute whose attribute
+   name can be read ([query language, Notifications
+   5](query-language.md#notifications)) replaces them too. The type and
+   the definition remain the owner's.
+5. A definition of a value doesn't make its store claim the attribute
+   name. Definitions of values are merged per attribute name and value:
+   a store's definition of a value replaces an earlier store's
+   definition of a value that reads the same ([query language,
+   Filters](query-language.md#filters)). When a store claims an
+   attribute name with a type other than that of the previous store
+   that claims it, the earlier stores' definitions of its values are
+   ignored.
+6. The value of a definition is checked against its attribute name's
+   type as the value of an `=` constraint is ([query language,
+   Types](query-language.md#types)): `priority=high` and `priority=*`
+   don't fit a `number`. A definition whose value doesn't fit is
+   broken ([Problems](#problems), `property`).
+7. A store that claims an attribute name with a type other than that of
+   the previous store that claims it is a problem (`retyped`). A
+   definition that replaces an earlier store's definition (2, 5) and
+   differs from it in any byte is a problem (`redefined`). Both are
+   resolved as 2 and 5 specify.
+
 ## Problems
 
 An implementation that finds a problem in the loaded stores omits the
@@ -204,14 +354,20 @@ last occurrence. Earlier occurrences are not checked.
 | `store` | A broken name or description, or a store property this spec doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. A store whose name is omitted is unnamed. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([query language, Model](query-language.md#model)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
-| `property` | A broken import, definition or annotation. | The property. |
+| `property` | A broken import, type, definition, injector, script or annotation. | The property. |
 | `duplicate-property` | A property that doesn't repeat is stated more than once. | Nothing. |
 | `import` | An import of a name no loaded store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
+| `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Types](#types)). | The definition or the attribute. |
+| `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 7](#merging-stores)). | Nothing. |
+| `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 7](#merging-stores)). | Nothing. |
+| `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
+| `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
 | `cycle` | Memos ordered both before and after each other by their `before` and `after` pragmas, directly or through other memos ([output, Order 2](output.md#order)). | Nothing. |
 
 The detail of a problem names the store, then the memo or property. For
 a `cycle` problem, it names every memo of the cycle by its store and
-slug, in store order. A detail names a store by its name, or, for an
+slug, in store order. For a `retyped` or `redefined` problem, it names
+both stores. A detail names a store by its name, or, for an
 unnamed store, by where the implementation found it. The output spec
 specifies how problems are shown ([output, Reports](output.md#reports)).
 
@@ -228,3 +384,9 @@ Valid but likely mistakes, which linters may check:
    an attribute name or value used by a filter that no loaded store
    defines.
 6. A store whose memo version is older than that of a store it imports.
+7. A store with an injector for any operating system beside injectors
+   for Windows and for every operating system but Windows: it never
+   runs.
+8. A `version` value in a store, in a filter, a definition or a static
+   value, whose release components don't all start with a digit
+   ([query language, Version values](query-language.md#version-values)).

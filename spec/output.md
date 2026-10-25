@@ -235,7 +235,8 @@ lines are about the reader's own call, which the reader can fix.
    whether or not anything was omitted from the answer because of it.
    PROBLEM is the name the problem's definition assigns it: in the
    [store model's Problems](store-model.md#problems), in an encoding, in
-   the implementation or in another spec. DETAIL is printed last and
+   the implementation, in another spec, or in an injector's report
+   ([store model, Injectors 5](store-model.md#injectors)). DETAIL is printed last and
    names where the problem is. The implementation defines the form of
    DETAIL, beyond what the problem's definition requires it to name.
 4. Report lines are always printed first, before any scope line:
@@ -294,18 +295,12 @@ printed first, as in a `get` answer ([Reports](#reports)).
    tags separated by spaces. A space follows the brackets when a
    definition follows. The rest of the comment is a definition. A
    definition that starts with `[` is printed with a `\` before it.
-5. The definitions of an attribute name and of an attribute are
-   collected from every loaded store ([store model,
-   Definitions](store-model.md#definitions)), in store order. The
-   definitions of an attribute name that starts with `@`, and of its
-   attributes, are listed only through its extension ([query language,
+5. The definition of an attribute name or of an attribute is the one
+   that remains after merging stores ([store model, Merging
+   stores](store-model.md#merging-stores)). The definitions of an
+   attribute name that starts with `@`, and of its attributes, are
+   listed only through its extension ([query language,
    Extensions](query-language.md#extensions)).
-6. An attribute name or attribute with several definitions has one
-   definition per line. The first is printed in its comment. Each other
-   one is printed on a line of its own below it. That line has its `#`
-   under the first one's `#`, counted in bytes, and a space after the
-   `#`.
-   Byte-identical definitions are printed once.
 
 ```
 OK
@@ -320,7 +315,6 @@ OK
 
 activity
 activity=writing # Prose about concepts and ideas that stands on its own
-                 # Text about how a tool works, once it no longer follows the tool
 activity=authoring # Text that tells its reader what to do
 ```
 
@@ -385,7 +379,7 @@ Whatever its wording, the instruction conveys:
     is not part of it. A line marked `matching=glob` represents any
     value it matches. Every other line, without its comment, can be
     copied unchanged into a lookup. An attribute name without a `type=`
-    has the type `string`. Several definitions are alternatives.
+    has the type `string`.
 
 [^subsumption]: As in description logics, where concept C is subsumed
     by D when every instance of C is an instance of D.
