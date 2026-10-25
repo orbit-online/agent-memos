@@ -64,7 +64,7 @@ and query language version are determined by its memo version
 |---|---|---|
 | memo version | yes | The memo version of the store ([versions, What a store states](versions.md#what-a-store-states)). |
 | output version | yes | The output version of the store ([versions, What a store states](versions.md#what-a-store-states)). |
-| name | no | The store's name. |
+| name | yes | The store's name. |
 | description | no | What the store contains, as prose. An implementation never prints it. |
 | imports | no | Zero or more imports ([Imports](#imports)). |
 | types | no | Zero or more types of attribute names ([Types](#types)). |
@@ -75,9 +75,9 @@ and query language version are determined by its memo version
 
 ### Name
 
-The name identifies the store. Nothing resolves it to a location. A
-store without a name can't be imported. Two stores with the same name
-are a problem ([Problems](#problems), `duplicate-store`).
+The name identifies the store. Nothing resolves it to a location. Two
+stores with the same name are a problem ([Problems](#problems),
+`duplicate-store`).
 
 A name is one or more bytes other than line feed (0x0A) and carriage
 return (0x0D). Two names are the same only if their bytes are.
@@ -290,7 +290,9 @@ notification's attributes with one attribute name come from one store,
 or from the call.
 
 1. A store **claims** each attribute name it types ([Types](#types)),
-   whether or not its value sources have an attribute with it.
+   whether or not its value sources have an attribute with it. A store
+   with a `mistyped` type ([Problems](#problems)) still claims the
+   attribute name, which then matches nothing.
 2. The **last claimant** of an attribute name is the last store that
    claims it, in store order ([Memo order](#memo-order)). The type of
    the attribute name, its definition and its injected attributes are
@@ -323,11 +325,11 @@ or from the call.
 
 An implementation that finds a problem in a store omits the part the
 table names, reports the problem by its name, and uses the rest. This
-section applies to every rule this spec calls a problem.
-Omitting a part only ever removes instructions from what the
-implementation prints: it never adds one or changes the text of one. An
-encoding or the Versions spec names the problems its own rules add. This
-section applies to them.
+section applies to every rule this spec calls a problem. Omitting a
+memo, a filter, an attribute, a type or a store only ever removes
+instructions from what the implementation prints: it never adds one or
+changes the text of one. An encoding or the Versions spec names the
+problems its own rules add. This section applies to them.
 
 A store omitted as a whole participates in neither `duplicate-store`
 nor imports.
@@ -340,12 +342,13 @@ last occurrence. Earlier occurrences are not checked.
 
 | Problem | Rule | Omitted |
 |---|---|---|
-| `store` | A broken name or description, or a store property this spec doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. A store whose name is omitted is unnamed. |
+| `store` | A missing or broken name, a broken description, or a store property this spec doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([query language, Model](query-language.md#model)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
-| `property` | A broken import, type, definition, injector, script or annotation. | The property. |
+| `property` | A broken import, definition, injector, script or annotation. | The property. |
 | `duplicate-property` | A property that doesn't repeat is stated more than once. | Nothing. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
+| `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Types](#types)). | Every filter that constrains the attribute name, and every attribute with it. The store still claims the attribute name. |
 | `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Types](#types)). | The definition or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |

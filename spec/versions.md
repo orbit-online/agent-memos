@@ -49,8 +49,7 @@ A store's encoding specifies how the store states them.
    omitted as the store model specifies ([store model,
    Problems](store-model.md#problems)), so a newer minor only ever
    removes instructions. The store also has a `version` problem
-   ([Problems](#problems)), so the user learns that the implementation
-   needs upgrading.
+   ([Problems](#problems)).
 3. An implementation that prints only an older minor output version
    rejects the store.
 4. An implementation that can't read the store's encoding version
