@@ -1,8 +1,8 @@
 /*
  * spec/output.md Order 1 to 4, against Requirements 3 and 4.
  *
- * Blocks are the memos in the result; `Hidden` memos are loaded memos
- * outside it, which only order through Order 1. Blocks are ranked by
+ * Blocks are the memos in the result; `Hidden` memos are memos of the
+ * stores outside it, which only order through Order 1. Blocks are ranked by
  * store order (store model, Memo order). Scopes are atoms with a strict
  * partial order `broader` (Scope 2; output.als checks that the narrower
  * check is transitive), one atom per scope after Scope 5's sameness.
@@ -72,29 +72,32 @@ fun lines[x: Ord]: Int {
 // Order 3: "The answer's scopes form a tree. `general` is the root. The
 // candidate parents of a scope are the other scopes in the answer that
 // it is narrower than (Scope 2). Its parent is a candidate that no
-// other candidate is narrower than. When several candidates qualify,
-// the parent is the one earliest in store order ... A scope's place in
-// store order is that of its earliest memo. Siblings are ordered by
-// store order."
+// other candidate is narrower than. The place of a scope in store order
+// is that of its earliest memo (store model, Memo order). When several
+// candidates qualify, the parent is the one earliest in store order.
+// Siblings are ordered by store order."
 fun place[s: Sc]: Block { bo/min[scope.s] }
 pred placedBefore[s, t: Sc] { bo/lt[place[s], place[t]] }
 fun narrowest[s: Sc]: set Sc { { t: s.broader | no u: s.broader | t in u.broader } }
 fun par: Sc -> Sc {
   { s, t: Sc | t in narrowest[s] and no u: narrowest[s] - t | placedBefore[u, t] }
 }
-// "The tree's pre-order is a scope, then everything below it, then its
-// next sibling."
+// "The tree is read in pre-order: a scope, then everything below it,
+// then its next sibling."
 pred preBefore[s, t: Sc] {
   s != t and (s in t.^par or
     some a: s.*par, b: t.*par | a != b and a.par = b.par and placedBefore[a, b])
 }
-// Order 4: "A block is available once every block that 1 and 2 order
-// before it has been printed. The next block is the earliest available
-// block, in store order, of the current scope. When the current scope
-// has none, it's the earliest available block of the first scope in
-// this list: the scopes with an available block, none of whose blocks
-// waits on a block of another scope, in pre-order; then the other
-// scopes with an available block, in pre-order."
+// Order 4: "A block **waits on** another block that is ordered before it
+// (1, 2) and not yet printed. A block is available when it waits on no
+// block. The current scope is the scope of the block printed last.
+// Before the first block there is no current scope. The next block is
+// the earliest available block, in store order, of the current scope.
+// When the current scope has none, the next block is the earliest
+// available block of the first scope in pre-order that has an available
+// block and no block that waits on a block of another scope. When no
+// scope qualifies, it is the earliest available block of the first
+// scope in pre-order that has an available block."
 // At step i the blocks before position i are printed.
 fun printed[x: Ord, i: Int]: set Block { { k: x.o.inds | k < i }.(x.o) }
 fun available[x: Ord, i: Int]: set Block {

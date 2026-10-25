@@ -8,10 +8,10 @@
 module store_model
 
 // ---------------------------------------------------------------------
-// Problems: "A store omitted as a whole is not loaded: it participates
-// in neither `duplicate-store` nor imports." `duplicate-store`: "A store
-// has the same name as one before it in store order", omitted: "The
-// later store". The rule refers to itself: whether a store is omitted
+// Problems: "A store omitted as a whole participates in neither
+// `duplicate-store` nor imports." `duplicate-store`: "A store has the
+// same name as one before it in store order", omitted: "The later
+// store". The rule refers to itself: whether a store is omitted
 // depends on which earlier stores are. The checks ask whether that has
 // exactly one answer.
 

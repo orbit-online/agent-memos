@@ -42,10 +42,10 @@ fact {
 pred enabledAs[st: lone State] { st != Disabled }
 
 // duplicate-store: "A store has the same name as one before it in store
-// order", omitted: "The later store". "A store omitted as a whole ...
+// order", omitted: "The later store". "A store omitted as a whole
 // participates in neither `duplicate-store` nor imports", so the rule
 // refers to itself; store_model.als checks it has one answer. `nm` is
-// the name each store is loaded with, `out` the stores omitted.
+// the name of each store, `out` the stores omitted.
 pred duplicates[out: set St, nm: St -> lone SName] {
   all s: St | s in out iff some t: so/prevs[s] - out | some s.nm and t.nm = s.nm
 }
