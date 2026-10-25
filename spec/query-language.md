@@ -60,7 +60,7 @@ The line between the two isn't sharp: a path can be what an instruction
 is about as much as where it is delivered. Nothing in the query language
 depends on it.
 
-Attributes also differ in who supplies them:
+Attributes also differ in their source:
 
 - **Explicit**: passed by the caller (`topic=memos`, `hook=startup`,
   `path=~/src/app`).

@@ -216,9 +216,9 @@ type and injects no attribute of its own, except through an extension
 ### Value sources
 
 A store has two value sources: its static values and its injector. A
-store's injected attributes are every attribute either of them
-supplies. Several attributes with the same attribute name are
-alternatives ([query language, Covers 3](query-language.md#covers)).
+store's injected attributes are every attribute from either of them.
+Several attributes with the same attribute name are alternatives ([query
+language, Covers 3](query-language.md#covers)).
 
 - A **static value** is an attribute written in the store.
 - An **injector** is a program the implementation runs, with its
@@ -275,32 +275,32 @@ of these that the store has:
 6. An injector **fails** when it exits with a status other than zero,
    when it can't start, or when it runs past the implementation's time
    limit. The implementation chooses the time limit. A failed injector
-   supplies no attributes, not even those it wrote. Its failure is the
+   injects no attributes, not even those it wrote. Its failure is the
    problem `injector`, with a detail that says why.
 7. The implementation may refuse to run a store's injector. A refused
-   injector supplies no attributes. Each refusal is the problem
+   injector injects no attributes. Each refusal is the problem
    `refused`. A refusal never depends on the name a store states, since
    any store can state any name.
 
 ## Merging stores
 
-One store, or the call, may supply several attributes with the same
-attribute name. Stores are therefore merged per attribute name: all of
-a notification's attributes with one attribute name come from one
-store, or from the call.
+Several attributes from one store, or from the call, may have the same
+attribute name. Stores are therefore merged per attribute name: all of a
+notification's attributes with one attribute name come from one store,
+or from the call.
 
 1. A store **claims** each attribute name it types ([Types](#types)),
-   whether or not it supplies an attribute with it.
+   whether or not its value sources have an attribute with it.
 2. An attribute name's **owner** is the last store that claims it, in
-   store order ([Memo order](#memo-order)). The owner supplies the
-   attribute name's type, its definition and its injected attributes.
-   Earlier stores' types, definitions and
-   attributes for that attribute name are ignored. When the owner
-   supplies no attribute with that attribute name, no store does, also
-   when the owner's injector failed or was refused.
+   store order ([Memo order](#memo-order)). The type of the attribute
+   name, its definition and its injected attributes are those of the
+   owner. Earlier stores' types, definitions and attributes for that
+   attribute name are ignored. When the owner has no attribute with that
+   attribute name, the notification has none from any store, also when
+   the owner's injector failed or was refused.
 3. An attribute name that no store claims has the type `string`.
-4. The call's explicit attributes are merged last, and supply attributes
-   only. For each attribute name the call passes, the explicit
+4. The call's explicit attributes are merged last, and have no type or
+   definition. For each attribute name the call passes, the explicit
    attributes with that attribute name replace the owner's injected
    attributes. A malformed explicit attribute whose attribute name can
    be read ([query language, Notifications
