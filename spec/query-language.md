@@ -234,7 +234,8 @@ attribute name has a type that isn't ordered or its value is a set.
 
 When a constraint is checked ([Covers](#covers)), each value is first
 read ([Filters](#filters)). The values are then compared by the
-equality of their type, or, in an ordering constraint, by its order.
+equality of their type, or, in an ordering constraint, by the order of
+their type.
 
 A glob always matches the whole value: `go*` doesn't match `ago`, and
 `foo` doesn't match `~/x/foo`. Of the types above, only `string` and
