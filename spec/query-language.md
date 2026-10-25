@@ -78,9 +78,6 @@ The two distinctions are independent: the implementation may inject a
 classification attribute into a notification. An explicit attribute may
 be a situation, such as `path` or `hook`.
 
-The query language doesn't specify call parameters, such as which
-memos to search, in which order, or whether to include disabled memos.
-
 ## Requirements
 
 Informative. Why the language is shaped the way it is. Each requirement

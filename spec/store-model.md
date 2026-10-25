@@ -193,26 +193,22 @@ A memo reference is **qualified** when it names the store the memo is
 in, and **unqualified** when it names only a slug. An unqualified memo
 reference refers to a memo in the store that contains it.
 
-A memo reference that resolves to no memo is valid: a store may refer to
-memos in stores the caller didn't load. A linter may check for such
-references ([Linting 3](#linting)).
+A memo reference that resolves to no memo is valid. A linter may check
+for such references ([Linting 3](#linting)).
 
 ## Memo order
 
 A store orders its memos. Each encoding specifies how they are ordered.
-The **store order** is the order of the memos across stores: stores in
-the order the call lists them (a call parameter, which this spec doesn't
-specify), and the memos of one store as the store orders them. It is
-never derived from slugs or store names.
-
-The implementation may add a store to a call that the call doesn't
-list. The user can turn off each store the implementation adds.
+The implementation orders the stores it loads. The **store order** is
+the order of the memos across stores: stores in that order, and the
+memos of one store as the store orders them. It is never derived from
+slugs or store names.
 
 ## Injected attributes
 
 A call's injected attributes ([query language,
 Model](query-language.md#model)) and the types of its attribute names
-come from the stores the call loads. The implementation assigns no
+come from the loaded stores. The implementation assigns no
 type and injects no attribute of its own, except through an extension
 ([query language, Extensions](query-language.md#extensions)).
 
@@ -283,13 +279,8 @@ of these that the store has:
 7. The implementation may refuse to run a store's injector. A refused
    injector supplies no attributes, and its store still claims the
    attribute names it types. Each refusal is the problem `refused`.
-   Which stores may run their injectors is set in the implementation's
-   configuration, by where a store is loaded from, never by its name,
-   since any store can state any name. An injector is code that comes
-   with its store, and loading a store doesn't make its code trusted.
-   By default, the implementation therefore runs only the injectors of
-   the stores it adds to a call itself ([Memo order](#memo-order)),
-   since those come with the implementation.
+   A refusal never depends on the name a store states, since any store
+   can state any name.
 
 ### Merging stores
 
@@ -301,9 +292,9 @@ store, or from the call.
 1. A store **claims** each attribute name it types ([Types](#types)),
    whether or not it supplies an attribute with it.
 2. An attribute name's **owner** is the last store that claims it, in
-   the order the call lists stores ([Memo order](#memo-order)). The
-   owner supplies the attribute name's type, its definition and its
-   injected attributes. Earlier stores' types, definitions and
+   store order ([Memo order](#memo-order)). The owner supplies the
+   attribute name's type, its definition and its injected attributes.
+   Earlier stores' types, definitions and
    attributes for that attribute name are ignored. When the owner
    supplies no attribute with that attribute name, no store does, also
    when the owner's injector failed or was refused.
