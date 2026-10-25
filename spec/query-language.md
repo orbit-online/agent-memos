@@ -170,6 +170,8 @@ escape     = "\" ( %x00-09 / %x0B-FF )
 glob       = "*" / "?"
 ```
 
+A value that the `value` rule matches is in **filter notation**.
+
 - Notation is never ambiguous: a byte is escaped wherever it would
   otherwise be read with its meaning.
 - Only the bytes the notation uses, and `[` and `]`, are reserved:
@@ -370,6 +372,9 @@ value, every byte literal. Lookups and listing lines ([output,
 Listings](output.md#listings)) use the same form, so an agent copies an
 attribute unchanged from one to another, or into a call.
 
+An attribute's **raw form** is its attribute name, `=`, and the bytes
+of its value, every byte literal. Nothing in it is escaped.
+
 Each transport defines how a call passes the written notification.
 A transport that can't transmit a byte of a written attribute still
 passes the attribute on, as malformed (5).
@@ -399,8 +404,8 @@ passes the attribute on, as malformed (5).
      the correct one.
    - A malformed injected attribute is omitted, for covers and overlaps
      alike. Every malformed injected attribute is reported as the
-     problem `injected`, with the attribute as its detail, whether or
-     not it would have been part of the notification.
+     problem `injected`, with the attribute in raw form as its detail,
+     whether or not it would have been part of the notification.
 
 ## Matching
 
