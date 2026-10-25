@@ -3,7 +3,7 @@
  *
  * Versions are pairs of small numbers. An implementation reads memo and
  * encoding versions up to a highest minor per major it supports, and
- * prints one output version, its own (Output versions 3).
+ * prints one output version, its own (Output versions 2).
  */
 module versions
 
