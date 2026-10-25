@@ -99,13 +99,13 @@ names the rules that follow from it.
 
 1. **Portability.** Instructions written for one implementation work in
    another, whatever format it stores them in. ([Lookups](#lookups),
-   [Versions](#versions).)
+   [Query versions](#query-versions).)
 2. **Locality.** A memo states only the conditions that are relevant to
    its instruction. ([Covers 2](#covers): attributes a filter
    doesn't constrain are ignored.)
 3. **Open vocabulary.** Facets and injected attributes can be added
    without a registry. A new attribute never stops memos written before
-   it from matching. ([Model](#model); [Covers 2](#covers).)
+   it from matching. ([Query terms](#query-terms); [Covers 2](#covers).)
 4. **Gating on demand.** A filter that constrains a facet can only cover
    notifications containing that facet. ([Covers 4](#covers).)
 5. **No combinatorial writing.** Neither a memo nor a call spells out
@@ -127,12 +127,12 @@ names the rules that follow from it.
    ([Overlaps](#overlaps).)
 9. **Versions.** Every filter, notification and lookup is read at a
    known version, so a change to the language has a source and a target
-   version. ([Versions](#versions).)
+   version. ([Query versions](#query-versions).)
 
 ### Query versions
 
 Versions are numbered as the Numbering spec
-([numbering.md](numbering.md)) specifies. One version spans everything
+([Numbering](#numbering)) specifies. One version spans everything
 this spec defines: filters, notifications and lookups.
 
 1. The same meaning under two minor versions is:
@@ -490,7 +490,7 @@ Only text in an instruction that matches `lookup` is a lookup.
    glob is listed as a pattern: any value it matches can be passed.
 6. The query language doesn't specify how an agent carries out a lookup
    (a command, a tool call, a library call) or how the answer is printed
-   ([output](output.md)).
+   ([output](#output)).
 
 ### Extensions
 
@@ -521,10 +521,10 @@ Informative.
 Version: model 1.0.
 
 This spec specifies what a store contains and the meaning of its
-contents, whatever encoding ([Model](#model)) the store is stored in,
-such as txtar ([encodings/txtar.md](encodings/txtar.md)). Words the
-query language ([query-language.md](query-language.md)) defines have the
-same meaning in this spec.
+contents, whatever encoding ([Store terms](#store-terms)) the store is
+stored in, such as txtar ([encodings/txtar.md](encodings/txtar.md)).
+Words the query language ([Query language](#query-language)) defines
+have the same meaning in this spec.
 
 ### Store terms
 
@@ -561,9 +561,9 @@ reject only on the same grounds.
 ### Store versions
 
 Versions are numbered as the Numbering spec
-([numbering.md](numbering.md)) specifies. A store's store model version
+([Numbering](#numbering)) specifies. A store's store model version
 and query language version are determined by its memo version
-([versions, Memo versions](versions.md#memo-versions)).
+([versions, Memo versions](#memo-versions)).
 
 1. A store has the same meaning across minor versions when it contains
    the same memos with the same properties and has the same problems.
@@ -576,12 +576,12 @@ and query language version are determined by its memo version
 
 | Property | Required | Value |
 |---|---|---|
-| memo version | yes | The memo version of the store ([versions, What a store states](versions.md#what-a-store-states)). |
-| output version | yes | The output version of the store ([versions, What a store states](versions.md#what-a-store-states)). |
+| memo version | yes | The memo version of the store ([versions, What a store states](#what-a-store-states)). |
+| output version | yes | The output version of the store ([versions, What a store states](#what-a-store-states)). |
 | name | yes | The store's name. |
 | description | no | What the store contains, as prose. An implementation never prints it. |
 | imports | no | Zero or more imports ([Imports](#imports)). |
-| types | no | Zero or more types of attribute names ([Types](#types)). |
+| types | no | Zero or more types of attribute names ([Typing](#typing)). |
 | definitions | no | Zero or more definitions ([Definitions](#definitions)). |
 | static values | no | Zero or more attributes ([Value sources](#value-sources)). |
 | injectors | no | Injectors for operating systems ([Injectors](#injectors)). |
@@ -590,8 +590,8 @@ and query language version are determined by its memo version
 #### Name
 
 The name identifies the store. Nothing resolves it to a location. Two
-stores with the same name are a problem ([Problems](#problems),
-`duplicate-store`).
+stores with the same name are a problem ([Store
+problems](#store-problems), `duplicate-store`).
 
 A name is one or more bytes other than line feed (0x0A) and carriage
 return (0x0D). Two names are the same only if their bytes are.
@@ -599,21 +599,21 @@ return (0x0D). Two names are the same only if their bytes are.
 #### Imports
 
 An import names another store by its name. An import of a name no store
-has is a problem ([Problems](#problems), `import`).
+has is a problem ([Store problems](#store-problems), `import`).
 
 #### Typing
 
 A type assigns an attribute name one of the query language's types
-([query language, Types](query-language.md#types)). A store types an
+([query language, Types](#types)). A store types an
 attribute name at most once. An attribute name that starts with `@`
 has no type in a store: its extension assigns it one ([query language,
-Extensions](query-language.md#extensions)).
+Extensions](#extensions)).
 
 A definition of an attribute name ([Definitions](#definitions)), or an
 attribute from the value sources of its store ([Value
 sources](#value-sources)), whose attribute name the store doesn't type
-is a problem ([Problems](#problems), `untyped`). A definition of a value
-needs no type.
+is a problem ([Store problems](#store-problems), `untyped`). A
+definition of a value needs no type.
 
 #### Definitions
 
@@ -621,25 +621,25 @@ A definition describes an attribute name or a value of one, as one line
 of prose.
 
 1. An attribute name that starts with `@` belongs to an extension
-   ([query language, Extensions](query-language.md#extensions)). A store
+   ([query language, Extensions](#extensions)). A store
    may define it or its values like any other.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
 3. A store defines an attribute name at most once, and values that read
-   the same ([query language, Filters](query-language.md#filters)) at
+   the same ([query language, Filters](#filters)) at
    most once.
 4. A value is in filter notation ([query language,
-   Filters](query-language.md#filters)), so it may be a glob or a set. A
+   Filters](#filters)), so it may be a glob or a set. A
    definition of a set is a separate definition of each of its members.
    Whether a value fits the type of its attribute name is checked after
    merging stores, as 5 specifies.
 5. The value a definition defines is checked against the type of its
    attribute name as the value of an `=` constraint is ([query language,
-   Types](query-language.md#types)): `priority=high` and `priority=*`
+   Types](#types)): `priority=high` and `priority=*`
    don't fit a `number`. A definition of a value that would be a problem
-   as the value of an `=` constraint is broken ([Problems](#problems),
-   `property`).
+   as the value of an `=` constraint is broken ([Store
+   problems](#store-problems), `property`).
 6. A definition defines the value it is written as ([query language,
-   Filters](query-language.md#filters)): a definition of
+   Filters](#filters)): a definition of
    `repo=example/*` defines the glob, not the repos it matches.
 
 ### Memo properties
@@ -655,20 +655,20 @@ same only if their bytes are. An encoding may restrict slugs further.
 | Pragma | Repeats | Value |
 |---|---|---|
 | `filter` | yes | A query-language filter. |
-| `before` | yes | A memo reference: the memo to order this memo before ([output, Order](output.md#order)). |
-| `after` | yes | A memo reference: the memo to order this memo after ([output, Order](output.md#order)). |
+| `before` | yes | A memo reference: the memo to order this memo before ([output, Order](#order)). |
+| `after` | yes | A memo reference: the memo to order this memo after ([output, Order](#order)). |
 | `state` | no | `enabled` or `disabled`. A memo without a `state` pragma is enabled. |
 
 1. A memo's filters are ORed ([query language, Covers
-   1](query-language.md#covers)). They are ordered as in the store.
+   1](#covers)). They are ordered as in the store.
 2. Memos that are neither absent ([Absent memos](#absent-memos)) nor
-   omitted ([Problems](#problems)) are ordered by their pragmas. Memos
-   whose `before` and `after` pragmas place each before the other,
-   directly or through other such memos, form a **cycle**. A memo is
-   **ordered before** another when it has a `before` pragma referring to
-   the other, or the other has an `after` pragma referring to it,
-   directly or through other such memos, unless the two are in one
-   cycle.
+   omitted ([Store problems](#store-problems)) are ordered by their
+   pragmas. Memos whose `before` and `after` pragmas place each before
+   the other, directly or through other such memos, form a **cycle**. A
+   memo is **ordered before** another when it has a `before` pragma
+   referring to the other, or the other has an `after` pragma referring
+   to it, directly or through other such memos, unless the two are in
+   one cycle.
 
 #### Annotations
 
@@ -691,7 +691,7 @@ A memo is **absent** from answers when:
 - an extension's rule makes it absent.
 
 An absent memo is in no answer to a lookup and has no listed filter
-([query language, Lookups 4](query-language.md#lookups)). A memo
+([query language, Lookups 4](#lookups)). A memo
 reference to it resolves as if the memo didn't exist.
 
 In every other way it is part of its store. It is checked for problems
@@ -723,18 +723,18 @@ slugs or store names.
 
 ### Injected attributes
 
-A call's injected attributes ([query language,
-Model](query-language.md#model)) and the types of its attribute names
+A call's injected attributes ([Query
+terms](#query-terms)) and the types of its attribute names
 come from the stores. The implementation assigns no
 type and injects no attribute of its own, except through an extension
-([query language, Extensions](query-language.md#extensions)).
+([query language, Extensions](#extensions)).
 
 #### Value sources
 
 A store has two value sources: its static values and its injector. A
 store's injected attributes are every attribute from either of them.
 Several attributes with the same attribute name are alternatives ([query
-language, Covers 3](query-language.md#covers)).
+language, Covers 3](#covers)).
 
 - A **static value** is an attribute written in the store.
 - An **injector** is a program the implementation runs, with its
@@ -766,8 +766,8 @@ of these that the store has:
    The implementation runs the program without a shell.
 2. The injector inherits the implementation's environment, with these
    variables added:
-   - `MEMO_TRANSPORT`: the transport the call came through ([query
-     language, Model](query-language.md#model)), `cli` for a command
+   - `MEMO_TRANSPORT`: the transport the call came through ([Query
+     terms](#query-terms)), `cli` for a command
      line and `mcp` for the Model Context Protocol. The implementation
      names any other transport.
    - `MEMO_MCP_META`: for a call through the Model Context Protocol at
@@ -775,11 +775,11 @@ of these that the store has:
      JSON. It contains the client's name and version.
 3. The injector writes its attributes to standard output, one line each,
    in raw form ([query language,
-   Notifications](query-language.md#notifications)). One carriage return
+   Notifications](#notifications)). One carriage return
    (0x0D) right before the line feed is dropped. A blank line
-   ([Model](#model)) is skipped.
+   ([Store terms](#store-terms)) is skipped.
 4. A line without `=`, or with an attribute name the query language
-   can't read ([query language, Filters](query-language.md#filters),
+   can't read ([query language, Filters](#filters),
    `name`), is the problem `injector`, with the line as its detail. A
    line whose attribute name starts with `@` belongs to its extension.
    Without the extension, the line is ignored and not reported.
@@ -805,10 +805,10 @@ attribute name. Stores are therefore merged per attribute name: all of a
 notification's attributes with one attribute name come from one store,
 or from the call.
 
-1. A store **claims** each attribute name it types ([Types](#types)),
+1. A store **claims** each attribute name it types ([Typing](#typing)),
    whether or not its value sources have an attribute with it. A store
-   with a `mistyped` type ([Problems](#problems)) still claims the
-   attribute name.
+   with a `mistyped` type ([Store problems](#store-problems)) still
+   claims the attribute name.
 2. The **last claimant** of an attribute name is the last store that
    claims it, in store order ([Memo order](#memo-order)). The type of
    the attribute name, its definition and its injected attributes are
@@ -822,12 +822,12 @@ or from the call.
    with that attribute name replace the injected attributes of the last
    claimant. A malformed explicit attribute whose attribute name can be
    read ([query language, Notifications
-   4](query-language.md#notifications)) replaces them too.
+   4](#notifications)) replaces them too.
 5. A definition of a value doesn't make its store claim the attribute
    name. Definitions of values are merged per attribute name and value:
    a store's definition of a value replaces an earlier store's
    definition of a value that reads the same ([query language,
-   Filters](query-language.md#filters)). When a store claims an
+   Filters](#filters)). When a store claims an
    attribute name with a type other than that of the previous store
    that claims it, the earlier stores' definitions of its values are
    ignored.
@@ -857,11 +857,11 @@ property this spec doesn't define, other than an extension property
 |---|---|---|
 | `store` | A missing or broken name, a broken description, or a store property this spec doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
-| `pragmas` | A broken pragma, including a filter with a problem under the query language ([query language, Model](query-language.md#model)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
+| `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terms](#query-terms)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
-| `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. The store still claims the attribute name. |
-| `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Types](#types)). | The definition or the attribute. |
+| `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Typing](#typing)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. The store still claims the attribute name. |
+| `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Typing](#typing)). | The definition or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
@@ -874,7 +874,7 @@ slug, in store order. For a `retyped` or `redefined` problem, it names
 both stores. A detail names a store by its name, or, for a store with
 a missing or broken name, by where the implementation found it. The
 output spec specifies how problems are shown ([output,
-Reports](output.md#reports)).
+Reports](#reports)).
 
 ### Linting
 
@@ -893,7 +893,7 @@ Valid but likely mistakes, which linters may check:
    runs.
 8. A `version` value in a store, in a filter, a definition or a static
    value, whose release components don't all start with a digit
-   ([query language, `version`](query-language.md#version)).
+   ([query language, `version`](#version)).
 9. A memo whose `before` or `after` pragma refers to itself.
 
 ## Output
@@ -902,14 +902,14 @@ Version: output 1.0.
 
 This spec specifies what the answer to a lookup (`` `memo:get:N` ``, ``
 `memo:list` `` or `` `memo:list:N` ``) contains and how it is laid out.
-Words the query language ([query-language.md](query-language.md)) and
-the store model ([store-model.md](store-model.md)) define have the same
+Words the query language ([Query language](#query-language)) and
+the store model ([Store model](#store-model)) define have the same
 meaning in this spec.
 
 Stores are portable between implementations, so a store's instructions
 can tell a reader only what this spec specifies about the answer. The
 implementation defines these ([query language, Lookups
-6](query-language.md#lookups)): how a lookup is carried out, how its
+6](#lookups)): how a lookup is carried out, how its
 answer reaches the reader ([Transport](#transport)), flags, diagnostics
 outside the answer, other commands, and files that deliver answers ahead
 of time to a reader that can't carry out a lookup.
@@ -921,18 +921,18 @@ of time to a reader that can't carry out a lookup.
   implementation.
 - **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
   memos that cover the notification of a call whose explicit attributes
-  are N ([query language, Lookups 2](query-language.md#lookups)); for
+  are N ([query language, Lookups 2](#lookups)); for
   `` `memo:list` `` and `` `memo:list:N` ``, the memos with a listed
-  filter ([query language, Lookups](query-language.md#lookups)). A memo
+  filter ([query language, Lookups](#lookups)). A memo
   absent from answers ([store model, Absent
-  memos](store-model.md#absent-memos)) is never in a result.
+  memos](#absent-memos)) is never in a result.
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
 - **Report line**: a line of an answer that describes a malformed
   explicit attribute ([query language, Notifications
-  4](query-language.md#notifications)) or a problem ([query language,
-  Model](query-language.md#model)).
+  4](#notifications)) or a problem ([Query
+  terms](#query-terms)).
 
 ### Output requirements
 
@@ -953,16 +953,16 @@ Informative. Each requirement names the rules that follow from it.
    Unless pragmas order them otherwise, the output is ordered by that
    tree, the way subsections follow their section. Apart from that,
    memos are printed in store order ([store model, Memo
-   order](store-model.md#memo-order)). The output then has the shape of
+   order](#memo-order)). The output then has the shape of
    a document. ([Order 2 and 3](#order).)
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
-   when they can't. ([Versions](#versions).)
+   when they can't. ([Output versions](#output-versions).)
 6. **Degradation.** A malformed attribute, or a problem in one memo or
    store, never empties the answer: the implementation omits the
    malformed attribute ([query language,
-   Notifications 4](query-language.md#notifications)), what is broken
-   ([store model, Problems](store-model.md#problems)) or what it can't
+   Notifications 4](#notifications)), what is broken
+   ([Store problems](#store-problems)) or what it can't
    transmit ([Transport](#transport)), prints a report line for it, and
    answers with the rest. ([Reports](#reports),
    [Transport](#transport).)
@@ -970,7 +970,7 @@ Informative. Each requirement names the rules that follow from it.
 ### Output versions
 
 Versions are numbered as the Numbering spec
-([numbering.md](numbering.md)) specifies.
+([Numbering](#numbering)) specifies.
 
 1. Within a major version, a new minor version changes output only in
    ways that keep instructions written for an older minor correct.
@@ -996,7 +996,7 @@ A scope informs the reader of what a block applies to.
    constraints of some clause of the other. Two constraints are the same
    when they have the same attribute name and the same operator, and
    their values read the same ([query language,
-   Filters](query-language.md#filters)). `activity=coding language=go`
+   Filters](#filters)). `activity=coding language=go`
    is narrower than `activity=coding`, `topic=memos` than
    `topic={memos,nix}`, and every scope than `general`.
 3. Two scopes are the same when each is narrower than the other.
@@ -1005,7 +1005,7 @@ A scope informs the reader of what a block applies to.
    filter is dropped.
 5. A scope with one empty clause is written `general`. Otherwise its
    clauses are joined by ` | `, in the order of the memo's filters
-   ([store model, Pragmas](store-model.md#pragmas)). The constraints in
+   ([store model, Pragmas](#pragmas)). The constraints in
    each clause are joined by a space, as in a filter.
 6. Within a clause, constraints that more blocks of the answer
    share are ordered first. Constraints that equally many blocks share
@@ -1016,14 +1016,14 @@ A scope informs the reader of what a block applies to.
 The result's memos are ordered as follows.
 
 1. When a memo is ordered before another ([store model,
-   Pragmas](store-model.md#pragmas)) and both are in the result, the
+   Pragmas](#pragmas)) and both are in the result, the
    memo is printed before the other.
 2. The answer's scopes form a tree. `general` is the root. The
    candidate parents of a scope are the other scopes in the answer that
    it is narrower than ([Scope 2](#scope)). Its parent is a candidate
    that no other candidate is narrower than. The place of a scope in
    store order is that of its earliest memo ([store model, Memo
-   order](store-model.md#memo-order)). When several candidates qualify,
+   order](#memo-order)). When several candidates qualify,
    the parent is the one earliest in store order. Siblings are ordered
    by store order. The tree is read in
    [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR):
@@ -1047,9 +1047,9 @@ Every line an answer prints ends in a line feed (0x0A).
    lines, or `OK` when there are none. The result's blocks follow in
    order. One empty line separates each block from the next.
 2. A block is the memo's instructions ([store model,
-   Instructions](store-model.md#instructions)) with each carriage return
+   Instructions](#instructions)) with each carriage return
    (0x0D) before a line feed removed, then leading and trailing blank
-   lines ([store model, Model](store-model.md#model)) removed, then a
+   lines ([Store terms](#store-terms)) removed, then a
    final line feed removed.
 3. Right before the first block, and right before every block whose
    scope differs from the scope of the previous block, a scope line is
@@ -1084,17 +1084,17 @@ lines are about the reader's own call, which the reader can fix.
 
 1. An answer has one report line, `MALFORMED: REASON: ATTRIBUTE`, per
    written attribute of a malformed explicit attribute ([query language,
-   Notifications 4](query-language.md#notifications)). Written
+   Notifications 4](#notifications)). Written
    attributes with the same bytes are counted once, however often they
    are passed. ATTRIBUTE is the written attribute ([query language,
-   Notifications](query-language.md#notifications)) as the call passed
+   Notifications](#notifications)) as the call passed
    it, escapes included, except for line feeds (4). The implementation
    defines how ATTRIBUTE shows a byte the answer's delivery can't
    transmit ([Transport](#transport)).
 2. REASON is the first of these that applies:
    - `transport`: the attribute contains a byte the call's transport
      can't transmit ([query language,
-     Notifications](query-language.md#notifications));
+     Notifications](#notifications));
    - `syntax`: it doesn't match the query language's `wattr` rule;
    - `type TYPE`: its value doesn't fit the type of its attribute
      name, TYPE.
@@ -1102,12 +1102,12 @@ lines are about the reader's own call, which the reader can fix.
    Types are written `string`, `path`, `full-date`, `partial-time`,
    `date-time`, `boolean`, `number` and `version`.
 3. The answer to a call has one report line, `BROKEN: PROBLEM: DETAIL`,
-   for each problem ([query language, Model](query-language.md#model))
+   for each problem ([Query terms](#query-terms))
    present in the call that the user has to fix. PROBLEM is the name the
-   problem's definition assigns it: in the [store model's
-   Problems](store-model.md#problems), in an encoding, in the
+   problem's definition assigns it: in [Store
+   problems](#store-problems), in an encoding, in the
    implementation, in another spec, or in an injector's report ([store
-   model, Injectors 5](store-model.md#injectors)). DETAIL is printed
+   model, Injectors 5](#injectors)). DETAIL is printed
    last and names where the problem is. The implementation defines the
    form of DETAIL, beyond what the problem's definition requires it to
    name.
@@ -1132,7 +1132,7 @@ Answer in English.
 ### Listings
 
 A `list` answer ([query language, Lookups 3 to
-5](query-language.md#lookups)) prints a line for each attribute name or
+5](#lookups)) prints a line for each attribute name or
 attribute, followed by a comment when it has a tag or a definition (4).
 Only the listed filters of the result's memos count.
 
@@ -1141,18 +1141,18 @@ Only the listed filters of the result's memos count.
    when `` `memo:list` `` doesn't list N. Then it prints one line per
    value the listed filters name for N, as an attribute: `N=VALUE`.
    Values that read the same ([query language,
-   Filters](query-language.md#filters)) are one value, printed on one
+   Filters](#filters)) are one value, printed on one
    line. VALUE is the value as read. Every reserved byte ([query
-   language, Filters](query-language.md#filters)) in it that is literal
+   language, Filters](#filters)) in it that is literal
    is escaped, at any position. A backtick is escaped too ([query
-   language, Lookups 1](query-language.md#lookups)), and so is `#` (4).
-   Nothing else is escaped. When N is omitted ([store model,
-   Problems](store-model.md#problems), `mistyped`), the answer has only
+   language, Lookups 1](#lookups)), and so is `#` (4).
+   Nothing else is escaped. When N is omitted ([Store
+   problems](#store-problems), `mistyped`), the answer has only
    its report lines, or `OK`.
 3. Lines are ordered by the first listed filter that names them: by the
    store order of its memo ([store model, Memo
-   order](store-model.md#memo-order)), then by its place among that
-   memo's filters ([store model, Pragmas 1](store-model.md#pragmas)).
+   order](#memo-order)), then by its place among that
+   memo's filters ([store model, Pragmas 1](#pragmas)).
    Lines first named by the same filter are ordered by its constraints,
    then by the order of a set's members.
 4. An attribute name's line has the tag `type=TYPE` when its type isn't
@@ -1165,10 +1165,10 @@ Only the listed filters of the result's memos count.
    definition that starts with `[` is printed with a `\` before it.
 5. The definition of an attribute name or of an attribute is the one
    that remains after merging stores ([store model, Merging
-   stores](store-model.md#merging-stores)). The definitions of an
+   stores](#merging-stores)). The definitions of an
    attribute name that starts with `@`, and of its attributes, are
    listed only through its extension ([query language,
-   Extensions](query-language.md#extensions)).
+   Extensions](#extensions)).
 
 ```
 OK
@@ -1220,8 +1220,8 @@ Informative. The implementation words the instruction itself, at the
 length a given reader needs.
 
 The instruction builds on how the agent already reads the notation
-([query language, Filters](query-language.md#filters) and
-[Types](query-language.md#types)).
+([query language, Filters](#filters) and
+[Types](#types)).
 
 Whatever its wording, the instruction conveys:
 
@@ -1255,8 +1255,8 @@ Whatever its wording, the instruction conveys:
 
 Informative. The procedure below is one way to compute [Order](#order)
 1 to 3. `memos` are the memos of the stores, without absent ones
-([store model, Absent memos](store-model.md#absent-memos)) and omitted
-ones ([store model, Problems](store-model.md#problems)). The scope rank
+([store model, Absent memos](#absent-memos)) and omitted
+ones ([Store problems](#store-problems)). The scope rank
 of a block is the place of its scope in the pre-order of [Order
 2](#order). The store rank of a block is the place of its memo in store
 order.
@@ -1300,11 +1300,11 @@ versions](#memo-versions) is a memo version.
 This spec specifies the memo versions, which versions a store states,
 and what an implementation does with a store whose versions differ from
 the versions of the implementation. The specs it covers are the query
-language ([query-language.md](query-language.md)), the store model
-([store-model.md](store-model.md)), the output spec
-([output.md](output.md)), and each encoding, such as txtar
+language ([Query language](#query-language)), the store model
+([Store model](#store-model)), the output spec
+([Output](#output)), and each encoding, such as txtar
 ([encodings/txtar.md](encodings/txtar.md)). The Numbering spec
-([numbering.md](numbering.md)) specifies how versions are numbered.
+([Numbering](#numbering)) specifies how versions are numbered.
 
 ### What a store states
 
@@ -1312,7 +1312,7 @@ language ([query-language.md](query-language.md)), the store model
   version names one store model version and one query language version
   ([Memo versions](#memo-versions)).
 - **Output version**: the oldest output version its instructions were
-  written for ([output, Versions](output.md#versions)).
+  written for ([Output versions](#output-versions)).
 - **Encoding version**: the oldest version of its encoding the store
   needs, as that encoding defines it.
 
@@ -1337,21 +1337,22 @@ A store's encoding specifies how the store states them.
 2. An implementation that supports only older minor memo versions of the
    same major uses the store, unless 1, 3 or 4 rejects it. Every part of
    the store that the implementation can't read is a problem and is
-   omitted as the store model specifies ([store model,
-   Problems](store-model.md#problems)), so a newer minor only ever
+   omitted as the store model specifies ([Store
+   problems](#store-problems)), so a newer minor only ever
    removes instructions. The store also has a `version` problem
-   ([Problems](#problems)).
+   ([Version problems](#version-problems)).
 3. An implementation that prints only an older minor output version
    rejects the store.
 4. An implementation that can't read the store's encoding version
    rejects the store. This applies to a newer minor encoding version
    too.
-5. A rejected store has a `version` problem ([Problems](#problems)).
+5. A rejected store has a `version` problem ([Version
+   problems](#version-problems)).
 
 ### Version problems
 
-This spec adds one problem to those of the store model ([store model,
-Problems](store-model.md#problems)).
+This spec adds one problem to those of the store model ([Store
+problems](#store-problems)).
 
 | Problem | Rule | Omitted |
 |---|---|---|

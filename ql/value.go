@@ -1,4 +1,4 @@
-// Package ql implements the memo query language (spec/query-language.md):
+// Package ql implements the memo query language (spec/memo.md, Query language):
 // filters, notifications, types, globs, covers, overlaps and lookups.
 package ql
 

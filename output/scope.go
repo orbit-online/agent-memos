@@ -1,4 +1,4 @@
-// Package output is what an implementation prints (spec/output.md):
+// Package output is what an implementation prints (spec/memo.md, Output):
 // scopes, order, layout, reports and listings.
 package output
 

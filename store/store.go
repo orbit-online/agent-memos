@@ -1,6 +1,6 @@
-// Package store is the memo store model (spec/store-model.md) and the
-// versions rules (spec/versions.md): what a store contains, whatever
-// encoding it is stored in, and the checks across loaded stores.
+// Package store is the memo store model (spec/memo.md, Store model) and
+// the versions rules (spec/memo.md, Versions): what a store contains,
+// whatever encoding it is stored in, and the checks across loaded stores.
 package store
 
 import (

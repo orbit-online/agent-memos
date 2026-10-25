@@ -75,7 +75,7 @@ func groups(blocks []*block) []*group {
 }
 
 // order prints blocks as Order 1 to 4 specify, following the informative
-// procedure in output.md.
+// Order procedure in spec/memo.md.
 func order(set *store.Set, blocks []*block, gs []*group) []*block {
 	comp, _ := set.Components()
 	edges := set.Edges()

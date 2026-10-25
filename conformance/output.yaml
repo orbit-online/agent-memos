@@ -1,4 +1,4 @@
-# Conformance cases for spec/output.md.
+# Conformance cases for spec/memo.md, Output.
 #
 # Every case has a `rule` (see query-language.yaml), `stores` (txtar
 # files in store order, named store-N while unnamed), a `lookup` (the

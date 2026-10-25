@@ -1,4 +1,4 @@
-# Conformance cases for spec/store-model.md across loaded stores.
+# Conformance cases for spec/memo.md, Store model, across loaded stores.
 #
 # Every case has a `rule` (see query-language.yaml) and `stores`: txtar
 # files in store order, each named store-N (N from 1) while it has no

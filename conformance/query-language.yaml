@@ -1,4 +1,4 @@
-# Conformance cases for spec/query-language.md.
+# Conformance cases for spec/memo.md, Query language.
 #
 # Every case has a `rule`: the spec file without `.md`, `#`, the section
 # anchor, and optionally `/N` for the numbered rule. Then one of:
