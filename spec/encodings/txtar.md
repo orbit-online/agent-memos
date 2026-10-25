@@ -81,8 +81,8 @@ at v0.52.0.
    entry's name. If nothing remains, the line is not a marker line.
 2. An entry starts at its marker line and runs to the next marker line
    or the end of the file. The lines in between are its content.
-3. Text before the first marker line is the store's comment. It is
-   free-form: any text is valid there. An implementation ignores it.
+3. Text before the first marker line is the store's comment. An
+   implementation ignores it.
 4. A file that doesn't end in a line feed is read as if it did.
 
 ### Entry names
@@ -94,24 +94,17 @@ at v0.52.0.
    store can be extracted to a directory tree. Both checks compare names
    byte for byte. When an entry name appears more than once, the
    implementation uses the last entry. Earlier entries with that name
-   are not checked. Names that differ only in ways a file system
-   ignores, such as case or Unicode normalization, are valid. Each
-   extractor defines how it handles them.
+   are not checked.
 3. An entry whose first element is `store` belongs to the store. Every
    other entry named `SLUG/SECTION` belongs to the memo SLUG.
 4. An entry with any element that starts with `@` (0x40) belongs to the
    author (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An
    implementation ignores it beyond [Entry names 1 and 2](#entry-names).
-   A slug that starts with `@` therefore names no memo.
 5. Every other entry is a problem unless this spec defines it: a store
-   section or a script under `store/`, a memo section as
-   `SLUG/SECTION`. A slug is never `store`, so `store/instructions`
-   names no section.
+   section or a script under `store/`, a memo section as `SLUG/SECTION`.
 6. Besides the store model's rules for slugs ([store model,
    Slug](../store-model.md#slug)), a slug doesn't end in a space (0x20)
-   or tab (0x09). A slug that starts with white space ([Layout
-   1](#layout)) has no txtar form, since a marker line trims it from the
-   name.
+   or tab (0x09).
 
 Entries may appear in any order.
 
@@ -134,12 +127,9 @@ key, is a problem.
    and line feed (0x0A). The line break before that line is not part of
    the value. In a here-document, a line made of one or more `\` and
    then a marker line loses one `\`. Nothing else in it is expanded or
-   escaped. WORD is the author's choice, so any text fits. The literal
-   value `<<WORD` can only be written as a here-document.
-2. A txtar marker line inside a here-document still ends the entry. A
-   here-document whose entry ends before its WORD line is
+   escaped.
+2. A here-document whose entry ends before its WORD line is
    unterminated. An unterminated here-document is a broken property.
-   The marker line bounds it, so the next entry is unaffected.
 3. Outside here-documents, a line starting with `#` is a comment and is
    dropped when parsing. Inside a here-document, it is content.
 4. Blank lines ([store model, Model](../store-model.md#model)) outside
@@ -156,13 +146,11 @@ key, is a problem.
 
 ### Free-form
 
-Text in whatever form the implementation and its readers use: prose,
-Markdown, YAML or anything else. Leading and trailing blank lines
-([store model, Model](../store-model.md#model)) are trimmed. A line made of
-one or more `\` and then a marker line loses one `\`. For example, `\--
-x --` reads as `-- x --`, and `\\-- x --` as `\-- x --`. Every other
-line is kept as written. The line feed ending the last line is not part
-of the text. Free-form text has no comments and no other escapes.
+Leading and trailing blank lines ([store model,
+Model](../store-model.md#model)) are trimmed. A line made of one or more
+`\` and then a marker line loses one `\`. For example, `\-- x --` reads
+as `-- x --`, and `\\-- x --` as `\-- x --`. Every other line is kept as
+written. The line feed ending the last line is not part of the text.
 
 ## Store sections
 
@@ -223,23 +211,15 @@ import=github.com/example/handbook/best-practices.memo
    `foo` for `foo.bar.memo`.
 2. An alias, explicit or deduced, is one or more bytes other than line
    feed (0x0A) and carriage return (0x0D). An `import` line whose
-   deduced alias would be empty is broken. An `import` line whose
-   deduced alias would start with `@` (0x40) is broken too. A broken
-   import has no alias.
-3. An import whose explicit alias starts with `@` belongs to an
-   extension, as an extension property does ([store model, Extension
-   properties](../store-model.md#extension-properties)). An
-   implementation without that extension ignores the import. Rule 4 and
-   the `import` problem ([store model,
+   deduced alias would be empty or would start with `@` (0x40) is
+   broken. A broken import has no alias.
+3. Rule 4 and the `import` problem ([store model,
    Imports](../store-model.md#imports)) don't apply to an import whose
    alias starts with `@`.
 4. An alias names one import. When several imports have the same alias,
    explicit or deduced, the implementation uses the last of them ([store
    model, Problems](../store-model.md#problems), `duplicate-property`).
    Earlier imports with that alias are not checked.
-
-An explicit alias is a key, so it contains no `=`. It also can't be
-`import`, which as a key declares a deduced alias.
 
 ### `store/types`
 
@@ -444,8 +424,7 @@ alias from the slug (`company/team/errors`: alias `company/team`, slug
 
 A store orders its memos by the position of their `instructions`
 entries: the memo whose `instructions` entry appears first is ordered
-first. The other entries are ignored for order. Entries may still appear
-in any order ([Layout](#layout)).
+first.
 
 ## Problems
 
