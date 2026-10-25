@@ -409,9 +409,8 @@ passes the attribute on, as malformed (5).
    Several attributes with the same attribute name make several
    single-valued notifications ([Covers 3](#covers)): `topic=a
    topic=b`.
-4. A `path` value that doesn't have the form of the `path` type
-   ([`path`](#path)) is malformed (5). In a `path` value that fits
-   `path`, a leading `~` is expanded ([`path`](#path)).
+4. In a `path` value that fits `path`, a leading `~` is expanded
+   ([`path`](#path)).
 5. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
    fit the type of its attribute name, or its written attribute contains
