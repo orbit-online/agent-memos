@@ -1,5 +1,5 @@
 /*
- * spec/output.md Listings 4: how a listing line splits into its text,
+ * spec/memo.md Listings 4: how a listing line splits into its text,
  * its tags and its definition.
  *
  * "A comment starts with exactly ` # ` after the line ... When the line

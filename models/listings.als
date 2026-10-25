@@ -1,5 +1,5 @@
 /*
- * spec/output.md Listings 3, against Requirements 3 (Determinism).
+ * spec/memo.md Listings 3, against Output requirements 3 (Determinism).
  *
  * Memos have distinct places in store order (store model, Memo order);
  * each filter belongs to one memo; a filter names listing lines.
@@ -10,9 +10,9 @@ module listings
 // them: by the store order of its memo (store model, Memo order), then
 // by its place among that memo's filters (store model, Pragmas 1).
 // Lines first named by the same filter are ordered by its constraints,
-// then by the order of a set's members." Requirements 3 (Determinism):
-// "The same call over the same stores in the same store order prints
-// the same bytes."
+// then by the order of a set's members." Output requirements 3
+// (Determinism): "The same call over the same stores in the same store
+// order prints the same bytes."
 
 sig LMemo { rank: one Int, lfs: set LFilter }
 sig LFilter { names: set Line, frank: one Int }  // frank: its place among its memo's filters (Pragmas 1)

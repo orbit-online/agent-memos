@@ -1,5 +1,5 @@
 /*
- * spec/store-model.md: which stores are omitted (Problems,
+ * spec/memo.md: which stores are omitted (Store problems,
  * `duplicate-store`). spec/encodings/txtar.md: deduced aliases
  * (`store/imports` 1), and memo references (Memo references).
  */
@@ -8,7 +8,7 @@
 module store_model
 
 // ---------------------------------------------------------------------
-// Problems: "A store omitted as a whole participates in neither
+// Store problems: "A store omitted as a whole participates in neither
 // `duplicate-store` nor imports." `duplicate-store`: "A store has the
 // same name as one before it in store order", omitted: "The later
 // store". The rule refers to itself: whether a store is omitted
@@ -33,8 +33,8 @@ assert leftOutIsUnique {
 }
 check leftOutIsUnique for 5
 
-// Problems: of two stores with the same name, the later one is omitted,
-// unless the earlier one already is.
+// Store problems: of two stores with the same name, the later one is
+// omitted, unless the earlier one already is.
 assert earlierNameWins {
   all out: set LStore | leftOut[out] implies
     (all disj s, t: LStore - out | some s.sname implies s.sname != t.sname)

@@ -1,5 +1,5 @@
 /*
- * spec/output.md Reports and Layout: report lines as printed, and how a
+ * spec/memo.md Reports and Layout: report lines as printed, and how a
  * reader tells them from the rest of an answer.
  */
 // RENDER: A=a Bs=\\ N=n LF=⏎

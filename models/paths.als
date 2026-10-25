@@ -1,5 +1,5 @@
 /*
- * spec/query-language.md Types, `path`; Notifications 4.
+ * spec/memo.md Types, `path`; Notifications 4.
  *
  * A path is a root (`/` or `~`) and a sequence of elements. The home
  * directory is `/home/u`. `path`: "A leading `~` denotes the home

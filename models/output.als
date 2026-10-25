@@ -1,5 +1,5 @@
 /*
- * spec/output.md: Scope 2 to 5.
+ * spec/memo.md: Scope 2 to 5.
  *
  * Builds on query_language.als: constraints, values, globs and
  * satisfaction are the query language's.

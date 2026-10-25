@@ -1,5 +1,5 @@
 /*
- * spec/store-model.md Problems: what a broken store omits, against its
+ * spec/memo.md Store problems: what a broken store omits, against its
  * promise, "Omitting a memo, a filter, an attribute or a type only ever
  * removes instructions from what the implementation prints: it never
  * adds one or changes the text of one."

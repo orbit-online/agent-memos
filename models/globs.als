@@ -1,4 +1,4 @@
-// spec/query-language.md Types, `string` and `path`: globs.
+// spec/memo.md Types, `string` and `path`: globs.
 //
 // Strings: bytes by class (`a`, `g`, `o`); a pattern is literal bytes,
 // `*` and `?`. Paths: element by element, after the root; a pattern

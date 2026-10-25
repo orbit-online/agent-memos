@@ -2,8 +2,8 @@
  * The written form of attributes: what a listing prints, and what a
  * lookup and a call carry (Notifications, `written`).
  *
- * spec/query-language.md Filters, Notifications, Lookups;
- * spec/output.md Listings 1 and 2.
+ * spec/memo.md Filters, Notifications, Lookups;
+ * spec/memo.md Listings 1 and 2.
  *
  * Bytes are modelled by class. Each class stands for the bytes that
  * every grammar rule here treats alike:

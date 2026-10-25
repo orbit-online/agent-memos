@@ -61,21 +61,21 @@ and Show draws the instance.
 
 | Model | Spec | What it covers |
 |---|---|---|
-| `query_language.als` | query-language.md | Covers, Overlaps and a shortcut for it, Requirements 4, 6 and 7, Notifications 4 |
-| `written_form.als` | query-language.md, output.md | Listing lines and the written form of lookups and calls, as bytes |
-| `output.als` | output.md | Scope 2 to 5: the narrower check, absorption, sameness |
-| `listings.als` | output.md | Listings 3 against Requirements 3 |
+| `query_language.als` | Query language | Covers, Overlaps and a shortcut for it, Query requirements 4, 6 and 7, Notifications 4 |
+| `written_form.als` | Query language, Output | Listing lines and the written form of lookups and calls, as bytes |
+| `output.als` | Output | Scope 2 to 5: the narrower check, absorption, sameness |
+| `listings.als` | Output | Listings 3 against Output requirements 3 |
 | `txtar.als` | encodings/txtar.md | The marker-line escape; entry-name problems with `@` entries |
-| `versions.als` | versions.md | Reading a store against the `version` problem |
-| `store_model.als` | store-model.md, encodings/txtar.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
-| `paths.als` | query-language.md | `~` expansion against path values, globs and `!=`; the `home` problem |
-| `order.als` | output.md | Order 1 to 3 over three blocks and all six orders, against Requirements 3 and 4 and the exact order the procedure replaced |
-| `order4.als` | output.md | `order.als`'s checks over four blocks and all 24 orders |
-| `problems.als` | store-model.md, encodings/txtar.md | Problems' left-out parts against "it never adds one", properties given twice |
-| `reports.als` | output.md | Report lines as printed; telling them from the rest of an answer |
-| `listing_lines.als` | output.md | Listings 4: splitting a listing line into text, tags and definition |
+| `versions.als` | Versions | Reading a store against the `version` problem |
+| `store_model.als` | Store model, encodings/txtar.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
+| `paths.als` | Query language | `~` expansion against path values, globs and `!=`; the `home` problem |
+| `order.als` | Output | Order 1 to 3 over three blocks and all six orders, against Output requirements 3 and 4 and the exact order the procedure replaced |
+| `order4.als` | Output | `order.als`'s checks over four blocks and all 24 orders |
+| `problems.als` | Store model, encodings/txtar.md | Store problems' left-out parts against "it never adds one", properties given twice |
+| `reports.als` | Output | Report lines as printed; telling them from the rest of an answer |
+| `listing_lines.als` | Output | Listings 4: splitting a listing line into text, tags and definition |
 | `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `terms` split |
-| `globs.als` | query-language.md | String and path globs against the examples in Types |
+| `globs.als` | Query language | String and path globs against the examples in Types |
 
 `lines.als` holds the marker-line and escape rules the models share. It
 has no commands.

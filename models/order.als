@@ -1,5 +1,5 @@
 /*
- * spec/output.md Order 1 to 3, against Requirements 3 and 4.
+ * spec/memo.md Order 1 to 3, against Output requirements 3 and 4.
  *
  * Blocks are the memos in the result; `Hidden` memos are the memos
  * outside the result, which order only through store model Pragmas 2.
@@ -155,7 +155,7 @@ fun scopeOrd: Sc -> Sc { { s, t: Sc | s != t and some a: scope.s, b: scope.t | a
 // cycle". Some order is always allowed.
 assert someOrderAllowed { some x: Ord | allowed[x] }
 check someOrderAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// Requirements 3 (Determinism): Order 1 to 3 pick one order.
+// Output requirements 3 (Determinism): Order 1 to 3 pick one order.
 assert oneFinalOrder { one x: Ord | final[x] }
 check oneFinalOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // Order 3's procedure prints an order 1 allows.
@@ -178,22 +178,22 @@ assert stableWithOneScope {
 }
 check stableWithOneScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Requirements 4 (Document shape): "Blocks that share a scope are
-// grouped under one scope line." Without pragmas, each scope gets one
-// line.
+// Output requirements 4 (Document shape): "Blocks that share a scope
+// are grouped under one scope line." Without pragmas, each scope gets
+// one line.
 assert shapeGroupsScopes {
   noPragmas implies (all x: Ord | final[x] implies lines[x] = #Sc)
 }
 check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Requirements 4: "The scopes form a tree of broader and narrower ones.
-// Unless pragmas order them otherwise, the output is ordered by that
-// tree, the way subsections follow their section. ... (Order 2 and
-// 3.)" Without pragmas, a block comes after every block whose scope is
-// an ancestor of its own in the tree, and a scope's subtree is
-// contiguous. The old promise, after every broader scope, failed for a
-// scope under two scopes that aren't narrower than each other
-// (`activity=coding language=go` under `language=go` and
+// Output requirements 4: "The scopes form a tree of broader and
+// narrower ones. Unless pragmas order them otherwise, the output is
+// ordered by that tree, the way subsections follow their section. ...
+// (Order 2 and 3.)" Without pragmas, a block comes after every block
+// whose scope is an ancestor of its own in the tree, and a scope's
+// subtree is contiguous. The old promise, after every broader scope,
+// failed for a scope under two scopes that aren't narrower than each
+// other (`activity=coding language=go` under `language=go` and
 // `activity=coding`).
 fun subtree[s: Sc]: set Block { scope.{ t: Sc | s in t.*par } }
 pred followsTree[x: Ord] {
@@ -206,9 +206,9 @@ assert shapeFollowsTree {
 }
 check shapeFollowsTree for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Requirements 4: "Apart from that, memos are printed in store order
-// (store model, Memo order)." Without pragmas, blocks that share a scope
-// keep their store order.
+// Output requirements 4: "Apart from that, memos are printed in store
+// order (store model, Memo order)." Without pragmas, blocks that share
+// a scope keep their store order.
 assert sameScopeKeepsStoreOrder {
   noPragmas implies (all x: Ord | final[x] implies
     (all a, b: Block | a.scope = b.scope and bo/lt[a, b] implies pos[x, a] < pos[x, b]))

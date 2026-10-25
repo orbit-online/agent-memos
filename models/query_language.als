@@ -1,5 +1,5 @@
 /*
- * spec/query-language.md: Matching (Covers and Overlaps).
+ * spec/memo.md: Matching (Covers and Overlaps).
  *
  * Abstractions (see README.md):
  * - A value is an atom. Two values are equal by their type exactly when
@@ -161,19 +161,19 @@ pred closedInstance {
 }
 run closedInstance for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif expect 1
 
-// Requirements 6 (Monotonicity): "Adding an attribute to a notification
-// never removes a memo that would otherwise be covered."
+// Query requirements 6 (Monotonicity): "Adding an attribute to a
+// notification never removes a memo that would otherwise be covered."
 assert monotonicity {
   allSV implies all m: Memo, n1, n2: Notif | n1.a in n2.a and memoCoversLit[m, n1] implies memoCoversLit[m, n2]
 }
 check monotonicity for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
 // Store model Merging stores 4, which replaced the caveat in
-// Requirements 6: "the explicit attributes with that attribute name
-// replace the injected attributes of the last claimant". That removes
-// an attribute as well as adding one, so monotonicity doesn't cover it.
-// An instance: replacing an injected attribute stops a filter from
-// covering.
+// Query requirements 6: "the explicit attributes with that attribute
+// name replace the injected attributes of the last claimant". That
+// removes an attribute as well as adding one, so monotonicity doesn't
+// cover it. An instance: replacing an injected attribute stops a filter
+// from covering.
 pred replacementBreaksMonotonicity {
   some f: Filter, n1, n2: Notif, nm: Name |
     n2.a = n1.a - (nm -> Value) + (nm -> (n2.a[nm])) and some n2.a[nm]
@@ -181,22 +181,22 @@ pred replacementBreaksMonotonicity {
 }
 run replacementBreaksMonotonicity for 4 expect 1
 
-// Requirements 6: "Overlaps is not monotone, by design: a notification
-// with more attributes has fewer completions."
+// Query requirements 6: "Overlaps is not monotone, by design: a
+// notification with more attributes has fewer completions."
 pred overlapsNotMonotone {
   some f: Filter, n1, n2: Notif | n1.a in n2.a and overlaps[f, n1] and not overlaps[f, n2]
 }
 run overlapsNotMonotone for 4 expect 1
 
-// Requirements 4 (Gating on demand): "A filter that constrains a facet
-// can only cover notifications containing that facet."
+// Query requirements 4 (Gating on demand): "A filter that constrains a
+// facet can only cover notifications containing that facet."
 assert gating {
   allSV implies all f: Filter, n: Notif | coversLit[f, n] implies f.cs.name in names[n]
 }
 check gating for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
-// Requirements 7 (Union): "The memos that cover a notification are the
-// union of the memos that cover each of its single-valued
+// Query requirements 7 (Union): "The memos that cover a notification
+// are the union of the memos that cover each of its single-valued
 // notifications".
 assert union {
   allSV implies all m: Memo, n: Notif |
@@ -273,10 +273,10 @@ check listedFiltersExample for 4
 
 // Notifications 4: "A malformed explicit attribute is omitted." Store
 // model Merging stores 4: "A malformed explicit attribute whose attribute
-// name can be read ... replaces them too." By monotonicity (Requirements
-// 6), the memos that cover the notification are then a subset of those
-// that cover the correct one. Explicit E, injected I; the malformed
-// attribute is (nm, bad).
+// name can be read ... replaces them too." By monotonicity (Query
+// requirements 6), the memos that cover the notification are then a
+// subset of those that cover the correct one. Explicit E, injected I;
+// the malformed attribute is (nm, bad).
 fun effective[e, i: Name -> Value]: Name -> Value { e + (i - (e.Value -> Value)) }
 assert malformedGivesSubset {
   all m: Memo, actual, correct: Notif, e, i: Name -> Value, nm: Name, bad: Value |
