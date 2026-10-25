@@ -452,8 +452,9 @@ in any order ([Layout](#layout)).
 
 ## Problems
 
-The [store model's Problems](../store-model.md#problems) apply, with
-these additions.
+The [store model's Problems](../store-model.md#problems) and the
+[Versions spec's Problems](../versions.md#problems) apply, with these
+additions.
 
 | Problem | Rule | Omitted |
 |---|---|---|

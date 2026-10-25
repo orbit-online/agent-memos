@@ -40,8 +40,10 @@ A store's encoding specifies how the store states them.
 
 ## Reading a store
 
-1. An implementation that doesn't support the store's memo major
-   version or output major version rejects the store.
+1. An implementation rejects a store whose memo version or output
+   version is missing or malformed. An implementation that doesn't
+   support the store's memo major version or output major version
+   rejects the store.
 2. An implementation that supports only older minor memo versions of the
    same major uses the store, unless 1, 3 or 4 rejects it. Every part of
    the store that the implementation can't read is a problem and is
@@ -60,10 +62,13 @@ A store's encoding specifies how the store states them.
    misreading changes the meaning of the store instead of only removing
    instructions.
 5. A rejected store is omitted as a whole, with a `version` problem
-   ([store model, Problems](store-model.md#problems)).
+   ([Problems](#problems)).
 
 ## Problems
 
+This spec adds one problem to those of the store model ([store model,
+Problems](store-model.md#problems)).
+
 | Problem | Rule | Omitted |
 |---|---|---|
-| `version` | A version is missing, malformed or unsupported ([versions, Reading a store](versions.md#reading-a-store)). | The store. For a newer minor memo version ([versions, Reading a store 2](versions.md#reading-a-store)): nothing. |
+| `version` | A version is missing, malformed or unsupported ([Reading a store](#reading-a-store)). | The store. For a newer minor memo version ([Reading a store 2](#reading-a-store)): nothing. |
