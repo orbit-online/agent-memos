@@ -67,13 +67,12 @@ Attributes also differ in who supplies them:
 
 - **Explicit**: passed by the caller (`topic=memos`, `hook=startup`,
   `path=~/src/app`).
-- **Injected**: added to the notification by the implementation itself,
-  without the caller naming them. Injected attributes, such as `date`
-  and `time`, have values the implementation can determine on its own,
-  and values describing the environment it runs in.
+- **Injected**: added to the notification by the implementation,
+  without the caller naming them (`date=2026-10-25`,
+  `model=claude-opus-5-5`).
 
-The query language doesn't specify how the implementation obtains
-injected values.
+The query language doesn't specify which attributes are injected into
+a call, or how they combine with its explicit attributes.
 
 The two distinctions are independent: the implementation may inject a
 classification attribute into a notification. An explicit attribute may
@@ -105,9 +104,7 @@ names the rules that follow from it.
    ([Covers 1, 3 and 4](#covers).)
 6. **Monotonicity.** Adding an attribute to a notification never
    removes a memo that would otherwise be covered. No operator tests for
-   the absence of a value. ([Covers 3 and 4](#covers).) An explicit
-   attribute that replaces an injected one removes an attribute as well
-   as adding one, so this guarantee doesn't cover it. Overlaps is not
+   the absence of a value. ([Covers 3 and 4](#covers).) Overlaps is not
    monotone, by design: a notification with more attributes has fewer
    completions.
 7. **Union.** The memos that cover a notification are the union of the
@@ -135,7 +132,7 @@ notifications and lookups.
    - for a notification: it reads as the same attributes under both
      versions. An attribute is malformed under one version exactly when
      it is malformed under the other ([Notifications
-     6](#notifications)).
+     5](#notifications)).
    - for a lookup: it has the same answer under both versions, over the
      same memos.
 
@@ -216,15 +213,15 @@ glob       = "*" / "?"
 
 ## Types
 
-Values are typed: `string`, `path`, `boolean`, and the date and time
-types `full-date`, `partial-time` and `date-time`.
+Values are typed: `string`, `path`, `boolean`, `number`, `version`, and
+the date and time types `full-date`, `partial-time` and `date-time`.
 
-The implementation defines which attribute names have which type. An
-attribute name without a declared type has the type `string`. A value
+In a call, every attribute name has exactly one type. The query
+language doesn't specify how types are assigned. A value
 in a filter that doesn't fit the type of its attribute name is a
 problem. In a set, each member is checked separately. In a notification,
 such a value makes its attribute malformed ([Notifications
-6](#notifications)).
+5](#notifications)).
 
 A `path` value is absolute: it starts with `/`, or is `~` or starts
 with `~/`. It has no trailing `/` (except `/` itself) and no empty,
@@ -243,7 +240,7 @@ determine the home directory, a call with a `path` value starting with
 `/` removed, doesn't have the form of the `path` type or doesn't start
 with `/`, such a call also has the problem `home`. In such a call, a
 notification attribute with a `path` value starting with `~` is
-malformed ([Notifications 6](#notifications)). In values of other types,
+malformed ([Notifications 5](#notifications)). In values of other types,
 `~` is literal.
 
 The `boolean` values are `true` and `false`.
@@ -252,7 +249,8 @@ The date and time types are written as the rules of the same names in
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with no
 extensions. RFC 3339 is a profile of
 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601).
-The three date and time types are ordered.
+The date and time types are ordered, and so are `number` and `version`
+([Numbers](#numbers), [Version values](#version-values)).
 
 | type | example |
 |---|---|
@@ -284,7 +282,55 @@ then compared by the equality of their type. `string`, `path`,
 `partial-time` values are equal when they are the same time, so trailing
 zeros in fractional seconds don't count (`22:00:00` is `22:00:00.0`).
 `date-time` values are equal when they name the same instant
-(`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
+(`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`). `number`
+values are equal when they are the same decimal. `version` values are
+equal when neither sorts before the other.
+
+### Numbers
+
+A `number` value is an exact decimal, written as a JSON number without
+the exponent ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259#section-6)).
+In ABNF over bytes, as in [Filters](#filters):
+
+```abnf
+number     = [ "-" ] int [ frac ]
+int        = "0" / ( %x31-39 *DIGIT )
+frac       = "." 1*DIGIT
+```
+
+`number` values are compared as the decimals they denote, without
+rounding: `0.1` equals `0.10`, `-0` equals `0`, and
+`9007199254740993` is greater than `9007199254740992`.
+
+### Version values
+
+Every value is a valid `version`. Two `version` values are compared in
+parts:
+
+1. A value's **build metadata** starts at its first `+` and is
+   ignored. Before it, the first `-` ends the **release** and starts
+   the **pre-release**. A value without a `-` there has no
+   pre-release.
+2. The release and the pre-release are each split at every `.` into
+   **components**.
+3. A component is a sequence of **runs**, each a longest sequence of
+   digits (`0` to `9`) or of other bytes. Two components are compared
+   run by run, from the start:
+   - two digit runs are compared as integers, leading zeros ignored;
+   - two other runs are compared byte by byte, and a run that is a
+     prefix of the other sorts first;
+   - a digit run sorts before any other run (`5` before `latest`).
+
+   When every pair of runs is equal, the component with fewer runs
+   sorts first (`5` before `5a`).
+4. Two releases are compared component by component. A missing
+   component counts as `0`, so `5.5` equals `5.5.0`.
+5. Of two values with equal releases, one with a pre-release sorts
+   first. Two pre-releases are compared component by component as in
+   3, and a missing component sorts first (`rc` before `rc.1`).
+
+As `number` values `5.10` is less than `5.9`. As `version` values it
+is greater.
 
 ### Globs
 
@@ -297,8 +343,8 @@ zeros in fractional seconds don't count (`22:00:00` is `22:00:00.0`).
   matches the directory itself (`/` for `/**`) and everything inside
   it, at any depth. `/**/` matches zero or more directories. Any other
   `**` is two `*`. A leading `.` is matched like any other byte.
-- Globs aren't allowed in `full-date`, `partial-time`, `date-time` and
-  `boolean` values.
+- Globs aren't allowed in `full-date`, `partial-time`, `date-time`,
+  `boolean`, `number` and `version` values.
 - Globs aren't allowed in ordering constraints.
 
 ## Notifications
@@ -326,7 +372,7 @@ attribute unchanged from one to another, or into a call.
 
 Each transport defines how a call passes the written notification.
 A transport that can't transmit a byte of a written attribute still
-passes the attribute on, as malformed (6).
+passes the attribute on, as malformed (5).
 
 1. A notification is data, never a query. Its values are concrete:
    once read, they have no escapes, no sets and no globs. A value may
@@ -339,27 +385,22 @@ passes the attribute on, as malformed (6).
    Several attributes with the same attribute name make several
    single-valued notifications ([Covers 3](#covers)): `topic=a
    topic=b`.
-4. An explicit attribute replaces every injected attribute with the same
-   attribute name, so a caller can override what the implementation
-   would inject.
-5. A `path` value that doesn't have the form of the `path` type
-   ([Types](#types)) is malformed (6). In a `path` value of that form, a
+4. A `path` value that doesn't have the form of the `path` type
+   ([Types](#types)) is malformed (5). In a `path` value of that form, a
    leading `~` is expanded ([Types](#types)).
-6. An attribute is **malformed** when its written attribute doesn't
+5. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
    fit the type of its attribute name, or its written attribute contains
    a byte the transport can't transmit. The implementation doesn't
    repair a malformed attribute.
    - A malformed explicit attribute is omitted. The implementation
-     reports it. A malformed explicit attribute whose attribute name can
-     be read still replaces the injected attributes with that attribute
-     name. By monotonicity ([Requirements 6](#requirements)), the memos
+     reports it. By monotonicity ([Requirements 6](#requirements)), the memos
      that cover the notification are then a subset of those that cover
      the correct one.
    - A malformed injected attribute is omitted, for covers and overlaps
-     alike. Whether or not an explicit attribute replaces it (4), the
-     malformed injected attribute is reported as the problem
-     `injected`, with the attribute as its detail.
+     alike. Every malformed injected attribute is reported as the
+     problem `injected`, with the attribute as its detail, whether or
+     not it would have been part of the notification.
 
 ## Matching
 
@@ -424,10 +465,10 @@ Only text in an instruction that matches `lookup` is a lookup.
 
 1. The backticks delimit the lookup. A backtick (0x60) inside one is
    reserved: attribute names contain none, and a value escapes it.
-2. `` `memo:get:N` `` requests the memos that cover N with the call's
-   injected attributes added ([Notifications 4](#notifications)). N is a
-   written notification ([Notifications](#notifications)), read as the
-   notification of a call is read.
+2. `` `memo:get:N` `` requests the memos that cover the notification of
+   a call whose explicit attributes are N. N is a written notification
+   ([Notifications](#notifications)), read as the notification of a
+   call is read.
 3. `` `memo:list` `` requests the attribute names a caller passes to
    find memos, each with its type: every attribute name any listed
    filter (4) constrains, except the attribute names of the call's

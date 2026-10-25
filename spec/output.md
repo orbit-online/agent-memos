@@ -31,8 +31,9 @@ instruction for reading them.
 - **User**: the person who maintains the stores and the setup of the
   implementation.
 - **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
-  memos that cover N with the call's injected attributes added ([query
-  language, Lookups 2](query-language.md#lookups)); for
+  memos that cover the notification of a call whose explicit
+  attributes are N ([query language, Lookups
+  2](query-language.md#lookups)); for
   `` `memo:list` `` and `` `memo:list:N` ``, the memos with a listed
   filter ([query language, Lookups](query-language.md#lookups)). A memo
   absent from answers ([store model, Absent
@@ -44,7 +45,7 @@ instruction for reading them.
 - **Scope line**: the line that states a scope.
 - **Report line**: a line of an answer that describes a malformed
   explicit attribute ([query language, Notifications
-  6](query-language.md#notifications)) or a problem ([query language,
+  5](query-language.md#notifications)) or a problem ([query language,
   Model](query-language.md#model)).
 
 ## Requirements
@@ -211,7 +212,7 @@ lines are about the reader's own call, which the reader can fix.
 
 1. An answer has one report line, `MALFORMED: REASON: ATTRIBUTE`, per
    written attribute of a malformed explicit attribute ([query language,
-   Notifications 6](query-language.md#notifications)). Written
+   Notifications 5](query-language.md#notifications)). Written
    attributes with the same bytes are counted once, however often they
    are passed. ATTRIBUTE is the written attribute ([query language,
    Notifications](query-language.md#notifications)) as the call passed
@@ -227,7 +228,7 @@ lines are about the reader's own call, which the reader can fix.
      name, TYPE.
 
    Types are written `string`, `path`, `full-date`, `partial-time`,
-   `date-time` and `boolean`.
+   `date-time`, `boolean`, `number` and `version`.
 3. The answer to a call has one report line, `BROKEN: PROBLEM: DETAIL`,
    for each problem ([query language, Model](query-language.md#model))
    present in the call that the user has to fix. The line is printed
