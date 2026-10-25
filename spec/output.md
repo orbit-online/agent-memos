@@ -82,8 +82,7 @@ Informative. Each requirement names the rules that follow from it.
 ## Versions
 
 Versions are numbered as the Numbering spec
-([numbering.md](numbering.md)) specifies. Output never prints its
-version: a reader can't act on one.
+([numbering.md](numbering.md)) specifies.
 
 1. Within a major version, a new minor version changes output only in
    ways that keep instructions written for an older minor correct.
@@ -109,18 +108,13 @@ A scope informs the reader of what a block applies to.
    constraints of some clause of the other. Two constraints are the same
    when they have the same attribute name and the same operator, and
    their values read the same ([query language,
-   Filters](query-language.md#filters)): `rel\ease` is `release`. Globs,
-   `!=` and ordering constraints are only compared for sameness, so a
-   scope can be narrower in meaning without the check finding it.
-   `activity=coding language=go` is narrower than `activity=coding`,
-   `topic=memos` than `topic={memos,nix}`, and every scope than
-   `general`.
+   Filters](query-language.md#filters)). `activity=coding language=go`
+   is narrower than `activity=coding`, `topic=memos` than
+   `topic={memos,nix}`, and every scope than `general`.
 3. Two scopes are the same when each is narrower than the other.
-4. A clause narrower than another clause of the same scope
-   is dropped, by the
-   [absorption law](https://en.wikipedia.org/wiki/Absorption_law)
-   (A or (A and B) is A). Of two that are each narrower than the other,
-   the clause of the later filter is dropped.
+4. A clause narrower than another clause of the same scope is dropped.
+   Of two that are each narrower than the other, the clause of the later
+   filter is dropped.
 5. A scope with one empty clause is written `general`. Otherwise its
    clauses are joined by ` | `, in the order of the memo's filters
    ([store model, Pragmas](store-model.md#pragmas)). The constraints in
@@ -194,9 +188,6 @@ SCOPE: topic=memos | activity=authoring
 State each rule in general terms.
 ```
 
-A line starting `SCOPE: ` inside a block can't be told apart from a
-scope line. The block is still printed as [Layout 2](#layout) specifies.
-
 ## Reports
 
 Report lines describe what is wrong. There are two kinds. `MALFORMED:`
@@ -224,25 +215,22 @@ lines are about the reader's own call, which the reader can fix.
    `date-time`, `boolean`, `number` and `version`.
 3. The answer to a call has one report line, `BROKEN: PROBLEM: DETAIL`,
    for each problem ([query language, Model](query-language.md#model))
-   present in the call that the user has to fix. The line is printed
-   whether or not anything was omitted from the answer because of it.
-   PROBLEM is the name the problem's definition assigns it: in the
-   [store model's Problems](store-model.md#problems), in an encoding, in
-   the implementation, in another spec, or in an injector's report
-   ([store model, Injectors 5](store-model.md#injectors)). DETAIL is
-   printed last and names where the problem is. The implementation
-   defines the form of DETAIL, beyond what the problem's definition
-   requires it to name.
+   present in the call that the user has to fix. PROBLEM is the name the
+   problem's definition assigns it: in the [store model's
+   Problems](store-model.md#problems), in an encoding, in the
+   implementation, in another spec, or in an injector's report ([store
+   model, Injectors 5](store-model.md#injectors)). DETAIL is printed
+   last and names where the problem is. The implementation defines the
+   form of DETAIL, beyond what the problem's definition requires it to
+   name.
 4. Report lines are always printed first, before any scope line:
    `MALFORMED:` lines in the order their written attributes were first
    passed, then `BROKEN:` lines in byte order. An answer with no report
    lines starts with the line `OK` instead. One empty line follows the
    report lines, or `OK`, when blocks or listing lines follow. A line
-   starting `MALFORMED: ` or `BROKEN: ` after that empty line is part of
-   an instruction or a listing line. A line feed in a report line's
-   ATTRIBUTE or DETAIL is printed as `\n`, so every report line is one
-   line. Byte order is judged on the lines as printed, without the
-   line feed that ends them.
+   feed in a report line's ATTRIBUTE or DETAIL is printed as `\n`, so
+   every report line is one line. Byte order is judged on the lines as
+   printed, without the line feed that ends them.
 
 ```
 MALFORMED: syntax: topic==memos
@@ -258,8 +246,7 @@ Answer in English.
 A `list` answer ([query language, Lookups 3 to
 5](query-language.md#lookups)) prints a line for each attribute name or
 attribute, followed by a comment when it has a tag or a definition (4).
-Only the listed filters of the result's memos count. Report lines are
-printed first, as in a `get` answer ([Reports](#reports)).
+Only the listed filters of the result's memos count.
 
 1. `` `memo:list` `` prints each attribute name on a line of its own.
 2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
