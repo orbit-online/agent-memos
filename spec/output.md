@@ -275,14 +275,14 @@ printed first, as in a `get` answer ([Reports](#reports)).
    of the call's injected attributes, or no listed filter constrains
    it). Then it prints one line per value the listed filters name for N,
    as an attribute: `N=VALUE`. Values that read the same ([query
-   language, Filters](query-language.md#filters)) share one line. VALUE
-   is the value as read. Every reserved byte ([query language,
-   Filters](query-language.md#filters)) in it that is literal is
-   escaped, at any position, so a glob's literal `*` and `?` are escaped
-   and its special ones aren't. A backtick is escaped too ([query
-   language, Lookups 1](query-language.md#lookups)), and so is `#` (4).
-   Nothing else is escaped. A line that isn't a glob can therefore be
-   copied into a lookup or a call.
+   language, Filters](query-language.md#filters)) are one value, printed
+   on one line. VALUE is the value as read. Every reserved byte ([query
+   language, Filters](query-language.md#filters)) in it that is literal
+   is escaped, at any position, so a glob's literal `*` and `?` are
+   escaped and its special ones aren't. A backtick is escaped too
+   ([query language, Lookups 1](query-language.md#lookups)), and so is
+   `#` (4). Nothing else is escaped. A line that isn't a glob can
+   therefore be copied into a lookup or a call.
 3. Lines are ordered by the first listed filter that names them: by the
    store order of its memo ([store model, Memo
    order](store-model.md#memo-order)), then by its place among that
