@@ -283,7 +283,7 @@ of these that the store has:
    A refusal never depends on the name a store states, since any store
    can state any name.
 
-### Merging stores
+## Merging stores
 
 One store, or the call, may supply several attributes with the same
 attribute name. Stores are therefore merged per attribute name: all of
