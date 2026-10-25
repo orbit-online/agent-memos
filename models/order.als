@@ -1,11 +1,12 @@
 /*
  * spec/output.md Order 1 to 3, against Requirements 3 and 4.
  *
- * Blocks are the memos in the result; `Hidden` memos are memos of the
- * stores outside it, which only order through Order 1. Blocks are ranked by
- * store order (store model, Memo order). Scopes are atoms with a strict
- * partial order `broader` (Scope 2; output.als checks that the narrower
- * check is transitive), one atom per scope after Scope 5's sameness.
+ * Blocks are the memos in the result; `Hidden` memos are the memos
+ * outside the result, which order only through store model Pragmas 3.
+ * Blocks are ranked by store order (store model, Memo order). Scopes are
+ * atoms with a strict partial order `broader` (Scope 2; output.als checks
+ * that the narrower check is transitive), one atom per scope after
+ * Scope 5's sameness.
  *
  * The candidate orders are atoms: each command fixes exactly N! of
  * them over exactly N blocks, all distinct, so they are every
