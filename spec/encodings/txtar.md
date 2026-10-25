@@ -369,10 +369,10 @@ Injectors 1](../store-model.md#injectors)). NAME is one element
 ([Entry names 1](#entry-names)). The script is the entry's text
 followed by a line feed.
 
-A script that the `windows` key of
-[`store/values/dynamic`](#storevaluesdynamic) names has a carriage
-return (0x0D) before every line feed, since `cmd.exe` can miss a `goto`
-or `call` label without them.
+A script run through the `windows` key of
+[`store/values/dynamic`](#storevaluesdynamic) has a carriage return
+(0x0D) before every line feed, since [Layout](#layout) ignores them and
+`cmd.exe` can miss a `goto` or `call` label without them.
 
 ```
 -- store/bin/detect-model --
