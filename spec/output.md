@@ -242,10 +242,8 @@ attribute, followed by a comment when it has a tag or a definition (4).
 Only the listed filters of the result's memos count.
 
 1. `` `memo:list` `` prints each attribute name on a line of its own.
-2. `` `memo:list:N` `` prints N's line even when `` `memo:list` ``
-   doesn't list N, unless N is omitted ([store model,
-   Problems](store-model.md#problems), `mistyped`); then the answer has
-   only its report lines (or `OK`). Then it prints one line per
+2. `` `memo:list:N` `` prints N's line as `` `memo:list` `` would, even
+   when `` `memo:list` `` doesn't list N. Then it prints one line per
    value the listed filters name for N, as an attribute: `N=VALUE`.
    Values that read the same ([query language,
    Filters](query-language.md#filters)) are one value, printed on one
@@ -253,7 +251,9 @@ Only the listed filters of the result's memos count.
    language, Filters](query-language.md#filters)) in it that is literal
    is escaped, at any position. A backtick is escaped too ([query
    language, Lookups 1](query-language.md#lookups)), and so is `#` (4).
-   Nothing else is escaped.
+   Nothing else is escaped. When N is omitted ([store model,
+   Problems](store-model.md#problems), `mistyped`), the answer has only
+   its report lines, or `OK`.
 3. Lines are ordered by the first listed filter that names them: by the
    store order of its memo ([store model, Memo
    order](store-model.md#memo-order)), then by its place among that
