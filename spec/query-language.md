@@ -225,6 +225,29 @@ problem. In a set, each member is checked separately. In a notification,
 such a value makes its attribute malformed ([Notifications
 5](#notifications)).
 
+The date and time types are ordered, and so are `number` and `version`
+([Numbers](#numbers), [Version values](#version-values)).
+An ordering constraint is a problem when its attribute name has an
+unordered type or its value is a set.
+
+When a constraint is checked ([Covers](#covers)), each value is first
+read. A leading `~` in a `path` value is then replaced. The values are
+then compared by the equality of their type. `string`, `path`,
+`full-date` and `boolean` values are equal when their bytes are.
+
+- A glob always matches the whole value: `go*` doesn't match `ago`, and
+  `foo` doesn't match `~/x/foo`.
+- Globs aren't allowed in `full-date`, `partial-time`, `date-time`,
+  `boolean`, `number` and `version` values.
+- Globs aren't allowed in ordering constraints.
+
+### `string`
+
+- In a `string` value, a special `*` matches any sequence of bytes,
+  the empty one included, and a special `?` matches one byte.
+
+### `path`
+
 A `path` value is absolute: it starts with `/`, or is `~` or starts
 with `~/`. It has no trailing `/` (except `/` itself) and no empty,
 `.` or `..` elements. Symlinks aren't resolved. A filter's `path` value
@@ -245,49 +268,17 @@ notification attribute with a `path` value starting with `~` is
 malformed ([Notifications 5](#notifications)). In values of other types,
 `~` is literal.
 
+- In a `path` value, the glob bytes below are special ones: `*` and `?`
+  match as in a `string` value but never match `/`. A trailing `/**`
+  matches the directory itself (`/` for `/**`) and everything inside
+  it, at any depth. `/**/` matches zero or more directories. Any other
+  `**` is two `*`. A leading `.` is matched like any other byte.
+
+### `boolean`
+
 The `boolean` values are `true` and `false`.
 
-The date and time types are written as the rules of the same names in
-[RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with no
-extensions.
-The date and time types are ordered, and so are `number` and `version`
-([Numbers](#numbers), [Version values](#version-values)).
-
-| type | example |
-|---|---|
-| `full-date` | `2026-10-15` |
-| `partial-time` | `22:00:00` |
-| `date-time` | `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
-
-- `T` and `Z` are upper case. `T` is never replaced by a space.
-- Seconds are required, as in RFC 3339. Fractional seconds are allowed.
-  Seconds of `60` and the offset `-00:00` are invalid.
-- A `date-time` always ends in `Z` or an offset, so it names one
-  instant. A `full-date` or a `partial-time` has neither: it is local,
-  in a timezone the query language doesn't specify.
-
-With `date` declared a `full-date`, a memo valid from one date until
-another constrains it: `date>=2026-10-01 date<=2026-12-31`. With `time`
-declared a `partial-time`, a memo valid from 22:00 until 06:00 has two
-filters:
-
-```
-time>=22:00:00
-time<06:00:00
-```
-
-When a constraint is checked ([Covers](#covers)), each value is first
-read. A leading `~` in a `path` value is then replaced. The values are
-then compared by the equality of their type. `string`, `path`,
-`full-date` and `boolean` values are equal when their bytes are.
-`partial-time` values are equal when they are the same time, so trailing
-zeros in fractional seconds don't count (`22:00:00` is `22:00:00.0`).
-`date-time` values are equal when they name the same instant
-(`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`). `number`
-values are equal when they are the same decimal. `version` values are
-equal when neither sorts before the other.
-
-### Numbers
+### `number`
 
 A `number` value is an exact decimal, written as this ABNF over bytes
 specifies, as in [Filters](#filters):
@@ -298,10 +289,12 @@ int        = "0" / ( %x31-39 *DIGIT )
 frac       = "." 1*DIGIT
 ```
 
+`number`
+values are equal when they are the same decimal.
 `number` values are compared as the decimals they denote, without
 rounding: `0.1` equals `0.10`, and `-0` equals `0`.
 
-### Version values
+### `version`
 
 Every value is a valid `version`. Two `version` values are compared in
 parts:
@@ -328,23 +321,45 @@ parts:
    first. Two pre-releases are compared component by component as in
    3, and a missing component sorts first (`rc` before `rc.1`).
 
+`version` values are
+equal when neither sorts before the other.
+
 As `number` values `5.10` is less than `5.9`. As `version` values it
 is greater.
 
-### Globs
+### Date and time types
 
-- A glob always matches the whole value: `go*` doesn't match `ago`, and
-  `foo` doesn't match `~/x/foo`.
-- In a `string` value, a special `*` matches any sequence of bytes,
-  the empty one included, and a special `?` matches one byte.
-- In a `path` value, the glob bytes below are special ones: `*` and `?`
-  match as in a `string` value but never match `/`. A trailing `/**`
-  matches the directory itself (`/` for `/**`) and everything inside
-  it, at any depth. `/**/` matches zero or more directories. Any other
-  `**` is two `*`. A leading `.` is matched like any other byte.
-- Globs aren't allowed in `full-date`, `partial-time`, `date-time`,
-  `boolean`, `number` and `version` values.
-- Globs aren't allowed in ordering constraints.
+The date and time types are written as the rules of the same names in
+[RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with no
+extensions.
+
+| type | example |
+|---|---|
+| `full-date` | `2026-10-15` |
+| `partial-time` | `22:00:00` |
+| `date-time` | `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
+
+- `T` and `Z` are upper case. `T` is never replaced by a space.
+- Seconds are required, as in RFC 3339. Fractional seconds are allowed.
+  Seconds of `60` and the offset `-00:00` are invalid.
+- A `date-time` always ends in `Z` or an offset, so it names one
+  instant. A `full-date` or a `partial-time` has neither: it is local,
+  in a timezone the query language doesn't specify.
+
+`partial-time` values are equal when they are the same time, so trailing
+zeros in fractional seconds don't count (`22:00:00` is `22:00:00.0`).
+`date-time` values are equal when they name the same instant
+(`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
+
+With `date` declared a `full-date`, a memo valid from one date until
+another constrains it: `date>=2026-10-01 date<=2026-12-31`. With `time`
+declared a `partial-time`, a memo valid from 22:00 until 06:00 has two
+filters:
+
+```
+time>=22:00:00
+time<06:00:00
+```
 
 ## Notifications
 
@@ -426,9 +441,7 @@ passes the attribute on, as malformed (5).
    - `NAME!={A,B}`: it has an attribute NAME, and its value is none of
      the values in the set.
    - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for
-     ordered types: its attribute NAME compares so with VALUE. An
-     ordering constraint is a problem when its attribute name has an
-     unordered type or its value is a set.
+     ordered types: its attribute NAME compares so with VALUE.
 
    `NAME={A,B}` and `NAME!={A,B}` are **set constraints**. A constraint
    is satisfied only when the notification has an attribute with its
