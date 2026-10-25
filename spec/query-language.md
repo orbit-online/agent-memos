@@ -118,13 +118,10 @@ Versions are numbered as the Numbering spec
 this spec defines: filters, notifications and lookups.
 
 1. The same meaning under two minor versions is:
-   - for a filter: it covers a notification under one version exactly
-     when it covers the notification under the other. It overlaps a
-     notification under one version exactly when it overlaps the
-     notification under the other.
+   - for a filter: the notifications it covers and the notifications it
+     overlaps are the same under both versions.
    - for a notification: it reads as the same attributes under both
-     versions. An attribute is malformed under one version exactly when
-     it is malformed under the other ([Notifications
+     versions, with the same ones malformed ([Notifications
      4](#notifications)).
    - for a lookup: it has the same answer under both versions, over the
      same memos.
