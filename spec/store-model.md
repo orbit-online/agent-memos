@@ -355,9 +355,10 @@ property this spec doesn't define, other than an extension property
 The detail of a problem names the store, then the memo or property. For
 a `cycle` problem, it names every memo of the cycle by its store and
 slug, in store order. For a `retyped` or `redefined` problem, it names
-both stores. A detail names a store by its name, or, for an
-unnamed store, by where the implementation found it. The output spec
-specifies how problems are shown ([output, Reports](output.md#reports)).
+both stores. A detail names a store by its name, or, for a store with
+a missing or broken name, by where the implementation found it. The
+output spec specifies how problems are shown ([output,
+Reports](output.md#reports)).
 
 ## Linting
 
