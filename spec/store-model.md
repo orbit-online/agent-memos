@@ -299,9 +299,9 @@ store, or from the call.
    the order the call lists stores ([Memo order](#memo-order)). The
    owner supplies the attribute name's type, its definition and its
    injected attributes. Earlier stores' types, definitions and
-   attributes for that attribute name are ignored. An owner that
-   supplies no attribute with the attribute name leaves it without
-   injected attributes, also when its injector failed or was refused.
+   attributes for that attribute name are ignored. When the owner
+   supplies no attribute with that attribute name, no store does, also
+   when the owner's injector failed or was refused.
 3. An attribute name that no store claims has the type `string`.
 4. The call's explicit attributes are merged last, and supply
    attributes only. For each attribute name the call passes, the
