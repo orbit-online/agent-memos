@@ -1,7 +1,7 @@
 /*
  * spec/store-model.md: which stores are omitted (Problems,
- * `duplicate-store`), deduced aliases (Imports 1), and memo references
- * (Memo references).
+ * `duplicate-store`). spec/encodings/txtar.md: deduced aliases
+ * (`store/imports` 1), and memo references (Memo references).
  */
 // RENDER: L=a Dot=. Sl=/
 // HIDE: Ch L Dot Sl
@@ -42,10 +42,16 @@ assert earlierNameWins {
 check earlierNameWins for 5
 
 // ---------------------------------------------------------------------
-// Imports 1: "The deduced alias is the name's last element up to its
-// first dot ... No element of a name starts with a dot, so a deduced
-// alias is never empty." Names are byte classes: a letter (any byte
-// Name allows but `.` and `/`), `.`, and `/`.
+// txtar `store/imports` 1: "The deduced alias is the last element of
+// the store name, up to the element's first dot". The name rules below
+// and the sentence "No element of a name starts with a dot, so a
+// deduced alias is never empty" are gone: store model Name allows "one
+// or more bytes other than line feed (0x0A) and carriage return
+// (0x0D)", and txtar `store/imports` 2 replaces the guarantee: "An
+// `import` line whose deduced alias would be empty or would start with
+// `@` (0x40) is broken." The check keeps the old rules. Names are byte
+// classes: a letter (any byte Name allows but `.` and `/`), `.`, and
+// `/`.
 
 abstract sig Ch {}
 one sig L, Dot, Sl extends Ch {}
@@ -84,10 +90,11 @@ assert deducedAliasNeverEmpty {
 check deducedAliasNeverEmpty for 2 but 8 seq, 5 int
 
 // ---------------------------------------------------------------------
-// Memo references: "A memo reference without a `/` is unqualified. In
-// one with a `/`, the last `/` separates the alias from the slug". Imports 2: an explicit alias is
-// "one or more bytes other than line feed (0x0A) and carriage return
-// (0x0D)", so it may contain `/`. Slug: "contains no `/`".
+// txtar Memo references: "A memo reference without a `/` is
+// unqualified. In one with a `/`, the last `/` separates the alias from
+// the slug". txtar `store/imports` 2: an alias is "one or more bytes
+// other than line feed (0x0A) and carriage return (0x0D)", so it may
+// contain `/`. store model Slug: "A slug contains no `/`".
 //
 // Every import alias and slug pair is written as ALIAS/SLUG; the check
 // is that the reading of ALIAS/SLUG gives back that pair.
