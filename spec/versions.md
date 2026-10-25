@@ -41,9 +41,8 @@ A store's encoding specifies how the store states them.
 ## Reading a store
 
 1. An implementation rejects a store whose memo version or output
-   version is missing or malformed. An implementation that doesn't
-   support the store's memo major version or output major version
-   rejects the store.
+   version is missing, malformed, or of a major version the
+   implementation doesn't support.
 2. An implementation that supports only older minor memo versions of the
    same major uses the store, unless 1, 3 or 4 rejects it. Every part of
    the store that the implementation can't read is a problem and is
@@ -53,14 +52,10 @@ A store's encoding specifies how the store states them.
    ([Problems](#problems)), so the user learns that the implementation
    needs upgrading.
 3. An implementation that prints only an older minor output version
-   rejects the store. Instructions written for a newer minor can rely
-   on output an older version never prints. The reader can't tell from
-   the answer that anything is missing.
+   rejects the store.
 4. An implementation that can't read the store's encoding version
    rejects the store. This applies to a newer minor encoding version
-   too. An older parser can misread syntax added after its version. A
-   misreading changes the meaning of the store instead of only removing
-   instructions.
+   too.
 5. A rejected store has a `version` problem ([Problems](#problems)).
 
 ## Problems
