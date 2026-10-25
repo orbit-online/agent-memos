@@ -113,8 +113,9 @@ Model](query-language.md#model)).
    ([query language, Extensions](query-language.md#extensions)). A store
    may define it or its values like any other.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
-3. A store defines an attribute name, or a value, at most once
-   ([Problems](#problems), `duplicate-property`).
+3. A store defines an attribute name at most once, and values that
+   read the same ([query language, Filters](query-language.md#filters))
+   at most once ([Problems](#problems), `duplicate-property`).
 4. A value is in filter notation ([query language,
    Filters](query-language.md#filters)), so it may be a glob or a set. A
    set defines each of its members. Whether
