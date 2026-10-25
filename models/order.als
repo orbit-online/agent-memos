@@ -1,5 +1,5 @@
 /*
- * spec/output.md Order 1 to 4, against Requirements 3 and 4.
+ * spec/output.md Order 1 to 3, against Requirements 3 and 4.
  *
  * Blocks are the memos in the result; `Hidden` memos are memos of the
  * stores outside it, which only order through Order 1. Blocks are ranked by
@@ -9,7 +9,7 @@
  *
  * The candidate orders are atoms: each command fixes exactly N! of
  * them over exactly N blocks, all distinct, so they are every
- * permutation. `final` is the order Order 4's procedure prints.
+ * permutation. `final` is the order Order 3's procedure prints.
  * `optimum` is the exact order the spec specified before it (fewest
  * scope lines, then closest to pre-order, then earliest by store
  * order), kept to check that the two agree where no order crosses
@@ -49,18 +49,18 @@ fact setup {
 
 fun pos[x: Ord, b: Block]: Int { x.o.idxOf[b] }
 
-// store model Pragmas 3: "a memo is **ordered before** another when it
+// store model Pragmas 3: "A memo is **ordered before** another when it
 // has a `before` pragma referring to the other, or the other has an
 // `after` pragma referring to it". `prec` holds X->A when X has to come
 // before A.
 fun prec: Memo -> Memo { ~afterP + beforeP }
-// store model Pragmas 3: "directly or through other such memos. Memos
-// ordered before each other both ways form a **cycle**."
+// store model Pragmas 3: "Memos whose `before` and `after` pragmas
+// place each before the other, directly or through other such memos,
+// form a **cycle**." Ordered before: "directly or through other such
+// memos, unless the two are in one cycle."
 // Order 1: "When a memo is ordered before another (store model,
 // Pragmas) and both are in the result, the memo is printed before the
 // other."
-// Order 2: "The ordering sets no order among the memos of a cycle. Their
-// ordering toward memos outside the cycle still applies."
 fun ord: Block -> Block { { a, b: Block | a -> b in ^prec and b -> a not in ^prec } }
 pred allowed[x: Ord] { all a, b: Block | a -> b in ord implies pos[x, a] < pos[x, b] }
 
@@ -69,7 +69,7 @@ pred allowed[x: Ord] { all a, b: Block | a -> b in ord implies pos[x, a] < pos[x
 fun lines[x: Ord]: Int {
   add[1, #{ i: x.o.inds - 0 | x.o[i].scope != x.o[sub[i, 1]].scope }]
 }
-// Order 3: "The answer's scopes form a tree. `general` is the root. The
+// Order 2: "The answer's scopes form a tree. `general` is the root. The
 // candidate parents of a scope are the other scopes in the answer that
 // it is narrower than (Scope 2). Its parent is a candidate that no
 // other candidate is narrower than. The place of a scope in store order
@@ -88,9 +88,8 @@ pred preBefore[s, t: Sc] {
   s != t and (s in t.^par or
     some a: s.*par, b: t.*par | a != b and a.par = b.par and placedBefore[a, b])
 }
-// Order 4: "A block **waits on** another block that is ordered before it
-// (1, 2) and not yet printed. A block is available when it waits on no
-// block. The current scope is the scope of the block printed last.
+// Order 3: "A block **waits on** another block that is ordered before it
+// and not yet printed. A block is available when it waits on no block. The current scope is the scope of the block printed last.
 // Before the first block there is no current scope. The next block is
 // the earliest available block, in store order, of the current scope.
 // When the current scope has none, the next block is the earliest
@@ -151,27 +150,27 @@ fun scopeOrd: Sc -> Sc { { s, t: Sc | s != t and some a: scope.s, b: scope.t | a
 
 // ---------------------------------------------------------------------
 
-// Order 2: "The ordering sets no order among the memos of a cycle."
-// Some order is always allowed.
+// store model Pragmas 3: ordered before "unless the two are in one
+// cycle". Some order is always allowed.
 assert someOrderAllowed { some x: Ord | allowed[x] }
 check someOrderAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// Requirements 3 (Determinism): Order 1 to 4 pick one order.
+// Requirements 3 (Determinism): Order 1 to 3 pick one order.
 assert oneFinalOrder { one x: Ord | final[x] }
 check oneFinalOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// Order 4's procedure prints an order 1 and 2 allow.
+// Order 3's procedure prints an order 1 allows.
 assert finalIsAllowed { all x: Ord | final[x] implies allowed[x] }
 check finalIsAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// store model Pragmas 3: "directly or through other such memos". Order
-// 2: "Their ordering toward memos outside the cycle still applies." Two
-// blocks joined by pragmas through any memos, a cycle included, keep
-// their order unless they are in one cycle.
+// store model Pragmas 3: ordered before "directly or through other such
+// memos, unless the two are in one cycle". Two blocks joined by pragmas
+// through any memos, a cycle included, keep their order unless they are
+// in one cycle.
 assert orderIsTransitive {
   all x: Ord, a, c: Block, m: Memo |
     (final[x] and a -> m in ^prec and m -> c in ^prec and c -> a not in ^prec)
       implies pos[x, a] < pos[x, c]
 }
 check orderIsTransitive for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// Order 4: "earliest available block, in store order". With no pragmas
+// Order 3: "earliest available block, in store order". With no pragmas
 // and one scope, the output is the store order.
 assert stableWithOneScope {
   (noPragmas and one Sc) implies (all x: Ord | final[x] implies all b: Block | pos[x, b] = rank[b])
@@ -188,8 +187,8 @@ check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
 // Requirements 4: "The scopes form a tree of broader and narrower ones.
 // Unless pragmas order them otherwise, the output is ordered by that
-// tree, the way subsections follow their section. ... (Order 3 and
-// 4.)" Without pragmas, a block comes after every block whose scope is
+// tree, the way subsections follow their section. ... (Order 2 and
+// 3.)" Without pragmas, a block comes after every block whose scope is
 // an ancestor of its own in the tree, and a scope's subtree is
 // contiguous. The old promise, after every broader scope, failed for a
 // scope under two scopes that aren't narrower than each other

@@ -81,7 +81,7 @@ assert narrowerIsSound {
 }
 check narrowerIsSound for 4 but 2 Scope
 
-// Scope 2 and Order 4 use narrower as an order: it is transitive.
+// Scope 2 and Order 2 use narrower as an order: it is transitive.
 assert narrowerIsTransitive {
   all s, t, u: Scope | narrower[s, t] and narrower[t, u] implies narrower[s, u]
 }

@@ -69,7 +69,7 @@ and Show draws the instance.
 | `versions.als` | versions.md | Reading a store against the `version` problem |
 | `store_model.als` | store-model.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
 | `paths.als` | query-language.md | `~` expansion against path values, globs and `!=`; the `home` problem |
-| `order.als` | output.md | Order 1 to 4 over three blocks and all six orders, against Requirements 3 and 4 and the exact order the procedure replaced |
+| `order.als` | output.md | Order 1 to 3 over three blocks and all six orders, against Requirements 3 and 4 and the exact order the procedure replaced |
 | `order4.als` | output.md | `order.als`'s checks over four blocks and all 24 orders |
 | `problems.als` | store-model.md | Problems' left-out parts against "it never adds one", properties given twice |
 | `reports.als` | output.md | Report lines as printed; telling them from the rest of an answer |
@@ -90,7 +90,7 @@ opens one of the models above and records its answers in a sig `R`:
 |---|---|---|---|
 | `query_language.als` | `query_language.als` | which filters cover and overlap which notifications | `ql` `TestAlloyInstances` |
 | `output.als` | `output.als` | which scopes are narrower than which | `output` `TestAlloyNarrower` |
-| `order.als` | `order.als` | the order Order 4 prints | `output` `TestAlloyOrder` |
+| `order.als` | `order.als` | the order Order 3 prints | `output` `TestAlloyOrder` |
 
 ```bash
 models/instances/export [N] [MODEL...]
@@ -153,9 +153,9 @@ encoding changes.
    existential quantifiers.
 2. `output` `sameScopesMeanTheSame` follows from `narrowerIsSound`.
 3. `order` `oneFinalOrder` and `order4` `oneFinalOrder4`: each of
-   Order 4's choices is a total order on distinct blocks, since
+   Order 3's choices is a total order on distinct blocks, since
    pre-order is total on distinct scopes. `orderIsTransitive`
-   restates how `ord` encodes Order 1 and 2.
+   restates how `ord` encodes store model Pragmas 3.
 4. `versions` `newerMinorIsUsedAndReported` restates the definitions.
 5. `store_model` `referenceReadsBack`: a slug has no `/`, so the last
    `/` is the one between alias and slug.

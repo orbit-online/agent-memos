@@ -13,7 +13,7 @@ with the instances and the answers the model gives for them:
                   narrower than which
   order           scopes and which are broader, blocks in store order
                   with their scopes, hidden memos, before and after
-                  pragmas; the order Order 4 prints
+                  pragmas; the order Order 3 prints
 
 Needs alloy6 on PATH, or nix.
 """

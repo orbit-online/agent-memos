@@ -1,6 +1,6 @@
 /*
  * Instances of order.als for the Go implementation to answer: R holds
- * the order Order 4 prints (`final`). `export` turns them into
+ * the order Order 3 prints (`final`). `export` turns them into
  * conformance/alloy.
  */
 module instances/order

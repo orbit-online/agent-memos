@@ -4,12 +4,12 @@
 module order4
 open order
 
-// Order 2: "The ordering sets no order among the memos of a cycle."
-// Some order is always allowed.
+// store model Pragmas 3: ordered before "unless the two are in one
+// cycle". Some order is always allowed.
 assert someOrderAllowed4 { some x: Ord | allowed[x] }
 check someOrderAllowed4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
 
-// Requirements 3 (Determinism): Order 1 to 4 pick one order.
+// Requirements 3 (Determinism): Order 1 to 3 pick one order.
 assert oneFinalOrder4 { one x: Ord | final[x] }
 check oneFinalOrder4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
 
