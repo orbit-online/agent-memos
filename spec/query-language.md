@@ -206,8 +206,8 @@ A value that the `value` rule matches is in **filter notation**.
   anywhere else must be escaped. A value is never empty: `NAME=` is a
   problem. A set may be empty: an `=` constraint with the empty set
   (`NAME={}`) can't be satisfied.
-- Unescaped `*` and `?` form a glob ([Globs](#globs)). An unescaped glob
-  byte where globs aren't allowed ([Globs](#globs)) is a problem.
+- Unescaped `*` and `?` form a glob ([Types](#types)). An unescaped glob
+  byte where globs aren't allowed ([Types](#types)) is a problem.
 - Every byte with a meaning is ASCII. Bytes from 0x80 up have no
   meaning: the query language requires no encoding.
 - The grammar reads every value as bytes. The type of a value
@@ -226,25 +226,23 @@ such a value makes its attribute malformed ([Notifications
 5](#notifications)).
 
 The date and time types are ordered, and so are `number` and `version`
-([Numbers](#numbers), [Version values](#version-values)).
-An ordering constraint is a problem when its attribute name has an
-unordered type or its value is a set.
+([`number`](#number), [`version`](#version)). An ordering constraint is
+a problem when its attribute name has an unordered type or its value is
+a set.
 
 When a constraint is checked ([Covers](#covers)), each value is first
-read. A leading `~` in a `path` value is then replaced. The values are
-then compared by the equality of their type. `string`, `path`,
-`full-date` and `boolean` values are equal when their bytes are.
+read. The values are then compared by the equality of their type.
 
-- A glob always matches the whole value: `go*` doesn't match `ago`, and
-  `foo` doesn't match `~/x/foo`.
-- Globs aren't allowed in `full-date`, `partial-time`, `date-time`,
-  `boolean`, `number` and `version` values.
-- Globs aren't allowed in ordering constraints.
+A glob always matches the whole value: `go*` doesn't match `ago`, and
+`foo` doesn't match `~/x/foo`. Globs aren't allowed in `full-date`,
+`partial-time`, `date-time`, `boolean`, `number` and `version` values.
+Globs aren't allowed in ordering constraints.
 
 ### `string`
 
-- In a `string` value, a special `*` matches any sequence of bytes,
-  the empty one included, and a special `?` matches one byte.
+`string` values are equal when their bytes are. In a `string` value, a
+special `*` matches any sequence of bytes, the empty one included, and
+a special `?` matches one byte.
 
 ### `path`
 
@@ -268,15 +266,18 @@ notification attribute with a `path` value starting with `~` is
 malformed ([Notifications 5](#notifications)). In values of other types,
 `~` is literal.
 
-- In a `path` value, the glob bytes below are special ones: `*` and `?`
-  match as in a `string` value but never match `/`. A trailing `/**`
-  matches the directory itself (`/` for `/**`) and everything inside
-  it, at any depth. `/**/` matches zero or more directories. Any other
-  `**` is two `*`. A leading `.` is matched like any other byte.
+`path` values are equal when their bytes are.
+
+In a `path` value, the glob bytes below are special ones: `*` and `?`
+match as in a `string` value but never match `/`. A trailing `/**`
+matches the directory itself (`/` for `/**`) and everything inside it,
+at any depth. `/**/` matches zero or more directories. Any other `**`
+is two `*`. A leading `.` is matched like any other byte.
 
 ### `boolean`
 
-The `boolean` values are `true` and `false`.
+The `boolean` values are `true` and `false`. `boolean` values are equal
+when their bytes are.
 
 ### `number`
 
@@ -289,10 +290,9 @@ int        = "0" / ( %x31-39 *DIGIT )
 frac       = "." 1*DIGIT
 ```
 
-`number`
-values are equal when they are the same decimal.
-`number` values are compared as the decimals they denote, without
-rounding: `0.1` equals `0.10`, and `-0` equals `0`.
+`number` values are equal when they are the same decimal. `number`
+values are compared as the decimals they denote, without rounding:
+`0.1` equals `0.10`, and `-0` equals `0`.
 
 ### `version`
 
@@ -321,8 +321,7 @@ parts:
    first. Two pre-releases are compared component by component as in
    3, and a missing component sorts first (`rc` before `rc.1`).
 
-`version` values are
-equal when neither sorts before the other.
+`version` values are equal when neither sorts before the other.
 
 As `number` values `5.10` is less than `5.9`. As `version` values it
 is greater.
@@ -346,8 +345,9 @@ extensions.
   instant. A `full-date` or a `partial-time` has neither: it is local,
   in a timezone the query language doesn't specify.
 
-`partial-time` values are equal when they are the same time, so trailing
-zeros in fractional seconds don't count (`22:00:00` is `22:00:00.0`).
+`full-date` values are equal when their bytes are. `partial-time`
+values are equal when they are the same time, so trailing zeros in
+fractional seconds don't count (`22:00:00` is `22:00:00.0`).
 `date-time` values are equal when they name the same instant
 (`2026-10-15T07:00:00Z` is `2026-10-15T09:00:00+02:00`).
 
@@ -403,8 +403,8 @@ passes the attribute on, as malformed (5).
    single-valued notifications ([Covers 3](#covers)): `topic=a
    topic=b`.
 4. A `path` value that doesn't have the form of the `path` type
-   ([Types](#types)) is malformed (5). In a `path` value of that form, a
-   leading `~` is expanded ([Types](#types)).
+   ([`path`](#path)) is malformed (5). In a `path` value of that form, a
+   leading `~` is expanded ([`path`](#path)).
 5. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
    fit the type of its attribute name, or its written attribute contains
@@ -447,7 +447,7 @@ passes the attribute on, as malformed (5).
    is satisfied only when the notification has an attribute with its
    attribute name, whatever its operator (superset matching).
 5. Values in `=`, `!=` and set constraints may be globs
-   ([Globs](#globs)).
+   ([Types](#types)).
 
 ### Overlaps
 
