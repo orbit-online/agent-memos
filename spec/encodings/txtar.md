@@ -169,7 +169,9 @@ of the text. Free-form text has no comments and no other escapes.
 
 [Key-value](#key-value): the properties of the store itself ([store
 model, Store properties](../store-model.md#store-properties)). The
-section and its keys `format`, `memo` and `output` are required.
+section and its keys `format`, `memo` and `output` are required. Every
+byte of a value is literal ([query language,
+Filters](../query-language.md#filters)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -193,7 +195,8 @@ description=Engineering practices shared across the team's repos.
 [Key-value](#key-value), one line per import ([store model,
 Imports](../store-model.md#imports)). The value of an import is the
 name of the store it imports ([store model,
-Name](../store-model.md#name)).
+Name](../store-model.md#name)). Every byte of a value is literal
+([query language, Filters](../query-language.md#filters)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -262,6 +265,8 @@ it is a definition.
 
 `store/facets`: key-value lines defining attribute names ([store model,
 Definitions](../store-model.md#definitions)). The section is optional.
+Every byte of a value is literal ([query language,
+Filters](../query-language.md#filters)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -291,12 +296,11 @@ repo=example/* The team's open-source repos
 A term's value is in filter notation ([query language,
 Filters](../query-language.md#filters)), since it defines a value as
 filters write it ([store model, Definitions
-6](../store-model.md#definitions)). Every other value in a `store/`
-section is raw, except an injector's command line
-([`store/values/dynamic`](#storevaluesdynamic)). The value ends at the
-first space or tab that isn't escaped, so a space in it is `\ `. A value with no definition after it has an empty
-definition, which is valid ([store model, Linting
-4](../store-model.md#linting)). Two lines with the same key whose
+6](../store-model.md#definitions)). The value ends at the first space
+or tab that isn't escaped, so a space in it is `\ `. A value with no
+definition after it has an empty definition, which is valid ([store
+model, Linting 4](../store-model.md#linting)). Every byte of a
+definition is literal. Two lines with the same key whose
 values read the same ([query language,
 Filters](../query-language.md#filters)) define one value: the
 implementation uses the last line ([store model,
@@ -411,7 +415,8 @@ filter=activity=coding language=go
 
 [Key-value](#key-value), one line per annotation ([store model,
 Annotations](../store-model.md#annotations)), keyed `rationale`. The
-section is optional.
+section is optional. Every byte of a value is literal ([query language,
+Filters](../query-language.md#filters)).
 
 ```
 -- go-errors/annotations --
