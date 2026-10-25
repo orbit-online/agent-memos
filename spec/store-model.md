@@ -292,7 +292,7 @@ or from the call.
 1. A store **claims** each attribute name it types ([Types](#types)),
    whether or not its value sources have an attribute with it. A store
    with a `mistyped` type ([Problems](#problems)) still claims the
-   attribute name, which then matches nothing.
+   attribute name.
 2. The **last claimant** of an attribute name is the last store that
    claims it, in store order ([Memo order](#memo-order)). The type of
    the attribute name, its definition and its injected attributes are
@@ -344,7 +344,7 @@ property this spec doesn't define, other than an extension property
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([query language, Model](query-language.md#model)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
-| `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Types](#types)). | Every filter that constrains the attribute name, and every attribute with it. The store still claims the attribute name. |
+| `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Types](#types)). | The attribute name: every filter that constrains it, every attribute with it, and every definition of it or its values. The store still claims it. |
 | `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Types](#types)). | The definition or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
