@@ -154,6 +154,12 @@ same only if their bytes are. An encoding may restrict slugs further.
    1](query-language.md#covers)). They are ordered as in the store.
 2. The output spec specifies how an implementation orders instructions
    through `before` and `after` ([output, Order](output.md#order)).
+3. This item ranges over the memos of the loaded stores that are
+   neither absent ([Absent memos](#absent-memos)) nor omitted
+   ([Problems](#problems)). A memo is **ordered before** another when it
+   has a `before` pragma referring to it, or the other has an `after`
+   pragma referring to it, directly or through other memos. Memos
+   ordered before each other both ways form a **cycle**.
 
 ### Annotations
 
@@ -361,7 +367,7 @@ last occurrence. Earlier occurrences are not checked.
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
-| `cycle` | Memos ordered both before and after each other by their `before` and `after` pragmas, directly or through other memos ([output, Order 2](output.md#order)). | Nothing. |
+| `cycle` | Memos ordered both before and after each other by their `before` and `after` pragmas, directly or through other memos ([Pragmas 3](#pragmas)). | Nothing. |
 
 The detail of a problem names the store, then the memo or property. For
 a `cycle` problem, it names every memo of the cycle by its store and

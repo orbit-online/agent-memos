@@ -133,17 +133,11 @@ A scope informs the reader of what a block applies to.
 
 The result's memos are ordered as follows.
 
-1. A memo with an `after` pragma X is ordered after the memo X refers to
-   ([store model, Pragmas](store-model.md#pragmas) and [Memo
-   references](store-model.md#memo-references)). A memo with a `before`
-   pragma X is ordered before the memo X refers to. The ordering is
-   transitive, also through memos outside the result: when A is ordered
-   before B and B before C, A is ordered before C. It applies to two
-   memos only when both are in the result.
-2. Memos ordered both before and after each other (1) form a cycle. The
-   ordering sets no order among the memos of a cycle. Their ordering
-   toward memos outside the cycle still applies. A cycle is a problem
-   ([store model, Problems](store-model.md#problems)).
+1. When a memo is ordered before another ([store model,
+   Pragmas](store-model.md#pragmas)) and both are in the result, it is
+   printed before it.
+2. The ordering sets no order among the memos of a cycle. Their ordering
+   toward memos outside the cycle still applies.
 3. The answer's scopes form a tree. `general` is the root. The
    candidate parents of a scope are the other scopes in the answer that
    it is narrower than ([Scope 2](#scope)). Its parent is a candidate
