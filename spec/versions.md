@@ -49,8 +49,8 @@ A store's encoding specifies how the store states them.
    the store that the implementation can't read is a problem and is
    omitted as the store model specifies ([store model,
    Problems](store-model.md#problems)), so a newer minor only ever
-   removes instructions. The store also has a `version` problem, for
-   which nothing is omitted, so the user learns that the implementation
+   removes instructions. The store also has a `version` problem
+   ([Problems](#problems)), so the user learns that the implementation
    needs upgrading.
 3. An implementation that prints only an older minor output version
    rejects the store. Instructions written for a newer minor can rely
@@ -61,8 +61,7 @@ A store's encoding specifies how the store states them.
    too. An older parser can misread syntax added after its version. A
    misreading changes the meaning of the store instead of only removing
    instructions.
-5. A rejected store is omitted as a whole, with a `version` problem
-   ([Problems](#problems)).
+5. A rejected store has a `version` problem ([Problems](#problems)).
 
 ## Problems
 
