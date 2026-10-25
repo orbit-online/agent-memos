@@ -137,9 +137,8 @@ key, is a problem.
    or by a grammar.
 6. A section defines, for each of its keys, whether the key repeats.
    When a key that doesn't repeat appears on several lines, the
-   implementation uses the last line ([store model,
-   Problems](../store-model.md#problems), `duplicate-property`). Earlier
-   lines are not checked.
+   implementation uses the last line ([Problems](#problems),
+   `duplicate-property`). Earlier lines are not checked.
 
 ### Free-form
 
@@ -214,9 +213,9 @@ import=github.com/example/handbook/best-practices.memo
    Imports](../store-model.md#imports)) don't apply to an import whose
    alias starts with `@`.
 4. An alias names one import. When several imports have the same alias,
-   explicit or deduced, the implementation uses the last of them ([store
-   model, Problems](../store-model.md#problems), `duplicate-property`).
-   Earlier imports with that alias are not checked.
+   explicit or deduced, the implementation uses the last of them
+   ([Problems](#problems), `duplicate-property`). Earlier imports with
+   that alias are not checked.
 
 ### `store/types`
 
@@ -427,6 +426,7 @@ additions.
 | `version` | The `store/properties` section is missing. | The store. |
 | `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 6](#key-value)), or two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)). | Nothing. |
 
 Each `a` beside `a/b` pair is one problem.
 

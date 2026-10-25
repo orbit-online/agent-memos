@@ -109,9 +109,9 @@ of prose.
    ([query language, Extensions](query-language.md#extensions)). A store
    may define it or its values like any other.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
-3. A store defines an attribute name at most once, and values that
-   read the same ([query language, Filters](query-language.md#filters))
-   at most once ([Problems](#problems), `duplicate-property`).
+3. A store defines an attribute name at most once, and values that read
+   the same ([query language, Filters](query-language.md#filters)) at
+   most once.
 4. A value is in filter notation ([query language,
    Filters](query-language.md#filters)), so it may be a glob or a set. A
    set defines each of its members. Whether a value fits the type of
@@ -335,9 +335,7 @@ nor imports.
 
 A **broken property** is one with a value its rules reject, or a
 property this spec doesn't define, other than an extension property
-([Extension properties](#extension-properties)). When a property that
-doesn't repeat is stated more than once, the implementation uses the
-last occurrence. Earlier occurrences are not checked.
+([Extension properties](#extension-properties)).
 
 | Problem | Rule | Omitted |
 |---|---|---|
@@ -345,7 +343,6 @@ last occurrence. Earlier occurrences are not checked.
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([query language, Model](query-language.md#model)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, definition, injector, script or annotation. | The property. |
-| `duplicate-property` | A property that doesn't repeat is stated more than once. | Nothing. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Types](#types)). | Every filter that constrains the attribute name, and every attribute with it. The store still claims the attribute name. |
 | `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Types](#types)). | The definition or the attribute. |
