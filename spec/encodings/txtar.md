@@ -293,7 +293,7 @@ repo=example/* The team's open-source repos
 A term's value is in filter notation ([query language,
 Filters](../query-language.md#filters)), since it defines a value as
 filters write it ([store model, Definitions
-5](../store-model.md#definitions)). Every other value in a `store/`
+6](../store-model.md#definitions)). Every other value in a `store/`
 section is raw, except an injector's command line
 ([`store/values/dynamic`](#storevaluesdynamic)). The value ends at the
 first space or tab that isn't escaped, so a space in it is `\ `. A value with no definition after it has an empty

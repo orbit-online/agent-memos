@@ -118,13 +118,12 @@ Model](query-language.md#model)).
    at most once ([Problems](#problems), `duplicate-property`).
 4. A value is in filter notation ([query language,
    Filters](query-language.md#filters)), so it may be a glob or a set. A
-   set defines each of its members. Whether
-   a value fits the type of its attribute name is checked after
-   merging stores ([Merging stores 6](#merging-stores)).
-5. The value of a definition is checked against its attribute name's
-   type as the value of an `=` constraint is ([query language,
+   set defines each of its members. Whether a value fits the type of
+   its attribute name (5) is checked after merging stores.
+5. The value a definition defines is checked against the type of its
+   attribute name as the value of an `=` constraint is ([query language,
    Types](query-language.md#types)): `priority=high` and `priority=*`
-   don't fit a `number`. A definition whose value doesn't fit is
+   don't fit a `number`. A definition of a value that doesn't fit is
    broken ([Problems](#problems), `property`).
 6. A definition defines the value it is written as ([query language,
    Filters](query-language.md#filters)): a definition of
@@ -359,8 +358,8 @@ last occurrence. Earlier occurrences are not checked.
 | `duplicate-property` | A property that doesn't repeat is stated more than once. | Nothing. |
 | `import` | An import of a name no loaded store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Types](#types)). | The definition or the attribute. |
-| `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 7](#merging-stores)). | Nothing. |
-| `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 7](#merging-stores)). | Nothing. |
+| `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
+| `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
 | `cycle` | Memos ordered both before and after each other by their `before` and `after` pragmas, directly or through other memos ([output, Order 2](output.md#order)). | Nothing. |
