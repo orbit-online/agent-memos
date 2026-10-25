@@ -154,8 +154,8 @@ written. The line feed ending the last line is not part of the text.
 
 [Key-value](#key-value): the properties of the store itself ([store
 model, Store properties](../store-model.md#store-properties)). The
-section and its keys `format`, `memo` and `output` are required. Every
-byte of a value is literal ([query language,
+section and its keys `format`, `memo`, `output` and `name` are
+required. Every byte of a value is literal ([query language,
 Filters](../query-language.md#filters)).
 
 | Key | Repeats | Value |
@@ -272,7 +272,11 @@ repo=example/* The team's open-source repos
 
 The value ends at the first space or tab that isn't escaped, so a space
 in it is `\ `. A value with no definition after it has an empty
-definition. Every byte of a definition is literal.
+definition. Every byte of a definition is literal. Two lines with the
+same key whose values read the same ([query language,
+Filters](../query-language.md#filters)) define one value: the
+implementation uses the last line ([Problems](#problems),
+`duplicate-property`).
 
 ### `store/values/static`
 
@@ -425,7 +429,7 @@ additions.
 | `version` | The `store/properties` section is missing. | The store. |
 | `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
-| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 6](#key-value)), or two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)). | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 6](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or there are two `store/terms` lines with the same key whose values read the same. | Nothing. |
 
 Each `a` beside `a/b` pair is one problem.
 

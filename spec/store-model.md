@@ -343,7 +343,7 @@ property this spec doesn't define, other than an extension property
 | `store` | A missing or broken name, a broken description, or a store property this spec doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([query language, Model](query-language.md#model)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
-| `property` | A broken import, definition, injector, script or annotation. | The property. |
+| `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Types](#types)). | Every filter that constrains the attribute name, and every attribute with it. The store still claims the attribute name. |
 | `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Types](#types)). | The definition or the attribute. |
