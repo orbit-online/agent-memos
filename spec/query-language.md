@@ -227,14 +227,14 @@ name is a problem. In a set, each member is checked separately. In a
 notification, such a value makes its attribute malformed
 ([Notifications 5](#notifications)).
 
-When a constraint is checked ([Covers](#covers)), each value is first
-read ([Filters](#filters)). The values are then compared by the
-equality of their type, or, in an ordering constraint, by its order.
-
 A constraint with the operator `<`, `<=`, `>` or `>=` is an **ordering
 constraint**. The **ordered** types are `number`, `version` and the
 date and time types. An ordering constraint is a problem when its
 attribute name has a type that isn't ordered or its value is a set.
+
+When a constraint is checked ([Covers](#covers)), each value is first
+read ([Filters](#filters)). The values are then compared by the
+equality of their type, or, in an ordering constraint, by its order.
 
 A glob always matches the whole value: `go*` doesn't match `ago`, and
 `foo` doesn't match `~/x/foo`. Of the types above, only `string` and
