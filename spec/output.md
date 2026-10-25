@@ -66,7 +66,7 @@ Informative. Each requirement names the rules that follow from it.
    tree, the way subsections follow their section. Apart from that,
    memos are printed in store order ([store model, Memo
    order](store-model.md#memo-order)). The output then has the shape of
-   a document. ([Order 3 and 4](#order).)
+   a document. ([Order 2 and 3](#order).)
 5. **Versions.** This spec has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. ([Versions](#versions).)
@@ -136,9 +136,7 @@ The result's memos are ordered as follows.
 1. When a memo is ordered before another ([store model,
    Pragmas](store-model.md#pragmas)) and both are in the result, the
    memo is printed before the other.
-2. The ordering sets no order among the memos of a cycle. Their ordering
-   toward memos outside the cycle still applies.
-3. The answer's scopes form a tree. `general` is the root. The
+2. The answer's scopes form a tree. `general` is the root. The
    candidate parents of a scope are the other scopes in the answer that
    it is narrower than ([Scope 2](#scope)). Its parent is a candidate
    that no other candidate is narrower than. The place of a scope in
@@ -148,8 +146,8 @@ The result's memos are ordered as follows.
    by store order. The tree is read in
    [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR):
    a scope, then everything below it, then its next sibling.
-4. A block **waits on** another block that is ordered before it (1, 2)
-   and not yet printed. A block is available when it waits on no block.
+3. A block **waits on** another block that is ordered before it and
+   not yet printed. A block is available when it waits on no block.
    The current scope is the scope of the block printed last. Before the
    first block there is no current scope. The next block is the
    earliest available block, in store order, of the current scope. When
@@ -391,11 +389,11 @@ Whatever its wording, the instruction conveys:
 ## Order procedure
 
 Informative. The procedure below is one way to compute [Order](#order)
-1 to 4. `memos` are the memos of the stores, without absent ones
+1 to 3. `memos` are the memos of the stores, without absent ones
 ([store model, Absent memos](store-model.md#absent-memos)) and omitted
 ones ([store model, Problems](store-model.md#problems)). The scope rank
 of a block is the place of its scope in the pre-order of [Order
-3](#order). The store rank of a block is the place of its memo in store
+2](#order). The store rank of a block is the place of its memo in store
 order.
 
 ```
@@ -426,6 +424,6 @@ while some block is unprinted:
 ```
 
 Every component in `cycles` is a `cycle` problem. `before` is the
-ordering of [Order 1 and 2](#order). `comp` drops the ordering among the
+ordering of [Order 1](#order). `comp` drops the ordering among the
 memos of a cycle. Reachability carries the ordering through memos
 outside the result.

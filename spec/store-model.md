@@ -155,11 +155,13 @@ same only if their bytes are. An encoding may restrict slugs further.
 2. The output spec specifies how an implementation orders instructions
    through `before` and `after` ([output, Order](output.md#order)).
 3. Memos that are neither absent ([Absent memos](#absent-memos)) nor
-   omitted ([Problems](#problems)) are ordered by their pragmas: a memo
-   is **ordered before** another when it has a `before` pragma referring
+   omitted ([Problems](#problems)) are ordered by their pragmas. Memos
+   whose `before` and `after` pragmas place each before the other,
+   directly or through other such memos, form a **cycle**. A memo is
+   **ordered before** another when it has a `before` pragma referring
    to the other, or the other has an `after` pragma referring to it,
-   directly or through other such memos. Memos ordered before each other
-   both ways form a **cycle**.
+   directly or through other such memos, unless the two are in one
+   cycle.
 
 ### Annotations
 
