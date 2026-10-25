@@ -7,11 +7,8 @@ Informative states no requirement.
 
 This spec is an encoding of the store model
 ([Store model](../memo.md#store-model)): it specifies how a store is
-stored in a txtar file. Words the store model, the query language
-([Query language](../memo.md#query-language)), the Numbering spec
-([Numbering](../memo.md#numbering)) and the Versions spec
-([Versions](../memo.md#versions)) define have the same meaning in this
-spec.
+stored in a txtar file. Words the memo specification
+([memo.md](../memo.md)) defines have the same meaning in this spec.
 
 ## Model
 
@@ -49,9 +46,9 @@ possible around the text that matters.
 
 ## Versions
 
-Format versions are numbered as the Numbering spec
-([Numbering](../memo.md#numbering)) specifies. A store states its format
-version in `format`. The format version is the store's encoding version
+Format versions are numbered as [Numbering](../memo.md#numbering)
+specifies. A store states its format version in `format`. The format
+version is the store's encoding version
 ([versions, What a store states](../memo.md#what-a-store-states)).
 
 1. A file has the same meaning across minor versions when it encodes

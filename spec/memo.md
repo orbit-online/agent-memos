@@ -6,18 +6,20 @@ grants a permission. Text labelled Informative states no requirement.
 
 ## Numbering
 
-This spec has no version.
+This part has no version.
 
-This spec specifies how the version of a spec is numbered.
+This part specifies how the version of a part or of an encoding is
+numbered.
 
 A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
 Corrections to the text that change no meaning don't change the
 version number.
 
-Within a major version of a spec that defines what is valid, a new minor
-version only widens what is valid. What was valid keeps its meaning. Any
-other change needs a new major version. Each spec defines what the same
-meaning is for the things it specifies.
+Within a major version of a part or encoding that defines what is
+valid, a new minor version only widens what is valid. What was valid
+keeps its meaning. Any other change needs a new major version. Each
+part or encoding defines what the same meaning is for the things it
+specifies.
 
 ## Query language
 
@@ -131,9 +133,8 @@ names the rules that follow from it.
 
 ### Query versions
 
-Versions are numbered as the Numbering spec
-([Numbering](#numbering)) specifies. One version spans everything
-this spec defines: filters, notifications and lookups.
+Versions are numbered as [Numbering](#numbering) specifies. One version
+spans everything this part defines: filters, notifications and lookups.
 
 1. The same meaning under two minor versions is:
    - for a filter: the notifications it covers and the notifications it
@@ -520,11 +521,9 @@ Informative.
 
 Version: model 1.0.
 
-This spec specifies what a store contains and the meaning of its
+This part specifies what a store contains and the meaning of its
 contents, whatever encoding ([Store terms](#store-terms)) the store is
 stored in, such as txtar ([encodings/txtar.md](encodings/txtar.md)).
-Words the query language ([Query language](#query-language)) defines
-have the same meaning in this spec.
 
 ### Store terms
 
@@ -543,7 +542,7 @@ have the same meaning in this spec.
   references](#memo-references)).
 - **Encoding**: a form stores are stored in. An encoding maps every
   part of this model to its own form. It conforms to every rule of this
-  spec. It may add rules of its own.
+  part. It may add rules of its own.
 - **Blank line**: a line that is empty or contains only spaces (0x20)
   and tabs (0x09).
 
@@ -553,16 +552,16 @@ meaning.
 
 ### Principle
 
-This spec's rules reject a store, or a part of one, only for what is
+This part's rules reject a store, or a part of one, only for what is
 ambiguous or harmful. What is merely pointless, such as a memo with no
 filters, is valid. A linter may check for it. An encoding's rules
 reject only on the same grounds.
 
 ### Store versions
 
-Versions are numbered as the Numbering spec
-([Numbering](#numbering)) specifies. A store's store model version
-and query language version are determined by its memo version
+Versions are numbered as [Numbering](#numbering) specifies. A store's
+store model version and query language version are determined by its
+memo version
 ([versions, Memo versions](#memo-versions)).
 
 1. A store has the same meaning across minor versions when it contains
@@ -840,24 +839,24 @@ or from the call.
 
 An implementation that finds a problem in a store omits the part the
 table names, reports the problem by its name, and uses the rest. This
-section applies to every rule this spec calls a problem. Omitting a
+section applies to every rule this part calls a problem. Omitting a
 memo, a filter, an attribute or a type only ever removes instructions
 from what the implementation prints: it never adds one or changes the
-text of one. An encoding or the Versions spec names the
+text of one. An encoding or the Versions part names the
 problems its own rules add. This section applies to them.
 
 A store omitted as a whole participates in neither `duplicate-store`
 nor imports.
 
 A **broken property** is one with a value its rules reject, or a
-property this spec doesn't define, other than an extension property
+property this part doesn't define, other than an extension property
 ([Extension properties](#extension-properties)).
 
 | Problem | Rule | Omitted |
 |---|---|---|
-| `store` | A missing or broken name, a broken description, or a store property this spec doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
+| `store` | A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
-| `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terms](#query-terms)), or a memo property this spec doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
+| `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terms](#query-terms)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Typing](#typing)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. The store still claims the attribute name. |
@@ -873,7 +872,7 @@ a `cycle` problem, it names every memo of the cycle by its store and
 slug, in store order. For a `retyped` or `redefined` problem, it names
 both stores. A detail names a store by its name, or, for a store with
 a missing or broken name, by where the implementation found it. The
-output spec specifies how problems are shown ([output,
+Output part specifies how problems are shown ([output,
 Reports](#reports)).
 
 ### Linting
@@ -900,14 +899,11 @@ Valid but likely mistakes, which linters may check:
 
 Version: output 1.0.
 
-This spec specifies what the answer to a lookup (`` `memo:get:N` ``, ``
+This part specifies what the answer to a lookup (`` `memo:get:N` ``, ``
 `memo:list` `` or `` `memo:list:N` ``) contains and how it is laid out.
-Words the query language ([Query language](#query-language)) and
-the store model ([Store model](#store-model)) define have the same
-meaning in this spec.
 
 Stores are portable between implementations, so a store's instructions
-can tell a reader only what this spec specifies about the answer. The
+can tell a reader only what this part specifies about the answer. The
 implementation defines these ([query language, Lookups
 6](#lookups)): how a lookup is carried out, how its
 answer reaches the reader ([Transport](#transport)), flags, diagnostics
@@ -955,7 +951,7 @@ Informative. Each requirement names the rules that follow from it.
    memos are printed in store order ([store model, Memo
    order](#memo-order)). The output then has the shape of
    a document. ([Order 2 and 3](#order).)
-5. **Versions.** This spec has a version, so instructions written for
+5. **Versions.** This part has a version, so instructions written for
    one version of the output can be migrated to another, or rejected
    when they can't. ([Output versions](#output-versions).)
 6. **Degradation.** A malformed attribute, or a problem in one memo or
@@ -969,8 +965,7 @@ Informative. Each requirement names the rules that follow from it.
 
 ### Output versions
 
-Versions are numbered as the Numbering spec
-([Numbering](#numbering)) specifies.
+Versions are numbered as [Numbering](#numbering) specifies.
 
 1. Within a major version, a new minor version changes output only in
    ways that keep instructions written for an older minor correct.
@@ -1106,8 +1101,8 @@ lines are about the reader's own call, which the reader can fix.
    present in the call that the user has to fix. PROBLEM is the name the
    problem's definition assigns it: in [Store
    problems](#store-problems), in an encoding, in the
-   implementation, in another spec, or in an injector's report ([store
-   model, Injectors 5](#injectors)). DETAIL is printed
+   implementation, in another part or spec, or in an injector's report
+   ([store model, Injectors 5](#injectors)). DETAIL is printed
    last and names where the problem is. The implementation defines the
    form of DETAIL, beyond what the problem's definition requires it to
    name.
@@ -1196,7 +1191,7 @@ path=~/src/** # [matching=glob]
 
 ### Transport
 
-The reader receives the bytes of the answer as this spec specifies them.
+The reader receives the bytes of the answer as this part specifies them.
 The implementation never changes a byte to make the answer fit the way
 it delivers answers, except in a report line ([Reports 1 and
 3](#reports)). It omits only what 1 and 2 specify.
@@ -1294,17 +1289,16 @@ outside the result.
 
 ## Versions
 
-This spec has no version. Each row of the table in [Memo
+This part has no version. Each row of the table in [Memo
 versions](#memo-versions) is a memo version.
 
-This spec specifies the memo versions, which versions a store states,
+This part specifies the memo versions, which versions a store states,
 and what an implementation does with a store whose versions differ from
-the versions of the implementation. The specs it covers are the query
-language ([Query language](#query-language)), the store model
-([Store model](#store-model)), the output spec
-([Output](#output)), and each encoding, such as txtar
-([encodings/txtar.md](encodings/txtar.md)). The Numbering spec
-([Numbering](#numbering)) specifies how versions are numbered.
+the versions of the implementation. It covers the parts [Query
+language](#query-language), [Store model](#store-model) and
+[Output](#output), and each encoding, such as txtar
+([encodings/txtar.md](encodings/txtar.md)). [Numbering](#numbering)
+specifies how versions are numbered.
 
 ### What a store states
 
@@ -1351,7 +1345,7 @@ A store's encoding specifies how the store states them.
 
 ### Version problems
 
-This spec adds one problem to those of the store model ([Store
+This part adds one problem to those of the store model ([Store
 problems](#store-problems)).
 
 | Problem | Rule | Omitted |
