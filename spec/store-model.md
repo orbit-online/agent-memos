@@ -62,8 +62,8 @@ and query language version are determined by its memo version
 
 | Property | Required | Value |
 |---|---|---|
-| memo version | yes | The oldest memo version the store needs ([versions, What a store states](versions.md#what-a-store-states)). |
-| output version | yes | The oldest output version its instructions were written for ([versions, What a store states](versions.md#what-a-store-states)). |
+| memo version | yes | The memo version of the store ([versions, What a store states](versions.md#what-a-store-states)). |
+| output version | yes | The output version of the store ([versions, What a store states](versions.md#what-a-store-states)). |
 | name | no | The store's name. |
 | description | no | What the store contains, as prose. An implementation never prints it. |
 | imports | no | Zero or more imports ([Imports](#imports)). |
