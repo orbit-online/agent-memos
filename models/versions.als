@@ -22,8 +22,8 @@ fact smallVersions {
   Impl.encMax in (0 + 1 + 2) -> (0 + 1 + 2)
 }
 
-// Reading a store 1: "doesn't support the store's memo major version or
-// output major version"
+// Reading a store 1: a memo version or output version "of a major
+// version the implementation doesn't support"
 pred rule1[s: Store] { s.memoMajor not in Impl.memoMax.Int or s.outMajor != Impl.outMajor }
 // 2: "supports only older minor memo versions of the same major"
 pred rule2[s: Store] { s.memoMajor in Impl.memoMax.Int and s.memoMinor > Impl.memoMax[s.memoMajor] }

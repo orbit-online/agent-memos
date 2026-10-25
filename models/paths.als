@@ -1,5 +1,5 @@
 /*
- * spec/query-language.md Types (paths), Notifications 5, Globs (paths).
+ * spec/query-language.md Types (paths), Notifications 4, Globs (paths).
  *
  * A path is a root (`/` or `~`) and a sequence of elements. The home
  * directory is `/home/u`. Types: "A leading `~` denotes the home
@@ -71,7 +71,7 @@ check starStarMatchesItself for 3 but 5 seq
 // Types: with the problem `home`, "a filter with a path value starting
 // with `~` covers no notification. A notification's path value
 // starting with `~` doesn't fit the path type", so it is omitted
-// (Notifications 6) and no constraint on `path` holds (Matching 4,
+// (Notifications 4) and no constraint on `path` holds (Matching 4,
 // superset matching). What is satisfied then is a subset of what is
 // satisfied with the home directory known, `!=` included.
 pred satisfiedBroken[g: Pattern, p: Path] {

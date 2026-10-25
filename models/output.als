@@ -74,8 +74,8 @@ pred meansNarrower[s, t: Scope] {
 // ---------------------------------------------------------------------
 
 // Scope 2: the check on the constraints finds only what is true of
-// their meaning ("a scope can be narrower in meaning without the check
-// finding it", never the other way round).
+// their meaning ("Narrower is checked on the constraints, not on what
+// they match"), never the other way round.
 assert narrowerIsSound {
   all s, t: Scope | narrower[s, t] implies meansNarrower[s, t]
 }
@@ -108,9 +108,9 @@ assert setExample {
 }
 check setExample for 4 but 2 Scope
 
-// Scope 3: "A clause narrower than another clause of the same scope is
-// dropped ... Of two that are each narrower than the other, the clause
-// of the later filter is dropped." Dropping keeps the scope's meaning
+// Scope 4: "A clause narrower than another clause of the same scope is
+// dropped. Of two that are each narrower than the other, the clause of
+// the later filter is dropped." Dropping keeps the scope's meaning
 // (absorption law).
 pred clauseNarrowerAll[c, d: Clause] {
   all p: picks[c] | some q: picks[d] | clauseNarrower[c, p, d, q]
@@ -142,9 +142,10 @@ assert sameScopesMeanTheSame {
 }
 check sameScopesMeanTheSame for 3 but 2 Scope
 
-// Scope 2: "Globs, `!=` and ordering constraints are only compared for
-// sameness, so a scope can be narrower in meaning without the check
-// finding it." Example: `date>V` means narrower than `date>=V` (any
+// Scope 2: "Narrower is checked on the constraints, not on what they
+// match", so globs, `!=` and ordering constraints are only compared for
+// sameness, and a scope can be narrower in meaning without the check
+// finding it. Example: `date>V` means narrower than `date>=V` (any
 // value above V is at least V), and the check doesn't find it.
 assert orderingOnlyComparedForSameness {
   all s, t: Scope, v: Value |

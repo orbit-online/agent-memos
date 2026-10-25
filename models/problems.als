@@ -1,12 +1,13 @@
 /*
  * spec/store-model.md Problems: what a broken store omits, against its
- * promise, "Omitting a part only ever removes instructions from what the
- * implementation prints: it never adds one or changes the text of one."
+ * promise, "Omitting a memo, a filter, an attribute, a type or a store
+ * only ever removes instructions from what the implementation prints: it
+ * never adds one or changes the text of one."
  *
- * For a property that doesn't repeat, "the implementation uses the last
- * occurrence. Earlier occurrences are not checked." Stating it more than
- * once is the problem `duplicate-property`, for which "Nothing" is
- * omitted. The promise is read
+ * For a key that doesn't repeat, txtar Key-value 6: "the implementation
+ * uses the last line ... Earlier lines are not checked." Stating it more
+ * than once is the txtar problem `duplicate-property`, for which
+ * "Nothing" is omitted. The promise is read
  * against the store with every earlier occurrence deleted: what is
  * printed for the store as given has to be a subset of what is printed
  * for that one.

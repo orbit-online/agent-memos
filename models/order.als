@@ -2,7 +2,7 @@
  * spec/output.md Order 1 to 3, against Requirements 3 and 4.
  *
  * Blocks are the memos in the result; `Hidden` memos are the memos
- * outside the result, which order only through store model Pragmas 3.
+ * outside the result, which order only through store model Pragmas 2.
  * Blocks are ranked by store order (store model, Memo order). Scopes are
  * atoms with a strict partial order `broader` (Scope 2; output.als checks
  * that the narrower check is transitive), one atom per scope after
@@ -50,12 +50,12 @@ fact setup {
 
 fun pos[x: Ord, b: Block]: Int { x.o.idxOf[b] }
 
-// store model Pragmas 3: "A memo is **ordered before** another when it
+// store model Pragmas 2: "A memo is **ordered before** another when it
 // has a `before` pragma referring to the other, or the other has an
 // `after` pragma referring to it". `prec` holds X->A when X has to come
 // before A.
 fun prec: Memo -> Memo { ~afterP + beforeP }
-// store model Pragmas 3: "Memos whose `before` and `after` pragmas
+// store model Pragmas 2: "Memos whose `before` and `after` pragmas
 // place each before the other, directly or through other such memos,
 // form a **cycle**." Ordered before: "directly or through other such
 // memos, unless the two are in one cycle."
@@ -151,7 +151,7 @@ fun scopeOrd: Sc -> Sc { { s, t: Sc | s != t and some a: scope.s, b: scope.t | a
 
 // ---------------------------------------------------------------------
 
-// store model Pragmas 3: ordered before "unless the two are in one
+// store model Pragmas 2: ordered before "unless the two are in one
 // cycle". Some order is always allowed.
 assert someOrderAllowed { some x: Ord | allowed[x] }
 check someOrderAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
@@ -161,7 +161,7 @@ check oneFinalOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // Order 3's procedure prints an order 1 allows.
 assert finalIsAllowed { all x: Ord | final[x] implies allowed[x] }
 check finalIsAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// store model Pragmas 3: ordered before "directly or through other such
+// store model Pragmas 2: ordered before "directly or through other such
 // memos, unless the two are in one cycle". Two blocks joined by pragmas
 // through any memos, a cycle included, keep their order unless they are
 // in one cycle.

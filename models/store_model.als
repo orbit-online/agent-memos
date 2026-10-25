@@ -84,9 +84,8 @@ assert deducedAliasNeverEmpty {
 check deducedAliasNeverEmpty for 2 but 8 seq, 5 int
 
 // ---------------------------------------------------------------------
-// Memo references: "Slugs can't contain `/`, so a memo reference without
-// one is a bare slug. In a memo reference with a `/`, the last `/`
-// separates the alias from the slug". Imports 2: an explicit alias is
+// Memo references: "A memo reference without a `/` is unqualified. In
+// one with a `/`, the last `/` separates the alias from the slug". Imports 2: an explicit alias is
 // "one or more bytes other than line feed (0x0A) and carriage return
 // (0x0D)", so it may contain `/`. Slug: "contains no `/`".
 //

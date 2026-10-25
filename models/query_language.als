@@ -262,12 +262,12 @@ assert listedFiltersExample {
 }
 check listedFiltersExample for 4
 
-// Notifications 6: "A malformed explicit attribute is omitted ... A
-// malformed explicit attribute whose attribute name can be read still
-// replaces the injected attributes with that attribute name. By
-// monotonicity (Requirements 6), the memos that cover the notification
-// are then a subset of those that cover the correct one." Explicit E,
-// injected I; the malformed attribute is (nm, bad).
+// Notifications 4: "A malformed explicit attribute is omitted." Store
+// model Merging stores 4: "A malformed explicit attribute whose attribute
+// name can be read ... replaces them too." By monotonicity (Requirements
+// 6), the memos that cover the notification are then a subset of those
+// that cover the correct one. Explicit E, injected I; the malformed
+// attribute is (nm, bad).
 fun effective[e, i: Name -> Value]: Name -> Value { e + (i - (e.Value -> Value)) }
 assert malformedGivesSubset {
   all m: Memo, actual, correct: Notif, e, i: Name -> Value, nm: Name, bad: Value |
