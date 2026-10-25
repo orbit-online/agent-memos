@@ -161,10 +161,7 @@ Markdown, YAML or anything else. Leading and trailing blank lines
 one or more `\` and then a marker line loses one `\`. For example, `\--
 x --` reads as `-- x --`, and `\\-- x --` as `\-- x --`. Every other
 line is kept as written. The line feed ending the last line is not part
-of the text. Free-form text has no comments and no other escapes. A
-memo's instructions have a txtar form only when they are the block an
-implementation prints for them ([output, Layout
-2](../output.md#layout)).
+of the text. Free-form text has no comments and no other escapes.
 
 ## Store sections
 
@@ -431,6 +428,10 @@ EOF
 [Free-form](#free-form): the memo's instructions ([store model,
 Instructions](../store-model.md#instructions)). Optional: a memo without
 this section has empty instructions.
+
+A memo's instructions have a txtar form only when they are the block an
+implementation prints for them ([output, Layout
+2](../output.md#layout)).
 
 ## Memo references
 
