@@ -367,7 +367,7 @@ last occurrence. Earlier occurrences are not checked.
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
-| `cycle` | Memos ordered both before and after each other by their `before` and `after` pragmas, directly or through other memos ([Pragmas 3](#pragmas)). | Nothing. |
+| `cycle` | A cycle ([Pragmas 3](#pragmas)). | Nothing. |
 
 The detail of a problem names the store, then the memo or property. For
 a `cycle` problem, it names every memo of the cycle by its store and
