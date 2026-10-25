@@ -246,10 +246,11 @@ of these that the store has:
    store carries zero or more scripts, each a named file.
    - Except on Windows, a script names its interpreter in a first line
      that starts with `#!`, which the operating system reads.
-   - On Windows, the extension of NAME selects the interpreter: `.ps1`
-     runs under PowerShell, `.cmd` and `.bat` under `cmd.exe`.
+   - On Windows, the extension of the name of the script selects the
+     interpreter: `.ps1` runs under PowerShell, `.cmd` and `.bat` under
+     `cmd.exe`.
    - A script without its interpreter selected so can't start, and its
-     injector fails ([store model, Injectors 6](../store-model.md#injectors)).
+     injector fails (6).
 
    The implementation runs the program without a shell.
 2. The injector inherits the implementation's environment, with these
