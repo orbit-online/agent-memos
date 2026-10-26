@@ -829,11 +829,11 @@ A scope informs the reader of what a block applies to.
    `activity=coding language=go` is narrower than `activity=coding`,
    `topic=memos` than `topic={memos,nix}`, and every scope than `general`.
 3. Two scopes are the same when each is narrower than the other.
-4. A clause narrower than another clause of the same scope is dropped. Of two
-   that are each narrower than the other, the clause of the later filter is
-   dropped.
+4. A clause is dropped when, taken as a scope of its own, it is narrower than
+   another clause of the same scope. Of two that are each narrower than the
+   other, the clause of the later filter is dropped.
 5. A scope with one empty clause is written `general`. Otherwise its clauses are
-   joined by ` | `, in the order of the memo's filters ([Pragmas](#pragmas)).
+   joined by ` | `, in the order of the memo's filters ([Pragmas 1](#pragmas)).
    The constraints in each clause are joined by a space, as in a filter.
 6. Within a clause, constraints that more blocks of the answer share are ordered
    first. Constraints that equally many blocks share keep their order in the
@@ -843,7 +843,7 @@ A scope informs the reader of what a block applies to.
 
 The result's memos are ordered as follows.
 
-1. When a memo is ordered before another ([Pragmas](#pragmas)) and both are in
+1. When a memo is ordered before another ([Pragmas 2](#pragmas)) and both are in
    the result, the memo is printed before the other.
 2. The answer's scopes form a tree. `general` is the root. The candidate parents
    of a scope are the other scopes in the answer that it is narrower than
@@ -855,9 +855,9 @@ The result's memos are ordered as follows.
    [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR): a
    scope, then everything below it, then its next sibling.
 3. A block **waits on** another block that is ordered before it and not yet
-   printed. A block is available when it waits on no block. The current scope is
-   the scope of the block printed last. Before the first block there is no
-   current scope. The next block is the earliest available block, in store
+   printed. A block is **available** when it waits on no block. The **current
+   scope** is the scope of the block printed last. Before the first block there
+   is no current scope. The next block is the earliest available block, in store
    order, of the current scope. When the current scope has none, the next block
    is the earliest available block of the first scope in pre-order that has an
    available block and no block that waits on a block of another scope. When no
@@ -947,11 +947,12 @@ fix. `BROKEN:` report lines are about anything else, which the user has to fix.
    however often they are passed. ATTRIBUTE is the written attribute
    ([Notifications](#notifications)) as the call passed it, escapes included,
    except for line feeds (4). The implementation defines how ATTRIBUTE shows a
-   byte the answer's delivery can't transmit ([Transport](#transport)).
+   byte the transport of the answer can't transmit ([Transport](#transport)).
 2. REASON is the first of these that applies:
    - `transport`: the attribute contains a byte the call's transport can't
      transmit ([Notifications](#notifications));
-   - `syntax`: it doesn't match the query language's `wattr` rule;
+   - `syntax`: it doesn't match the `wattr` rule
+     ([Notifications](#notifications));
    - `type TYPE`: its value doesn't fit the type of its attribute name, TYPE
      ([Types](#types)).
 3. The answer to a call has a report line, `BROKEN: PROBLEM: DETAIL`, for every
@@ -1038,8 +1039,8 @@ path=~/src/** # [matching=glob]
 ### Transport
 
 The reader receives the bytes of the answer as this part specifies them. The
-implementation never changes a byte to make the answer fit the way it delivers
-answers, except in a report line ([Reports 1 and 3](#reports)). It omits only
+implementation never changes a byte so that the transport can transmit the
+answer, except in a report line ([Reports 1 and 3](#reports)). It omits only
 what 1 and 2 specify.
 
 1. When it can't transmit a byte of a memo's block, or of the scope of that memo
@@ -1059,16 +1060,16 @@ instruction for reading them. The instruction conveys:
 1. A scope line applies to the blocks below it, up to the next one.
 2. `general` applies to all work.
 3. Constraints are written as in query language filters: `=` for that value,
-   `!=` for everything but that value, `{a,b}` for any of them, globs, and `<`,
-   `<=`, `>`, `>=` for ordered values.
+   `!=` for any other value, `{a,b}` for any of them, globs, and `<`, `<=`, `>`,
+   `>=` for ordered values.
 4. A space joins constraints that must all be satisfied. ` | ` joins clauses of
    which one must be satisfied.
 5. Values the implementation injects, and the caller doesn't pass, never appear
    in a scope.
 6. Scopes form a tree of broader and narrower ones. The output is ordered by
    that tree, like sections and subsections, except where memos set their own
-   order. Apart from that, blocks keep the order their memos have in their
-   stores.
+   order. Apart from that, blocks follow the order of their stores, and of their
+   memos within each store.
 7. `MALFORMED:` lines appear only at the start of an answer. Each reports that
    the call had a malformed attribute, which was omitted. The answer may
    therefore lack memos. The reason names what to fix.
