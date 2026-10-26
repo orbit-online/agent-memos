@@ -547,8 +547,8 @@ attribute from either of them.
 
 A store may have an injector for each of these names: `linux`, `darwin` (macOS),
 `windows`, `unix` (every operating system but Windows) and `default` (any
-operating system). The implementation runs the first injector in this list
-that the store has:
+operating system). The implementation runs the first injector that the store
+has, in this order:
 
 - the injector named for the operating system the implementation runs on;
 - `unix`, except on Windows;
