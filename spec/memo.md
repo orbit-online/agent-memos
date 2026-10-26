@@ -774,7 +774,7 @@ property this part doesn't define, other than an extension property
 | `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `mistyped` | A type that isn't one of the query language's types ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. |
-| `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Typing](#typing)). | The definition or the attribute. |
+| `untyped` | A definition or an attribute that [Typing](#typing) makes `untyped`. | The definition or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
