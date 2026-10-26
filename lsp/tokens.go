@@ -33,7 +33,8 @@ const (
 	kKV       // a key-value line, comment and blank lines included
 	kHereBody // inside a here-document
 	kHereEnd  // the line that ends one
-	kFree     // free-form text
+	kFree     // free-form text of instructions
+	kScript   // a line of a store/bin/NAME script
 	kDocs     // a line of store/docs, comment and blank lines included
 )
 
@@ -88,6 +89,8 @@ func scan(text string) []line {
 			}
 		case cur.section == "store/docs":
 			ln.kind = kDocs
+		case strings.HasPrefix(cur.entry, "store/bin/"):
+			ln.kind = kScript
 		default:
 			ln.kind = kFree
 		}

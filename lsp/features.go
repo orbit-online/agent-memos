@@ -53,7 +53,8 @@ func (s *Server) at(u uri.URI, pos protocol.Position) (at, bool) {
 }
 
 // names returns every attribute name a loaded filter constrains or a
-// loaded store defines, in store order.
+// loaded store types, documents or injects as a static value, in store
+// order.
 func (v *analysisView) names() []string {
 	var out []string
 	add := func(n string) {
@@ -69,15 +70,21 @@ func (v *analysisView) names() []string {
 				}
 			}
 		}
+		for _, ty := range st.Types {
+			add(ty.Name)
+		}
 		for _, d := range st.NameDocs {
 			add(d.Name)
+		}
+		for _, a := range st.Static {
+			add(a.Name)
 		}
 	}
 	return out
 }
 
 // values returns the values of name that loaded filters use or loaded
-// stores define.
+// stores document or inject as static values.
 func (v *analysisView) values(name string) []ql.Item {
 	var out []ql.Item
 	add := func(it ql.Item) {
@@ -101,17 +108,24 @@ func (v *analysisView) values(name string) []ql.Item {
 	for _, d := range v.set.ValueDocs(name) {
 		add(d.Value.Items[0])
 	}
+	for _, st := range v.set.Stores {
+		for _, a := range st.Static {
+			if a.Name == name {
+				add(ql.Lit(a.Value))
+			}
+		}
+	}
 	return out
 }
 
-func (v *analysisView) facetDefs(name string) []string {
+func (v *analysisView) nameDocs(name string) []string {
 	if d, ok := v.set.NameDoc(name); ok {
 		return []string{d.Text}
 	}
 	return nil
 }
 
-func (v *analysisView) termDefs(name string, it ql.Item) []string {
+func (v *analysisView) valueDocs(name string, it ql.Item) []string {
 	if d, ok := v.set.ValueDoc(name, it); ok {
 		return []string{d.Text}
 	}
@@ -215,7 +229,7 @@ func (c at) complete() []protocol.CompletionItem {
 			break
 		}
 		for _, k := range c.a.names() {
-			out = append(out, c.edit(0, k, protocol.CompletionItemKindProperty, strings.Join(c.a.facetDefs(k), "\n")))
+			out = append(out, c.edit(0, k, protocol.CompletionItemKindProperty, strings.Join(c.a.nameDocs(k), "\n")))
 		}
 	case c.l.kind == kKV && !strings.Contains(c.pre, "="):
 		keys := sectionKeys[c.l.section]
@@ -223,7 +237,7 @@ func (c at) complete() []protocol.CompletionItem {
 			keys = c.a.names()
 		}
 		for _, k := range keys {
-			out = append(out, c.edit(0, k+"=", protocol.CompletionItemKindProperty, strings.Join(c.a.facetDefs(k), "\n")))
+			out = append(out, c.edit(0, k+"=", protocol.CompletionItemKindProperty, strings.Join(c.a.nameDocs(k), "\n")))
 		}
 	case c.l.kind == kKV:
 		key, v, _ := strings.Cut(c.pre, "=")
@@ -259,7 +273,7 @@ func (c at) complete() []protocol.CompletionItem {
 		switch {
 		case strings.HasPrefix(body, "list:"):
 			for _, n := range c.a.names() {
-				out = append(out, c.edit(i+11, n, protocol.CompletionItemKindVariable, strings.Join(c.a.facetDefs(n), "\n")))
+				out = append(out, c.edit(i+11, n, protocol.CompletionItemKindVariable, strings.Join(c.a.nameDocs(n), "\n")))
 			}
 		case strings.HasPrefix(body, "get:"):
 			out = c.completeConstraint(i+10, body[4:], true)
@@ -285,7 +299,7 @@ func (c at) completeConstraint(off int, v string, written bool) []protocol.Compl
 	name, op, _ := nameOp(v[seg:])
 	if op == "" {
 		for _, n := range c.a.names() {
-			out = append(out, c.edit(off+seg, n, protocol.CompletionItemKindVariable, strings.Join(c.a.facetDefs(n), "\n")))
+			out = append(out, c.edit(off+seg, n, protocol.CompletionItemKindVariable, strings.Join(c.a.nameDocs(n), "\n")))
 		}
 		return out
 	}
@@ -294,7 +308,7 @@ func (c at) completeConstraint(off int, v string, written bool) []protocol.Compl
 			continue
 		}
 		text := it.String()
-		out = append(out, c.edit(off+seg+len(name)+len(op), text, protocol.CompletionItemKindValue, strings.Join(c.a.termDefs(name, it), "\n")))
+		out = append(out, c.edit(off+seg+len(name)+len(op), text, protocol.CompletionItemKindValue, strings.Join(c.a.valueDocs(name, it), "\n")))
 	}
 	return out
 }
@@ -395,7 +409,7 @@ func (c at) hoverConstraint(off int) *protocol.Hover {
 	}
 	if rel < start+len(name)+len(op) || val == "" {
 		text := fmt.Sprintf("`%s`: %s", name, c.a.set.Types(name))
-		for _, d := range c.a.facetDefs(name) {
+		for _, d := range c.a.nameDocs(name) {
 			text += "\n\n" + d
 		}
 		return markdown(text)
@@ -406,7 +420,7 @@ func (c at) hoverConstraint(off int) *protocol.Hover {
 	}
 	var text []string
 	for _, it := range f.Constraints[0].Value.Items {
-		for _, d := range c.a.termDefs(name, it) {
+		for _, d := range c.a.valueDocs(name, it) {
 			text = append(text, "`"+name+"="+it.String()+"`: "+d)
 		}
 	}

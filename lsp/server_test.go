@@ -41,6 +41,7 @@ version=1.0
 name=team.memo
 -- store/types --
 topic=string
+who=string
 -- store/docs --
 topic    # What the work is about
 topic=go # Go, the language
@@ -48,10 +49,14 @@ topic=go # Go, the language
 filter=topic=go
 -- style/instructions --
 Use gofmt.
+-- store/values/static --
+who=me
+-- store/bin/x --
+echo ` + "`memo:get:topic=go`" + `
 `
 
 // The document under edit: a broken filter (line 8), a reference to the
-// team store, a lookup.
+// team store, a lookup, a value to document.
 const doc = `-- store/properties --
 version=1.0
 name=doc.memo
@@ -63,6 +68,8 @@ filter=topic<>x
 after=team/style
 -- errors/instructions --
 Wrap errors. See ` + "`memo:get:topic=go`" + `.
+-- store/docs --
+who=
 `
 
 func setup(t *testing.T) (protocol.Server, *testClient, uri.URI, string) {
@@ -144,6 +151,13 @@ func TestFeatures(t *testing.T) {
 	if got := labels(6, 7); !strings.Contains(strings.Join(got, " "), "topic") {
 		t.Errorf("names %v, want topic", got)
 	}
+	// A name only a static value has is completed too, and so is its value.
+	if got := labels(6, 7); !strings.Contains(strings.Join(got, " "), "who") {
+		t.Errorf("names %v, want who", got)
+	}
+	if got := labels(12, 4); !strings.Contains(strings.Join(got, " "), "me") {
+		t.Errorf("values %v, want me", got)
+	}
 	// after=| completes references into the imported store.
 	if got := labels(8, 6); !strings.Contains(strings.Join(got, " "), "team/style") {
 		t.Errorf("refs %v, want team/style", got)
@@ -171,8 +185,8 @@ func TestFeatures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l := def.(*protocol.Location); l.URI != uri.File(teamPath) || l.Range.Start.Line != 8 {
-		t.Errorf("definition %+v, want %s line 8", l, teamPath)
+	if l := def.(*protocol.Location); l.URI != uri.File(teamPath) || l.Range.Start.Line != 9 {
+		t.Errorf("definition %+v, want %s line 9", l, teamPath)
 	}
 	toks, err := server.SemanticTokensFull(ctx, &protocol.SemanticTokensParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}})
 	if err != nil {
@@ -180,5 +194,15 @@ func TestFeatures(t *testing.T) {
 	}
 	if len(toks.Data) == 0 || len(toks.Data)%5 != 0 {
 		t.Errorf("%d semantic token integers", len(toks.Data))
+	}
+}
+
+// A script is free-form text without lookups: memo reads lookups in
+// instructions only.
+func TestScriptHasNoLookups(t *testing.T) {
+	for _, tk := range tokens("-- store/bin/x --\necho `memo:get:topic=go`\n") {
+		if tk.line == 1 {
+			t.Errorf("token %+v in a script", tk)
+		}
 	}
 }
