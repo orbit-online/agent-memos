@@ -6,8 +6,6 @@ grants a permission. Text labelled Informative states no requirement.
 
 ## Versions
 
-This part specifies how a version of this specification is numbered.
-
 A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
 Corrections to the text that change no meaning don't change the
 version number.
