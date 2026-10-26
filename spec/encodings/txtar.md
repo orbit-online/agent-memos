@@ -52,9 +52,8 @@ versions when it encodes the same store, with the same problems.
 ## Layout
 
 A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
-([Problems](#problems)). Lines end in a line feed (0x0A). Everywhere in a store,
-one carriage return (0x0D) right before a line feed is ignored, and only one:
-two carriage returns right before a line feed become one.
+([Problems](#problems)). Everywhere in a store, lines end in a line ending
+([store model, Store terms](../memo.md#store-terms)).
 
 A store is a txtar archive. The rules below conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package at

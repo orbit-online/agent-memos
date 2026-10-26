@@ -455,6 +455,8 @@ none.
   ([encodings/txtar.md](encodings/txtar.md)).
 - **Blank line**: a line that is empty or contains only spaces (0x20) and tabs
   (0x09).
+- **Line ending**: a line feed (0x0A), together with one carriage return (0x0D)
+  right before it, if there is one.
 
 ### Encodings
 
@@ -569,9 +571,9 @@ runs the first of these that the store has:
    - `MEMO_MCP_META`: for a call through the Model Context Protocol at protocol
      version 2026-07-28 or later, the call's `_meta` object as JSON.
 3. The injector writes its attributes to standard output, one line each, in raw
-   form ([Notifications](#notifications)). One carriage return (0x0D) right
-   before the line feed is dropped. A blank line ([Store terms](#store-terms))
-   is skipped.
+   form ([Notifications](#notifications)). A line ending ([Store
+   terms](#store-terms)) is not part of the attribute. A blank line ([Store
+   terms](#store-terms)) is skipped.
 4. A line without `=`, or with an attribute name the query language can't read
    ([Filters](#filters), `name`), is the problem `injector`, with the line as
    its detail. A line whose attribute name starts with `@` belongs to its
@@ -906,13 +908,13 @@ Every line an answer prints ends in a line feed (0x0A).
 1. A `get` answer starts as [Reports 4](#reports) specifies. The result's blocks
    follow in order. One empty line separates each block from the next.
 2. A block is the memo's instructions ([Instructions](#instructions)) with each
-   carriage return (0x0D) before a line feed removed, then leading and trailing
-   blank lines ([Store terms](#store-terms)) removed, then a final line feed
-   removed.
-3. Right before the first block, and right before every block whose scope
-   differs from the scope of the previous block, a scope line is printed:
-   `SCOPE: ` followed by the scope of that block as [Scope 5 and 6](#scope)
-   write it.
+   line ending ([Store terms](#store-terms)) replaced by a line feed, then
+   leading and trailing blank lines ([Store terms](#store-terms)) removed, then
+   a final line feed removed.
+3. Right before the first block, and right before every block whose scope isn't
+   the same ([Scope 3](#scope)) as the scope of the previous block, a scope line
+   is printed: `SCOPE: ` followed by the scope of that block as [Scope 5 and
+   6](#scope) write it.
 4. Nothing else is printed in a `get` answer: no slug, store name or delimiter.
 
 ```
