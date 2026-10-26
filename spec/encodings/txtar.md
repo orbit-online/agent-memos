@@ -74,7 +74,7 @@ v0.52.0.
 ### Entry names
 
 1. An entry name is a sequence of elements separated by `/`. No element is
-   empty, `.` or `..`, so a name never starts or ends with `/`.
+   empty, `.` or `..`, so an entry name never starts or ends with `/`.
 2. An entry name appears at most once in a file. Two entry names are the same
    when their bytes are. When an entry name appears more than once, the
    implementation uses the last entry. Earlier entries with that name are not

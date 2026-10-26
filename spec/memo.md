@@ -28,7 +28,7 @@ notification ([Covers](#covers)).
 - **Covers**: a filter covers a notification when the notification satisfies it
   ([Covers](#covers)).
 - **Overlaps**: a filter overlaps a notification when it covers some completion
-  of one of its single-valued notifications ([Overlaps](#overlaps)).
+  of the notification ([Overlaps](#overlaps)).
 - **Lookup**: a request written in an instruction, of two kinds
   ([Lookups](#lookups)): listing possible attribute names or values, and
   requesting the memos that cover a notification.
