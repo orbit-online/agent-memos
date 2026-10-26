@@ -112,9 +112,9 @@ key, is a problem.
 1. In `description` in `store/properties`, `rationale` in `annotations`
    and every key that starts with `@`, a value that is exactly `<<WORD`
    opens a **here-document**. Elsewhere, `<<WORD` is that literal value.
-   The value is the lines that follow, up to the first line that is
-   exactly `WORD`. WORD is one or more bytes other than space (0x20), tab
-   (0x09) and line feed (0x0A). The line break before that line is not
+   The value of a here-document is the lines that follow, up to the first
+   line that is exactly `WORD`. WORD is one or more bytes other than space
+   (0x20), tab (0x09) and line feed (0x0A). The line break before that line is not
    part of the value. In a here-document, a line made of one or more `\`
    and then a marker line loses one `\`. Nothing else in it is expanded
    or escaped.
