@@ -144,7 +144,7 @@ A value that the `value` rule matches is in **filter notation**.
 
 - Notation is never ambiguous: a byte is escaped wherever it would otherwise be
   read with its meaning.
-- Only the bytes the notation uses, line feed, and `[` and `]`, are reserved:
+- The reserved bytes are line feed, `[`, `]` and the bytes the notation uses:
   - space and tab separate constraints;
   - a line feed is never part of a filter;
   - `=`, `!`, `<` and `>` form operators;
@@ -155,9 +155,9 @@ A value that the `value` rule matches is in **filter notation**.
 - An attribute name has no escapes, so it contains none of the reserved bytes
   and no backtick ([Lookups 1](#lookups)).
 - The operator is the longest sequence of `!`, `=`, `<` and `>` bytes right
-  after the attribute name, and must be one of the six: `a<>b` is a problem
-  (unknown operator `<>`). A value that starts with one of those bytes escapes
-  it (`a<\=b`). After its first byte, a value may contain them.
+  after the attribute name. An operator other than the six is a problem
+  (`a<>b`). A value that starts with one of those bytes escapes it (`a<\=b`).
+  After its first byte, a value may contain them.
 - In a value, a backslash makes the next byte literal. There is no quoting.
 - Reading a value consumes its escapes and set syntax (`\`, `{`, `,` and `}`).
   Each remaining byte is **literal** or **special**: an unescaped byte with a
@@ -278,9 +278,9 @@ Every value fits `version`. Two `version` values are ordered in parts:
    (`5` before `5a`).
 4. Two releases are compared component by component. A missing component counts
    as `0`, so `5.5` equals `5.5.0`.
-5. Of two values with equal releases, one with a pre-release sorts first. Two
-   pre-releases are compared component by component as in 3, and a missing
-   component sorts first (`rc` before `rc.1`).
+5. When two values have equal releases, one with a pre-release sorts first. Two
+   pre-releases are compared component by component as in 3. In a pre-release, a
+   missing component sorts first (`rc` before `rc.1`).
 
 Two `version` values are equal when neither sorts before the other.
 
@@ -310,8 +310,8 @@ is equal to another when they name the same instant (`2026-10-15T07:00:00Z` is
 The earlier value sorts first: a `full-date` by its date, a `partial-time` by
 its time of day, a `date-time` by its instant.
 
-With `date` of type `full-date`, a memo valid from one date until another
-constrains it: `date>=2026-10-01 date<=2026-12-31`. With `time` of type
+With `date` of type `full-date`, a memo valid from one date until another has
+the filter `date>=2026-10-01 date<=2026-12-31`. With `time` of type
 `partial-time`, a memo valid from 22:00 until 06:00 has two filters:
 
 ```
@@ -322,7 +322,8 @@ time<06:00:00
 ### Notifications
 
 A call passes a notification as a **written notification**, which the
-implementation reads. In ABNF over bytes, as in [Filters](#filters):
+implementation reads. The grammar below, in ABNF over bytes as in
+[Filters](#filters), defines a written notification:
 
 ```abnf
 written    = wattr *( 1*WSP wattr )
@@ -354,10 +355,10 @@ still passes the attribute on, as malformed (3).
    its attribute name, or its written attribute contains a byte the transport
    can't transmit. The implementation omits a malformed attribute. It reports a
    malformed explicit attribute ([Reports 1](#reports)). It reports every
-   malformed injected attribute as the problem `injected`, with a detail that
-   names the store that injected the attribute, then the attribute in raw form,
-   whether or not it would have been part of the notification ([Merging stores 2
-   and 4](#merging-stores)).
+   malformed injected attribute as the problem `injected`, whether or not the
+   attribute would have been part of the notification ([Merging stores 2 and
+   4](#merging-stores)). The detail names the store that injected the attribute,
+   then the attribute in raw form.
 
 ### Matching
 
@@ -396,9 +397,10 @@ For example, the filter `topic=memos activity=coding` overlaps the notification
 
 ### Lookups
 
-A lookup is written in an instruction, which is free-form text in any format. In
-ABNF over bytes, as in [Filters](#filters), where `%s"..."` denotes a
-case-sensitive string ([RFC 7405](https://www.rfc-editor.org/rfc/rfc7405)):
+A lookup is written in an instruction, which is free-form text in any format.
+The grammar below, in ABNF over bytes as in [Filters](#filters), defines a
+lookup. In it, `%s"..."` denotes a case-sensitive string ([RFC
+7405](https://www.rfc-editor.org/rfc/rfc7405)):
 
 ```abnf
 lookup     = %s"`memo:" ( list / get ) "`"
@@ -585,13 +587,13 @@ runs the first of these that the store has:
    its detail, also when the injector succeeds.
 6. An injector **fails** when it exits with a status other than zero, when it
    can't start, or when it runs past the time limit of the implementation. The
-   implementation chooses the time limit. A failed injector injects no
+   implementation defines the time limit. A failed injector injects no
    attributes, not even those it wrote. Its failure is the problem `injector`,
    with a detail that says why.
 7. The implementation may refuse to run an injector of a store. A refused
    injector injects no attributes. Each refusal is the problem `refused`. A
-   refusal never depends on the name a store states, since any store can state
-   any name.
+   refusal never depends on the name of a store, since any store can have any
+   name.
 
 ### Memo properties
 
@@ -709,11 +711,11 @@ attribute name come from one store, or from the call.
 ### Store problems
 
 An implementation that finds a problem in a store omits the part the table
-names, reports the problem by its name, and uses the rest. This section applies
-to every rule this part calls a problem. Omitting a memo, a filter, an attribute
-or a type only ever removes instructions from what the implementation prints: it
-never adds one or changes the text of one. An encoding names the problems its
-own rules add. This section applies to them.
+names, reports the problem by its name, and answers with the rest. This section
+applies to every rule this part calls a problem. Omitting a memo, a filter, an
+attribute or a type only ever removes instructions from what the implementation
+prints: it never adds one or changes the text of one. An encoding names the
+problems its own rules add. This section applies to them.
 
 A store omitted as a whole participates in neither `duplicate-store` nor
 imports.
@@ -729,7 +731,7 @@ properties](#extension-properties)).
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since the filters of a memo are alternatives. |
 | `property` | A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
-| `mistyped` | A type that isn't one of the types of the query language ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
+| `mistyped` | A type that isn't one of the types of the query language ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
 | `untyped` | Documentation or an attribute that [Typing](#typing) makes `untyped`. | The documentation or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redocumented` | Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
@@ -781,7 +783,7 @@ carry out a lookup.
   `` `memo:list:N` ``, the memos with a listed filter ([Lookups 4](#lookups)).
 - **Block**: the instructions of one memo in the output.
 - **Scope**: what a block applies to, as the reader is told.
-- **Scope line**: the line that states a scope.
+- **Scope line**: the line a scope is printed on ([Layout 3](#layout)).
 - **Report line**: a line of an answer that describes a malformed explicit
   attribute ([Notifications 3](#notifications)) or a problem ([Query
   terminology](#query-terminology)).
@@ -848,13 +850,13 @@ The memos in the result are ordered as follows.
 
 1. When a memo is ordered before another ([Pragmas 2](#pragmas)) and both are in
    the result, the memo is printed before the other.
-2. The scopes in the answer form a tree. `general` is the root. The candidate
-   parents of a scope are the other scopes in the answer that it is narrower
-   than ([Scope 2](#scope)). Its parent is a candidate that no other candidate
-   is narrower than. The place of a scope in store order is that of its earliest
-   memo ([Memo order](#memo-order)). When several candidates qualify, the parent
-   is the one earliest in store order. Siblings are ordered by store order. The
-   tree is read in
+2. The scopes in the answer form a tree. `general` is the root. The place of a
+   scope in store order is that of its earliest memo ([Memo
+   order](#memo-order)). The candidate parents of a scope are the other scopes
+   in the answer that it is narrower than ([Scope 2](#scope)). Its parent is a
+   candidate that no other candidate is narrower than. When several candidates
+   qualify, the parent is the one earliest in store order. Siblings are ordered
+   by store order. The tree is read in
    [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR): a
    scope, then everything below it, then its next sibling.
 3. A block **waits on** another block that is ordered before it and not yet
@@ -903,7 +905,7 @@ while some block is unprinted:
 
 Every component in `cycles` is a `cycle` problem. `before` is the ordering of
 [Order 1](#order). `comp` drops the ordering among the memos of a cycle.
-Reachability carries the ordering through memos outside the result.
+Reachability extends the ordering through memos outside the result.
 
 ### Layout
 
@@ -965,12 +967,12 @@ State each rule in general terms.
    the definition of the problem requires it to name.
 4. Report lines are always printed first, before any scope line: `MALFORMED:`
    lines in the order their written attributes were first passed, then `BROKEN:`
-   lines in byte order. Identical `BROKEN:` lines are printed once. An answer
-   with no report lines starts with the line `OK` instead. One empty line
+   lines in byte order. `BROKEN:` lines are compared as printed, without the
+   line feed that ends them. Identical `BROKEN:` lines are printed once. An
+   answer with no report lines starts with the line `OK` instead. One empty line
    follows the report lines, or `OK`, when blocks or listing lines follow. A
    line feed in the ATTRIBUTE or DETAIL of a report line is printed as `\n`, so
-   every report line is one line. Byte order is judged on the lines as printed,
-   without the line feed that ends them.
+   every report line is one line.
 
 ```
 MALFORMED: syntax: topic==memos
@@ -1048,12 +1050,13 @@ implementation never changes a byte so that the transport can transmit the
 answer, except in a report line ([Reports 1 and 3](#reports)). It omits only
 what 1 and 2 specify.
 
-1. When it can't transmit a byte of the block of a memo, or of the scope of that
-   memo as [Scope 5 and 6](#scope) write it, it answers as if the memo weren't
-   in the result.
-2. When it can't transmit a byte of documentation in a `list` answer, it omits
-   that documentation. When it can't transmit a byte of an attribute name or
-   attribute, it omits that line and its documentation.
+1. When the transport can't transmit a byte of the block of a memo, or of the
+   scope of that memo as [Scope 5 and 6](#scope) write it, the implementation
+   answers as if the memo weren't in the result.
+2. When the transport can't transmit a byte of documentation in a `list` answer,
+   the implementation omits that documentation. When the transport can't
+   transmit a byte of an attribute name or attribute, the implementation omits
+   that line and its documentation.
 3. Whatever 1 and 2 omit is reported in a `BROKEN:` report line ([Reports
    3](#reports)). The implementation names the problem.
 
@@ -1115,7 +1118,7 @@ An encoding defines the same meaning for what it specifies.
    version it doesn't support ([Store problems](#store-problems), `version`).
 2. An implementation reads a store, its filters included, at the version of the
    store. It reads notifications and lookups, and prints answers, at the newest
-   version it supports. An answer never states its version. The implementation
+   version it supports. An answer contains no version. The implementation
    defines how it reads a lookup written for an older version. The
    implementation defines how a filter is checked against a notification read at
    another version.
