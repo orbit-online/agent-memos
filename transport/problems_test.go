@@ -2,6 +2,7 @@ package transport
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -115,15 +116,24 @@ func genProbStore(r *rapid.T, i int) []byte {
 	return []byte(b.String())
 }
 
-// probService is a call over one to three generated stores, embedded so
-// that nothing is written to disk, with or without a home directory.
+// probService is a call over one to three generated stores, written to a
+// directory of their own, with or without a home directory.
 func probService(r *rapid.T) Service {
-	var embedded []Embedded
+	dir, err := os.MkdirTemp("", "memo-prob")
+	if err != nil {
+		r.Fatal(err)
+	}
+	r.Cleanup(func() { os.RemoveAll(dir) })
+	var stores []string
 	for i := range rapid.IntRange(1, 3).Draw(r, "stores") {
-		embedded = append(embedded, Embedded{Source: fmt.Sprintf("s%d.memo", i+1), Src: genProbStore(r, i)})
+		path := filepath.Join(dir, fmt.Sprintf("s%d.memo", i+1))
+		if err := os.WriteFile(path, genProbStore(r, i), 0o644); err != nil {
+			r.Fatal(err)
+		}
+		stores = append(stores, path)
 	}
 	home := rapid.SampledFrom([]string{"/home/u", ""}).Draw(r, "home")
-	return Service{Embedded: embedded, Env: ql.NewEnv(ql.DefaultTypes, home), Caller: store.Caller{Transport: "cli"}}
+	return Service{Stores: stores, Env: ql.NewEnv(ql.DefaultTypes, home), Caller: store.Caller{Transport: "cli"}}
 }
 
 var probNotification = rapid.SampledFrom([]string{
