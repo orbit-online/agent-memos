@@ -150,7 +150,7 @@ a value is literal ([query language, Filters](../memo.md#filters)).
 
 | Key | Repeats | Value |
 |---|---|---|
-| `version` | no | The version the store is written for ([store model, Store versions](../memo.md#store-versions)). |
+| `version` | no | The version the store is written for ([Versions](../memo.md#versions)). |
 | `name` | no | The store's name ([store model, Name](../memo.md#name)). |
 | `description` | no | The store's description. |
 

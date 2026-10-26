@@ -94,7 +94,7 @@ names the rules that follow from it.
 
 1. **Portability.** Instructions written for one implementation work in
    another, whatever format it stores them in. ([Lookups](#lookups),
-   [Query versions](#query-versions).)
+   [Versions](#versions).)
 2. **Locality.** A memo states only the conditions that are relevant to
    its instruction. ([Covers 2](#covers): attributes a filter
    doesn't constrain are ignored.)
@@ -122,22 +122,7 @@ names the rules that follow from it.
    ([Overlaps](#overlaps).)
 9. **Versions.** Every filter, notification and lookup is read at a
    known version, so a change to the language has a source and a target
-   version. ([Query versions](#query-versions).)
-
-### Query versions
-
-1. The same meaning under two minor versions is:
-   - for a filter: the notifications it covers and the notifications it
-     overlaps are the same under both versions.
-   - for a notification: it reads as the same attributes under both
-     versions, with the same ones malformed ([Notifications
-     4](#notifications)).
-   - for a lookup: it has the same answer under both versions, over the
-     same memos.
-2. Filters, notifications and lookups are read at the version the
-   implementation implements. A notification has no version.
-3. The implementation defines how it reads a lookup written for an older
-   version (rewriting it, supporting a single major version).
+   version. ([Versions](#versions).)
 
 ### Filters
 
@@ -535,25 +520,11 @@ ambiguous or harmful. What is merely pointless, such as a memo with no
 filters, is valid. A linter may check for it. An encoding's rules
 reject only on the same grounds.
 
-### Store versions
-
-1. A store states the version it is written for ([Store
-   properties](#store-properties)).
-2. An implementation rejects a store whose version it doesn't know, a
-   newer minor version included. A rejected store is omitted as a whole
-   ([Store problems](#store-problems), `version`).
-3. A store has the same meaning across minor versions when it contains
-   the same memos with the same properties and has the same problems.
-4. The lookups in a memo's instructions are written in the version the
-   store states.
-5. A store's types, definitions and static values are read at the
-   version the implementation implements.
-
 ### Store properties
 
 | Property | Required | Value |
 |---|---|---|
-| version | yes | The version the store is written for ([Store versions](#store-versions)). |
+| version | yes | The version the store is written for ([Versions](#versions)). |
 | name | yes | The store's name. |
 | description | no | What the store contains, as prose. An implementation never prints it. |
 | imports | no | Zero or more imports ([Imports](#imports)). |
@@ -841,7 +812,7 @@ property this part doesn't define, other than an extension property
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
 | `cycle` | A cycle ([Pragmas 2](#pragmas)). | Nothing. |
-| `version` | The store's version is missing, malformed or one the implementation doesn't know ([Store versions](#store-versions)). | The store. |
+| `version` | The store's version is missing, malformed or one the implementation doesn't know ([Versions](#versions)). | The store. |
 
 The detail of a problem names the store, then the memo or property. For
 a `cycle` problem, it names every memo of the cycle by its store and
@@ -933,14 +904,6 @@ Informative. Each requirement names the rules that follow from it.
    transmit ([Transport](#transport)), prints a report line for it, and
    answers with the rest. ([Reports](#reports),
    [Transport](#transport).)
-
-### Output versions
-
-1. Within a major version, a new minor version changes output only in
-   ways that keep instructions written for an older minor correct.
-   Anything else needs a new major version.
-2. An answer is printed at one version, the version of the
-   implementation.
 
 ### Scope
 
@@ -1258,16 +1221,41 @@ Whatever its wording, the instruction conveys:
 
 ## Versions
 
-A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
-Corrections to the text that change no meaning don't change the
-version number.
+This specification has a version, `MAJOR.MINOR`: two decimal numbers
+without leading zeros. Corrections to the text that change no meaning
+don't change the version number.
 
 Within a major version, a new minor version only widens what is valid.
 A minor version may also make invalid what had no single meaning under
 the version before it, since there was no meaning to keep. What was
 valid keeps its meaning. Any other change needs a new major version.
-Each part or encoding defines what the same meaning is for the things
-it specifies.
+
+Two versions give the same meaning to:
+
+- a filter, when the notifications it covers and the notifications it
+  overlaps are the same;
+- a notification, when it reads as the same attributes, with the same
+  ones malformed;
+- a lookup, when it has the same answer over the same memos;
+- a store, when it contains the same memos with the same properties and
+  has the same problems;
+- an answer, when instructions written for the older version stay
+  correct.
+
+A newly reserved byte needs a new major version, since values that use
+it unescaped would change meaning.
+
+An encoding defines the same meaning for what it specifies.
+
+1. A store states the version it is written for ([Store
+   properties](#store-properties)).
+2. An implementation rejects a store whose version it doesn't know, a
+   newer minor version included. A rejected store is omitted as a whole
+   ([Store problems](#store-problems), `version`).
+3. An implementation reads filters, notifications, lookups and stores at
+   the version it implements, and prints answers at that version. An
+   answer never states its version. The implementation defines how it
+   reads a lookup written for an older version.
 
 [^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and
     Evaluation of a Wide-Area Event Notification Service", *ACM
