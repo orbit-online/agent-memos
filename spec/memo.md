@@ -736,7 +736,7 @@ properties](#extension-properties)).
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
 | `cycle` | A cycle ([Pragmas 2](#pragmas)). | Nothing. |
-| `version` | The store's version is missing, malformed or one the implementation doesn't know ([Versions](#versions)). | The store. |
+| `version` | The store's version is missing, malformed or one the implementation doesn't support ([Versions](#versions)). | The store. |
 
 The detail of a problem names the store, then the memo or property. For a
 `cycle` problem, it names every memo of the cycle by its store and slug, in
@@ -1106,12 +1106,12 @@ Two versions give the same meaning to:
 
 An encoding defines the same meaning for what it specifies.
 
-1. An implementation rejects a store whose version it doesn't know, a newer
-   minor version included ([Store problems](#store-problems), `version`).
-2. An implementation reads filters, notifications, lookups and stores at the
-   version it implements, and prints answers at that version. An answer never
-   states its version. The implementation defines how it reads a lookup written
-   for an older version.
+1. An implementation supports one or more versions. It rejects a store whose
+   version it doesn't support ([Store problems](#store-problems), `version`).
+2. An implementation reads a store, its filters included, at the version of the
+   store. It reads notifications and lookups, and prints answers, at the newest
+   version it supports. An answer never states its version. The implementation
+   defines how it reads a lookup written for an older version.
 
 [^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and Evaluation of a
     Wide-Area Event Notification Service", *ACM Transactions on Computer
