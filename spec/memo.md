@@ -1216,9 +1216,6 @@ Two versions give the same meaning to:
 - an answer, when instructions written for the older version stay
   correct.
 
-A newly reserved byte needs a new major version, since values that use
-it unescaped would change meaning.
-
 An encoding defines the same meaning for what it specifies.
 
 1. A store states the version it is written for ([Store
