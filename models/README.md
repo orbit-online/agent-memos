@@ -67,7 +67,7 @@ and Show draws the instance.
 | `listings.als` | Output | Listings 3 against Output requirements 3 |
 | `txtar.als` | encodings/txtar.md | The marker-line escape; entry-name problems with `@` entries |
 | `versions.als` | Versions | Versions 1 against the `version` problem |
-| `store_model.als` | Store model, encodings/txtar.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
+| `store_model.als` | Store model, encodings/txtar.md | `duplicate-store`'s self-reference, deduced aliases and `store/imports` 2, memo references |
 | `paths.als` | Query language | `~` expansion against path values, globs and `!=`; the `home` problem |
 | `order.als` | Output | Order 1 to 3 over three blocks and all six orders, against Output requirements 3 and 4 and the exact order the procedure replaced |
 | `order4.als` | Output | `order.als`'s checks over four blocks and all 24 orders |
@@ -76,6 +76,8 @@ and Show draws the instance.
 | `listing_lines.als` | Output | Listings 4: splitting a listing line into text, tags and documentation |
 | `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `store/docs` split |
 | `globs.als` | Query language | String and path globs against the examples in Types |
+| `merging.als` | Store model, Output | Merging stores 1 to 6 and its ownership sentence, Documentation 3 to 6, Listings 5 |
+| `value_order.als` | Query language | The order and equality of `number` and `version` as total preorders, and their examples |
 
 `lines.als` holds the marker-line and escape rules the models share. It
 has no commands.
@@ -173,13 +175,23 @@ encoding changes.
    and the written form uses `name`, so every name fits.
 10. `globs`: the spec's examples run against a reference matcher. They
    test the matcher, and are there for an implementation to reuse.
+11. `merging` `lastClaimantDecides`, `oneTypeEach`,
+   `noRetypedMeansOneType` and `brokenExamples` restate how the model
+   encodes Merging stores 2, 3 and 6 and Documentation 5.
+12. `value_order` `numberOrderIsTotalPreorder` and `numberExamples`: a
+   `number` value is the Int of its hundredths, so its order is Int's.
+13. `store_model` `importAliasUsable` restates `store/imports` 2.
 
 ## Not modelled yet
 
 1. output Order over five blocks or more: one check ran into a
    15-minute timeout.
-2. output Listings 5: where documentation comes from.
-3. store-model Documentation and Absent memos.
-4. txtar here-documents beyond the WORD line and the marker-line escape.
-5. Globs mixed into an element (`a*b/c`), and `?` against multi-byte
+2. store-model Absent memos, and Documentation 1 and 2: whether `@`
+   documentation is `untyped` is a rule, not a claim, and line feeds
+   are bytes the merging model doesn't have.
+3. txtar here-documents beyond the WORD line and the marker-line escape.
+4. Globs mixed into an element (`a*b/c`), and `?` against multi-byte
    UTF-8 characters.
+5. `version` values as bytes: `value_order.als` starts from components
+   and runs, so the split at the first `+`, `-` and `.` and into
+   longest runs is taken as given.
