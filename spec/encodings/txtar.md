@@ -413,10 +413,10 @@ with these additions.
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
 | `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 6](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/terms` lines with the same key define values that read the same. | Nothing. |
 
-A line that breaks [Syntaxes](#syntaxes) or the rules of its section is
-a broken property of whatever the section contains. A key that doesn't
-repeat, written on more than one line, makes no broken property
-([Key-value 6](#key-value)). The problem is `store` in
+A line that breaks [Syntaxes](#syntaxes) is a broken property of
+whatever the section contains. A key that doesn't repeat, written on
+more than one line, makes no broken property ([Key-value
+6](#key-value)). The problem is `store` in
 `store/properties`, `pragmas` in `pragmas`, and `property` in
 `store/imports`, `store/types`, `store/facets`, `store/terms`,
 `store/values/static`, `store/values/dynamic` or `annotations`. A broken
