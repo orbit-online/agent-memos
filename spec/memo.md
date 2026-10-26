@@ -42,7 +42,9 @@ classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganat
   constraint, a memo's filters, or a notification's attributes with the same
   attribute name ([Covers](#covers)).
 - **Problem**: a fault the implementation finds while answering a call. A
-  problem has a name and a detail that locates the fault.
+  problem has a name and a detail that locates the fault. A problem in a filter
+  is named by the part that contains the filter ([Store
+  problems](#store-problems), `pragmas`).
 
 There are two kinds of attributes, which differ in what they describe.
 
@@ -356,9 +358,10 @@ as malformed (3).
    its attribute name, or its written attribute contains a byte the transport
    can't transmit. The implementation omits a malformed attribute. It reports a
    malformed explicit attribute ([Reports 1](#reports)). It reports every
-   malformed injected attribute as the problem `injected`, with the attribute in
-   raw form as its detail, whether or not it would have been part of the
-   notification ([Merging stores 2 and 4](#merging-stores)).
+   malformed injected attribute as the problem `injected`, with a detail that
+   names the store that injected the attribute, then the attribute in raw form,
+   whether or not it would have been part of the notification ([Merging stores 2
+   and 4](#merging-stores)).
 
 ### Matching
 
@@ -422,9 +425,7 @@ Only text in an instruction that matches `lookup` is a lookup.
    `` `memo:list:N` `` requests the type of N and the values any listed filter
    names for N.
 4. The **listed filters** are the filters that overlap the notification whose
-   attributes are the call's injected attributes. Each filter counts on its own:
-   with the filters `arch=amd64 topic=x` and `topic=y` and the injected
-   attribute `arch=arm64`, `` `memo:list:topic` `` lists `y` and not `x`.
+   attributes are the call's injected attributes.
 5. The values a filter names for N are the values of its constraints on N,
    whatever their operator. A set constraint names its members. A glob is listed
    as a pattern: any value it matches can be passed.
@@ -692,8 +693,8 @@ one attribute name come from one store, or from the call.
 3. An attribute name that no store claims has the type `string`.
 4. For each attribute name the call passes, the explicit attributes with that
    attribute name replace the injected attributes of the last claimant. A
-   malformed explicit attribute whose attribute name can be read ([Notifications
-   3](#notifications)) replaces them too.
+   malformed explicit attribute whose written attribute starts with an attribute
+   name ([Notifications 1](#notifications)) and then `=` replaces them too.
 5. A definition of a value doesn't make its store claim the attribute name.
    Definitions of values are merged per attribute name and value: a store's
    definition of a value replaces an earlier store's definition of a value that
@@ -956,17 +957,18 @@ fix. `BROKEN:` report lines are about anything else, which the user has to fix.
    - `type TYPE`: its value doesn't fit the type of its attribute name, TYPE
      ([Types](#types)).
 3. The answer to a call has one report line, `BROKEN: PROBLEM: DETAIL`, for each
-   problem ([Query terms](#query-terms)) present in the call that the user has
-   to fix. PROBLEM is the name of the problem. DETAIL is printed last and names
-   where the problem is. The implementation defines the form of DETAIL, beyond
-   what the problem's definition requires it to name.
+   problem ([Query terms](#query-terms)) present in the call. PROBLEM is the
+   name of the problem. DETAIL is printed last and names where the problem is.
+   The implementation defines the form of DETAIL, beyond what the problem's
+   definition requires it to name.
 4. Report lines are always printed first, before any scope line: `MALFORMED:`
    lines in the order their written attributes were first passed, then `BROKEN:`
-   lines in byte order. An answer with no report lines starts with the line `OK`
-   instead. One empty line follows the report lines, or `OK`, when blocks or
-   listing lines follow. A line feed in a report line's ATTRIBUTE or DETAIL is
-   printed as `\n`, so every report line is one line. Byte order is judged on
-   the lines as printed, without the line feed that ends them.
+   lines in byte order. Identical `BROKEN:` lines are printed once. An answer
+   with no report lines starts with the line `OK` instead. One empty line
+   follows the report lines, or `OK`, when blocks or listing lines follow. A
+   line feed in a report line's ATTRIBUTE or DETAIL is printed as `\n`, so every
+   report line is one line. Byte order is judged on the lines as printed,
+   without the line feed that ends them.
 
 ```
 MALFORMED: syntax: topic==memos
@@ -1005,9 +1007,10 @@ Only the listed filters of the result's memos count.
    when a definition follows. The rest of the comment is a definition. A
    definition that starts with `[` is printed with a `\` before it.
 5. The definition of an attribute name or of an attribute is the one that
-   remains after merging stores ([Merging stores](#merging-stores)). The
-   definitions of an attribute name that starts with `@`, and of its attributes,
-   are listed only through its extension ([Extensions](#extensions)).
+   remains after merging stores ([Merging stores](#merging-stores)) for a value
+   that reads the same ([Filters](#filters)). The definitions of an attribute
+   name that starts with `@`, and of its attributes, are listed only through its
+   extension ([Extensions](#extensions)). An empty definition isn't listed.
 
 ```
 OK
@@ -1064,8 +1067,9 @@ instruction for reading them. The instruction conveys:
 5. Values the implementation injects, and the caller doesn't pass, never appear
    in a scope.
 6. Scopes form a tree of broader and narrower ones. The output is ordered by
-   that tree, like sections and subsections. Apart from that, blocks keep the
-   order their memos have in their stores.
+   that tree, like sections and subsections, except where memos set their own
+   order. Apart from that, blocks keep the order their memos have in their
+   stores.
 7. `MALFORMED:` lines appear only at the start of an answer. Each reports that
    the call had a malformed attribute, which was omitted. The answer may
    therefore lack memos. The reason names what to fix.
