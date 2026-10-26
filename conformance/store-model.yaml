@@ -170,3 +170,117 @@
     one
   memos: ["x a"]
   problems: [version]
+
+- rule: memo#store-properties
+  name: a store without a name is omitted
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    -- a/instructions --
+    one
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- b/instructions --
+    two
+  memos: ["store-2 b"]
+  problems: [store]
+
+- rule: memo#merging-stores/6
+  name: a store that types a name differently is retyped
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    priority=string
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    priority=number
+    -- a/pragmas --
+    filter=priority>=3
+    -- a/instructions --
+    one
+  memos: ["store-2 a"]
+  problems: [retyped]
+
+- rule: memo#store-problems
+  name: a mistyped last claimant still claims the name
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    priority=number
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    priority=nubmer
+    -- a/pragmas --
+    filter=priority>=3
+    -- a/instructions --
+    one
+  memos: ["store-2 a"]
+  problems: [mistyped, retyped]
+
+- rule: memo#typing
+  name: documenting a name the store doesn't type is untyped
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    topic=string
+    -- store/docs --
+    topic    # What the work is about
+    activity # The kind of work
+    @kind    # An extension's name is never untyped
+  problems: [untyped]
+
+- rule: memo#documentation/5
+  name: documentation of a value is checked against the merged type
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/docs --
+    priority=high # Urgent
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    priority=number
+  problems: [property]
+
+- rule: memo#store-problems
+  name: a filter is checked against the merged types
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- a/pragmas --
+    filter=priority=high
+    filter=priority=3
+    -- a/instructions --
+    one
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    priority=number
+  memos: ["store-1 a"]
+  problems: [pragmas]

@@ -40,13 +40,11 @@ func CheckVersion(s *Store) (Problem, bool) {
 func Load(stores []*Store, problems []Problem) *Set {
 	set := &Set{Problems: problems, byName: map[string]*Store{}, bySlug: map[*Store]map[string]*Entry{}}
 	for _, s := range stores {
-		if s.Name != "" {
-			if _, dup := set.byName[s.Name]; dup {
-				set.problem(Problem{Name: PDuplicateStore, Source: s.Source, Store: s.Source, Loc: s.Loc, Msg: "store " + s.Name + " is loaded twice"})
-				continue
-			}
-			set.byName[s.Name] = s
+		if _, dup := set.byName[s.Name]; dup {
+			set.problem(Problem{Name: PDuplicateStore, Source: s.Source, Store: s.Source, Loc: s.Loc, Msg: "store " + s.Name + " is loaded twice"})
+			continue
 		}
+		set.byName[s.Name] = s
 		set.Stores = append(set.Stores, s)
 		set.bySlug[s] = map[string]*Entry{}
 		for _, m := range s.Memos {

@@ -42,9 +42,9 @@ type Loc struct{ Line, Col, EndCol int }
 
 // Store is a store as the model defines it.
 type Store struct {
-	Source      string // where the store was found, to name an unnamed store
+	Source      string // where the store was found, to name it while its name is missing or broken
 	Loc         Loc    // of the store's own properties
-	Name        string // "" when unnamed
+	Name        string // "" when missing or broken, which omits the store
 	Description string
 	Version     Version
 	Imports     []Import
@@ -58,8 +58,8 @@ type Store struct {
 	Ext         []Property          // extension properties
 }
 
-// Label names the store in problem details: by its name, or for an
-// unnamed store by its source.
+// Label names the store in problem details: by its name, or for a
+// store with a missing or broken name by its source.
 func (s *Store) Label() string {
 	if s.Name != "" {
 		return s.Name
