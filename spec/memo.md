@@ -660,9 +660,9 @@ are its `filter` pragmas ([Pragmas](#pragmas)).
 
 #### Slug
 
-A slug contains no `/` (0x2F), line feed (0x0A) or carriage return
-(0x0D). Every other byte is the author's choice. Two slugs are the
-same only if their bytes are. An encoding may restrict slugs further.
+A slug is one or more bytes other than `/` (0x2F), line feed (0x0A)
+and carriage return (0x0D). Two slugs are the same only if their bytes
+are. An encoding may restrict slugs further.
 
 #### Pragmas
 
