@@ -27,7 +27,7 @@ type Service struct {
 	Problems []store.Problem // found before loading, such as the config's
 	Env      ql.Env
 	// Injected returns the injected attributes of a call.
-	Injected func() []ql.Attr
+	Injected func() []ql.Injected
 	// Transmits reports which bytes the transport can transmit; nil means
 	// every byte.
 	Transmits func(byte) bool
@@ -43,10 +43,14 @@ func New(stores []string, problems []store.Problem) Service {
 	return Service{Stores: stores, Problems: problems, Env: ql.NewEnv(ql.DefaultTypes, home), Injected: Now}
 }
 
-// Now injects date and time, in the machine's local timezone.
-func Now() []ql.Attr {
+// Now injects date and time, in the machine's local timezone. No store
+// injects them, so they have no store label.
+func Now() []ql.Injected {
 	t := time.Now()
-	return []ql.Attr{{Name: "date", Value: t.Format(time.DateOnly)}, {Name: "time", Value: t.Format(time.TimeOnly)}}
+	return []ql.Injected{
+		{Attr: ql.Attr{Name: "date", Value: t.Format(time.DateOnly)}, Last: true},
+		{Attr: ql.Attr{Name: "time", Value: t.Format(time.TimeOnly)}, Last: true},
+	}
 }
 
 type loaded struct {
@@ -104,7 +108,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 }
 
 func (s Service) call(written []byte) output.Call {
-	var inj []ql.Attr
+	var inj []ql.Injected
 	if s.Injected != nil {
 		inj = s.Injected()
 	}

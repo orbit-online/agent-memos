@@ -15,14 +15,18 @@ type qlCase struct {
 	Filter       *string
 	Notification *string
 	Text         *string
+	Types        map[string]string
+	Omitted      []string
 	Injected     []string
+	Shadowed     []string
 	Home         *string
 	Covers       *bool
 	Overlaps     *bool
 	Problem      *bool
 	Attrs        []string
 	Malformed    []string
-	HomeProblem  bool `yaml:"home_problem"`
+	InjectedBad  []string `yaml:"injected_problems"`
+	HomeProblem  bool     `yaml:"home_problem"`
 	Lookups      []string
 }
 
@@ -44,18 +48,38 @@ func (c qlCase) env() Env {
 	if c.Home != nil {
 		home = *c.Home
 	}
-	return NewEnv(DefaultTypes, home)
+	e := NewEnv(c.typeOf, home)
+	e.Omitted = func(name string) bool { return slices.Contains(c.Omitted, name) }
+	return e
+}
+
+// typeOf types a case's names by its `types`; no store claims the rest,
+// so they are strings (memo.md, Merging stores 3).
+func (c qlCase) typeOf(name string) Type {
+	t, ok := c.Types[name]
+	if !ok {
+		return String
+	}
+	i := slices.Index(typeText[:], t)
+	if i < 0 {
+		panic("unknown type " + t)
+	}
+	return Type(i)
 }
 
 func (c qlCase) call() Call {
-	var inj []Attr
-	for _, w := range c.Injected {
-		a, _, ok := NewEnv(func(string) Type { return String }, "").readAttr([]byte(w), nil, new(bool))
-		if !ok {
-			panic("bad injected attribute " + w)
+	var inj []Injected
+	add := func(store string, last bool, ws []string) {
+		for _, w := range ws {
+			a, _, ok := NewEnv(func(string) Type { return String }, "").readAttr([]byte(w), nil, new(bool))
+			if !ok {
+				panic("bad injected attribute " + w)
+			}
+			inj = append(inj, Injected{a, store, last})
 		}
-		inj = append(inj, a)
 	}
+	add("early", false, c.Shadowed)
+	add("inj", true, c.Injected)
 	return c.env().Read([]byte(*c.Notification), inj, nil)
 }
 
@@ -75,14 +99,14 @@ func TestConformance(t *testing.T) {
 			case c.Filter != nil && c.Notification == nil:
 				f, ds := ParseFilter([]byte(*c.Filter))
 				if len(ds) == 0 {
-					ds = Check(f, DefaultTypes)
+					ds = Check(f, c.typeOf)
 				}
 				if (len(ds) > 0) != *c.Problem {
 					t.Errorf("problem %v, want %v (%v)", len(ds) > 0, *c.Problem, ds)
 				}
 			case c.Filter != nil:
 				f, ds := ParseFilter([]byte(*c.Filter))
-				ds = append(ds, Check(f, DefaultTypes)...)
+				ds = append(ds, Check(f, c.typeOf)...)
 				if len(ds) > 0 {
 					t.Fatalf("filter has problems: %v", ds)
 				}
@@ -91,8 +115,8 @@ func TestConformance(t *testing.T) {
 				if got := m.Covers(call.Notification); got != *c.Covers {
 					t.Errorf("covers %v, want %v", got, *c.Covers)
 				}
-				if got := m.Overlaps(call.Notification); got != *c.Overlaps {
-					t.Errorf("overlaps %v, want %v", got, *c.Overlaps)
+				if got, decided := m.Overlaps(call.Notification); got != *c.Overlaps || !decided {
+					t.Errorf("overlaps %v (decided %v), want %v", got, decided, *c.Overlaps)
 				}
 			default:
 				call := c.call()
@@ -109,6 +133,15 @@ func TestConformance(t *testing.T) {
 				}
 				if !slices.Equal(mal, c.Malformed) {
 					t.Errorf("malformed %q, want %q", mal, c.Malformed)
+				}
+				if c.InjectedBad != nil {
+					bad := []string{}
+					for _, a := range call.Injected {
+						bad = append(bad, a.Store+" "+a.Raw())
+					}
+					if !slices.Equal(bad, c.InjectedBad) {
+						t.Errorf("injected problems %q, want %q", bad, c.InjectedBad)
+					}
 				}
 				if call.Home != c.HomeProblem {
 					t.Errorf("home problem %v, want %v", call.Home, c.HomeProblem)

@@ -103,11 +103,17 @@ func TestUnion(t *testing.T) {
 	})
 }
 
+// overlaps is Overlaps where the test doesn't care whether it decided.
+func overlaps(m Matcher, n Notification) bool {
+	ok, _ := m.Overlaps(n)
+	return ok
+}
+
 func TestCoversImpliesOverlaps(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		f := genFilter.Draw(r, "f")
 		m, n := env.Compile(f), genNear(r, f)
-		if m.Covers(n) && !m.Overlaps(n) {
+		if m.Covers(n) && !overlaps(m, n) {
 			r.Fatal("covers without overlapping")
 		}
 	})
@@ -168,42 +174,116 @@ func TestOverlapsIsCoversWhenComplete(t *testing.T) {
 			}
 		}
 		m := env.Compile(f)
-		if m.Covers(n) != m.Overlaps(n) {
-			r.Fatalf("covers %v, overlaps %v", m.Covers(n), m.Overlaps(n))
+		if ok, decided := m.Overlaps(n); m.Covers(n) != ok || !decided {
+			r.Fatalf("covers %v, overlaps %v (decided %v)", m.Covers(n), ok, decided)
 		}
 	})
 }
 
 // Overlaps stays fast on globs whose complement explodes: exact on the
-// = side, capped on the != side, where hitting the cap counts as
-// satisfiable.
+// = side, capped on the != side, where hitting the cap leaves it
+// undecided.
 func TestOverlapsBounded(t *testing.T) {
 	q := strings.Repeat("?", 30)
 	for _, c := range []struct {
-		filter string
-		exact  bool
+		filter            string
+		overlaps, decided bool
 	}{
-		{"a=*0" + q + "01", true},
-		{"a!=*0" + q + "01", true}, // a short witness turns up at once
+		{"a=*0" + q + "01", true, true},
+		{"a!=*0" + q + "01", true, true}, // a short witness turns up at once
+		// The = item reads the same as the != item: decided before the
+		// search.
+		{"a=*0" + q + " a!=*0" + q, false, true},
 		// Can't be satisfied, so the whole product is searched, and the
-		// complement of *0?…? has 2^30 states: the cap answers.
-		{"a=*0" + q + " a!=*0" + q, false},
+		// complement of *0?…? has 2^31 states: the search gives up.
+		{"a=*0" + q + "x a!=*0" + q + "?", false, false},
 	} {
 		f, ds := ParseFilter([]byte(c.filter))
 		if len(ds) > 0 {
 			t.Fatal(ds)
 		}
 		start := time.Now()
-		m := testEnv.Compile(f)
-		if !m.Overlaps(Notification{}) {
-			t.Errorf("%s doesn't overlap", c.filter)
-		}
-		_, _, exact := regularWitness(m.cons["a"], String)
-		if exact != c.exact {
-			t.Errorf("%s: exact %v, want %v", c.filter, exact, c.exact)
+		ok, decided := testEnv.Compile(f).Overlaps(Notification{})
+		if ok != c.overlaps || decided != c.decided {
+			t.Errorf("%s: overlaps %v, decided %v; want %v, %v", c.filter, ok, decided, c.overlaps, c.decided)
 		}
 		if d := time.Since(start); d > 5*time.Second {
 			t.Errorf("%s took %s", c.filter, d)
 		}
 	}
+}
+
+// The version order is a total preorder: comparing is antisymmetric and
+// transitive, and build metadata never counts.
+func TestVersionOrder(t *testing.T) {
+	sign := func(x int) int { return min(max(x, -1), 1) }
+	rapid.Check(t, func(r *rapid.T) {
+		a, b, c := genVersion(r), genVersion(r), genVersion(r)
+		if sign(compareVersion(a, b)) != -sign(compareVersion(b, a)) {
+			r.Fatalf("%q and %q compare both ways", a, b)
+		}
+		if compareVersion(a, b) <= 0 && compareVersion(b, c) <= 0 && compareVersion(a, c) > 0 {
+			r.Fatalf("%q <= %q <= %q, but %q > %q", a, b, c, a, c)
+		}
+		if base, _, _ := strings.Cut(a, "+"); compareVersion(a, base+"+"+b) != 0 {
+			r.Fatalf("%q and %q differ by build metadata only", a, base+"+"+b)
+		}
+	})
+}
+
+// neighbours returns values of type t at and around v: for a version,
+// components and pre-releases added, for a number, a step either way.
+func neighbours(t Type, v string) []string {
+	if t == Number {
+		x, _ := parseNumber(v)
+		var out []string
+		for _, d := range []string{"0", "0.5", "1", "-0.5", "-1", "0.01", "-0.01"} {
+			y, _ := parseNumber(strings.TrimPrefix(d, "-"))
+			if strings.HasPrefix(d, "-") {
+				y.Neg(y)
+			}
+			out = append(out, y.Add(y, x).FloatString(3))
+		}
+		return out
+	}
+	base, _, _ := strings.Cut(v, "+")
+	rel, _, _ := strings.Cut(base, "-")
+	return []string{v, base + ".", base + "..", base + ".0", base + ".1", base + "-", base + "-.", rel + ".", rel + ".0.1", rel + "-a", base + "a", base + "1"}
+}
+
+// Overlaps on number and version names the notification lacks: a filter
+// that doesn't overlap has no value among the neighbours of its values
+// and random ones that satisfies it.
+func TestOrderedWitness(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		f := genFilter.Draw(r, "f")
+		m := env.Compile(f)
+		for _, name := range m.names {
+			cs := m.cons[name]
+			t := cs[0].t
+			if t != Number && t != Version {
+				continue
+			}
+			if orderedSatisfiable(cs, t) {
+				continue
+			}
+			var pool []string
+			for _, c := range cs {
+				for _, it := range c.items {
+					pool = append(pool, neighbours(t, it.Bytes)...)
+				}
+				if c.op.Ordering() {
+					pool = append(pool, neighbours(t, c.ord)...)
+				}
+			}
+			for range 10 {
+				pool = append(pool, genValue(r, t, false).Bytes)
+			}
+			for _, v := range pool {
+				if Fits(t, v) && someSat(cs, []string{v}) {
+					r.Fatalf("%s: unsatisfiable, but %q satisfies %s", f, v, name)
+				}
+			}
+		}
+	})
 }

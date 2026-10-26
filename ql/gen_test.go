@@ -20,8 +20,8 @@ var (
 
 // genName is an attribute name: one memo types, or any run of name bytes.
 var genName = rapid.OneOf(
-	rapid.SampledFrom([]string{"a", "b", "path", "date", "time", "stamp", "capability.x"}),
-	rapid.SampledFrom([]string{"a", "b", "path", "date", "time", "stamp", "capability.x"}),
+	rapid.SampledFrom([]string{"a", "b", "path", "date", "time", "stamp", "num", "ver", "capability.x"}),
+	rapid.SampledFrom([]string{"a", "b", "path", "date", "time", "stamp", "num", "ver", "capability.x"}),
 	rapid.Custom(func(r *rapid.T) string {
 		n := rapid.IntRange(1, 4).Draw(r, "len")
 		b := make([]byte, n)
@@ -33,8 +33,13 @@ var genName = rapid.OneOf(
 )
 
 func types(name string) Type {
-	if name == "stamp" {
+	switch name {
+	case "stamp":
 		return DateTime
+	case "num":
+		return Number
+	case "ver":
+		return Version
 	}
 	return DefaultTypes(name)
 }
@@ -121,6 +126,34 @@ func genDate(r *rapid.T) string {
 	return fmt.Sprintf("%04d-%02d-%02d", rapid.IntRange(2020, 2030).Draw(r, "y"), rapid.IntRange(1, 12).Draw(r, "mo"), rapid.IntRange(1, 31).Draw(r, "d"))
 }
 
+func genNumber(r *rapid.T) string {
+	n := rapid.SampledFrom([]string{"", "-"}).Draw(r, "sign") + fmt.Sprint(rapid.IntRange(0, 12).Draw(r, "int"))
+	if rapid.Bool().Draw(r, "frac") {
+		n += "." + rapid.SampledFrom([]string{"0", "5", "50", "25", "05"}).Draw(r, "f")
+	}
+	return n
+}
+
+// genVersion draws a version from runs that compare in every way the
+// order tells apart: zero-padded digits, prefixes, empty components.
+func genVersion(r *rapid.T) string {
+	part := func(sep string) string {
+		cs := make([]string, rapid.IntRange(1, 3).Draw(r, "components"))
+		for i := range cs {
+			cs[i] = rapid.SampledFrom([]string{"0", "1", "01", "10", "2", "a", "rc", "rc1", "1a", "", "x-y"}).Draw(r, "component")
+		}
+		return strings.Join(cs, sep)
+	}
+	v := strings.ReplaceAll(part("."), "-", "")
+	if rapid.Bool().Draw(r, "pre") {
+		v += "-" + part(".")
+	}
+	if rapid.IntRange(0, 3).Draw(r, "build") == 0 {
+		v += "+" + part(".")
+	}
+	return v
+}
+
 // genValue draws a value of type t: a glob when globs allows it.
 func genValue(r *rapid.T, t Type, globs bool) Item {
 	switch t {
@@ -132,6 +165,10 @@ func genValue(r *rapid.T, t Type, globs bool) Item {
 		return Lit(genDate(r))
 	case PartialTime:
 		return Lit(genTime(r))
+	case Number:
+		return Lit(genNumber(r))
+	case Version:
+		return Lit(genVersion(r))
 	case DateTime:
 		off := rapid.SampledFrom([]string{"Z", "+02:00", "-05:30"}).Draw(r, "off")
 		return Lit(genDate(r) + "T" + genTime(r) + off)

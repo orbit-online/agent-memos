@@ -141,9 +141,8 @@ func matchItem(it Item, t Type, v string) bool {
 		return compileGlob(it, t).match(v)
 	}
 	if t.Ordered() {
-		a, ok1 := ordinal(t, it.Bytes)
-		b, ok2 := ordinal(t, v)
-		return ok1 && ok2 && a.Cmp(b) == 0
+		r, ok := compare(t, it.Bytes, v)
+		return ok && r == 0
 	}
 	return it.Bytes == v
 }

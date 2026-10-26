@@ -13,6 +13,19 @@ func (a Attr) String() string { return a.Name + "=" + Lit(a.Value).Escape(isBack
 
 func isBacktick(b byte) bool { return b == '`' }
 
+// Raw is the raw form of the attribute: name, `=` and the value's bytes.
+func (a Attr) Raw() string { return a.Name + "=" + a.Value }
+
+// Injected is an attribute a store injects.
+type Injected struct {
+	Attr
+	Store string // the label of the store that injected it
+	// Last is whether the store is the last claimant of the attribute
+	// name (memo.md, Merging stores 2): only then is the attribute part
+	// of the notification.
+	Last bool
+}
+
 // Notification is a set of attributes, kept in the order first given.
 type Notification struct{ attrs []Attr }
 
@@ -80,7 +93,7 @@ func (m Malformed) ReasonText() string {
 type Call struct {
 	Notification Notification
 	Malformed    []Malformed // malformed explicit attributes, in order, once each
-	Injected     []Attr      // malformed injected attributes
+	Injected     []Injected  // malformed injected attributes
 	Home         bool        // the `home` problem
 	// InjectedNames are the attribute names whose attributes in the
 	// notification are all injected.
@@ -89,8 +102,9 @@ type Call struct {
 
 // Read reads the written notification of a call and merges the injected
 // attributes into it. transmits reports which bytes the call's transport
-// can transmit; nil means all.
-func (e Env) Read(written []byte, injected []Attr, transmits func(byte) bool) Call {
+// can transmit; nil means all. Attributes with an omitted name are left
+// out, malformed or not.
+func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool) Call {
 	call := Call{InjectedNames: map[string]bool{}}
 	var explicit []Attr
 	replaced := map[string]bool{}
@@ -106,8 +120,11 @@ func (e Env) Read(written []byte, injected []Attr, transmits func(byte) bool) Ca
 			replaced[a.Name] = true
 			continue
 		}
-		if m.Name != "" {
-			replaced[m.Name] = true
+		if m.Name != "" && len(w) > len(m.Name) && w[len(m.Name)] == '=' {
+			replaced[m.Name] = true // Merging stores 4
+		}
+		if e.omitted(m.Name) {
+			continue
 		}
 		if !seen[m.Written] {
 			seen[m.Written] = true
@@ -115,17 +132,23 @@ func (e Env) Read(written []byte, injected []Attr, transmits func(byte) bool) Ca
 		}
 	}
 	for _, a := range injected {
+		if e.omitted(a.Name) {
+			continue
+		}
 		v, ok := e.typed(a.Name, a.Value, &call.Home)
 		if !ok {
 			call.Injected = append(call.Injected, a)
 			continue
 		}
-		if !replaced[a.Name] {
+		if a.Last && !replaced[a.Name] {
 			call.Notification.add(Attr{a.Name, v})
 			call.InjectedNames[a.Name] = true
 		}
 	}
 	for _, a := range explicit {
+		if e.omitted(a.Name) {
+			continue
+		}
 		call.Notification.add(a)
 	}
 	return call

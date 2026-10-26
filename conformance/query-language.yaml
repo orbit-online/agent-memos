@@ -10,8 +10,14 @@
 #                           ("REASON: WRITTEN"), `home` (the problem)
 #   text                    expect `lookups` ("list", "list:N", "get:N")
 #
-# Optional: `injected`, written attributes the implementation injects;
-# `home`, the home directory (default /home/u, "" when unknown).
+# Optional: `types`, the types of attribute names (no store claims the
+# rest, so they are strings); `omitted`, attribute names whose type is
+# omitted (`mistyped`); `injected`, written attributes the last claimant
+# of their names injects, from the store `inj`; `shadowed`, written
+# attributes the store `early` injects, which isn't the last claimant;
+# `home`, the home directory (default /home/u, "" when unknown). With
+# `injected_problems`, a notification case also expects the malformed
+# injected attributes ("STORE RAW").
 # Values are YAML strings, so quote anything YAML would read otherwise.
 
 # Filters
@@ -22,6 +28,7 @@
   problem: true
 - rule: memo#filters
   name: escaped operator byte at the start of a value
+  types: {date: full-date}
   filter: 'date<\=b'
   problem: true # syntax is fine; b isn't a full-date
 - rule: memo#filters
@@ -81,10 +88,12 @@
 
 - rule: memo#types
   name: date out of range
+  types: {date: full-date}
   filter: "date=2026-02-30"
   problem: true
 - rule: memo#types
   name: glob in a date
+  types: {date: full-date}
   filter: "date=2026-*"
   problem: true
 - rule: memo#types
@@ -93,30 +102,37 @@
   problem: true
 - rule: memo#types
   name: ordering with a set
+  types: {date: full-date}
   filter: "date<{2026-01-01}"
   problem: true
 - rule: memo#types
   name: relative path
+  types: {path: path}
   filter: "path=src/*"
   problem: true
 - rule: memo#types
   name: path with a glob has the form
+  types: {path: path}
   filter: "path=~/src/**"
   problem: false
 - rule: memo#types
   name: trailing slash
+  types: {path: path}
   filter: "path=/a/"
   problem: true
 - rule: memo#types
   name: dot element
+  types: {path: path}
   filter: "path=/a/./b"
   problem: true
 - rule: memo#types
   name: boolean
+  types: {capability.shell: boolean}
   filter: "capability.shell=yes"
   problem: true
 - rule: memo#types
   name: seconds of 60
+  types: {time: partial-time}
   filter: "time=23:59:60"
   problem: true
 - rule: memo#types
@@ -125,42 +141,49 @@
   problem: false # date-time isn't a typed name, so it's a string
 - rule: memo#types
   name: date window
+  types: {date: full-date}
   filter: "date>=2026-10-01 date<=2026-12-31"
   notification: "date=2026-10-15"
   covers: true
   overlaps: true
 - rule: memo#types
   name: date outside the window
+  types: {date: full-date}
   filter: "date>=2026-10-01 date<=2026-12-31"
   notification: "date=2027-01-01"
   covers: false
   overlaps: false
 - rule: memo#types
   name: trailing zeros in fractional seconds
+  types: {time: partial-time}
   filter: "time=22:00:00"
   notification: "time=22:00:00.0"
   covers: true
   overlaps: true
 - rule: memo#types
   name: tilde expands in filters
+  types: {path: path}
   filter: "path=~/src"
   notification: "path=/home/u/src"
   covers: true
   overlaps: true
 - rule: memo#types
   name: tilde expands in notifications
+  types: {path: path}
   filter: "path=/home/u/src"
   notification: "path=~/src"
   covers: true
   overlaps: true
 - rule: memo#types
   name: tilde alone is the home directory
+  types: {path: path}
   filter: "path=/home/u"
   notification: "path=~"
   covers: true
   overlaps: true
 - rule: memo#types
   name: unknown home makes a tilde path malformed
+  types: {path: path}
   notification: "path=~/src topic=a"
   home: ""
   attrs: ["topic=a"]
@@ -172,6 +195,176 @@
   notification: "topic=~"
   covers: true
   overlaps: true
+
+# Number and version
+
+- rule: memo#number
+  name: a number
+  types: {n: number}
+  filter: "n=-12.50"
+  problem: false
+- rule: memo#number
+  name: minus zero fits
+  types: {n: number}
+  filter: "n=-0"
+  problem: false
+- rule: memo#number
+  name: a leading zero
+  types: {n: number}
+  filter: "n=01"
+  problem: true
+- rule: memo#number
+  name: a plus sign
+  types: {n: number}
+  filter: "n=+1"
+  problem: true
+- rule: memo#number
+  name: an exponent
+  types: {n: number}
+  filter: "n=1e5"
+  problem: true
+- rule: memo#number
+  name: a trailing dot
+  types: {n: number}
+  filter: "n=1."
+  problem: true
+- rule: memo#number
+  name: a leading dot
+  types: {n: number}
+  filter: "n=.5"
+  problem: true
+- rule: memo#types
+  name: a glob in a number
+  types: {n: number}
+  filter: "n=1*"
+  problem: true
+- rule: memo#types
+  name: a glob in a version
+  types: {v: version}
+  filter: "v=1.*"
+  problem: true
+- rule: memo#types
+  name: an ordering constraint on a version
+  types: {v: version}
+  filter: "v>=1.2"
+  problem: false
+- rule: memo#version
+  name: every value fits version
+  types: {v: version}
+  filter: "v=latest"
+  problem: false
+- rule: memo#number
+  name: trailing zeros in a fraction are equal
+  types: {n: number}
+  filter: "n=0.1"
+  notification: "n=0.10"
+  covers: true
+  overlaps: true
+- rule: memo#number
+  name: minus zero is zero
+  types: {n: number}
+  filter: "n=0"
+  notification: "n=-0"
+  covers: true
+  overlaps: true
+- rule: memo#number
+  name: numbers order as decimals
+  types: {n: number}
+  filter: "n<10"
+  notification: "n=9.99"
+  covers: true
+  overlaps: true
+- rule: memo#number
+  name: negative numbers order below zero
+  types: {n: number}
+  filter: "n>-1"
+  notification: "n=-1.5"
+  covers: false
+  overlaps: false
+- rule: memo#version/4
+  name: a missing release component is 0
+  types: {v: version}
+  filter: "v=5.5"
+  notification: "v=5.5.0"
+  covers: true
+  overlaps: true
+- rule: memo#version/1
+  name: build metadata is ignored
+  types: {v: version}
+  filter: "v=1.0+b"
+  notification: "v=1.0"
+  covers: true
+  overlaps: true
+- rule: memo#version/3
+  name: leading zeros in a digit run are ignored
+  types: {v: version}
+  filter: "v=1.01"
+  notification: "v=1.1"
+  covers: true
+  overlaps: true
+- rule: memo#version/3
+  name: digit runs compare as integers
+  types: {v: version}
+  filter: "v<10"
+  notification: "v=9"
+  covers: true
+  overlaps: true
+- rule: memo#version/3
+  name: digit runs of any length
+  types: {v: version}
+  filter: "v>99999999999999999999"
+  notification: "v=100000000000000000000"
+  covers: true
+  overlaps: true
+- rule: memo#version/3
+  name: a digit run before any other run
+  types: {v: version}
+  filter: "v<latest"
+  notification: "v=5"
+  covers: true
+  overlaps: true
+- rule: memo#version/3
+  name: fewer runs first
+  types: {v: version}
+  filter: "v<5a"
+  notification: "v=5"
+  covers: true
+  overlaps: true
+- rule: memo#version/3
+  name: other runs compare bytewise, a prefix first
+  types: {v: version}
+  filter: "v<rcb"
+  notification: "v=rc"
+  covers: true
+  overlaps: true
+- rule: memo#version/5
+  name: a pre-release before its release
+  types: {v: version}
+  filter: "v<1.0"
+  notification: "v=1.0-rc"
+  covers: true
+  overlaps: true
+- rule: memo#version/5
+  name: a release after its pre-release
+  types: {v: version}
+  filter: "v<1.0-rc"
+  notification: "v=1.0"
+  covers: false
+  overlaps: false
+- rule: memo#version/5
+  name: a missing pre-release component first
+  types: {v: version}
+  filter: "v<1-rc.1"
+  notification: "v=1-rc"
+  covers: true
+  overlaps: true
+- rule: memo#version/1
+  name: the first - starts the pre-release
+  types: {v: version}
+  filter: "v=1-a-b"
+  notification: "v=1-a-b.0"
+  covers: false
+  overlaps: false
 
 # Globs
 
@@ -207,48 +400,56 @@
   overlaps: false
 - rule: memo#path
   name: path star stops at slash
+  types: {path: path}
   filter: "path=/a/*"
   notification: "path=/a/b/c"
   covers: false
   overlaps: false
 - rule: memo#path
   name: trailing /** matches the directory itself
+  types: {path: path}
   filter: "path=/a/**"
   notification: "path=/a"
   covers: true
   overlaps: true
 - rule: memo#path
   name: trailing /** matches at any depth
+  types: {path: path}
   filter: "path=/a/**"
   notification: "path=/a/b/c"
   covers: true
   overlaps: true
 - rule: memo#path
   name: /** matches the root
+  types: {path: path}
   filter: "path=/**"
   notification: "path=/"
   covers: true
   overlaps: true
 - rule: memo#path
   name: /** sees the home directory
+  types: {path: path}
   filter: "path=/**"
   notification: "path=~/src"
   covers: true
   overlaps: true
 - rule: memo#path
   name: /**/ matches zero directories
+  types: {path: path}
   filter: "path=/a/**/b"
   notification: "path=/a/b"
   covers: true
   overlaps: true
 - rule: memo#path
   name: /**/ matches several directories
+  types: {path: path}
   filter: "path=/a/**/b"
   notification: "path=/a/x/y/b"
   covers: true
   overlaps: true
 - rule: memo#path
   name: other ** is two stars
+  types: {path: path}
   filter: "path=/a**"
   notification: "path=/ab/c"
   covers: false
@@ -261,6 +462,7 @@
   overlaps: true
 - rule: memo#path
   name: a relative path glob is a problem
+  types: {path: path}
   filter: "path=foo*"
   problem: true
 
@@ -293,6 +495,7 @@
   malformed: []
 - rule: memo#notifications/3
   name: type mismatch
+  types: {date: full-date}
   notification: "date=2026-10-16T12:00:00Z"
   attrs: []
   malformed: ["type full-date: date=2026-10-16T12:00:00Z"]
@@ -303,12 +506,14 @@
   malformed: []
 - rule: memo#merging-stores/4
   name: explicit replaces injected
+  types: {date: full-date}
   notification: "arch=amd64"
   injected: ["arch=arm64", "date=2026-10-15"]
   attrs: ["date=2026-10-15", "arch=amd64"]
   malformed: []
 - rule: memo#merging-stores/4
   name: malformed explicit still replaces injected
+  types: {date: full-date}
   notification: "date=tomorrow"
   injected: ["date=2026-10-15"]
   attrs: []
@@ -318,6 +523,60 @@
   notification: 'topic=\=a'
   attrs: ['topic=\=a']
   malformed: []
+
+- rule: memo#merging-stores/4
+  name: a malformed explicit attribute without = doesn't replace
+  notification: "topic!=a"
+  injected: ["topic=x"]
+  attrs: ["topic=x"]
+  malformed: ["syntax: topic!=a"]
+- rule: memo#merging-stores/4
+  name: a malformed explicit attribute with == replaces
+  notification: "topic==a"
+  injected: ["topic=x"]
+  attrs: []
+  malformed: ["syntax: topic==a"]
+- rule: memo#merging-stores/2
+  name: only the last claimant injects
+  notification: "topic=a"
+  shadowed: ["arch=arm64", "date=2026-10-14"]
+  injected: ["date=2026-10-15"]
+  types: {date: full-date}
+  attrs: ["date=2026-10-15", "topic=a"]
+  malformed: []
+  injected_problems: []
+- rule: memo#notifications/3
+  name: a malformed injected attribute names its store
+  notification: "topic=a"
+  injected: ["date=tomorrow"]
+  types: {date: full-date}
+  attrs: ["topic=a"]
+  malformed: []
+  injected_problems: ["inj date=tomorrow"]
+- rule: memo#notifications/3
+  name: a malformed injected attribute that was replaced
+  notification: "date=2026-10-16"
+  injected: ["date=tomorrow"]
+  types: {date: full-date}
+  attrs: ["date=2026-10-16"]
+  malformed: []
+  injected_problems: ["inj date=tomorrow"]
+- rule: memo#notifications/3
+  name: a malformed injected attribute from a store that isn't the last claimant
+  notification: "topic=a"
+  shadowed: ["date=tomorrow"]
+  types: {date: full-date}
+  attrs: ["topic=a"]
+  malformed: []
+  injected_problems: ["early date=tomorrow"]
+- rule: memo#store-problems
+  name: an omitted attribute name leaves out its attributes
+  notification: "lang=go topic=a"
+  injected: ["lang=rust"]
+  omitted: [lang]
+  attrs: ["topic=a"]
+  malformed: []
+  injected_problems: []
 
 # Covers
 
@@ -416,37 +675,128 @@
   overlaps: true
 - rule: memo#overlaps
   name: empty date window on a missing name
+  types: {date: full-date}
   filter: "date>2026-10-01 date<2026-10-02"
   notification: "topic=x"
   covers: false
   overlaps: false
 - rule: memo#overlaps
   name: date window with its only day excluded
+  types: {date: full-date}
   filter: "date>2026-10-01 date<2026-10-03 date!=2026-10-02"
   notification: "topic=x"
   covers: false
   overlaps: false
 - rule: memo#overlaps
   name: time window is dense
+  types: {time: partial-time}
   filter: "time>22:00:00 time<22:00:01"
   notification: "topic=x"
   covers: false
   overlaps: true
 - rule: memo#overlaps
   name: path glob that only matches non-paths
+  types: {path: path}
   filter: "path=/a/*. path!=/a/*"
   notification: "topic=x"
   covers: false
   overlaps: false
 - rule: memo#overlaps
   name: a path glob whose only match left is a dot element
+  types: {path: path}
   filter: "path=/.* path!=/.?*"
   notification: "topic=x"
   covers: false
   overlaps: false
 - rule: memo#overlaps
   name: both booleans excluded
+  types: {capability.shell: boolean}
   filter: "capability.shell!={true,false}"
+  notification: "topic=x"
+  covers: false
+  overlaps: false
+
+- rule: memo#store-problems
+  name: a filter on an omitted attribute name covers and overlaps nothing
+  omitted: [lang]
+  filter: "lang=go"
+  notification: "lang=go"
+  covers: false
+  overlaps: false
+- rule: memo#overlaps
+  name: an empty number window
+  types: {n: number}
+  filter: "n>1 n<1.0"
+  notification: "topic=x"
+  covers: false
+  overlaps: false
+- rule: memo#overlaps
+  name: a number window with its only value excluded
+  types: {n: number}
+  filter: "n>=1 n<=1.0 n!=1.00"
+  notification: "topic=x"
+  covers: false
+  overlaps: false
+- rule: memo#overlaps
+  name: a number window is dense
+  types: {n: number}
+  filter: "n>1 n<1.0001 n!=1.00005"
+  notification: "topic=x"
+  covers: false
+  overlaps: true
+- rule: memo#overlaps
+  name: a number bound without the other
+  types: {n: number}
+  filter: "n<-100"
+  notification: "topic=x"
+  covers: false
+  overlaps: true
+- rule: memo#overlaps
+  name: nothing sorts between a pre-release and its empty component
+  types: {v: version}
+  filter: "v>5-rc v<5-rc."
+  notification: "topic=x"
+  covers: false
+  overlaps: false
+- rule: memo#overlaps
+  name: one version between a pre-release and two empty components
+  types: {v: version}
+  filter: "v>5-rc v<5-rc.."
+  notification: "topic=x"
+  covers: false
+  overlaps: true
+- rule: memo#overlaps
+  name: the one version between them excluded
+  types: {v: version}
+  filter: "v>5-rc v<5-rc.. v!=5-rc."
+  notification: "topic=x"
+  covers: false
+  overlaps: false
+- rule: memo#overlaps
+  name: a version != excludes every equal spelling
+  types: {v: version}
+  filter: "v>=5 v<=5.0 v!=5.0.0"
+  notification: "topic=x"
+  covers: false
+  overlaps: false
+- rule: memo#overlaps
+  name: versions just above a release
+  types: {v: version}
+  filter: "v>5 v<5.0.1 v!=5.0.0.1"
+  notification: "topic=x"
+  covers: false
+  overlaps: true
+- rule: memo#overlaps
+  name: versions just below a release
+  types: {v: version}
+  filter: "v<5 v>4.99 v!=5-a"
+  notification: "topic=x"
+  covers: false
+  overlaps: true
+- rule: memo#overlaps
+  name: an = version outside the bounds
+  types: {v: version}
+  filter: "v=5 v>5.0"
   notification: "topic=x"
   covers: false
   overlaps: false

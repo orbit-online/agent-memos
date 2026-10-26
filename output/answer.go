@@ -23,6 +23,7 @@ const (
 	PTransport = "transport"
 	PInjected  = "injected"
 	PHome      = "home"
+	POverlaps  = "overlaps"
 )
 
 type answer struct {
@@ -73,7 +74,7 @@ func newAnswer(c Call) *answer {
 		a.problem(p.Name, p.Detail())
 	}
 	for _, at := range c.Read.Injected {
-		a.problem(PInjected, at.String())
+		a.problem(PInjected, strings.TrimPrefix(at.Store+" "+at.Raw(), " "))
 	}
 	home := c.Read.Home
 	if !c.Env.HomeOK() {
@@ -149,8 +150,10 @@ func Get(c Call) []byte {
 
 // listed returns the listed filters of the present memos, in store order
 // and filter order: those that overlap the notification of the call's
-// injected attributes.
-func listed(c Call) []ql.Filter {
+// injected attributes. A filter for which that can't be decided is left
+// out, with the problem `overlaps`.
+func (a *answer) listed() []ql.Filter {
+	c := a.c
 	var inj []ql.Attr
 	for _, at := range c.Read.Notification.Attrs() {
 		if c.Read.InjectedNames[at.Name] {
@@ -161,7 +164,11 @@ func listed(c Call) []ql.Filter {
 	var out []ql.Filter
 	for _, e := range c.Set.Memos {
 		for _, f := range e.Memo.Filters {
-			if c.Env.Compile(f).Overlaps(n) {
+			ok, decided := c.Env.Compile(f).Overlaps(n)
+			if !decided {
+				a.problem(POverlaps, e.Store.Label()+" "+e.Memo.Slug+": can't decide whether filter "+f.String()+" overlaps")
+			}
+			if ok {
 				out = append(out, f)
 			}
 		}
@@ -232,7 +239,7 @@ func (a *answer) nameLine(name string) {
 // List answers `memo:list` (name "") and `memo:list:N`.
 func List(c Call, name string) []byte {
 	a := newAnswer(c)
-	fs := listed(c)
+	fs := a.listed()
 	if name == "" {
 		var names []string
 		for _, f := range fs {

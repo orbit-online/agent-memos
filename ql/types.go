@@ -14,18 +14,21 @@ const (
 	String Type = iota
 	Path
 	Boolean
+	Number
+	Version
 	FullDate
 	PartialTime
 	DateTime
 )
 
 var typeText = [...]string{String: "string", Path: "path", Boolean: "boolean",
+	Number: "number", Version: "version",
 	FullDate: "full-date", PartialTime: "partial-time", DateTime: "date-time"}
 
 func (t Type) String() string { return typeText[t] }
 
 // Ordered reports whether the type has an order.
-func (t Type) Ordered() bool { return t >= FullDate }
+func (t Type) Ordered() bool { return t >= Number }
 
 // globs reports whether values of the type may be globs.
 func (t Type) globs() bool { return t == String || t == Path }
@@ -72,6 +75,7 @@ func IsPathForm(s string) bool {
 }
 
 var (
+	numberRe      = regexp.MustCompile(`^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$`)
 	fullDateRe    = regexp.MustCompile(`^(\d{4})-(\d{2})-(\d{2})$`)
 	partialTimeRe = regexp.MustCompile(`^(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?$`)
 	dateTimeRe    = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2}(?:\.\d+)?)(Z|[+-]\d{2}:\d{2})$`)
@@ -150,10 +154,20 @@ func parseDateTime(s string) (*big.Rat, bool) {
 	return r, true
 }
 
-// ordinal parses a value of an ordered type into a number that orders and
-// compares as the type does.
+// parseNumber returns the decimal a number value denotes.
+func parseNumber(s string) (*big.Rat, bool) {
+	if !numberRe.MatchString(s) {
+		return nil, false
+	}
+	return new(big.Rat).SetString(s)
+}
+
+// ordinal parses a value of a number, date or time type into a number
+// that orders and compares as the type does.
 func ordinal(t Type, s string) (*big.Rat, bool) {
 	switch t {
+	case Number:
+		return parseNumber(s)
 	case FullDate:
 		return parseFullDate(s)
 	case PartialTime:
@@ -164,11 +178,108 @@ func ordinal(t Type, s string) (*big.Rat, bool) {
 	return nil, false
 }
 
+// compare orders two values of an ordered type: negative when a sorts
+// first, zero when they are equal. ok is false when one doesn't fit t.
+func compare(t Type, a, b string) (r int, ok bool) {
+	if t == Version {
+		return compareVersion(a, b), true
+	}
+	x, ok1 := ordinal(t, a)
+	y, ok2 := ordinal(t, b)
+	if !ok1 || !ok2 {
+		return 0, false
+	}
+	return x.Cmp(y), true
+}
+
+// splitVersion splits a version value into the components of its release
+// and of its pre-release, build metadata dropped. pre is nil without a
+// pre-release.
+func splitVersion(s string) (rel, pre []string) {
+	s, _, _ = strings.Cut(s, "+")
+	s, p, ok := strings.Cut(s, "-")
+	if ok {
+		pre = strings.Split(p, ".")
+	}
+	return strings.Split(s, "."), pre
+}
+
+// compareVersion is the order of memo.md, Types, `version`.
+func compareVersion(a, b string) int {
+	ra, pa := splitVersion(a)
+	rb, pb := splitVersion(b)
+	for i := range max(len(ra), len(rb)) {
+		x, y := "0", "0"
+		if i < len(ra) {
+			x = ra[i]
+		}
+		if i < len(rb) {
+			y = rb[i]
+		}
+		if r := compareComponent(x, y); r != 0 {
+			return r
+		}
+	}
+	switch {
+	case pa == nil && pb == nil:
+		return 0
+	case pa == nil:
+		return 1
+	case pb == nil:
+		return -1
+	}
+	for i := range min(len(pa), len(pb)) {
+		if r := compareComponent(pa[i], pb[i]); r != 0 {
+			return r
+		}
+	}
+	return len(pa) - len(pb)
+}
+
+func isDigit(b byte) bool { return b >= '0' && b <= '9' }
+
+// run returns the longest run of digits or of other bytes s starts with.
+func run(s string) string {
+	i := 1
+	for i < len(s) && isDigit(s[i]) == isDigit(s[0]) {
+		i++
+	}
+	return s[:i]
+}
+
+// compareComponent compares two version components run by run.
+func compareComponent(a, b string) int {
+	for a != "" && b != "" {
+		x, y := run(a), run(b)
+		a, b = a[len(x):], b[len(y):]
+		dx, dy := isDigit(x[0]), isDigit(y[0])
+		var r int
+		switch {
+		case dx && dy:
+			x, y = strings.TrimLeft(x, "0"), strings.TrimLeft(y, "0")
+			if r = len(x) - len(y); r == 0 {
+				r = strings.Compare(x, y)
+			}
+		case dx:
+			r = -1
+		case dy:
+			r = 1
+		default:
+			r = strings.Compare(x, y)
+		}
+		if r != 0 {
+			return r
+		}
+	}
+	// Fewer runs first: what's left of one is at least one more run.
+	return len(a) - len(b)
+}
+
 // Fits reports whether the literal value s fits type t.
 func Fits(t Type, s string) bool {
 	switch t {
-	case String:
-		return s != ""
+	case String, Version:
+		return s != "" // the empty value is a syntax problem
 	case Path:
 		return IsPathForm(s)
 	case Boolean:

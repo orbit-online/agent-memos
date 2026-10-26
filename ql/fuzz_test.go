@@ -38,7 +38,9 @@ func FuzzParseFilter(f *testing.F) {
 		if len(Check(fl, DefaultTypes)) == 0 {
 			m := testEnv.Compile(fl)
 			m.Covers(Notification{})
-			m.Overlaps(Notification{})
+			if ok, decided := m.Overlaps(Notification{}); ok && !decided {
+				t.Fatalf("%q overlaps undecided", src)
+			}
 		}
 	})
 }

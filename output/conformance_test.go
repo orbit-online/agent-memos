@@ -43,10 +43,10 @@ func load(files []string, env ql.Env) *store.Set {
 
 // answerLookup carries out a lookup's text.
 func answerLookup(set *store.Set, env ql.Env, lookup string, injected []string) string {
-	var inj []ql.Attr
+	var inj []ql.Injected
 	for _, w := range injected {
 		k, v, _ := strings.Cut(w, "=")
-		inj = append(inj, ql.Attr{Name: k, Value: v})
+		inj = append(inj, ql.Injected{Attr: ql.Attr{Name: k, Value: v}, Last: true})
 	}
 	switch {
 	case strings.HasPrefix(lookup, "memo:get:"):

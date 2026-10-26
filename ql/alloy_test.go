@@ -101,7 +101,7 @@ func TestAlloyInstances(t *testing.T) {
 				}
 				if comparable {
 					compared++
-					if got, want := m.Overlaps(n), slices.Contains(in.Overlaps, pair); got != want {
+					if got, want := overlaps(m, n), slices.Contains(in.Overlaps, pair); got != want {
 						t.Errorf("%s: overlaps %v, the model says %v", what, got, want)
 					}
 				}

@@ -8,9 +8,10 @@ import (
 )
 
 // Lint returns likely mistakes in the loaded stores, as problems that
-// omit nothing: Linting 1 to 6, and two of memo's own, `unsatisfiable`
-// (a filter that overlaps no notification) and `unknown-lookup` (a lookup
-// naming an attribute name no loaded filter constrains).
+// omit nothing: Linting 1 to 6, and three of memo's own, `unsatisfiable`
+// (a filter that overlaps no notification), `overlaps` (a filter for which
+// that can't be decided) and `unknown-lookup` (a lookup naming an
+// attribute name no loaded filter constrains).
 func (set *Set) Lint(env ql.Env) []Problem {
 	var out []Problem
 	warn := func(name string, s *Store, where string, loc Loc, msg string) {
@@ -52,7 +53,12 @@ func (set *Set) Lint(env ql.Env) []Problem {
 			}
 			for i, f := range m.Filters {
 				ext := slices.ContainsFunc(f.Constraints, func(c ql.Constraint) bool { return strings.HasPrefix(c.Name, "@") })
-				if !ext && !env.Compile(f).Overlaps(ql.Notification{}) {
+				ok, decided := env.Compile(f).Overlaps(ql.Notification{})
+				switch {
+				case ext:
+				case !decided:
+					warn("overlaps", s, m.Slug, filterLoc(m, i), "can't decide whether filter "+f.String()+" can be satisfied")
+				case !ok:
 					warn("unsatisfiable", s, m.Slug, filterLoc(m, i), "filter "+f.String()+" can't be satisfied")
 				}
 				for _, c := range f.Constraints {

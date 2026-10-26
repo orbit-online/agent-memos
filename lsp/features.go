@@ -357,7 +357,7 @@ func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Ho
 			if c.b < lk.Span.Start || c.b >= lk.Span.End {
 				continue
 			}
-			var inj []ql.Attr
+			var inj []ql.Injected
 			if s.svc.Injected != nil {
 				inj = s.svc.Injected()
 			}

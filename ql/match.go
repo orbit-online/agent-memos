@@ -12,6 +12,9 @@ import (
 // Env is what matching depends on besides filters and notifications.
 type Env struct {
 	Types Types
+	// Omitted reports the attribute names whose type is omitted
+	// (memo.md, Store problems, `mistyped`); nil means none.
+	Omitted func(name string) bool
 	// Home is the home directory with trailing slashes removed, or "" when
 	// it can't be determined.
 	Home string
@@ -24,6 +27,8 @@ func NewEnv(types Types, home string) Env {
 
 // HomeOK reports whether `~` can be expanded.
 func (e Env) HomeOK() bool { return strings.HasPrefix(e.Home, "/") && IsPathForm(e.Home) }
+
+func (e Env) omitted(name string) bool { return e.Omitted != nil && e.Omitted(name) }
 
 // TypeOf returns the type of an attribute name.
 func (e Env) TypeOf(name string) Type {
@@ -85,16 +90,16 @@ type cons struct {
 	t     Type
 	items []Item
 	nfas  []*nfa
-	ord   *big.Rat
+	ord   string // the value of an ordering constraint
 }
 
 func (c cons) sat(v string) bool {
 	if c.op.Ordering() {
-		x, ok := ordinal(c.t, v)
+		r, ok := compare(c.t, v, c.ord)
 		if !ok {
 			return false
 		}
-		switch r := x.Cmp(c.ord); c.op {
+		switch c.op {
 		case Lt:
 			return r < 0
 		case Le:
@@ -131,8 +136,8 @@ func (e Env) Compile(f Filter) Matcher {
 	m := Matcher{cons: map[string][]cons{}}
 	for _, c := range f.Constraints {
 		t := e.TypeOf(c.Name)
-		if strings.HasPrefix(c.Name, "@") {
-			m.never = true // no extensions
+		if strings.HasPrefix(c.Name, "@") || e.omitted(c.Name) {
+			m.never = true // no extensions; an omitted name constrains nothing
 		}
 		k := cons{op: c.Op, t: t}
 		for _, it := range c.Value.Items {
@@ -150,7 +155,7 @@ func (e Env) Compile(f Filter) Matcher {
 			k.nfas = append(k.nfas, n)
 		}
 		if c.Op.Ordering() {
-			k.ord, _ = ordinal(t, c.Value.Items[0].Bytes)
+			k.ord = c.Value.Items[0].Bytes
 		}
 		if _, ok := m.cons[c.Name]; !ok {
 			m.names = append(m.names, c.Name)
@@ -187,34 +192,40 @@ func (m Matcher) Covers(n Notification) bool {
 }
 
 // Overlaps reports whether the filter covers some completion of n.
-func (m Matcher) Overlaps(n Notification) bool {
+// decided is false when the search gave up (searchLimit): overlaps is
+// then false, and the answer unknown.
+func (m Matcher) Overlaps(n Notification) (overlaps, decided bool) {
 	if m.never {
-		return false
+		return false, true
 	}
+	decided = true
 	for _, name := range m.names {
 		cs := m.cons[name]
 		if vs := n.Values(name); vs != nil {
 			if !someSat(cs, vs) {
-				return false
+				return false, true
 			}
-		} else if !satisfiable(cs) {
-			return false
+		} else if ok, exact := satisfiable(cs); !exact {
+			decided = false
+		} else if !ok {
+			return false, true
 		}
 	}
-	return true
+	return decided, decided
 }
 
 // satisfiable reports whether some value a notification can have for the
-// constraints' attribute name satisfies all of them.
-func satisfiable(cs []cons) bool {
+// constraints' attribute name satisfies all of them. exact is false when
+// that couldn't be decided.
+func satisfiable(cs []cons) (ok, exact bool) {
 	switch t := cs[0].t; {
 	case t == Boolean:
-		return someSat(cs, []string{"true", "false"})
+		return someSat(cs, []string{"true", "false"}), true
 	case t.Ordered():
-		return orderedSatisfiable(cs, t)
+		return orderedSatisfiable(cs, t), true
 	default:
-		_, ok, _ := regularWitness(cs, t)
-		return ok
+		_, ok, exact := regularWitness(cs, t)
+		return ok, exact
 	}
 }
 
@@ -231,10 +242,14 @@ func orderedSatisfiable(cs []cons, t Type) bool {
 			return false
 		}
 	}
+	if t == Version {
+		return versionSatisfiable(cs)
+	}
 	lo, hi := domain(t)
 	loIn, hiIn := true, t == FullDate
 	var excl []*big.Rat
 	for _, c := range cs {
+		x, _ := ordinal(t, c.ord)
 		switch c.op {
 		case Ne:
 			for _, it := range c.items {
@@ -242,19 +257,22 @@ func orderedSatisfiable(cs []cons, t Type) bool {
 				excl = append(excl, x)
 			}
 		case Gt, Ge:
-			if r := c.ord.Cmp(lo); r > 0 || (r == 0 && c.op == Gt) {
-				lo, loIn = c.ord, c.op == Ge
+			if lo == nil || x.Cmp(lo) > 0 || (x.Cmp(lo) == 0 && c.op == Gt) {
+				lo, loIn = x, c.op == Ge
 			}
 		case Lt, Le:
-			if r := c.ord.Cmp(hi); r < 0 || (r == 0 && c.op == Lt) {
-				hi, hiIn = c.ord, c.op == Le
+			if hi == nil || x.Cmp(hi) < 0 || (x.Cmp(hi) == 0 && c.op == Lt) {
+				hi, hiIn = x, c.op == Le
 			}
 		}
 	}
 	excluded := func(x *big.Rat) bool {
 		return slices.ContainsFunc(excl, func(e *big.Rat) bool { return e.Cmp(x) == 0 })
 	}
-	if t != FullDate { // dense: fractional seconds
+	if t != FullDate { // dense: fractions
+		if lo == nil || hi == nil {
+			return true
+		}
 		switch r := lo.Cmp(hi); {
 		case r < 0:
 			return true
@@ -281,9 +299,12 @@ func orderedSatisfiable(cs []cons, t Type) bool {
 }
 
 // domain returns the least value and the least value above every value of
-// an ordered type. For full-date both bounds are days that exist.
+// an ordered type, nil where it has none. For full-date both bounds are
+// days that exist.
 func domain(t Type) (*big.Rat, *big.Rat) {
 	switch t {
+	case Number:
+		return nil, nil
 	case FullDate:
 		lo, _ := parseFullDate("0000-01-01")
 		hi, _ := parseFullDate("9999-12-31")
@@ -294,6 +315,88 @@ func domain(t Type) (*big.Rat, *big.Rat) {
 	lo, _ := parseDateTime("0000-01-01T00:00:00+23:59")
 	hi, _ := parseDateTime("9999-12-31T23:59:59-23:59")
 	return lo, hi.Add(hi, big.NewRat(1, 1))
+}
+
+// versionSatisfiable decides version constraints without an = constraint
+// by candidates: the inclusive bounds, and as many versions strictly
+// between the bounds as there are != points, plus one.
+func versionSatisfiable(cs []cons) bool {
+	var lo, hi *cons
+	n := 1
+	for i, c := range cs {
+		switch c.op {
+		case Ne:
+			n += len(c.items)
+		case Gt, Ge:
+			if r := compareVersion(c.ord, lo.bound()); lo == nil || r > 0 || (r == 0 && c.op == Gt) {
+				lo = &cs[i]
+			}
+		case Lt, Le:
+			if r := compareVersion(c.ord, hi.bound()); hi == nil || r < 0 || (r == 0 && c.op == Lt) {
+				hi = &cs[i]
+			}
+		}
+	}
+	var cands []string
+	if lo != nil && lo.op == Ge {
+		cands = append(cands, lo.ord)
+	}
+	if hi != nil && hi.op == Le {
+		cands = append(cands, hi.ord)
+	}
+	return someSat(cs, append(cands, versionsBetween(lo.bound(), hi.bound(), lo != nil, hi != nil, n)...))
+}
+
+func (c *cons) bound() string {
+	if c == nil {
+		return ""
+	}
+	return c.ord
+}
+
+// versionsBetween returns n versions strictly between lo and hi, no two
+// equal, or all there are when there are fewer. A bound is left out
+// without hasLo or hasHi.
+func versionsBetween(lo, hi string, hasLo, hasHi bool, n int) []string {
+	release := func(s string) string {
+		s, _, _ = strings.Cut(s, "+")
+		s, _, _ = strings.Cut(s, "-")
+		return s
+	}
+	var cands []string
+	switch {
+	case hasLo && strings.Contains(strings.SplitN(lo, "+", 2)[0], "-"):
+		// The least version above one with a pre-release appends an
+		// empty component to it: 5-rc, 5-rc., 5-rc.., and so on.
+		base, _, _ := strings.Cut(lo, "+")
+		for j := 1; j <= n; j++ {
+			cands = append(cands, base+strings.Repeat(".", j))
+		}
+	case hasLo:
+		// The release of lo, m zero components and 1 is above lo, and
+		// below hi once the zeros reach past the first component where
+		// hi's release is greater.
+		rel := release(lo)
+		k := strings.Count(rel, ".") + 1
+		if hasHi {
+			k = max(k, strings.Count(release(hi), ".")+1)
+		}
+		for m := range k + n + 1 {
+			cands = append(cands, rel+strings.Repeat(".0", m)+".1")
+		}
+	case hasHi:
+		// Empty components after hi's release sort before it: 5., 5..
+		for m := 1; m <= n; m++ {
+			cands = append(cands, release(hi)+strings.Repeat(".", m))
+		}
+	default:
+		for j := range n {
+			cands = append(cands, strconv.Itoa(j))
+		}
+	}
+	return slices.DeleteFunc(cands, func(v string) bool {
+		return (hasLo && compareVersion(v, lo) <= 0) || (hasHi && compareVersion(v, hi) >= 0)
+	})
 }
 
 // pathForm accepts the expanded values of the path type: `/`, or `/`
@@ -362,7 +465,7 @@ func union(ns []*nfa) *nfa {
 
 // searchLimit caps the nodes regularWitness visits. Complementing a !=
 // glob is exponential in the worst case (`*0??…?`); past the cap the
-// constraints count as satisfiable.
+// search gives up undecided.
 const searchLimit = 1 << 16
 
 // regularWitness searches the product of the constraints' automata for a
@@ -370,16 +473,27 @@ const searchLimit = 1 << 16
 // != constraint matches, and that has the form of its type. An = side
 // automaton takes part by single states, so their product stays
 // polynomial; a != side one by sets of states, its complement. exact is
-// false when the search hit searchLimit, and ok is then true.
+// false when the search hit searchLimit, and ok is then false too.
 func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 	var pos, neg []*nfa
+	// An = item that reads the same as a != item matches nothing the
+	// != item lets through.
+	ruledOut := func(it Item) bool {
+		return slices.ContainsFunc(cs, func(c cons) bool {
+			return c.op == Ne && slices.ContainsFunc(c.items, it.Same)
+		})
+	}
 	for _, c := range cs {
-		ns := make([]*nfa, len(c.items))
+		var ns []*nfa
 		for i, it := range c.items {
-			ns[i] = c.nfas[i]
-			if ns[i] == nil {
-				ns[i] = compileGlob(it, t)
+			if c.op == Eq && ruledOut(it) {
+				continue
 			}
+			n := c.nfas[i]
+			if n == nil {
+				n = compileGlob(it, t)
+			}
+			ns = append(ns, n)
 		}
 		if c.op == Eq {
 			if len(ns) == 0 {
@@ -473,7 +587,7 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 	push(product(starts), negStart, "")
 	for len(queue) > 0 {
 		if len(seen) > searchLimit {
-			return "", true, false
+			return "", false, false
 		}
 		n := queue[0]
 		queue = queue[1:]
