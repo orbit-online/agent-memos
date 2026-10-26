@@ -38,9 +38,9 @@ before=reading
 -- cli/instructions --
 A lookup in an instruction is a command to run:
 
-- `memo:get:N`: `memo get -- 'N'`, with N quoted as one argument.
-- `memo:list`: `memo list`.
-- `memo:list:N`: `memo list -- N`.
+- memo:get:N: `memo get -- 'N'`, with N quoted as one argument.
+- memo:list: `memo list`.
+- memo:list:N: `memo list -- N`.
 
 The date, the working directory and what memo can find out about you are
 added to every call, so pass only what the lookup names.
@@ -50,9 +50,9 @@ before=reading
 -- mcp/instructions --
 A lookup in an instruction is a tool call:
 
-- `memo:get:N`: the `get` tool, with N as `notification`.
-- `memo:list`: the `list` tool without `name`.
-- `memo:list:N`: the `list` tool, with N as `name`.
+- memo:get:N: the `get` tool, with N as `notification`.
+- memo:list: the `list` tool without `name`.
+- memo:list:N: the `list` tool, with N as `name`.
 
 What memo can find out about you is added to every call, so pass only what
 the lookup names.

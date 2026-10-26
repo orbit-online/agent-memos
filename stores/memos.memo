@@ -11,11 +11,11 @@ filter=activity={authoring,auditing} topic=memos
 -- writing/instructions --
 Writing a memo:
 
-- Filters decide when a memo loads. Pick values from `memo:list:NAME`; a new
+- Filters decide when a memo loads. Pick values from memo:list:NAME; a new
   value is fine when none fits.
 - An instruction never lists the values of an attribute name. A memo that
-  says when to load others names the lookups: `memo:list:NAME`, then
-  `memo:get:NAME=VALUE` for the values that fit.
+  says when to load others names the lookups: memo:list:NAME, then
+  memo:get:NAME=VALUE for the values that fit.
 - State the rule in general terms. No quoted wording and no sample replies:
   readers match the quote and miss the general case. Notation (a command, a
   path, a format) is fine.
@@ -51,7 +51,7 @@ fresh session, so it isn't anchored on the memos it judges.
 2. For each line: would you do this without it? Is it stale? Is it detail
    that changes no behaviour? Is it said twice, or in the wrong memo? Can
    several lines become fewer by rewording them? Every value an instruction
-   or lookup names has to be one `memo:list:NAME` still lists.
+   or lookup names has to be one memo:list:NAME still lists.
 3. A line that records a correction exists because a model got it wrong.
    Drop one only when you are sure you wouldn't repeat the mistake, and say
    why.
