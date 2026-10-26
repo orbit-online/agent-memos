@@ -93,11 +93,11 @@ Every section uses one of two syntaxes: **key-value** or free-form.
 
 ### Key-value
 
-One `KEY=VALUE` per line. The first `=` ends the key, which contains no carriage
-return (0x0D). A key written with `\` as its first byte has that byte removed:
-`\#x` is the key `#x`, `\\x` is `\x`. Every later rule on keys applies to the
-key after that removal. Outside a here-document, a line with no `=`, or with an
-empty key, is a problem.
+One `KEY=VALUE` per line. The first `=` ends the key. A key written with `\` as
+its first byte has that byte removed: `\#x` is the key `#x`, `\\x` is `\x`.
+Every later rule on keys applies to the key after that removal. Outside a
+here-document, every line has an `=`, and its key is one or more bytes other
+than carriage return (0x0D).
 
 1. In `description` in `store/properties`, `rationale` in `annotations` and
    every key that starts with `@`, a value that is exactly `<<WORD` opens a
@@ -174,8 +174,9 @@ import=github.com/example/handbook/best-practices.memo
    `foo.bar.memo`.
 2. An `import` line whose deduced alias would be empty or would start with `@`
    (0x40) is broken. A broken import has no alias.
-3. Rule 4 and the `import` problem ([store model, Imports](../memo.md#imports))
-   don't apply to an import whose alias starts with `@`.
+3. The rule on shared aliases (4) and the `import` problem ([store model,
+   Imports](../memo.md#imports)) don't apply to an import whose alias starts
+   with `@`.
 4. An alias names one import. When several imports have the same alias, explicit
    or deduced, the implementation uses the last of them ([Problems](#problems),
    `duplicate-property`). Earlier imports with that alias are not checked.
@@ -219,7 +220,7 @@ Definitions](../memo.md#definitions)).
 
 | Key | Repeats | Value |
 |---|---|---|
-| an attribute name | yes | A value, optionally followed by one or more spaces or tabs and a definition of the value. |
+| an attribute name | yes | A value, optionally followed by a space or a tab and a definition of the value. |
 
 ```
 -- store/terms --
@@ -229,11 +230,12 @@ repo=example/* The team's open-source repos
 ```
 
 The value ends at the first space or tab that isn't escaped, so a space in it is
-`\ `. A value with no definition after it has an empty definition. Every byte of
-a definition is literal. Two lines with the same key that define values that
-read the same ([store model, Definitions](../memo.md#definitions)) define that
-value once: the implementation uses the definition on the last of them
-([Problems](#problems), `duplicate-property`).
+`\ `. The definition is every byte after that space or tab. A value with no
+space or tab after it has an empty definition. Every byte of a definition is
+literal. Two lines with the same key that define values that read the same
+([store model, Definitions](../memo.md#definitions)) define that value once: the
+implementation uses the definition on the last of them ([Problems](#problems),
+`duplicate-property`).
 
 ### `store/values/static`
 
