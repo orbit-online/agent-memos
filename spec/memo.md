@@ -4,26 +4,22 @@ Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. A rule is stated in the indicative. The word "may"
 grants a permission. Text labelled Informative states no requirement.
 
-## Numbering
+## Versions
 
-This part has no version.
-
-This part specifies how the version of a part or of an encoding is
-numbered.
+This part specifies how a version of this specification is numbered.
 
 A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
 Corrections to the text that change no meaning don't change the
 version number.
 
-Within a major version of a part or encoding that defines what is
-valid, a new minor version only widens what is valid. What was valid
-keeps its meaning. Any other change needs a new major version. Each
-part or encoding defines what the same meaning is for the things it
-specifies.
+Within a major version, a new minor version only widens what is valid.
+A minor version may also make invalid what had no single meaning under
+the version before it, since there was no meaning to keep. What was
+valid keeps its meaning. Any other change needs a new major version.
+Each part or encoding defines what the same meaning is for the things
+it specifies.
 
 ## Query language
-
-Version: query 1.0.
 
 ### Query terms
 
@@ -132,9 +128,6 @@ names the rules that follow from it.
    version. ([Query versions](#query-versions).)
 
 ### Query versions
-
-Versions are numbered as [Numbering](#numbering) specifies. One version
-spans everything this part defines: filters, notifications and lookups.
 
 1. The same meaning under two minor versions is:
    - for a filter: the notifications it covers and the notifications it
@@ -519,8 +512,6 @@ Informative.
 
 ## Store model
 
-Version: model 1.0.
-
 This part specifies what a store contains and the meaning of its
 contents, whatever encoding ([Store terms](#store-terms)) the store is
 stored in, such as txtar ([encodings/txtar.md](encodings/txtar.md)).
@@ -528,7 +519,7 @@ stored in, such as txtar ([encodings/txtar.md](encodings/txtar.md)).
 ### Store terms
 
 - **Store**: zero or more memos and the store's own properties: its
-  versions, name, description, imports, types, definitions and value
+  version, name, description, imports, types, definitions and value
   sources.
 - **Memo**: a memo as the query language defines it, with a slug,
   pragmas and annotations. Its filters are its `filter` pragmas
@@ -559,24 +550,23 @@ reject only on the same grounds.
 
 ### Store versions
 
-Versions are numbered as [Numbering](#numbering) specifies. A store's
-store model version and query language version are determined by its
-memo version
-([versions, Memo versions](#memo-versions)).
-
-1. A store has the same meaning across minor versions when it contains
+1. A store states the version it is written for ([Store
+   properties](#store-properties)).
+2. An implementation rejects a store whose version it doesn't know, a
+   newer minor version included. A rejected store is omitted as a whole
+   ([Store problems](#store-problems), `version`).
+3. A store has the same meaning across minor versions when it contains
    the same memos with the same properties and has the same problems.
-2. The lookups in a memo's instructions are written in the store's
-   query language version.
-3. A store's types, definitions and static values are read at the
-   query language version the implementation implements.
+4. The lookups in a memo's instructions are written in the version the
+   store states.
+5. A store's types, definitions and static values are read at the
+   version the implementation implements.
 
 ### Store properties
 
 | Property | Required | Value |
 |---|---|---|
-| memo version | yes | The memo version of the store ([versions, What a store states](#what-a-store-states)). |
-| output version | yes | The output version of the store ([versions, What a store states](#what-a-store-states)). |
+| version | yes | The version the store is written for ([Store versions](#store-versions)). |
 | name | yes | The store's name. |
 | description | no | What the store contains, as prose. An implementation never prints it. |
 | imports | no | Zero or more imports ([Imports](#imports)). |
@@ -842,8 +832,8 @@ table names, reports the problem by its name, and uses the rest. This
 section applies to every rule this part calls a problem. Omitting a
 memo, a filter, an attribute or a type only ever removes instructions
 from what the implementation prints: it never adds one or changes the
-text of one. An encoding or the Versions part names the
-problems its own rules add. This section applies to them.
+text of one. An encoding names the problems its own rules add. This
+section applies to them.
 
 A store omitted as a whole participates in neither `duplicate-store`
 nor imports.
@@ -859,13 +849,14 @@ property this part doesn't define, other than an extension property
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terms](#query-terms)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
-| `mistyped` | A type the implementation can't read: malformed, or a type it doesn't know ([Typing](#typing)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. The store still claims the attribute name. |
+| `mistyped` | A type that isn't one of the query language's types ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. The store still claims the attribute name. |
 | `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Typing](#typing)). | The definition or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
 | `cycle` | A cycle ([Pragmas 2](#pragmas)). | Nothing. |
+| `version` | The store's version is missing, malformed or one the implementation doesn't know ([Store versions](#store-versions)). | The store. |
 
 The detail of a problem names the store, then the memo or property. For
 a `cycle` problem, it names every memo of the cycle by its store and
@@ -886,7 +877,7 @@ Valid but likely mistakes, which linters may check:
 4. An attribute name or value with an empty definition.
 5. A definition of an attribute name or value no filter uses, and an
    attribute name or value used by a filter that no store defines.
-6. A store whose memo version is older than that of a store it imports.
+6. A store whose version is older than that of a store it imports.
 7. A store with an injector for any operating system beside injectors
    for Windows and for every operating system but Windows: it never
    runs.
@@ -896,8 +887,6 @@ Valid but likely mistakes, which linters may check:
 9. A memo whose `before` or `after` pragma refers to itself.
 
 ## Output
-
-Version: output 1.0.
 
 This part specifies what the answer to a lookup (`` `memo:get:N` ``, ``
 `memo:list` `` or `` `memo:list:N` ``) contains and how it is laid out.
@@ -951,10 +940,7 @@ Informative. Each requirement names the rules that follow from it.
    memos are printed in store order ([store model, Memo
    order](#memo-order)). The output then has the shape of
    a document. ([Order 2 and 3](#order).)
-5. **Versions.** This part has a version, so instructions written for
-   one version of the output can be migrated to another, or rejected
-   when they can't. ([Output versions](#output-versions).)
-6. **Degradation.** A malformed attribute, or a problem in one memo or
+5. **Degradation.** A malformed attribute, or a problem in one memo or
    store, never empties the answer: the implementation omits the
    malformed attribute ([query language,
    Notifications 4](#notifications)), what is broken
@@ -964,8 +950,6 @@ Informative. Each requirement names the rules that follow from it.
    [Transport](#transport).)
 
 ### Output versions
-
-Versions are numbered as [Numbering](#numbering) specifies.
 
 1. Within a major version, a new minor version changes output only in
    ways that keep instructions written for an older minor correct.
@@ -1286,71 +1270,6 @@ Every component in `cycles` is a `cycle` problem. `before` is the
 ordering of [Order 1](#order). `comp` drops the ordering among the
 memos of a cycle. Reachability carries the ordering through memos
 outside the result.
-
-## Versions
-
-This part has no version. Each row of the table in [Memo
-versions](#memo-versions) is a memo version.
-
-This part specifies the memo versions, which versions a store states,
-and what an implementation does with a store whose versions differ from
-the versions of the implementation. It covers the parts [Query
-language](#query-language), [Store model](#store-model) and
-[Output](#output), and each encoding, such as txtar
-([encodings/txtar.md](encodings/txtar.md)). [Numbering](#numbering)
-specifies how versions are numbered.
-
-### What a store states
-
-- **Memo version**: the oldest memo version the store needs. A memo
-  version names one store model version and one query language version
-  ([Memo versions](#memo-versions)).
-- **Output version**: the oldest output version its instructions were
-  written for ([Output versions](#output-versions)).
-- **Encoding version**: the oldest version of its encoding the store
-  needs, as that encoding defines it.
-
-A store's encoding specifies how the store states them.
-
-### Memo versions
-
-| Memo | Store model | Query language |
-|---|---|---|
-| 1.0 | 1.0 | 1.0 |
-
-1. A new minor version of the store model or the query language
-   requires a new minor memo version. A new major version of either
-   requires a new major memo version.
-2. A row, once published, never changes.
-
-### Reading a store
-
-1. An implementation rejects a store whose memo version or output
-   version is missing, malformed, or of a major version the
-   implementation doesn't support.
-2. An implementation that supports only older minor memo versions of the
-   same major uses the store, unless 1, 3 or 4 rejects it. Every part of
-   the store that the implementation can't read is a problem and is
-   omitted as the store model specifies ([Store
-   problems](#store-problems)), so a newer minor only ever
-   removes instructions. The store also has a `version` problem
-   ([Version problems](#version-problems)).
-3. An implementation that prints only an older minor output version
-   rejects the store.
-4. An implementation that can't read the store's encoding version
-   rejects the store. This applies to a newer minor encoding version
-   too.
-5. A rejected store has a `version` problem ([Version
-   problems](#version-problems)).
-
-### Version problems
-
-This part adds one problem to those of the store model ([Store
-problems](#store-problems)).
-
-| Problem | Rule | Omitted |
-|---|---|---|
-| `version` | A version is missing, malformed or unsupported ([Reading a store](#reading-a-store)). | The store. For a newer minor memo version ([Reading a store 2](#reading-a-store)): nothing. |
 
 [^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and
     Evaluation of a Wide-Area Event Notification Service", *ACM
