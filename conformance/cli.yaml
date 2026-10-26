@@ -56,7 +56,7 @@
       filter=date>=2026-10-01 topic=x
       -- now/instructions --
       Now.
-  args: [get, --store=a.memo, topic=x]
+  args: [get, --store=embed:core, --store=a.memo, topic=x]
   stdout: |
     OK
 
@@ -108,13 +108,41 @@
       filter=date>=2000-01-01
       -- a/instructions --
       Always.
-  args: [get, --store=a.memo]
+  args: [get, --store=embed:core, --store=a.memo]
   stdout: |
     OK
 
     SCOPE: general
     Always.
   exit: 0
+
+- name: a config names stores memo ships in store order
+  files:
+    home/.config/memo/config.yaml: |
+      stores:
+      - embed:core
+      - a.memo
+    home/.config/memo/a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- a/pragmas --
+      filter=date>=2000-01-01 topic=x
+      -- a/instructions --
+      Since 2000.
+  args: [get, topic=x]
+  stdout: |
+    OK
+
+    SCOPE: topic=x
+    Since 2000.
+  exit: 0
+
+- name: dump refuses a store memo doesn't ship
+  files: {}
+  args: [dump, embed:nope]
+  stdout: ""
+  exit: 1
 
 - name: a missing store is reported
   files: {}
@@ -133,7 +161,7 @@
       filter=topic=x date>=2026-01-01
       -- a/instructions --
       x
-  args: [list, --store=a.memo]
+  args: [list, --store=embed:core, --store=a.memo]
   stdout: |
     OK
 
@@ -150,11 +178,11 @@
       filter=date>=2026-01-01
       -- a/instructions --
       x
-  args: [list, --store=a.memo, date]
+  args: [list, --store=embed:core, --store=a.memo, date]
   stdout: |
     OK
 
-    date # [type=full-date]
+    date # [type=full-date] The local date of the call
     date=2026-01-01
   exit: 0
 

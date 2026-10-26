@@ -2,12 +2,16 @@
 buildGo126Module {
   name = "memo";
   meta.mainProgram = "memo";
-  # The Go module and the conformance cases its tests read.
+  # The Go module, the stores it embeds, and the conformance cases its
+  # tests read.
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
       ../go.mod
       ../go.sum
+      ../embedded.go
+      ../spec/core.memo
+      ../stores
       ../cmd
       ../internal
       ../lsp

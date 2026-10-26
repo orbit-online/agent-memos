@@ -10,61 +10,43 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"time"
 
+	agentmemos "github.com/orbit-online/agent-memos"
 	"github.com/orbit-online/agent-memos/output"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// PRead is the problem of a store file that can't be read.
+// PRead is the problem of a store file that can't be read, or an
+// embedded store memo doesn't ship.
 const PRead = "read"
+
+// Embed starts a store that names an embedded store instead of a file,
+// in a config's stores and in --store: `embed:core`.
+const Embed = "embed:"
 
 // Service answers calls over stores.
 type Service struct {
-	// Embedded are stores that aren't files, loaded before Stores in
-	// this order.
-	Embedded []Embedded
-	Stores   []string        // store files, in store order
+	Stores   []string        // store files and embedded stores, in store order
 	Problems []store.Problem // found before loading, such as the config's
 	Env      ql.Env
 	// Caller is what the call adds to the environment of injectors.
 	Caller store.Caller
-	// Injected returns the attributes a call injects besides the stores'.
-	// A name a store claims is the stores' alone.
-	Injected func() []ql.Injected
 	// Transmits reports which bytes the transport can transmit; nil means
 	// every byte.
 	Transmits func(byte) bool
 }
 
-// Embedded is a store that isn't a file, such as one built into memo.
-type Embedded struct {
-	Source string // what problems name as the store's source
-	Src    []byte
-}
-
-// New returns a Service for command-line calls over stores with memo's
-// typing, the environment's home directory, and date and time injected in
-// the local timezone.
+// New returns a Service for command-line calls over stores with the
+// environment's home directory.
 func New(stores []string, problems []store.Problem) Service {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = ""
 	}
-	return Service{Stores: stores, Problems: problems, Env: ql.NewEnv(ql.DefaultTypes, home),
-		Caller: store.Caller{Transport: "cli"}, Injected: Now}
-}
-
-// Now injects date and time, in the machine's local timezone, under the
-// store label core until a core store injects them.
-func Now() []ql.Injected {
-	t := time.Now()
-	return []ql.Injected{
-		{Attr: ql.Attr{Name: "date", Value: t.Format(time.DateOnly)}, Store: "core", Last: true},
-		{Attr: ql.Attr{Name: "time", Value: t.Format(time.TimeOnly)}, Store: "core", Last: true},
-	}
+	return Service{Stores: stores, Problems: problems, Env: ql.NewEnv(nil, home),
+		Caller: store.Caller{Transport: "cli"}}
 }
 
 type loaded struct {
@@ -103,9 +85,6 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			sources[st] = src
 		}
 	}
-	for _, e := range s.Embedded {
-		decode(e.Src, e.Source)
-	}
 	paths := append([]string(nil), s.Stores...)
 	for _, p := range slices.Sorted(maps.Keys(overlay)) {
 		if !slices.Contains(paths, p) {
@@ -115,6 +94,12 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 	for _, path := range paths {
 		src, ok := overlay[path]
 		var err error
+		if name, embedded := strings.CutPrefix(path, Embed); embedded && !ok {
+			if src, ok = agentmemos.Store(name); !ok {
+				problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: "memo ships no store " + name})
+				continue
+			}
+		}
 		if !ok {
 			src, err = os.ReadFile(path)
 		}
@@ -128,21 +113,12 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 }
 
 // Inject returns the attributes a call over set injects: the stores',
-// from their static values and, when run is set, their injectors, then
-// the Service's own for the names no store claims.
+// from their static values and, when run is set, their injectors.
 func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
-	inj := set.Static()
 	if run {
-		inj = set.Inject(s.Caller)
+		return set.Inject(s.Caller)
 	}
-	if s.Injected != nil {
-		for _, a := range s.Injected() {
-			if set.LastClaimant(a.Name) == nil {
-				inj = append(inj, a)
-			}
-		}
-	}
-	return inj
+	return set.Static()
 }
 
 func (s Service) call(written []byte) output.Call {

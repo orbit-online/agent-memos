@@ -194,13 +194,12 @@ func DiagText(d parse.Diag) string {
 }
 
 // Types gives the merged type of an attribute name: the last claimant's.
-// An attribute name no store claims has memo's typing (ql.DefaultTypes)
-// until stores type their attribute names.
+// An attribute name no store claims is a string.
 func (set *Set) Types(name string) ql.Type {
 	if c, ok := set.claims[name]; ok && c.ok {
 		return c.typ
 	}
-	return ql.DefaultTypes(name)
+	return ql.String
 }
 
 // Omitted reports whether the last claimant of an attribute name has a

@@ -310,6 +310,8 @@
     name=github.com/example/notes/go.memo
     -- store/imports --
     team=github.com/example/team/conventions.memo
+    -- store/types --
+    date=full-date
     -- english/instructions --
     Answer in English.
     -- english/pragmas --
@@ -402,6 +404,8 @@
   name: the spec's glob listing example
   stores:
   - |
+    -- store/types --
+    path=path
     -- a/pragmas --
     filter=path=~/infra/clusters/prod
     filter=path=~/src/**

@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	agentmemos "github.com/orbit-online/agent-memos"
 )
 
 type cliCase struct {
@@ -67,5 +69,17 @@ func TestCLI(t *testing.T) {
 				t.Errorf("exit %d, stdout:\n%s\nwant exit %d, stdout:\n%s", code, out, c.Exit, c.Stdout)
 			}
 		})
+	}
+}
+
+// dump prints every store memo ships byte for byte.
+func TestDump(t *testing.T) {
+	bin := build(t)
+	for _, name := range []string{"core", "agent", "facets", "interface", "memos"} {
+		out, err := exec.Command(bin, "dump", "embed:"+name).Output()
+		want, ok := agentmemos.Store(name)
+		if err != nil || !ok || string(out) != string(want) {
+			t.Errorf("dump embed:%s: %v, %d bytes, want %d", name, err, len(out), len(want))
+		}
 	}
 }

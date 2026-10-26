@@ -1,0 +1,74 @@
+package transport
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// The schema has a property per field of Config, and its embed: pattern
+// names exactly the stores memo ships.
+func TestConfigSchema(t *testing.T) {
+	src, err := os.ReadFile("config.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema struct {
+		Properties map[string]struct {
+			Items struct {
+				AnyOf []struct {
+					Pattern string `json:"pattern"`
+				} `json:"anyOf"`
+			} `json:"items"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(src, &schema); err != nil {
+		t.Fatal(err)
+	}
+	var fields []string
+	for f := range reflect.TypeFor[Config]().Fields() {
+		fields = append(fields, strings.Split(f.Tag.Get("yaml"), ",")[0])
+	}
+	var props []string
+	for p := range schema.Properties {
+		props = append(props, p)
+	}
+	slices.Sort(fields)
+	slices.Sort(props)
+	if !slices.Equal(fields, props) {
+		t.Errorf("schema properties %v, Config fields %v", props, fields)
+	}
+	m := regexp.MustCompile(`^\^embed:\((.*)\)\$$`).FindStringSubmatch(schema.Properties["stores"].Items.AnyOf[0].Pattern)
+	if m == nil {
+		t.Fatal("no embed: pattern")
+	}
+	names := []string{"core"}
+	files, _ := filepath.Glob("../stores/*.memo")
+	for _, f := range files {
+		names = append(names, strings.TrimSuffix(filepath.Base(f), ".memo"))
+	}
+	got := strings.Split(m[1], "|")
+	slices.Sort(got)
+	slices.Sort(names)
+	if !slices.Equal(got, names) {
+		t.Errorf("schema names %v, memo ships %v", got, names)
+	}
+}
+
+// An embed: entry passes through as written, not as a path.
+func TestLoadConfigEmbed(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte("stores:\n- embed:core\n- a.memo\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadConfig(path)
+	want := []string{"embed:core", filepath.Join(filepath.Dir(path), "a.memo")}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("LoadConfig %v, %v, want %v", got, err, want)
+	}
+}

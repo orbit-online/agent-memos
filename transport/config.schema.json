@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/orbit-online/agent-memos/main/transport/config.schema.json",
+  "title": "memo config",
+  "description": "memo's config file: config.yaml in the memo directory of the user's config directory ($XDG_CONFIG_HOME/memo on Linux, ~/Library/Application Support/memo on macOS, %AppData%\\memo on Windows), or the file --config names.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "stores": {
+      "description": "The stores every call loads, in store order. A name a later store types is that store's: its type, documentation and injected values replace an earlier store's. --store replaces the whole list.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "anyOf": [
+          {
+            "description": "A store memo ships. core types and injects date, time, path and os; agent injects agent, model, transport and capability.shell; facets types and documents topic and activity; interface tells an agent how to use memo; memos is about writing and cleaning up memos. memo dump embed:NAME prints one, to start a copy that replaces it.",
+            "pattern": "^embed:(core|agent|facets|interface|memos)$"
+          },
+          {
+            "description": "A store file, or a glob of them in file name order. A relative path is relative to the config file's directory; a leading ~ is the home directory.",
+            "not": { "pattern": "^embed:" }
+          }
+        ]
+      }
+    }
+  }
+}

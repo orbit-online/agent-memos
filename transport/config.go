@@ -18,9 +18,10 @@ const PConfig = "config"
 
 // Config is memo's config file.
 type Config struct {
-	// Stores are store files or globs, in store order. A relative path is
-	// relative to the config file's directory; `~` is the home directory.
-	// A glob's matches are in file name order.
+	// Stores are store files, globs, and embedded stores (`embed:core`),
+	// in store order. A relative path is relative to the config file's
+	// directory; `~` is the home directory. A glob's matches are in file
+	// name order.
 	Stores []string `yaml:"stores"`
 }
 
@@ -50,6 +51,10 @@ func LoadConfig(path string) ([]string, error) {
 	home, _ := os.UserHomeDir()
 	var stores []string
 	for _, s := range c.Stores {
+		if strings.HasPrefix(s, Embed) {
+			stores = append(stores, s)
+			continue
+		}
 		if s == "~" || strings.HasPrefix(s, "~/") {
 			if home == "" {
 				return nil, fmt.Errorf("Can't expand %s: no home directory", s)

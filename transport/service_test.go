@@ -8,21 +8,25 @@ import (
 	"testing"
 )
 
-// An embedded store comes before the files: the file's type and
-// instructions win, and the embedded store's static value is injected
-// (who=me, which the scope leaves out as injected).
-func TestEmbedded(t *testing.T) {
+// An embedded store takes its place in store order: core, named first,
+// types and injects date, so the file's filter on it covers; a name memo
+// ships no store for is a read problem.
+func TestEmbed(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("core's windows injector needs PowerShell")
+	}
 	path := filepath.Join(t.TempDir(), "a.memo")
-	file := "-- store/properties --\nversion=1.0\nname=a.memo\n-- store/types --\nlevel=number\n-- a/pragmas --\nfilter=level>=2 who=me\n-- a/instructions --\nFrom the file.\n"
+	file := "-- store/properties --\nversion=1.0\nname=a.memo\n-- a/pragmas --\nfilter=date>=2000-01-01 topic=x\n-- a/instructions --\nSince 2000.\n"
 	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	embedded := "-- store/properties --\nversion=1.0\nname=core\n-- store/types --\nlevel=string\nwho=string\n-- store/values/static --\nwho=me\n"
-	svc := New([]string{path}, nil)
-	svc.Embedded = []Embedded{{Source: "embedded:core", Src: []byte(embedded)}}
-	want := "BROKEN: retyped: a.memo level:5: level is number, but string in core\n\nSCOPE: level>=2\nFrom the file.\n"
-	if got := string(svc.Get([]byte("level=10"))); got != want {
+	want := "OK\n\nSCOPE: topic=x\nSince 2000.\n"
+	if got := string(New([]string{Embed + "core", path}, nil).Get([]byte("topic=x"))); got != want {
 		t.Errorf("get %q, want %q", got, want)
+	}
+	want = "BROKEN: read: embed:nope: memo ships no store nope\n"
+	if got := string(New([]string{Embed + "nope"}, nil).Get(nil)); !strings.HasPrefix(got, want) {
+		t.Errorf("get %q, want it to start with %q", got, want)
 	}
 }
 

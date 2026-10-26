@@ -33,7 +33,7 @@ func (e Env) omitted(name string) bool { return e.Omitted != nil && e.Omitted(na
 // TypeOf returns the type of an attribute name.
 func (e Env) TypeOf(name string) Type {
 	if e.Types == nil {
-		return DefaultTypes(name)
+		return String
 	}
 	return e.Types(name)
 }
