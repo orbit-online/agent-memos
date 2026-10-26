@@ -45,7 +45,18 @@ var ErrNoShutdown = errors.New("Exit without shutdown")
 // connection ends. A blocked read of rwc doesn't hold it up.
 func Serve(ctx context.Context, svc transport.Service, rwc io.ReadWriteCloser) error {
 	s := &Server{svc: svc, docs: map[string]string{}, exited: make(chan struct{})}
-	_, conn, _ := protocol.NewServer(ctx, s, jsonrpc2.NewStream(rwc))
+	// protocol.NewServer, except that only requests run concurrently: a
+	// notification, such as a document's change, is handled before the
+	// next message is read, so the requests after it see it.
+	conn := jsonrpc2.NewConn(jsonrpc2.NewStream(rwc), jsonrpc2.WithCodec(codec{}))
+	ctx = protocol.WithClient(ctx, protocol.ClientDispatcher(conn))
+	h := protocol.ServerHandler(s, jsonrpc2.MethodNotFoundHandler)
+	conn.Go(ctx, protocol.CancelHandler(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
+		if req.IsCall() {
+			jsonrpc2.Async(ctx)
+		}
+		return h(ctx, req)
+	}))
 	select {
 	case <-conn.Done():
 	case <-s.exited:
@@ -54,6 +65,34 @@ func Serve(ctx context.Context, svc transport.Service, rwc io.ReadWriteCloser) e
 		return ErrNoShutdown
 	}
 	return nil
+}
+
+// codec is protocol's codec, which NewServer doesn't export: LSP's
+// union types need protocol.Marshal and protocol.Unmarshal.
+type codec struct{}
+
+func (codec) Marshal(v any) ([]byte, error) {
+	switch m := v.(type) {
+	case jsonrpc2.RawMessage:
+		if m == nil {
+			return []byte("null"), nil
+		}
+		return m, nil
+	case *jsonrpc2.RawMessage:
+		if m == nil || *m == nil {
+			return []byte("null"), nil
+		}
+		return *m, nil
+	}
+	return protocol.Marshal(v)
+}
+
+func (codec) Unmarshal(data []byte, v any) error {
+	if p, ok := v.(*jsonrpc2.RawMessage); ok {
+		*p = append(jsonrpc2.RawMessage(nil), data...)
+		return nil
+	}
+	return protocol.Unmarshal(data, v)
 }
 
 // client is the client of the connection a handler's ctx belongs to.
