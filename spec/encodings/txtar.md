@@ -62,12 +62,12 @@ v0.52.0.
 
 1. A **marker line** starts with `-- `, ends with ` --`, and has text between
    the two. That text, with leading and trailing white space (characters with
-   Unicode's White_Space property) removed, is the entry's name. If nothing
+   Unicode's White_Space property) removed, is the name of the entry. If nothing
    remains, the line is not a marker line.
 2. An entry starts at its marker line and runs to the next marker line or the
    end of the file. The lines in between are its content.
-3. Text before the first marker line is the file's comment. An implementation
-   ignores it.
+3. Text before the first marker line is the comment of the file. An
+   implementation ignores it.
 4. A file that doesn't end in a line feed is read as if it did.
 
 ### Entry names
@@ -140,8 +140,8 @@ language, Filters](../memo.md#filters)).
 | Key | Repeats | Value |
 |---|---|---|
 | `version` | no | The version the store is written for ([Versions](../memo.md#versions)). |
-| `name` | no | The store's name ([store model, Name](../memo.md#name)). |
-| `description` | no | The store's description. |
+| `name` | no | The name of the store ([store model, Name](../memo.md#name)). |
+| `description` | no | The description of the store. |
 
 ```
 -- store/properties --
@@ -171,8 +171,8 @@ import=github.com/example/handbook/best-practices.memo
 ```
 
 1. A store name splits at each `/` into elements. The **deduced alias** is the
-   last element of the store name, up to the element's first dot, or the whole
-   element if it has no dot: `best-practices` for
+   last element of the store name, up to the first dot in the element, or the
+   whole element if it has no dot: `best-practices` for
    `github.com/example/handbook/best-practices.memo`, `foo` for
    `foo.bar.memo`.
 2. An `import` line whose deduced alias would be empty or would start with `@`
@@ -238,7 +238,7 @@ sources](../memo.md#value-sources)).
 
 | Key | Repeats | Value |
 |---|---|---|
-| an attribute name | yes | The attribute's value. |
+| an attribute name | yes | The value of the attribute. |
 
 Each line is a static value in raw form ([query language,
 Notifications](../memo.md#notifications)), its key written as
@@ -253,7 +253,7 @@ os=unix
 
 ### `store/values/dynamic`
 
-[Key-value](#key-value): the store's injectors ([store model,
+[Key-value](#key-value): the injectors of the store ([store model,
 Injectors](../memo.md#injectors)).
 
 | Key | Repeats | Value |
@@ -286,7 +286,7 @@ windows=json-injector C:\ProgramData\memo\machine\ name.json machine=.name
 
 [Free-form](#free-form): a script an injector can run ([store model, Injectors
 1](../memo.md#injectors)). NAME is one element ([Entry names 1](#entry-names)).
-The script is the entry's text followed by a line feed.
+The script is the text of the entry, followed by a line feed.
 
 ```
 -- store/bin/detect-model --
@@ -299,8 +299,8 @@ tr '\0' '\n' </proc/"$CLAUDE_PID"/cmdline | sed -n 's/^--model=/model=/p'
 ### `pragmas`
 
 [Key-value](#key-value), one line per pragma ([store model,
-Pragmas](../memo.md#pragmas)), keyed `filter`, `before`, `after` and `state`. A
-memo's filters are in the order of their `filter` lines.
+Pragmas](../memo.md#pragmas)), keyed `filter`, `before`, `after` and `state`.
+The filters of a memo are in the order of their `filter` lines.
 
 The value after `filter=` is the filter exactly as written in the query
 language.
@@ -331,7 +331,7 @@ EOF
 
 ### `instructions`
 
-[Free-form](#free-form): the memo's instructions ([store model,
+[Free-form](#free-form): the instructions of the memo ([store model,
 Instructions](../memo.md#instructions)).
 
 Instructions that differ from the block an implementation prints for them
