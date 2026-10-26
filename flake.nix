@@ -19,6 +19,7 @@
             inputsFrom = [ self'.packages.default ];
             packages = with pkgs; [
               gcc # go test -race
+              go-tools # staticcheck
               alloy6 # models/check, models/instances/export
               jq
               nodejs # editors/vscode
