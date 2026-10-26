@@ -35,9 +35,8 @@ type lookup struct {
 }
 
 // Calls all three transports carry: UTF-8, which MCP and an editor's
-// document need, without NUL, which no command-line argument holds, and
-// without carriage returns, which a store has no form for. The
-// text must read back as the one lookup.
+// document need, and without NUL, which no command-line argument holds.
+// The text must read back as the one lookup.
 var genLookup = rapid.Custom(func(r *rapid.T) lookup {
 	if rapid.Bool().Draw(r, "get") {
 		var ws []string
@@ -57,7 +56,7 @@ var genLookup = rapid.Custom(func(r *rapid.T) lookup {
 	return len(ls) == 1 && ls[0].Span.End == len(l.text) && carried(l.text)
 })
 
-func carried(s string) bool { return utf8.ValidString(s) && !strings.ContainsAny(s, "\x00\r") }
+func carried(s string) bool { return utf8.ValidString(s) && !strings.ContainsAny(s, "\x00") }
 
 // genStores draws two stores of memos m0, m1, ... with filters from
 // gen.Constraint and before references within their store, cycles
