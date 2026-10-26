@@ -122,8 +122,8 @@ key, is a problem.
    unterminated. An unterminated here-document is a broken property.
 3. Outside here-documents, a line starting with `#` is a comment and is
    dropped when parsing. Inside a here-document, it is content.
-4. Blank lines ([Store terms](../memo.md#store-terms)) outside
-   here-documents are dropped when parsing.
+4. Blank lines ([store model, Store terms](../memo.md#store-terms))
+   outside here-documents are dropped when parsing.
 5. A key that starts with `@` is an extension property ([store model,
    Extension properties](../memo.md#extension-properties)). Any
    other key is a problem unless the section defines it, as a fixed set
@@ -135,7 +135,7 @@ key, is a problem.
 
 ### Free-form
 
-Leading and trailing blank lines ([Store
+Leading and trailing blank lines ([store model, Store
 terms](../memo.md#store-terms)) are trimmed. A line made of one or more
 `\` and then a marker line loses one `\`. For example, `\-- x --` reads
 as `-- x --`, and `\\-- x --` as `\-- x --`. Every other line is kept as
@@ -207,8 +207,8 @@ import=github.com/example/handbook/best-practices.memo
 
 ### `store/types`
 
-[Key-value](#key-value), one line per type
-([Typing](../memo.md#typing)). The section is optional. An `@` key here
+[Key-value](#key-value), one line per type ([store model,
+Typing](../memo.md#typing)). The section is optional. An `@` key here
 is an extension property ([Key-value 5](#key-value)).
 
 | Key | Repeats | Value |
@@ -277,8 +277,8 @@ optional. An `@` key here is an extension property ([Key-value
 | an attribute name | yes | The attribute's value. |
 
 Each line is a static value in raw form ([query language,
-Notifications](../memo.md#notifications)), as an injector
-writes it ([store model, Injectors 3](../memo.md#injectors)).
+Notifications](../memo.md#notifications)), its key written as
+[Key-value](#key-value) specifies.
 
 ```
 -- store/values/static --
@@ -405,8 +405,8 @@ first.
 
 ## Problems
 
-The [Store problems](../memo.md#store-problems) apply, with these
-additions.
+The [store model, Store problems](../memo.md#store-problems) apply,
+with these additions.
 
 | Problem | Rule | Omitted |
 |---|---|---|
@@ -428,7 +428,7 @@ repeat, written on more than one line, makes no broken property
 `version` line is a `version` problem instead. For a broken `filter`
 line, only that filter is omitted.
 
-In addition to what the store model requires ([Store
+In addition to what the store model requires ([store model, Store
 problems](../memo.md#store-problems)), a problem's detail names the
 entry the problem is in, if there is one.
 

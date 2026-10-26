@@ -336,9 +336,9 @@ the same instant (`2026-10-15T07:00:00Z` is
 The earlier value sorts first: a `full-date` by its date, a
 `partial-time` by its time of day, a `date-time` by its instant.
 
-With `date` declared a `full-date`, a memo valid from one date until
+With `date` of type `full-date`, a memo valid from one date until
 another constrains it: `date>=2026-10-01 date<=2026-12-31`. With `time`
-declared a `partial-time`, a memo valid from 22:00 until 06:00 has two
+of type `partial-time`, a memo valid from 22:00 until 06:00 has two
 filters:
 
 ```
@@ -386,11 +386,12 @@ passes the attribute on, as malformed (4).
    a byte the transport can't transmit. The implementation doesn't
    repair a malformed attribute.
    - A malformed explicit attribute is omitted. The implementation
-     reports it.
+     reports it ([Reports 1](#reports)).
    - A malformed injected attribute is omitted, for covers and overlaps
      alike. Every malformed injected attribute is reported as the
      problem `injected`, with the attribute in raw form as its detail,
-     whether or not it would have been part of the notification.
+     whether or not it would have been part of the notification
+     ([Merging stores 2 and 4](#merging-stores)).
 
 ### Matching
 
@@ -623,7 +624,7 @@ of these that the store has:
      names any other transport.
    - `MEMO_MCP_META`: for a call through the Model Context Protocol at
      protocol version 2026-07-28 or later, the call's `_meta` object as
-     JSON. It contains the client's name and version.
+     JSON.
 3. The injector writes its attributes to standard output, one line each,
    in raw form ([Notifications](#notifications)). One carriage return
    (0x0D) right before the line feed is dropped. A blank line
@@ -871,8 +872,8 @@ Informative. Each requirement names the rules that follow from it.
    ([Scope](#scope).)
 2. **Context economy.** A `get` answer contains only blocks, scope lines
    and report lines or `OK`. A `list` answer contains only its lines and
-   report lines or `OK`. Neither contains memo names, stores, markers or
-   attributes the reader can't act on. ([Layout 4](#layout), [Scope
+   report lines or `OK`. Neither contains slugs, store names, delimiters
+   or attributes the reader can't act on. ([Layout 4](#layout), [Scope
    1](#scope), [Reports 4](#reports), [Listings](#listings).)
 3. **Determinism.** The same call over the same stores in the same store
    order prints the same bytes. ([Order](#order).)
@@ -1006,8 +1007,8 @@ Every line an answer prints ends in a line feed (0x0A).
    scope differs from the scope of the previous block, a scope line is
    printed: `SCOPE: ` followed by the scope of that block as [Scope 5
    and 6](#scope) write it.
-4. Nothing else is printed in a `get` answer: no memo slug, store, path
-   or delimiter.
+4. Nothing else is printed in a `get` answer: no slug, store name or
+   delimiter.
 
 ```
 OK
@@ -1161,7 +1162,7 @@ provides the instruction for reading them.
 Informative. The implementation words the instruction itself, at the
 length a given reader needs.
 
-The instruction builds on how the agent already reads the notation
+The instruction builds on how the reader already reads the notation
 ([Filters](#filters) and
 [Types](#types)).
 
