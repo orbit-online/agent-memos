@@ -19,11 +19,17 @@ type cliCase struct {
 	Exit   int
 }
 
-func TestCLI(t *testing.T) {
+// build builds memo and returns the binary's path.
+func build(t *testing.T) string {
 	bin := filepath.Join(t.TempDir(), "memo")
 	if out, err := exec.Command("go", "build", "-trimpath", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
+	return bin
+}
+
+func TestCLI(t *testing.T) {
+	bin := build(t)
 	src, err := os.ReadFile("../../conformance/cli.yaml")
 	if err != nil {
 		t.Fatal(err)
