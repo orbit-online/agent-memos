@@ -1,10 +1,10 @@
 /*
  * spec/memo.md: which stores are omitted (Store problems,
  * `duplicate-store`). spec/encodings/txtar.md: deduced aliases
- * (`store/imports` 1), and memo references (Memo references).
+ * (`store/imports` 1 to 3), and memo references (Memo references).
  */
-// RENDER: L=a Dot=. Sl=/
-// HIDE: Ch L Dot Sl
+// RENDER: L=a At=@ Dot=. Sl=/
+// HIDE: Ch L At Dot Sl
 module store_model
 
 // ---------------------------------------------------------------------
@@ -43,52 +43,66 @@ assert earlierNameWins {
 check earlierNameWins for 5
 
 // ---------------------------------------------------------------------
-// txtar `store/imports` 1: "The deduced alias is the last element of
-// the store name, up to the first dot in the element". The name rules
-// below and the sentence "No element of a name starts with a dot, so a
-// deduced alias is never empty" are gone: store model Name allows "one
-// or more bytes other than line feed (0x0A) and carriage return
-// (0x0D)", and txtar `store/imports` 2 replaces the guarantee: "An
-// `import` line whose deduced alias would be empty or would start with
-// `@` (0x40) is broken." The check keeps the old rules. Names are byte
-// classes: a letter (any byte Name allows but `.` and `/`), `.`, and
-// `/`.
+// txtar `store/imports`. store model Name: "A name is one or more bytes
+// other than line feed (0x0A) and carriage return (0x0D)." Names are
+// byte classes: a letter (any byte Name allows but `.`, `/` and `@`),
+// `@`, `.`, and `/`.
+//
+// 1: "A store name splits at each `/` into elements. The deduced alias
+// is the last element of the store name, up to the first dot in the
+// element, or the whole element if it has no dot". 2: "An `import` line
+// whose deduced alias would be empty or would start with `@` (0x40) is
+// broken. A broken import has no alias." 3: "The rule on shared aliases
+// (4) and the `import` problem ... don't apply to an import whose alias
+// starts with `@`."
 
 abstract sig Ch {}
-one sig L, Dot, Sl extends Ch {}
+one sig L, At, Dot, Sl extends Ch {}
 sig SNameText { t: seq Ch }
+fact { all n: SNameText | some n.t }
 
-// Name: `first *( "/" element )`; each element is one or more bytes;
-// rule 1, the first element contains a dot; rule 2, no element starts
-// or ends with `.`; rule 3, the name ends in `.memo` (here: `.` then a
-// letter).
-pred elementBounds[s: seq Ch, i, j: Int] {
-  // s[i..j] is an element: maximal, slash-free, non-empty
-  i <= j and (all k: s.inds | k >= i and k <= j implies s[k] != Sl)
-  (i = 0 or s[sub[i, 1]] = Sl) and (j = sub[#s, 1] or s[add[j, 1]] = Sl)
-}
-pred validName[s: seq Ch] {
-  some s and s[0] != Sl and s.last != Sl
-  all k: s.inds | s[k] = Sl implies (add[k, 1] in s.inds and s[add[k, 1]] != Sl)
-  all i, j: s.inds | elementBounds[s, i, j] implies (s[i] != Dot and s[j] != Dot)
-  // rule 1: the first element contains a dot
-  some k: s.inds | s[k] = Dot and (all m: s.inds | m < k implies s[m] != Sl)
-  // rule 3
-  #s >= 2 and s[sub[#s, 2]] = Dot and s.last = L
-}
-// The deduced alias: from after the last `/` up to the first dot after it.
+// The deduced alias: from after the last `/` up to the first dot after
+// it, or to the end.
 fun aliasStart[s: seq Ch]: Int {
   (some s.Sl) implies add[max[s.Sl], 1] else 0
 }
-fun aliasLength[s: seq Ch]: Int {
-  let a = aliasStart[s] |
-    sub[min[{ k: s.inds | k >= a and s[k] = Dot }], a]
+fun aliasEnd[s: seq Ch]: Int {
+  let a = aliasStart[s], dots = { k: s.inds | k >= a and s[k] = Dot } |
+    (some dots) implies min[dots] else #s
 }
+fun deducedAlias[s: seq Ch]: seq Ch {
+  (aliasEnd[s] > aliasStart[s]) implies s.subseq[aliasStart[s], sub[aliasEnd[s], 1]] else none -> none
+}
+pred brokenImport[s: seq Ch] { no deducedAlias[s] or deducedAlias[s][0] = At }
 
-assert deducedAliasNeverEmpty {
-  all n: SNameText | validName[n.t] implies aliasLength[n.t] > 0
+// 1's examples: "`best-practices` for
+// `github.com/example/handbook/best-practices.memo`, `foo`
+// for `foo.bar.memo`", with every run of letters one letter.
+assert deducedAliasExamples {
+  all n: SNameText {
+    n.t = (0 -> L + 1 -> Dot + 2 -> L + 3 -> Sl + 4 -> L + 5 -> Sl + 6 -> L + 7 -> Dot + 8 -> L)
+      implies deducedAlias[n.t] = (0 -> L)
+    n.t = (0 -> L + 1 -> Dot + 2 -> L + 3 -> Dot + 4 -> L) implies deducedAlias[n.t] = (0 -> L)
+  }
 }
-check deducedAliasNeverEmpty for 2 but 8 seq, 5 int
+check deducedAliasExamples for 2 but 9 seq, 5 int
+
+// Name no longer keeps a deduced alias from being empty: `.memo` and
+// `a/` are names. Before 2, an `import` line of such a name had no
+// alias.
+run emptyDeducedAlias {
+  some n: SNameText | no deducedAlias[n.t]
+} for 2 but 4 seq, 5 int
+
+// An `import` line that isn't broken has an alias that is one or more
+// bytes and doesn't start with `@`, so 3 never applies to it, and the
+// alias has no `/` or `.`.
+assert importAliasUsable {
+  all n: SNameText | not brokenImport[n.t] implies
+    (some deducedAlias[n.t] and deducedAlias[n.t][0] != At
+     and no (Sl + Dot) & deducedAlias[n.t].elems)
+}
+check importAliasUsable for 2 but 8 seq, 5 int
 
 // ---------------------------------------------------------------------
 // txtar Memo references: "A qualified memo reference is written
