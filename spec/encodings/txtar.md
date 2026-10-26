@@ -26,8 +26,7 @@ meaning in this spec.
 | name, description | `store/properties` section, `name`, `description` |
 | imports | `store/imports` section |
 | types | `store/types` section |
-| definitions of attribute names | `store/facets` section |
-| definitions of values | `store/terms` section |
+| documentation | `store/docs` section |
 | static values | `store/values/static` section |
 | injectors | `store/values/dynamic` section |
 | scripts | `store/bin/NAME` entries |
@@ -92,7 +91,8 @@ Entries may appear in any order.
 
 ## Syntaxes
 
-Every section uses one of two syntaxes: **key-value** or **free-form**.
+Every section but [`store/docs`](#storedocs) uses one of two syntaxes:
+**key-value** or **free-form**.
 
 ### Key-value
 
@@ -199,46 +199,37 @@ topic=string
 priority=number
 ```
 
-### `store/facets` and `store/terms`
+### `store/docs`
 
-Both sections: each line is one definition. An extension that defines an `@` key
-specifies whether it is a definition.
-
-`store/facets`: key-value lines defining attribute names ([store model,
-Definitions](../memo.md#definitions)). Every byte of a value is literal ([query
-language, Filters](../memo.md#filters)).
-
-| Key | Repeats | Value |
-|---|---|---|
-| an attribute name | no | A definition of the attribute name. |
+The documentation of the store ([store model,
+Documentation](../memo.md#documentation)), written as a `list` answer prints it
+([Listings](../memo.md#listings)), without tags.
 
 ```
--- store/facets --
-topic=A system, tool or kind of artifact the work is about
-activity=The kind of work done within a topic
+-- store/docs --
+topic                # A system, tool or kind of artifact the work is about
+activity             # The kind of work done within a topic
+activity=writing     # Prose about concepts and ideas that stands on its own
+topic=release\ notes # Notes shipped with a release
+repo=example/*       # The team's open-source repos
 ```
 
-`store/terms`: key-value lines defining values of attribute names ([store model,
-Definitions](../memo.md#definitions)).
-
-| Key | Repeats | Value |
-|---|---|---|
-| an attribute name | yes | A value, optionally followed by a space or a tab and a definition of the value. |
-
-```
--- store/terms --
-activity=writing Prose about concepts and ideas that stands on its own
-topic=release\ notes Notes shipped with a release
-repo=example/* The team's open-source repos
-```
-
-The value ends at the first space or tab that isn't escaped, so a space in it is
-`\ `. The definition is every byte after that space or tab. A value with no
-space or tab after it has an empty definition. Every byte of a definition is
-literal. Two lines with the same key that define values that read the same
-([store model, Definitions](../memo.md#definitions)) define that value once: the
-implementation uses the definition on the last of them ([Problems](#problems),
-`duplicate-property`).
+1. A line that is blank ([store model, Store
+   terminology](../memo.md#store-terminology)) or starts with `#` is dropped
+   when parsing. A line written with `\` as its first byte has that byte
+   removed: `\#x # ...` documents the attribute name `#x`.
+2. Every other line starts with an attribute name, or with an attribute whose
+   value is in filter notation ([query language, Filters](../memo.md#filters)).
+   The attribute name or attribute ends at the first space or tab that isn't
+   escaped, so a space in a value is `\ `.
+3. One or more spaces or tabs, `#`, and one or more spaces or tabs may follow.
+   Every byte after them is the documentation, and every byte of it is literal.
+   A line without them, or one that ends after the `#`, documents with empty
+   documentation.
+4. A store documents an attribute name, and values that read the same, on one
+   line. When it does so on several lines, the implementation uses the last of
+   them ([Problems](#problems), `duplicate-property`). Earlier lines are not
+   checked.
 
 ### `store/values/static`
 
@@ -370,14 +361,14 @@ with these additions.
 | `version` | The `store/properties` section is missing. | The store. |
 | `entry` | An entry name names neither a section nor a script ([`store/bin/NAME`](#storebinname)), or breaks [Layout](#layout) other than by appearing more than once. | The entry. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
-| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/terms` lines with the same key define values that read the same. | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](#storedocs)). | Nothing. |
 
-A line that breaks [Syntaxes](#syntaxes) is a broken property of whatever the
-section contains. A key that doesn't repeat, written on more than one line,
-makes no broken property ([Key-value 4](#key-value)). The problem is `store` in
-`store/properties`, `pragmas` in `pragmas`, and `property` in `store/imports`,
-`store/types`, `store/facets`, `store/terms`, `store/values/static`,
-`store/values/dynamic` or `annotations`.
+A line that breaks [Syntaxes](#syntaxes) or [`store/docs`](#storedocs) is a
+broken property of whatever the section contains. A key that doesn't repeat,
+written on more than one line, makes no broken property ([Key-value
+4](#key-value)). The problem is `store` in `store/properties`, `pragmas` in
+`pragmas`, and `property` in `store/imports`, `store/types`, `store/docs`,
+`store/values/static`, `store/values/dynamic` or `annotations`.
 
 The detail of a problem also names the entry the problem is in, if there is one.
 
@@ -404,12 +395,11 @@ team=github.com/example/team/conventions.memo
 language=string
 model=string
 priority=number
--- store/facets --
-language=The programming language the work is in
-model=The model answering, as its API id
-priority=How urgent the work is, 1 to 5, passed by the caller
--- store/terms --
-language=go Go, the language at go.dev
+-- store/docs --
+language    # The programming language the work is in
+model       # The model answering, as its API id
+priority    # How urgent the work is, 1 to 5, passed by the caller
+language=go # Go, the language at go.dev
 -- store/values/dynamic --
 linux=detect-model
 -- store/bin/detect-model --

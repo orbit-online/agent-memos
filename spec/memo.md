@@ -481,7 +481,7 @@ An encoding's rules reject only on the same grounds.
 | description | no | What the store contains, as prose. |
 | imports | no | Zero or more imports ([Imports](#imports)). |
 | types | no | Zero or more types of attribute names ([Typing](#typing)). |
-| definitions | no | Zero or more definitions ([Definitions](#definitions)). |
+| documentation | no | Documentation of attribute names and values ([Documentation](#documentation)). |
 | static values | no | Zero or more attributes ([Value sources](#value-sources)). |
 | injectors | no | Injectors for operating systems ([Injectors](#injectors)). |
 | scripts | no | Zero or more named files an injector can run ([Injectors](#injectors)). |
@@ -505,32 +505,32 @@ problem ([Store problems](#store-problems), `import`).
 A type assigns an attribute name one of the query language's types
 ([Types](#types)). A store types an attribute name at most once. An attribute
 name that starts with `@` has no type in a store: an extension that defines it
-may assign one ([Extensions](#extensions)). A definition of such an attribute
-name, or an attribute with it, is never `untyped`.
+may assign one ([Extensions](#extensions)). The documentation of such an
+attribute name, or an attribute with it, is never `untyped`.
 
-A definition of an attribute name ([Definitions](#definitions)), or an attribute
-from the value sources of its store ([Value sources](#value-sources)), whose
-attribute name the store doesn't type is a problem ([Store
+The documentation of an attribute name ([Documentation](#documentation)), or an
+attribute from the value sources of its store ([Value sources](#value-sources)),
+whose attribute name the store doesn't type is a problem ([Store
 problems](#store-problems), `untyped`).
 
-#### Definitions
+#### Documentation
 
-A definition describes an attribute name or a value of one, as one line of
-prose.
+A store documents an attribute name or a value of one with one line of prose.
 
-1. A store may define an attribute name that starts with `@`
+1. A store may document an attribute name that starts with `@`
    ([Extensions](#extensions)), or its values, like any other.
-2. A definition contains no line feed (0x0A) or carriage return (0x0D).
-3. A store defines an attribute name at most once, and values that read the same
-   ([Filters](#filters)) at most once.
+2. Documentation contains no line feed (0x0A) or carriage return (0x0D).
+3. A store documents an attribute name at most once, and values that read the
+   same ([Filters](#filters)) at most once.
 4. A value is in filter notation ([Filters](#filters)), so it may be a glob or a
-   set. A definition of a set is a separate definition of each of its members.
-5. After merging stores, a definition of a value is broken ([Store
+   set. The documentation of a set documents each of its members separately.
+5. After merging stores, the documentation of a value is broken ([Store
    problems](#store-problems), `property`) when its value would be a problem as
    the value of an `=` constraint on its attribute name ([Types](#types)):
    `priority=high` and `priority=*` are broken when `priority` is a `number`.
-6. A definition defines the value it is written as ([Filters](#filters)): a
-   definition of `repo=example/*` defines the glob, not the repos it matches.
+6. The documentation of a value documents the value it is written as
+   ([Filters](#filters)): the documentation of `repo=example/*` documents the
+   glob, not the repos it matches.
 
 #### Value sources
 
@@ -684,7 +684,7 @@ one attribute name come from one store, or from the call.
    type ([Store problems](#store-problems)) still claims the attribute name.
 2. The **last claimant** of an attribute name is the last store that claims it,
    in store order ([Memo order](#memo-order)). The type of the attribute name,
-   its definition and its injected attributes are those of the last claimant.
+   its documentation and its injected attributes are those of the last claimant.
    When the last claimant has no attribute with that attribute name, the
    notification has none from any store, also when the injector of the last
    claimant failed or was refused.
@@ -693,16 +693,16 @@ one attribute name come from one store, or from the call.
    attribute name replace the injected attributes of the last claimant. A
    malformed explicit attribute whose written attribute starts with an attribute
    name ([Notifications 1](#notifications)) and then `=` replaces them too.
-5. A definition of a value doesn't make its store claim the attribute name.
-   Definitions of values are merged per attribute name and value: a store's
-   definition of a value replaces an earlier store's definition of a value that
-   reads the same ([Filters](#filters)). When a store claims an attribute name
-   with a type other than that of the previous store that claims it, the earlier
-   stores' definitions of its values are ignored.
+5. Documenting a value doesn't make a store claim the attribute name. The
+   documentation of values is merged per attribute name and value: a store's
+   documentation of a value replaces an earlier store's documentation of a value
+   that reads the same ([Filters](#filters)). When a store claims an attribute
+   name with a type other than that of the previous store that claims it, the
+   earlier stores' documentation of its values is ignored.
 6. A store that claims an attribute name with a type other than that of the
-   previous store that claims it is a problem (`retyped`). A definition that
-   replaces an earlier store's definition (2, 5) and differs from it in any byte
-   is a problem (`redefined`).
+   previous store that claims it is a problem (`retyped`). Documentation that
+   replaces an earlier store's documentation (2, 5) and differs from it in any
+   byte is a problem (`redocumented`).
 
 ### Store problems
 
@@ -725,12 +725,12 @@ properties](#extension-properties)).
 | `store` | A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since a memo's filters are alternatives. |
-| `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
+| `property` | A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
-| `mistyped` | A type that isn't one of the query language's types ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. |
-| `untyped` | A definition or an attribute that [Typing](#typing) makes `untyped`. | The definition or the attribute. |
+| `mistyped` | A type that isn't one of the query language's types ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
+| `untyped` | Documentation or an attribute that [Typing](#typing) makes `untyped`. | The documentation or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
-| `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
+| `redocumented` | Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
 | `cycle` | A cycle ([Pragmas 2](#pragmas)). | Nothing. |
@@ -738,7 +738,7 @@ properties](#extension-properties)).
 
 The detail of a problem names the store, then the memo or property. For a
 `cycle` problem, it names every memo of the cycle by its store and slug, in
-store order. For a `retyped` or `redefined` problem, it names both stores. A
+store order. For a `retyped` or `redocumented` problem, it names both stores. A
 detail names a store by its name, or, for a store with a missing or broken name,
 by where the implementation found it.
 
@@ -749,13 +749,13 @@ Valid but likely mistakes, which linters may check:
 1. A memo with no filter, which covers no notification.
 2. A memo whose instructions make it absent ([Absent memos](#absent-memos)).
 3. A memo reference that resolves to no memo.
-4. An attribute name or value with an empty definition.
-5. A definition of an attribute name or value no filter uses, and an attribute
-   name or value used by a filter that no store defines.
+4. An attribute name or value with empty documentation.
+5. Documentation of an attribute name or value no filter uses, and an attribute
+   name or value used by a filter that no store documents.
 6. A store whose version is older than that of a store it imports.
 7. A store with an injector for any operating system beside injectors for
    Windows and for every operating system but Windows: it never runs.
-8. A `version` value in a store, in a filter, a definition or a static value,
+8. A `version` value in a store, in a filter, documentation or a static value,
    whose release components don't all start with a digit
    ([`version`](#version)).
 9. A memo whose `before` or `after` pragma refers to itself.
@@ -981,7 +981,7 @@ Answer in English.
 ### Listings
 
 A `list` answer ([Lookups 3 to 5](#lookups)) prints a line for each attribute
-name or attribute, followed by a comment when it has a tag or a definition (4).
+name or attribute, followed by a comment when it has a tag or documentation (4).
 Only the listed filters of the result's memos count.
 
 1. `` `memo:list` `` prints each attribute name on a line of its own.
@@ -1003,13 +1003,13 @@ Only the listed filters of the result's memos count.
    when its value is a glob. A comment starts with exactly ` # ` after the line,
    with no alignment across lines. When the line has tags, the comment then has
    `[KEY=VALUE ...]`, the tags separated by spaces. A space follows the brackets
-   when a definition follows. The rest of the comment is a definition. A
-   definition that starts with `[` is printed with a `\` before it.
-5. The definition of an attribute name or of an attribute is the one that
+   when documentation follows. The rest of the comment is documentation.
+   Documentation that starts with `[` is printed with a `\` before it.
+5. The documentation of an attribute name or of an attribute is the one that
    remains after merging stores ([Merging stores](#merging-stores)) for a value
-   that reads the same ([Filters](#filters)). The definitions of an attribute
-   name that starts with `@`, and of its attributes, are listed only through an
-   extension that defines it ([Extensions](#extensions)). An empty definition
+   that reads the same ([Filters](#filters)). The documentation of an attribute
+   name that starts with `@`, and of its attributes, is listed only through an
+   extension that defines it ([Extensions](#extensions)). Empty documentation
    isn't listed.
 
 ```
@@ -1046,9 +1046,9 @@ what 1 and 2 specify.
 1. When it can't transmit a byte of a memo's block, or of the scope of that memo
    as [Scope 5 and 6](#scope) write it, it answers as if the memo weren't in the
    result.
-2. When it can't transmit a byte of a definition in a `list` answer, it omits
-   that definition. When it can't transmit a byte of an attribute name or
-   attribute, it omits that line and its definitions.
+2. When it can't transmit a byte of documentation in a `list` answer, it omits
+   that documentation. When it can't transmit a byte of an attribute name or
+   attribute, it omits that line and its documentation.
 3. Whatever 1 and 2 omit is reported in a `BROKEN:` report line ([Reports
    3](#reports)). The implementation names the problem.
 
@@ -1077,8 +1077,9 @@ instruction for reading them. The instruction conveys:
    problem the user needs to fix. The answer may lack instructions because of
    it.
 9. `OK` as the first line signals that there is nothing to report.
-10. In a `list` answer, ` # ` starts a line's comment: tags in brackets, then a
-    definition. A `\` before a definition's leading `[` is not part of it. A
+10. In a `list` answer, ` # ` starts a line's comment: tags in brackets, then
+    documentation. A `\` before the leading `[` of documentation is not part of
+    it. A
     line marked `matching=glob` represents any value it matches. Every other
     line, without its comment, can be copied unchanged into a lookup. An
     attribute name without a `type=` has the type `string`.
