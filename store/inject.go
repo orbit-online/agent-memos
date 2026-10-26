@@ -29,14 +29,22 @@ var InjectTimeout = 5 * time.Second
 // values and the output of its injector. The attributes of a store that
 // isn't the last claimant of their name are returned too, so that
 // malformed ones are reported. Its problems are added to the set's.
-func (set *Set) Inject(c Caller) []ql.Injected {
+func (set *Set) Inject(c Caller) []ql.Injected { return set.inject(&c) }
+
+// Static returns the injected attributes of every store without running
+// their injectors: the static values alone.
+func (set *Set) Static() []ql.Injected { return set.inject(nil) }
+
+func (set *Set) inject(c *Caller) []ql.Injected {
 	var out []ql.Injected
 	for _, s := range set.Stores {
 		attrs := make([]ql.Attr, 0, len(s.Static))
 		for _, a := range s.Static {
 			attrs = append(attrs, a.Attr)
 		}
-		attrs = append(attrs, set.runInjector(s, c)...)
+		if c != nil {
+			attrs = append(attrs, set.runInjector(s, *c)...)
+		}
 		for _, a := range attrs {
 			if !set.Omitted(a.Name) {
 				out = append(out, ql.Injected{Attr: a, Store: s.Label(), Last: set.LastClaimant(a.Name) == s})

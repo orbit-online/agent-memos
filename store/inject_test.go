@@ -97,6 +97,18 @@ func TestInjectFailure(t *testing.T) {
 	}
 }
 
+func TestStatic(t *testing.T) {
+	s := script(t, "echo a=1; exit 3", "a", "string")
+	s.Static = []store.Static{{Attr: ql.Attr{Name: "a", Value: "static"}}}
+	set := store.Load([]*store.Store{s}, nil)
+	if got := attrs(set.Static()); !slices.Equal(got, []string{"s a=static"}) {
+		t.Errorf("static %q, want only the static value", got)
+	}
+	if len(set.Problems) > 0 {
+		t.Errorf("problems %q, want none: the injector doesn't run", details(set.Problems))
+	}
+}
+
 func TestInjectEnvironment(t *testing.T) {
 	s := script(t, `echo "t=$MEMO_TRANSPORT"; echo "m=${MEMO_MCP_META-unset}"; echo "b=$MEMO_BIN"; echo "x=$1"; test -x "$MEMO_BIN/x" && echo e=executable; read -r in; echo "i=$in"; echo "d=$PWD"`,
 		"t", "string", "m", "string", "b", "string", "x", "string", "e", "string", "i", "string", "d", "string")

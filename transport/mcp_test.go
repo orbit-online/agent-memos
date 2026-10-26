@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -42,6 +44,40 @@ func TestMCP(t *testing.T) {
 		}
 		if got := res.Content[0].(*mcp.TextContent).Text; got != c.want {
 			t.Errorf("%s %v: %q, want %q", c.tool, c.args, got, c.want)
+		}
+	}
+}
+
+// An MCP call's injectors see the transport mcp and, from protocol
+// version 2026-07-28 on, the call's _meta.
+func TestMCPInjectorEnvironment(t *testing.T) {
+	path := injectorStore(t)
+	ctx := context.Background()
+	st, ct := mcp.NewInMemoryTransports()
+	if _, err := NewMCP(New([]string{path}, nil)).Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	for _, c := range []struct {
+		meta mcp.Meta
+		want []string
+	}{
+		{nil, []string{"MCP."}},
+		{mcp.Meta{"k": "v"}, []string{"MCP.", "Meta."}},
+	} {
+		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Meta: c.meta, Name: "get", Arguments: map[string]any{"notification": ""}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := res.Content[0].(*mcp.TextContent).Text
+		for _, m := range []string{"CLI.", "MCP.", "Meta."} {
+			if strings.Contains(got, m) != slices.Contains(c.want, m) {
+				t.Errorf("meta %v: %q, want the memos %v", c.meta, got, c.want)
+			}
 		}
 	}
 }

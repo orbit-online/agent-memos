@@ -361,10 +361,7 @@ func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Ho
 			if c.b < lk.Span.Start || c.b >= lk.Span.End {
 				continue
 			}
-			var inj []ql.Injected
-			if s.svc.Injected != nil {
-				inj = s.svc.Injected()
-			}
+			inj := s.svc.Inject(c.a.set, false)
 			env := c.a.set.Env(s.svc.Env)
 			call := output.Call{Set: c.a.set, Env: env}
 			if lk.Kind == ql.Get {

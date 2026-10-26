@@ -24,13 +24,11 @@ func text(b []byte) *mcp.CallToolResult {
 // `_meta` from protocol version 2026-07-28 on.
 func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	svc.Caller.Transport = "mcp"
-	if req == nil || req.Params == nil || req.Params.Meta == nil || req.Session == nil {
+	if req == nil || req.Params == nil || req.Params.GetMeta() == nil || req.ProtocolVersion() < "2026-07-28" {
 		return svc
 	}
-	if ip := req.Session.InitializeParams(); ip != nil && ip.ProtocolVersion >= "2026-07-28" {
-		if b, err := json.Marshal(req.Params.Meta); err == nil {
-			svc.Caller.MCPMeta = string(b)
-		}
+	if b, err := json.Marshal(req.Params.GetMeta()); err == nil {
+		svc.Caller.MCPMeta = string(b)
 	}
 	return svc
 }

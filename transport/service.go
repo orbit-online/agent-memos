@@ -23,6 +23,9 @@ const PRead = "read"
 
 // Service answers calls over stores.
 type Service struct {
+	// Embedded are stores that aren't files, loaded before Stores in
+	// this order.
+	Embedded []Embedded
 	Stores   []string        // store files, in store order
 	Problems []store.Problem // found before loading, such as the config's
 	Env      ql.Env
@@ -34,6 +37,12 @@ type Service struct {
 	// Transmits reports which bytes the transport can transmit; nil means
 	// every byte.
 	Transmits func(byte) bool
+}
+
+// Embedded is a store that isn't a file, such as one built into memo.
+type Embedded struct {
+	Source string // what problems name as the store's source
+	Src    []byte
 }
 
 // New returns a Service for command-line calls over stores with memo's
@@ -86,6 +95,17 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 	var stores []*store.Store
 	problems := append([]store.Problem(nil), s.Problems...)
 	sources := map[*store.Store][]byte{}
+	decode := func(src []byte, source string) {
+		st, ps := txtar.Decode(src, source)
+		problems = append(problems, ps...)
+		if st != nil {
+			stores = append(stores, st)
+			sources[st] = src
+		}
+	}
+	for _, e := range s.Embedded {
+		decode(e.Src, e.Source)
+	}
 	paths := append([]string(nil), s.Stores...)
 	for _, p := range slices.Sorted(maps.Keys(overlay)) {
 		if !slices.Contains(paths, p) {
@@ -102,20 +122,19 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: strings.TrimPrefix(err.Error(), "open "+path+": ")})
 			continue
 		}
-		st, ps := txtar.Decode(src, path)
-		problems = append(problems, ps...)
-		if st != nil {
-			stores = append(stores, st)
-			sources[st] = src
-		}
+		decode(src, path)
 	}
 	return loaded{store.Load(stores, problems), sources}
 }
 
-func (s Service) call(written []byte) output.Call {
-	set := s.load().set
-	env := set.Env(s.Env)
-	inj := set.Inject(s.Caller)
+// Inject returns the attributes a call over set injects: the stores',
+// from their static values and, when run is set, their injectors, then
+// the Service's own for the names no store claims.
+func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
+	inj := set.Static()
+	if run {
+		inj = set.Inject(s.Caller)
+	}
 	if s.Injected != nil {
 		for _, a := range s.Injected() {
 			if set.LastClaimant(a.Name) == nil {
@@ -123,7 +142,13 @@ func (s Service) call(written []byte) output.Call {
 			}
 		}
 	}
-	return output.Call{Set: set, Env: env, Read: env.Read(written, inj, s.Transmits), Transmits: s.Transmits}
+	return inj
+}
+
+func (s Service) call(written []byte) output.Call {
+	set := s.load().set
+	env := set.Env(s.Env)
+	return output.Call{Set: set, Env: env, Read: env.Read(written, s.Inject(set, true), s.Transmits), Transmits: s.Transmits}
 }
 
 // Get answers `memo:get:N` for the written notification N.
