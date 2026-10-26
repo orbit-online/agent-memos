@@ -17,8 +17,8 @@ import (
 const usage = `memo - instructions selected by what the work is about
 
 Usage:
-  memo get [options] [--store=PATH]... [NOTIFICATION]
-  memo list [options] [--store=PATH]... [NAME]
+  memo get [options] [--store=PATH]... [--] [NOTIFICATION]
+  memo list [options] [--store=PATH]... [--] [NAME]
   memo check [options] [--store=PATH]...
   memo lint [options] [--store=PATH]...
   memo mcp [options] [--store=PATH]...
