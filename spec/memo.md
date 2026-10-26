@@ -220,16 +220,15 @@ Symlinks aren't resolved. Special bytes count as literal bytes when a filter
 value is checked against this form: `~/src/**` fits `path`, `src/*` doesn't.
 
 A leading `~` denotes the home directory of the environment the implementation
-runs in. Before matching, the implementation replaces it with that directory, in
-the `path` values of filters, as read ([Filters](#filters)), and of
-notifications alike: `~/src` becomes `/home/u/src`, and `~` becomes `/home/u`.
-The home directory is used as found, with every trailing `/` removed. When the
-implementation can't determine the home directory, a call with a `path` value
-starting with `~` has the problem `home`. When the home directory, with every
-trailing `/` removed, doesn't have the form of the `path` type or doesn't start
-with `/`, such a call also has the problem `home`. In such a call, a `path`
-value starting with `~` makes a filter cover and overlap no notification, and
-makes a notification attribute malformed ([Notifications 3](#notifications)).
+runs in. The home directory is used as found, with every trailing `/` removed.
+Before matching, the implementation replaces the leading `~` of every `path`
+value in a filter or notification, as read ([Filters](#filters)), with the home
+directory: `~/src` becomes `/home/u/src`, and `~` becomes `/home/u`. When the
+implementation finds no home directory, or one that doesn't start with `/` or
+doesn't have the form of the `path` type, a call with a `path` value starting
+with `~` has the problem `home`. In such a call, a filter with a `path` value
+starting with `~` covers and overlaps no notification. A notification attribute
+with such a value is malformed ([Notifications 3](#notifications)).
 
 Two `path` values are equal when their bytes are.
 
@@ -367,10 +366,9 @@ still passes the attribute on, as malformed (3).
 1. A memo covers a notification when any of its filters does.
 2. A filter covers a notification when the notification satisfies every
    constraint in it.
-3. A notification with several attributes with the same attribute name
-   represents the set of its **single-valued notifications**, each with one
-   value per attribute name, one for each combination across attribute names. A filter covers the notification when it
-   covers one of them.
+3. The **single-valued notifications** of a notification are the notifications
+   that keep exactly one of its attributes for each attribute name. A filter
+   covers a notification when it covers one of them.
 4. A single-valued notification satisfies a constraint when:
    - `NAME=VALUE`: its attribute NAME has VALUE.
    - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
@@ -485,7 +483,7 @@ is valid. The rules of an encoding reject only on the same grounds.
 | types | no | Zero or more types of attribute names ([Typing](#typing)). |
 | documentation | no | Documentation of attribute names and values ([Documentation](#documentation)). |
 | static values | no | Zero or more attributes ([Value sources](#value-sources)). |
-| injectors | no | Injectors for operating systems ([Injectors](#injectors)). |
+| injectors | no | The injectors `linux`, `darwin`, `windows`, `unix` and `default` ([Injectors](#injectors)). |
 | scripts | no | Zero or more named files an injector can run ([Injectors](#injectors)). |
 
 #### Name
@@ -505,15 +503,16 @@ problem ([Store problems](#store-problems), `import`).
 #### Typing
 
 A type assigns an attribute name one of the types of the query language
-([Types](#types)). A store types an attribute name at most once. An attribute
-name that starts with `@` has no type in a store: an extension that defines it
-may assign one ([Extensions](#extensions)). The documentation of such an
-attribute name, or an attribute with it, is never `untyped`.
+([Types](#types)). A store types an attribute name at most once.
 
-The documentation of an attribute name ([Documentation](#documentation)), or an
-attribute from the value sources of its store ([Value sources](#value-sources)),
-whose attribute name the store doesn't type is a problem ([Store
-problems](#store-problems), `untyped`).
+When a store documents an attribute name it doesn't type, or its value sources
+([Value sources](#value-sources)) yield an attribute with such a name, that
+documentation or attribute is a problem ([Store problems](#store-problems),
+`untyped`).
+
+An attribute name that starts with `@` has no type in a store: an extension that
+defines it may assign one ([Extensions](#extensions)). The documentation of such
+an attribute name, or an attribute with it, is never `untyped`.
 
 #### Documentation
 
@@ -546,17 +545,18 @@ attribute from either of them.
 
 #### Injectors
 
-A store may have an injector for Linux, for macOS, for Windows, for every
-operating system but Windows, and for any operating system. The implementation
-runs the first of these that the store has:
+A store may have an injector for each of these names: `linux`, `darwin` (macOS),
+`windows`, `unix` (every operating system but Windows) and `default` (any
+operating system). The implementation runs the first of these that the store
+has:
 
-- the injector for the operating system the implementation runs on;
-- the injector for every operating system but Windows, except on Windows;
-- the injector for any operating system.
+- the injector named for the operating system the implementation runs on;
+- `unix`, except on Windows;
+- `default`.
 
-1. The program of an injector is a script the store carries, or else the program
-   the operating system finds for its name as a command. A store carries zero or
-   more scripts, each a named file.
+1. An injector names its program. The program is the script of the store with
+   that name, or else the program the operating system finds for that name as a
+   command. A store has zero or more scripts, each a named file.
 
    The implementation runs the program without a shell. It runs in the working
    directory of the implementation, with standard input empty.
@@ -579,12 +579,12 @@ runs the first of these that the store has:
    ([Filters](#filters), `name`), is the problem `injector`, with the line as
    its detail. Without an extension that defines its attribute name, a line
    whose attribute name starts with `@` is ignored and not reported.
-5. A line on standard error is a **problem line** when it is an attribute name
-   ([Filters](#filters), `name`), `=`, and PROBLEM, one or more bytes other than
-   space (0x20), optionally followed by a space and DETAIL. It is the problem
-   PROBLEM, with a detail that names the store, the attribute name and DETAIL.
-   Any other text on standard error is one `injector` problem with that text as
-   its detail, also when the injector succeeds.
+5. A line on standard error is a **problem line** when it is `NAME=PROBLEM`,
+   optionally followed by a space and DETAIL. NAME is an attribute name
+   ([Filters](#filters), `name`). PROBLEM is one or more bytes other than space
+   (0x20). A problem line is the problem PROBLEM, with a detail that names the
+   store, NAME and DETAIL. Any other text on standard error is one `injector`
+   problem with that text as its detail, also when the injector succeeds.
 6. An injector **fails** when it exits with a status other than zero, when it
    can't start, or when it runs past the time limit of the implementation. The
    implementation defines the time limit. A failed injector injects no
@@ -617,12 +617,12 @@ restrict slugs further.
 
 1. The filters of a memo are ordered as in the store.
 2. Memos that are neither absent ([Absent memos](#absent-memos)) nor omitted
-   ([Store problems](#store-problems)) are ordered by their pragmas. Memos whose
-   `before` and `after` pragmas place each before the other, directly or through
-   other such memos, form a **cycle**. A memo is **ordered before** another when
-   it has a `before` pragma referring to the other, or the other has an `after`
-   pragma referring to it, directly or through other such memos, unless the two
-   are in one cycle.
+   ([Store problems](#store-problems)) are ordered by their pragmas. A memo is
+   **placed before** another when it has a `before` pragma referring to the
+   other, or the other has an `after` pragma referring to it. A memo is
+   **ordered before** another when it is placed before the other, directly or
+   through other memos, and the other isn't placed before it in the same way.
+   Memos placed before each other in that way form a **cycle**.
 
 #### Annotations
 
@@ -675,13 +675,13 @@ derived from slugs or store names.
 
 ### Merging stores
 
-The injected attributes of a call ([Query terminology](#query-terminology)) and
-the types of its attribute names come from the stores. The implementation
-assigns no type and injects no attribute of its own, except through an extension
-([Extensions](#extensions)).
+The stores determine the injected attributes of a call ([Query
+terminology](#query-terminology)) and the types of its attribute names. The
+implementation assigns no type and injects no attribute of its own, except
+through an extension ([Extensions](#extensions)).
 
-Stores are merged per attribute name: in a notification, all attributes with one
-attribute name come from one store, or from the call.
+Stores are merged per attribute name: in a notification, the attributes with one
+attribute name are either all injected by exactly one store or all explicit.
 
 1. A store **claims** each attribute name it types ([Typing](#typing)), whether
    or not its value sources have an attribute with it. A store with a `mistyped`
@@ -748,7 +748,7 @@ by where the implementation found it.
 
 ### Linting
 
-Valid but likely mistakes, which linters may check:
+Linters may check for the following, which are valid but likely unintended:
 
 1. A memo with no filter, which covers no notification.
 2. A memo whose instructions make it absent ([Absent memos](#absent-memos)).
@@ -757,8 +757,7 @@ Valid but likely mistakes, which linters may check:
 5. Documentation of an attribute name or value no filter uses, and an attribute
    name or value used by a filter that no store documents.
 6. A store whose version is older than that of a store it imports.
-7. A store with an injector for any operating system beside injectors for
-   Windows and for every operating system but Windows: it never runs.
+7. An injector that runs on no operating system ([Injectors](#injectors)).
 8. A `version` value in a store, in a filter, documentation or a static value,
    whose release components don't all start with a digit
    ([`version`](#version)).
@@ -834,7 +833,7 @@ A scope informs the reader of what a block applies to.
    `topic=memos` than `topic={memos,nix}`, and every scope than `general`.
 3. Two scopes are the same when each is narrower than the other.
 4. A clause is dropped when, taken as a scope of its own, it is narrower than
-   another clause of the same scope. Of two that are each narrower than the
+   another clause of the same scope. When two clauses are each narrower than the
    other, the clause of the later filter is dropped.
 5. A scope with one empty clause is written `general`. Otherwise its clauses are
    joined by ` | `, in the order of the filters of the memo ([Pragmas
@@ -1012,12 +1011,13 @@ Only the listed filters of the memos in the result count.
    space follows the brackets when documentation follows. The rest of the
    comment is documentation. Documentation that starts with `[` is printed with
    a `\` before it.
-5. The documentation of an attribute name or of an attribute is the one that
-   remains after merging stores ([Merging stores](#merging-stores)) for a value
-   that reads the same ([Filters](#filters)). The documentation of an attribute
-   name that starts with `@`, and of its attributes, is listed only through an
-   extension that defines it ([Extensions](#extensions)). Empty documentation
-   isn't listed.
+5. An attribute name is listed with its documentation, and an attribute with the
+   documentation of its value, as merging stores leaves them ([Merging
+   stores](#merging-stores)). The documentation of a value applies to every
+   value that reads the same ([Filters](#filters)). The documentation of an
+   attribute name that starts with `@`, and of its attributes, is listed only
+   through an extension that defines it ([Extensions](#extensions)). Empty
+   documentation isn't listed.
 
 ```
 OK
