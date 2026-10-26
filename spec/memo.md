@@ -94,8 +94,8 @@ Informative. Why the language is shaped the way it is. Each requirement
 names the rules that follow from it.
 
 1. **Familiar notation.** Filters, notifications and scopes use notation
-   that people and agents already know. An instruction for reading them
-   confirms what its reader expects. ([Filters](#filters),
+   that people and agents already know. Instructions for reading them
+   confirm what their reader expects. ([Filters](#filters),
    [Types](#types).)
 2. **Portability.** Instructions written for one implementation work in
    another, whatever format it stores them in. ([Lookups](#lookups),
