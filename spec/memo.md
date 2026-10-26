@@ -93,37 +93,41 @@ Informative.
 Informative. Why the language is shaped the way it is. Each requirement
 names the rules that follow from it.
 
-1. **Portability.** Instructions written for one implementation work in
+1. **Familiar notation.** Filters, notifications and scopes use notation
+   that people and agents already know. An instruction for reading them
+   confirms what its reader expects. ([Filters](#filters),
+   [Types](#types).)
+2. **Portability.** Instructions written for one implementation work in
    another, whatever format it stores them in. ([Lookups](#lookups),
    [Versions](#versions).)
-2. **Locality.** A memo states only the conditions that are relevant to
+3. **Locality.** A memo states only the conditions that are relevant to
    its instruction. ([Covers 2](#covers): attributes a filter
    doesn't constrain are ignored.)
-3. **Open vocabulary.** Facets and injected attributes can be added
+4. **Open vocabulary.** Facets and injected attributes can be added
    without a registry. A new attribute never stops memos written before
    it from matching. ([Query terms](#query-terms); [Covers 2](#covers).)
-4. **Gating on demand.** A filter that constrains a facet can only cover
+5. **Gating on demand.** A filter that constrains a facet can only cover
    notifications containing that facet. ([Covers 4](#covers).)
-5. **No combinatorial writing.** Neither a memo nor a call spells out
+6. **No combinatorial writing.** Neither a memo nor a call spells out
    combinations. Alternatives within an attribute name are written as a
    set constraint. Alternatives across attribute names are written as
    separate filters. A notification lists each attribute once.
    ([Covers 1, 3 and 4](#covers).)
-6. **Monotonicity.** Adding an attribute to a notification never
+7. **Monotonicity.** Adding an attribute to a notification never
    removes a memo that would otherwise be covered. No operator tests for
    the absence of a value. ([Covers 3 and 4](#covers).) Overlaps is not
    monotone, by design: a notification with more attributes has fewer
    completions.
-7. **Union.** The memos that cover a notification are the union of the
+8. **Union.** The memos that cover a notification are the union of the
    memos that cover each of its single-valued notifications, so results
    for each attribute can be computed independently and combined.
    ([Covers 3](#covers).)
-8. **Could apply as well as applies.** Besides whether a memo covers a
+9. **Could apply as well as applies.** Besides whether a memo covers a
    notification, the language answers whether the memo overlaps it.
    ([Overlaps](#overlaps).)
-9. **Versions.** Every filter, notification and lookup is read at a
-   known version, so a change to the language has a source and a target
-   version. ([Versions](#versions).)
+10. **Versions.** Every filter, notification and lookup is read at a
+    known version, so a change to the language has a source and a
+    target version. ([Versions](#versions).)
 
 ### Filters
 
@@ -1161,10 +1165,6 @@ provides the instruction for reading them.
 
 Informative. The implementation words the instruction itself, at the
 length a given reader needs.
-
-The instruction builds on how the reader already reads the notation
-([Filters](#filters) and
-[Types](#types)).
 
 Whatever its wording, the instruction conveys:
 
