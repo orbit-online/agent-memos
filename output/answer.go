@@ -130,17 +130,13 @@ func Get(c Call) []byte {
 		blocks[i].scope = s
 	}
 	gs := groups(blocks)
-	written := map[int]string{}
 	prev := -1
 	for i, b := range order(c.Set, blocks, gs) {
 		if i > 0 {
 			a.lines = append(a.lines, "")
 		}
 		if b.group != prev {
-			if _, ok := written[b.group]; !ok {
-				written[b.group] = b.scope.String() // as the first in the output spells it
-			}
-			a.lines = append(a.lines, "SCOPE: "+written[b.group])
+			a.lines = append(a.lines, "SCOPE: "+b.scope.String())
 			prev = b.group
 		}
 		a.lines = append(a.lines, b.text)
@@ -178,56 +174,44 @@ func (a *answer) listed() []ql.Filter {
 
 func escapeListed(b byte) bool { return b == '`' || b == '#' }
 
-// line writes a listing line with its tags and definitions (Listings 4
-// and 6), leaving out what the transport can't transmit (Transport 2).
-func (a *answer) line(text string, tags []string, defs []string) {
+// line writes a listing line with its tags and documentation (Listings 4
+// and 5), leaving out what the transport can't transmit (Transport 2).
+func (a *answer) line(text string, tags []string, doc string) {
 	if !a.transmits(text) {
 		a.problem(PTransport, "can't transmit the listing line "+text)
 		return
 	}
-	var kept []string
-	for _, d := range defs {
-		switch {
-		case slices.Contains(kept, d):
-		case !a.transmits(d):
-			a.problem(PTransport, "can't transmit a definition of "+text)
-		default:
-			kept = append(kept, d)
-		}
+	if !a.transmits(doc) {
+		a.problem(PTransport, "can't transmit the documentation of "+text)
+		doc = ""
 	}
-	for i, d := range kept {
-		if strings.HasPrefix(d, "[") {
-			kept[i] = `\` + d
-		}
+	if strings.HasPrefix(doc, "[") {
+		doc = `\` + doc
 	}
 	l := text
-	if len(tags) > 0 || len(kept) > 0 {
+	if len(tags) > 0 || doc != "" {
 		l += " # "
 		if len(tags) > 0 {
 			l += "[" + strings.Join(tags, " ") + "]"
-			if len(kept) > 0 {
+			if doc != "" {
 				l += " "
 			}
 		}
-		if len(kept) > 0 {
-			l += kept[0]
-		}
+		l += doc
 	}
 	a.lines = append(a.lines, l)
-	for _, d := range kept[min(1, len(kept)):] {
-		a.lines = append(a.lines, strings.Repeat(" ", len(text)+1)+"# "+d)
-	}
 }
 
 func (a *answer) nameLine(name string) {
-	var tags, defs []string
+	var tags []string
 	if t := a.c.Env.TypeOf(name); t != ql.String {
 		tags = append(tags, "type="+t.String())
 	}
+	var doc string
 	if d, ok := a.c.Set.NameDoc(name); ok && !strings.HasPrefix(name, "@") {
-		defs = append(defs, d.Text)
+		doc = d.Text
 	}
-	a.line(name, tags, defs)
+	a.line(name, tags, doc)
 }
 
 // List answers `memo:list` (name "") and `memo:list:N`.
@@ -248,6 +232,9 @@ func List(c Call, name string) []byte {
 		}
 		return a.bytes()
 	}
+	if c.Env.Omitted != nil && c.Env.Omitted(name) {
+		return a.bytes()
+	}
 	a.nameLine(name)
 	var items []ql.Item
 	for _, f := range fs {
@@ -263,14 +250,15 @@ func List(c Call, name string) []byte {
 		}
 	}
 	for _, it := range items {
-		var tags, defs []string
+		var tags []string
 		if it.IsGlob() {
 			tags = append(tags, "matching=glob")
 		}
+		var doc string
 		if d, ok := c.Set.ValueDoc(name, it); ok && !strings.HasPrefix(name, "@") {
-			defs = append(defs, d.Text)
+			doc = d.Text
 		}
-		a.line(name+"="+it.Escape(escapeListed), tags, defs)
+		a.line(name+"="+it.Escape(escapeListed), tags, doc)
 	}
 	return a.bytes()
 }

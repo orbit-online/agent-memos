@@ -96,7 +96,7 @@
     x
 
 - rule: memo#layout/3
-  name: same scopes share one scope line, spelled as the first
+  name: same scopes share one scope line
   stores:
   - |
     -- a/pragmas --
@@ -115,6 +115,39 @@
     x
 
     y
+
+- rule: memo#layout/3
+  name: a scope line writes the scope of the block it precedes
+  # a and b have the same scope, spelled differently; c, ordered
+  # between them, separates their blocks.
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic={x,y}
+    before=c
+    -- a/instructions --
+    A
+    -- b/pragmas --
+    filter=topic={y,x}
+    after=c
+    -- b/instructions --
+    B
+    -- c/pragmas --
+    filter=topic=x activity=y
+    -- c/instructions --
+    C
+  lookup: "memo:get:topic=x activity=y"
+  answer: |
+    OK
+
+    SCOPE: topic={x,y}
+    A
+
+    SCOPE: topic=x activity=y
+    C
+
+    SCOPE: topic={y,x}
+    B
 
 - rule: memo#scope/6
   name: shared constraints first
@@ -345,6 +378,28 @@
 
     activity
     activity=writing # Text about how a tool works, once it no longer follows the tool
+    activity=authoring # Text that tells its reader what to do
+
+- rule: memo#listings/5
+  name: documentation from several stores is listed once, merged
+  stores:
+  - |
+    -- terms --
+    activity=writing Prose from the first store
+    activity=authoring Text that tells its reader what to do
+  - |
+    -- terms --
+    activity={writing} Prose about concepts and ideas that stands on its own
+    -- a/pragmas --
+    filter=activity={writing,authoring}
+    -- a/instructions --
+    x
+  lookup: "memo:list:activity"
+  answer: |
+    BROKEN: redocumented: store-2 activity=writing:6: documents activity=writing differently from store-1
+
+    activity
+    activity=writing # Prose about concepts and ideas that stands on its own
     activity=authoring # Text that tells its reader what to do
 
 - rule: memo#listings/2
