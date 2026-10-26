@@ -53,7 +53,7 @@ versions when it encodes the same store, with the same problems.
 
 A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
 ([Problems](#problems)). Everywhere in a store, lines end in a line ending
-([store model, Store terms](../memo.md#store-terms)).
+([store model, Store terms](../memo.md#store-terms)), read as a line feed.
 
 A store is a txtar archive. The rules below conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package at
@@ -103,10 +103,10 @@ than carriage return (0x0D).
    every key that starts with `@`, a value that is exactly `<<WORD` opens a
    **here-document**. The value of a here-document is the lines that follow, up
    to the first line that is exactly `WORD`. WORD is one or more bytes other
-   than space (0x20), tab (0x09) and line feed (0x0A). The line break before
-   that line is not part of the value. In a here-document, a line made of one or
-   more `\` and then a marker line loses one `\`. Nothing else in it is expanded
-   or escaped.
+   than space (0x20), tab (0x09) and line feed (0x0A). The line feed before that
+   line is not part of the value. In a here-document, a line made of one or more
+   `\` and then a marker line loses one `\`. Nothing else in it is expanded or
+   escaped.
 2. A here-document whose entry ends before its WORD line is a broken property.
 3. Outside here-documents, a line that is blank ([store model, Store
    terms](../memo.md#store-terms)) or starts with `#` is dropped when parsing.
@@ -158,7 +158,7 @@ language, Filters](../memo.md#filters)).
 | `import` | yes | A store name ([store model, Name](../memo.md#name)), imported under its deduced alias. |
 | any other key not starting with `@` | no | A store name, imported under the key as its alias. |
 
-The extension of an `@` key specifies whether it is an import.
+An extension that defines an `@` key specifies whether it is an import.
 
 ```
 -- store/imports --
@@ -198,7 +198,7 @@ priority=number
 
 ### `store/facets` and `store/terms`
 
-Both sections: each line is one definition. The extension of an `@` key
+Both sections: each line is one definition. An extension that defines an `@` key
 specifies whether it is a definition.
 
 `store/facets`: key-value lines defining attribute names ([store model,

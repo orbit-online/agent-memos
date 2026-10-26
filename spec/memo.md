@@ -566,8 +566,8 @@ runs the first of these that the store has:
    - `MEMO_MCP_META`: for a call through the Model Context Protocol at protocol
      version 2026-07-28 or later, the call's `_meta` object as JSON, when the
      call has one. Otherwise the injector's environment has no `MEMO_MCP_META`.
-   - `MEMO_BIN`: the directory that holds the scripts of the store, each as a
-     file named by the name of the script.
+   - `MEMO_BIN`: the directory that holds the scripts of the store, each as an
+     executable file named by the name of the script.
 3. The injector writes its attributes to standard output, one line each, in raw
    form ([Notifications](#notifications)). A line ending ([Store
    terms](#store-terms)) is not part of the attribute. A blank line ([Store
@@ -650,9 +650,9 @@ other memo. Its slug counts toward uniqueness within its store.
 
 A store or a memo may have properties whose names start with `@`. They are
 reserved for extensions. An implementation without an extension that defines
-them ignores them. That extension specifies whether one repeats. An extension
-property's value may be a memo reference. It resolves as any other memo
-reference does.
+them ignores them. An extension that defines them specifies whether one repeats.
+An extension property's value may be a memo reference. It resolves as any other
+memo reference does.
 
 ### Memo references
 
@@ -954,7 +954,7 @@ fix. `BROKEN:` report lines are about anything else, which the user has to fix.
    - `syntax`: it doesn't match the query language's `wattr` rule;
    - `type TYPE`: its value doesn't fit the type of its attribute name, TYPE
      ([Types](#types)).
-3. The answer to a call has one report line, `BROKEN: PROBLEM: DETAIL`, for each
+3. The answer to a call has a report line, `BROKEN: PROBLEM: DETAIL`, for every
    problem ([Query terms](#query-terms)) present in the call. PROBLEM is the
    name of the problem. DETAIL is printed last and names where the problem is.
    The implementation defines the form of DETAIL, beyond what the problem's
@@ -1007,8 +1007,9 @@ Only the listed filters of the result's memos count.
 5. The definition of an attribute name or of an attribute is the one that
    remains after merging stores ([Merging stores](#merging-stores)) for a value
    that reads the same ([Filters](#filters)). The definitions of an attribute
-   name that starts with `@`, and of its attributes, are listed only through its
-   extension ([Extensions](#extensions)). An empty definition isn't listed.
+   name that starts with `@`, and of its attributes, are listed only through an
+   extension that defines it ([Extensions](#extensions)). An empty definition
+   isn't listed.
 
 ```
 OK
@@ -1109,7 +1110,9 @@ An encoding defines the same meaning for what it specifies.
 2. An implementation reads a store, its filters included, at the version of the
    store. It reads notifications and lookups, and prints answers, at the newest
    version it supports. An answer never states its version. The implementation
-   defines how it reads a lookup written for an older version.
+   defines how it reads a lookup written for an older version. The
+   implementation defines how a filter is checked against a notification read at
+   another version.
 
 [^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and Evaluation of a
     Wide-Area Event Notification Service", *ACM Transactions on Computer
