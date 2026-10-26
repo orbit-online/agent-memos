@@ -571,11 +571,11 @@
   injected_problems: ["early date=tomorrow"]
 - rule: memo#store-problems
   name: an omitted attribute name leaves out its attributes
-  notification: "lang=go topic=a"
+  notification: "lang=go topic=a lang==x"
   injected: ["lang=rust"]
   omitted: [lang]
   attrs: ["topic=a"]
-  malformed: []
+  malformed: ["mistyped: lang=go", "syntax: lang==x"]
   injected_problems: []
 
 # Covers

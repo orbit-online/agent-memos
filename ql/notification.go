@@ -68,6 +68,7 @@ const (
 	Transport Reason = iota
 	Syntax
 	TypeMismatch
+	Mistyped // the type of the attribute name is omitted
 )
 
 // Malformed is a malformed attribute.
@@ -85,6 +86,8 @@ func (m Malformed) ReasonText() string {
 		return "transport"
 	case Syntax:
 		return "syntax"
+	case Mistyped:
+		return "mistyped"
 	}
 	return "type " + m.Type.String()
 }
@@ -103,7 +106,7 @@ type Call struct {
 // Read reads the written notification of a call and merges the injected
 // attributes into it. transmits reports which bytes the call's transport
 // can transmit; nil means all. Attributes with an omitted name are left
-// out, malformed or not.
+// out: injected ones silently, explicit ones as malformed.
 func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool) Call {
 	call := Call{InjectedNames: map[string]bool{}}
 	var explicit []Attr
@@ -115,16 +118,18 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 			continue
 		}
 		a, m, ok := e.readAttr(w, transmits, &call.Home)
-		if ok {
+		switch {
+		case ok && e.omitted(a.Name):
+			m = Malformed{Written: string(w), Name: a.Name, Reason: Mistyped}
+		case ok:
 			explicit = append(explicit, a)
 			replaced[a.Name] = true
 			continue
-		}
-		if m.Name != "" && len(w) > len(m.Name) && w[len(m.Name)] == '=' {
+		case m.Name != "" && len(w) > len(m.Name) && w[len(m.Name)] == '=':
 			replaced[m.Name] = true // Merging stores 4
 		}
-		if e.omitted(m.Name) {
-			continue
+		if m.Reason == TypeMismatch && e.omitted(m.Name) {
+			m.Reason = Mistyped
 		}
 		if !seen[m.Written] {
 			seen[m.Written] = true
@@ -146,9 +151,6 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		}
 	}
 	for _, a := range explicit {
-		if e.omitted(a.Name) {
-			continue
-		}
 		call.Notification.add(a)
 	}
 	return call
