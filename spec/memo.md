@@ -533,8 +533,10 @@ has is a problem ([Store problems](#store-problems), `import`).
 
 A type assigns an attribute name one of the query language's types
 ([Types](#types)). A store types an attribute name at most once. An
-attribute name that starts with `@` has no type in a store: its
-extension assigns it one ([Extensions](#extensions)).
+attribute name that starts with `@` has no type in a store: the
+extension it belongs to assigns one ([Extensions](#extensions)). A
+definition of such an attribute name, or an attribute with it, is never
+`untyped`.
 
 A definition of an attribute name ([Definitions](#definitions)), or an
 attribute from the value sources of its store ([Value

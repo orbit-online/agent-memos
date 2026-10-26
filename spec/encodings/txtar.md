@@ -54,8 +54,8 @@ minor versions when it encodes the same store, with the same problems.
 
 A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
 ([Problems](#problems)). Lines end in a line feed (0x0A). Everywhere in
-a store, at most one carriage return (0x0D) right before a line feed is
-ignored: a line ending in two carriage returns keeps one.
+a store, one carriage return (0x0D) right before a line feed is ignored,
+and only one: two carriage returns right before a line feed become one.
 
 A store is a txtar archive. The rules below conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
