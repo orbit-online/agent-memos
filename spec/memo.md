@@ -94,8 +94,8 @@ Informative. Why the language is shaped the way it is. Each requirement
 names the rules that follow from it.
 
 1. **Familiar notation.** Filters and notifications use notation that
-   people and agents already know. An instruction on the notation only
-   confirms existing expectations. ([Filters](#filters),
+   people and agents already know. Instructions on the notation only
+   confirm existing expectations. ([Filters](#filters),
    [Types](#types).)
 2. **Portability.** Instructions written for one implementation work in
    another, whatever format it stores them in. ([Lookups](#lookups),
