@@ -9,6 +9,7 @@ import (
 
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/internal/gen"
 	"github.com/orbit-online/agent-memos/ql"
 )
 
@@ -17,59 +18,12 @@ import (
 
 var env = ql.NewEnv(ql.DefaultTypes, "/home/u")
 
-// Scopes need constraints that collide to be narrower than each other,
-// so names come from a, b and any name, values from bytes x, y, a glob
-// byte and any other byte.
-var (
-	genName  = rapid.OneOf(rapid.SampledFrom([]string{"a", "b"}), rapid.StringOfN(rapid.RuneFrom([]rune("abc_.-")), 1, 2, -1))
-	genVByte = rapid.OneOf(rapid.SampledFrom([]byte("xy")), rapid.SampledFrom([]byte("xy*")), rapid.Byte().Filter(func(b byte) bool { return b != '\n' }))
-)
-
-func genItem(r *rapid.T) ql.Item {
-	var b []byte
-	var sp []bool
-	for range rapid.IntRange(1, 3).Draw(r, "len") {
-		c := genVByte.Draw(r, "c")
-		b = append(b, c)
-		sp = append(sp, c == '*' && rapid.Bool().Draw(r, "special"))
-	}
-	it := ql.Item{Bytes: string(b), Special: sp}
-	if !it.IsGlob() {
-		it.Special = nil
-	}
-	return it
-}
-
-var genConstraint = rapid.Custom(func(r *rapid.T) ql.Constraint {
-	c := ql.Constraint{Name: genName.Draw(r, "name"), Op: rapid.SampledFrom([]ql.Op{ql.Eq, ql.Ne}).Draw(r, "op")}
-	if rapid.IntRange(0, 2).Draw(r, "set") == 0 {
-		c.Value = ql.Value{Set: true}
-		for range rapid.IntRange(1, 3).Draw(r, "members") {
-			c.Value.Items = append(c.Value.Items, genItem(r))
-		}
-	} else {
-		c.Value = ql.Value{Items: []ql.Item{genItem(r)}}
-	}
-	return c
-})
-
 var genClause = rapid.Custom(func(r *rapid.T) Clause {
-	return Clause(rapid.SliceOfN(genConstraint, 0, 2).Draw(r, "clause"))
+	return Clause(rapid.SliceOfN(gen.Constraint, 0, 2).Draw(r, "clause"))
 })
 
 var genScope = rapid.Custom(func(r *rapid.T) Scope {
 	return Scope(rapid.SliceOfN(genClause, 1, 3).Draw(r, "scope"))
-})
-
-var genNotification = rapid.Custom(func(r *rapid.T) ql.Notification {
-	var as []ql.Attr
-	for range rapid.IntRange(0, 3).Draw(r, "n") {
-		as = append(as, ql.Attr{Name: genName.Draw(r, "name"), Value: rapid.Custom(func(r *rapid.T) string {
-			it := genItem(r)
-			return it.Bytes
-		}).Draw(r, "value")})
-	}
-	return ql.NewNotification(as...)
 })
 
 // holds reports whether a scope applies to a notification: one of its
@@ -87,7 +41,7 @@ func holds(s Scope, n ql.Notification) bool {
 func TestNarrowerIsSound(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		s, u := genScope.Draw(r, "s"), genScope.Draw(r, "t")
-		n := genNotification.Draw(r, "n")
+		n := gen.Notification.Draw(r, "n")
 		if Narrower(s, u) && holds(s, n) && !holds(u, n) {
 			r.Fatalf("%s is narrower than %s but holds alone for %v", s, u, n.Attrs())
 		}
@@ -116,7 +70,7 @@ func TestEverythingNarrowerThanGeneral(t *testing.T) {
 func TestAbsorptionKeepsMeaning(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		s := genScope.Draw(r, "s")
-		n := genNotification.Draw(r, "n")
+		n := gen.Notification.Draw(r, "n")
 		if holds(s, n) != holds(absorb(s), n) {
 			r.Fatalf("%s absorbs to %s, which differs on %v", s, absorb(s), n.Attrs())
 		}
@@ -220,7 +174,7 @@ func TestListingLinesCopyIntoCalls(t *testing.T) {
 		for i := range rapid.IntRange(1, 3).Draw(r, "memos") {
 			fmt.Fprintf(&b, "-- m%d/pragmas --\n", i)
 			for range rapid.IntRange(1, 2).Draw(r, "filters") {
-				f := ql.Filter{Constraints: rapid.SliceOfN(genConstraint, 1, 2).Draw(r, "constraints")}
+				f := ql.Filter{Constraints: rapid.SliceOfN(gen.Constraint, 1, 2).Draw(r, "constraints")}
 				// A txtar store is UTF-8, and has no form for a carriage
 				// return.
 				if g, ds := ql.ParseFilter([]byte(f.String())); len(ds) > 0 || len(ql.Check(g, ql.DefaultTypes)) > 0 ||
