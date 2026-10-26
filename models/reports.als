@@ -7,9 +7,9 @@
 module reports
 
 // ---------------------------------------------------------------------
-// Reports 4: "A line feed in a report line's ATTRIBUTE or DETAIL is
-// printed as `\n`, so every report line is one line." Nothing else is
-// escaped. Bytes by class: a letter, `\`, `n`, and the line feed.
+// Reports 4: "A line feed in the ATTRIBUTE or DETAIL of a report line
+// is printed as `\n`, so every report line is one line." Nothing else
+// is escaped. Bytes by class: a letter, `\`, `n`, and the line feed.
 
 abstract sig Ch {}
 one sig A, Bs, N, LF extends Ch {}
@@ -24,27 +24,26 @@ pred printed[src, out: seq Ch] {
   }
 }
 
-// Reports 3: "The answer to a call has one report line, `BROKEN:
-// PROBLEM: DETAIL`, for each problem ... present in the call".
-// Problems here share their name and differ by detail; two problems
-// are one problem only when their details are.
+// Reports 3: "The answer to a call has a report line, `BROKEN: PROBLEM:
+// DETAIL`, for every problem ... present in the call". Reports 4:
+// "`BROKEN:` lines are compared as printed, without the line feed that
+// ends them. Identical `BROKEN:` lines are printed once." Problems here
+// share their name and differ by detail, so two of them share one line
+// when their details print alike.
 sig Problem { detail: one Detail }
-pred oneLine[p, q: Problem] { p.detail.text = q.detail.text }
 pred printAlike[p, q: Problem] {
   some o: Detail | printed[p.detail.text, o.text] and printed[q.detail.text, o.text]
 }
+pred oneLine[p, q: Problem] { printAlike[p, q] }
 
 // Two problems with different details keep a report line each.
+// KNOWN: Reports 4 dedupes identical printed lines:
+// a detail with a line feed and one with
+// a literal `\n` print alike, and the answer has one line for both.
 assert noReportLost {
   all p, q: Problem | oneLine[p, q] implies p.detail.text = q.detail.text
 }
-check noReportLost for 3 but 4 seq
-
-// Two problems print alike and both are reported: a detail with a line
-// feed and one with a literal `\n`.
-run printAlikeBothReported {
-  some p, q: Problem | printAlike[p, q] and not oneLine[p, q]
-} for 3 but 4 seq
+check noReportLost for 3 but 4 seq expect 1
 
 // Every printed report line is one line.
 assert printedHasNoLineFeed {

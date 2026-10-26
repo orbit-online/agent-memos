@@ -7,10 +7,10 @@
 module listings
 
 // Listings 3: "Lines are ordered by the first listed filter that names
-// them: by the store order of its memo (store model, Memo order), then
-// by its place among that memo's filters (store model, Pragmas 1).
-// Lines first named by the same filter are ordered by its constraints,
-// then by the order of a set's members." Output requirements 3
+// them: by the store order of its memo (Memo order), then by its place
+// among the filters of that memo (Pragmas 1). Lines first named by the
+// same filter are ordered by its constraints, then by the order of the
+// members of a set." Output requirements 3
 // (Determinism): "The same call over the same stores in the same store
 // order prints the same bytes."
 

@@ -1,6 +1,7 @@
 /*
  * spec/encodings/txtar.md Syntaxes, Key-value: keys, the key escape,
- * comments and marker lines; the `terms` split of value and definition.
+ * comments and marker lines; `store/docs` 2, where an attribute ends
+ * and its documentation starts.
  *
  * Byte classes: a letter, `\`, `#`, `=`, `-`, space (0x20), and every
  * other White_Space byte (tab included). Values here are inline: "A
@@ -18,7 +19,8 @@ one sig K, Bs, Hash, Eq, D, Sp, W extends Ch {}
 fun one_[c: Ch]: seq Ch { 0 -> c }
 
 pred marker[s: seq Ch] { lines/marker[s, D, Sp, Sp + W] }
-// Key-value 3 and 4: comments and blank lines are dropped.
+// Key-value: "Outside a here-document, a line that is blank ... or
+// starts with `#` is dropped when parsing."
 pred comment[s: seq Ch] { s[0] = Hash }
 pred blank[s: seq Ch] { s.elems in Sp + W }
 
@@ -55,21 +57,22 @@ assert keyValueRoundTrips {
 check keyValueRoundTrips for 3 but 10 seq, 5 int
 
 // ---------------------------------------------------------------------
-// `terms`: "The value ends at the first space or tab that isn't escaped,
-// so a space in it is `\ `." A value as a filter writes it, escapes
-// included, then optionally a space and a definition.
+// `store/docs` 2: "The attribute name or attribute ends at the first
+// space or tab that isn't escaped, so a space in a value is `\ `." A
+// value as a filter writes it, escapes included, then optionally a
+// space and the rest of the line (`#` and the documentation, 3).
 
 sig Term { tv: seq Ch, tesc: set Int, tdef: seq Ch, tline: seq Ch }
 fact {
   all t: Term {
     some t.tv and #t.tv <= 4 and #t.tdef <= 3
     escapes[t.tv, t.tesc, Bs]
-    all i: t.tv.inds | t.tv[i] = Sp implies sub[i, 1] in t.tesc
+    all i: t.tv.inds | t.tv[i] in Sp + W implies sub[i, 1] in t.tesc
     some t.tdef implies t.tline = t.tv.append[one_[Sp]].append[t.tdef] else t.tline = t.tv
   }
 }
 fun valueEnd[t: Term]: lone Int {
-  min[{ k: t.tline.inds | t.tline[k] = Sp and sub[k, 1] not in t.tesc }]
+  min[{ k: t.tline.inds | t.tline[k] in Sp + W and sub[k, 1] not in t.tesc }]
 }
 // The value comes back whole: the split is where the writer put it.
 assert termSplitIsExact {

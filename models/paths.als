@@ -1,11 +1,11 @@
 /*
- * spec/memo.md Types, `path`; Notifications 4.
+ * spec/memo.md Types, `path`; Notifications 3.
  *
  * A path is a root (`/` or `~`) and a sequence of elements. The home
  * directory is `/home/u`. `path`: "A leading `~` denotes the home
- * directory ... Before matching, the implementation replaces it with
- * that directory, in the `path` values of filters, as read (Filters),
- * and of notifications alike".
+ * directory ... Before matching, the implementation replaces the
+ * leading `~` of every `path` value in a filter or notification, as
+ * read (Filters), with the home directory".
  *
  * Path globs here are a literal path, optionally followed by a trailing
  * `/**`. `path`: "A trailing `/**` matches the directory itself (`/`
@@ -69,10 +69,10 @@ assert starStarMatchesItself {
 }
 check starStarMatchesItself for 3 but 5 seq
 
-// `path`: with the problem `home`, "a `path` value starting with `~`
-// makes a filter cover and overlap no notification, and makes a
-// notification attribute malformed", so it is omitted (Notifications 4)
-// and no constraint on `path` holds (Covers 4). What is satisfied then
+// `path`: with the problem `home`, "a filter with a `path` value
+// starting with `~` covers and overlaps no notification. A notification
+// attribute with such a value is malformed", so it is omitted
+// (Notifications 3) and no constraint on `path` holds (Covers 4). What is satisfied then
 // is a subset of what is satisfied with the home directory known, `!=`
 // included.
 pred satisfiedBroken[g: Pattern, p: Path] {

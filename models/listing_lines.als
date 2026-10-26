@@ -1,17 +1,18 @@
 /*
  * spec/memo.md Listings 4: how a listing line splits into its text,
- * its tags and its definition.
+ * its tags and its documentation.
  *
- * "A comment starts with exactly ` # ` after the line ... When the line
- * has tags, the comment then has `[KEY=VALUE ...]`, the tags separated
- * by spaces. A space follows the brackets when a definition follows.
- * The rest of the comment is a definition."
+ * "A comment starts with exactly ` # ` after the line, with no
+ * alignment across lines. It may open with **tags**: `KEY=VALUE` pairs
+ * in brackets, separated by spaces (`[KEY=VALUE ...]`). ... A space
+ * follows the brackets when documentation follows. The rest of the
+ * comment is documentation."
  *
  * The text before the comment is a listing line as Listings 1 and 2
  * print it: every space in it is escaped (`\ `), since space is reserved
  * (query language, Filters), and so is every `#` (Listings 2).
- * Definitions are prose: any bytes but line feeds (store model,
- * Definitions 2).
+ * Documentation is prose: any bytes but line feeds and carriage returns
+ * (store model, Documentation 2). The model calls it `def`.
  */
 // RENDER: L=a Sp=␣ Hash=# LBr=[ RBr=] Bs=\\ Eq==
 // HIDE: Ch L Sp Hash LBr RBr Bs Eq
@@ -45,7 +46,7 @@ fact lines {
     l.hasTags in l
     no l.hasTags implies no l.tags
     some l.hasTags implies (some l.tags and l.tags.elems in L + Eq + Sp)
-    // definitions hold no line feed (not modelled)
+    // documentation holds no line feed (not modelled)
     // Listings 4: the printed line
     let tagPart = (some l.hasTags implies one_[LBr].append[l.tags].append[one_[RBr]] else none -> none),
         gap = (some l.hasTags and some l.def implies one_[Sp] else none -> none) |
@@ -55,7 +56,7 @@ fact lines {
   }
 }
 
-// Listings 4: "A definition that starts with `[` is printed with a `\`
+// Listings 4: "Documentation that starts with `[` is printed with a `\`
 // before it."
 fun printedDef[l: Line]: seq Ch {
   l.def[0] = LBr implies one_[Bs].append[l.def] else l.def
@@ -87,9 +88,9 @@ assert firstSeparatorEndsText {
 check firstSeparatorEndsText for 2 but 13 seq, 5 int
 
 // A comment that starts with `[` and closes it with `]` has tags. Without
-// Listings 4's `\` before a definition that starts with `[`, a line
-// without tags whose definition starts with a bracketed word (`topic #
-// [draft] notes`) would read as tags followed by a definition.
+// Listings 4's `\` before documentation that starts with `[`, a line
+// without tags whose documentation starts with a bracketed word (`topic #
+// [draft] notes`) would read as tags followed by documentation.
 assert bracketMeansTags {
   all l: Line | (some l.hasTags or some l.def) implies
     let c = add[#l.text, 3] |

@@ -108,10 +108,10 @@ assert setExample {
 }
 check setExample for 4 but 2 Scope
 
-// Scope 4: "A clause narrower than another clause of the same scope is
-// dropped. Of two that are each narrower than the other, the clause of
-// the later filter is dropped." Dropping keeps the scope's meaning
-// (absorption law).
+// Scope 4: "A clause is dropped when, taken as a scope of its own, it is
+// narrower than another clause of the same scope. When two clauses are
+// each narrower than the other, the clause of the later filter is
+// dropped." Dropping keeps the scope's meaning (absorption law).
 pred clauseNarrowerAll[c, d: Clause] {
   all p: picks[c] | some q: picks[d] | clauseNarrower[c, p, d, q]
 }

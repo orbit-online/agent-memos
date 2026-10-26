@@ -9,7 +9,8 @@
  * - A glob is an atom that matches an arbitrary set of values. Globs
  *   are left out of ordered types and ordering constraints (Types).
  * - A notification is a relation from attribute names to values: a set
- *   of attributes, several per attribute name allowed (Notifications 3).
+ *   of attributes, several per attribute name allowed (Query
+ *   terminology, Attribute name; Notifications 2).
  * - A single-valued notification picks one value per attribute name.
  *   Every constraint names one attribute name, so a filter covers a
  *   notification exactly when, for each attribute name it constrains,
@@ -161,7 +162,7 @@ pred closedInstance {
 }
 run closedInstance for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif expect 1
 
-// Query requirements 6 (Monotonicity): "Adding an attribute to a
+// Query requirements 7 (Monotonicity): "Adding an attribute to a
 // notification never removes a memo that would otherwise be covered."
 assert monotonicity {
   allSV implies all m: Memo, n1, n2: Notif | n1.a in n2.a and memoCoversLit[m, n1] implies memoCoversLit[m, n2]
@@ -169,7 +170,7 @@ assert monotonicity {
 check monotonicity for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
 // Store model Merging stores 4, which replaced the caveat in
-// Query requirements 6: "the explicit attributes with that attribute
+// Query requirements 7: "the explicit attributes with that attribute
 // name replace the injected attributes of the last claimant". That
 // removes an attribute as well as adding one, so monotonicity doesn't
 // cover it. An instance: replacing an injected attribute stops a filter
@@ -181,21 +182,21 @@ pred replacementBreaksMonotonicity {
 }
 run replacementBreaksMonotonicity for 4 expect 1
 
-// Query requirements 6: "Overlaps is not monotone, by design: a
+// Query requirements 7: "Overlaps is not monotone, by design: a
 // notification with more attributes has fewer completions."
 pred overlapsNotMonotone {
   some f: Filter, n1, n2: Notif | n1.a in n2.a and overlaps[f, n1] and not overlaps[f, n2]
 }
 run overlapsNotMonotone for 4 expect 1
 
-// Query requirements 4 (Gating on demand): "A filter that constrains a
+// Query requirements 5 (Gating on demand): "A filter that constrains a
 // facet can only cover notifications containing that facet."
 assert gating {
   allSV implies all f: Filter, n: Notif | coversLit[f, n] implies f.cs.name in names[n]
 }
 check gating for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
-// Query requirements 7 (Union): "The memos that cover a notification
+// Query requirements 8 (Union): "The memos that cover a notification
 // are the union of the memos that cover each of its single-valued
 // notifications".
 assert union {
@@ -256,10 +257,11 @@ assert twoEquals {
 }
 check twoEquals for 4
 
-// Lookups 4: "with the filters `arch=amd64 topic=x` and `topic=y`
-// and the injected attribute `arch=arm64`, `` `memo:list:topic` ``
-// lists `y` and not `x`." Listed filters overlap the injected
-// notification.
+// Lookups 4: "The listed filters are the filters that overlap the
+// notification whose attributes are the injected attributes of the
+// call." With the filters `arch=amd64 topic=x` and `topic=y` and
+// the injected attribute `arch=arm64`, `` `memo:list:topic` `` lists
+// `y` and not `x`.
 assert listedFiltersExample {
   all f1, f2: Filter, inj: Notif, arch, topic: Name, amd64, arm64, x, y: Value |
     (arch != topic and amd64 != arm64
@@ -271,10 +273,10 @@ assert listedFiltersExample {
 }
 check listedFiltersExample for 4
 
-// Notifications 4: "A malformed explicit attribute is omitted." Store
-// model Merging stores 4: "A malformed explicit attribute whose attribute
-// name can be read ... replaces them too." By monotonicity (Query
-// requirements 6), the memos that cover the notification are then a
+// Notifications 3: "The implementation omits a malformed attribute."
+// Store model Merging stores 4: "A malformed explicit attribute whose
+// written attribute starts with an attribute name (Notifications 1) and
+// then `=` replaces them too." By monotonicity (Query requirements 7), the memos that cover the notification are then a
 // subset of those that cover the correct one. Explicit E, injected I;
 // the malformed attribute is (nm, bad).
 fun effective[e, i: Name -> Value]: Name -> Value { e + (i - (e.Value -> Value)) }

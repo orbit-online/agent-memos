@@ -4,8 +4,8 @@
 module order4
 open order
 
-// store model Pragmas 2: ordered before "unless the two are in one
-// cycle". Some order is always allowed.
+// store model Pragmas 2: ordered before only when "the other isn't
+// placed before it in the same way". Some order is always allowed.
 assert someOrderAllowed4 { some x: Ord | allowed[x] }
 check someOrderAllowed4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
 

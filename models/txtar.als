@@ -1,6 +1,6 @@
 /*
  * spec/encodings/txtar.md: the marker-line escape (Free-form, Key-value
- * 1) and entry-name problems (Entry names 2 and 4, Problems).
+ * 1) and entry-name problems (Entry names 2 to 5, Problems).
  */
 // RENDER: D=- S=␣ W=⇥ B=\\ X=x EStore=store/ EGo=go/ EInstr=instructions/ EAt=@a/
 // HIDE: Ch D S W B X Elem EStore EGo EInstr EAt
@@ -64,27 +64,22 @@ check wordIsNeverMarker for 3 but 9 seq, 5 int
 //
 // Entries are named from a small vocabulary: the store section `store`,
 // the slug `go`, the memo section `instructions`, and the author element
-// `@a`.
+// `@a`. Entry names 3: an entry with an `@` element is ignored beyond
+// Entry names 1 and 2. Entry names 5: "Every other entry is a problem
+// unless this spec defines it", the problem `entry`, which omits "The
+// entry". `a` beside `a/b` is no problem.
 
 abstract sig Elem {}
 one sig EStore, EGo, EInstr, EAt extends Elem {}
 
 sig Entry { name: seq Elem }
-fact {
-  all e: Entry {
-    some e.name and not e.name.hasDups
-    // Every entry but an author's is a section this spec defines: the
-    // store section `store`, or `go/instructions`.
-    not atEntry[e] implies (e.name = 0 -> EStore or e.name = 0 -> EGo + 1 -> EInstr)
-  }
-}
+fact { all e: Entry | some e.name and not e.name.hasDups }
 
 pred atEntry[e: Entry] { EAt in e.name.elems }
+// The entries this spec defines: the store section `store`, and
+// `go/instructions`.
+pred defined[e: Entry] { e.name = 0 -> EStore or e.name = 0 -> EGo + 1 -> EInstr }
 pred twice[e1, e2: Entry] { e1 != e2 and e1.name = e2.name }
-// `a` beside `a/b`: e1's name is a proper prefix of e2's.
-pred beside[e1, e2: Entry] {
-  #e1.name < #e2.name and e1.name = e2.name.subseq[0, sub[#e1.name, 1]]
-}
 
 // The slug an entry name starts with, when it has one: `SLUG/...` with
 // SLUG neither a store section nor an `@` element (Entry names 3 and 4).
@@ -99,23 +94,16 @@ fun taken[es: set Entry]: set Entry {
   { e: es | no f: es | twice[e, f] and f in eo/nexts[e] }
 }
 
-// Problems. `duplicate-entry`: "Nothing." `entry`, for `a` beside
-// `a/b`: "those of the two that are `@` entries, if any; otherwise the
-// memo `a` when `a` is a store section; otherwise both." The vocabulary
-// has no non-`@` pair, so only the first case is reachable here.
+// Problems. `duplicate-entry`: "Nothing." `entry`: "The entry."
 fun leftOut[es: set Entry]: set Entry {
-  { e: taken[es] | some a, b: taken[es] | beside[a, b] and e in a + b and
-      (some (a + b) & { x: Entry | atEntry[x] }
-        implies atEntry[e]
-        else (a.name = 0 -> EStore implies some slugOf[e] and slugOf[e] = a.name[0]
-              else e in a + b)) }
+  { e: taken[es] | not atEntry[e] and not defined[e] }
 }
 
-// An `@` entry, given twice or beside another entry, never costs an
-// entry that isn't one. Under the old rows `go/@a` given twice cost
-// the memo `go`.
+// An `@` entry, given twice or beside other entries, never costs an
+// entry this spec defines: each keeps its last entry. Under the old
+// rows `go/@a` given twice cost the memo `go`.
 assert atNeverCostsMore {
-  all es: set Entry | no e: leftOut[es] | not atEntry[e]
+  all es: set Entry, e: es | defined[e] implies some t: taken[es] - leftOut[es] | t.name = e.name
 }
 check atNeverCostsMore for 4 but 3 seq
 

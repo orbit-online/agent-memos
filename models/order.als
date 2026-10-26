@@ -2,7 +2,8 @@
  * spec/memo.md Order 1 to 3, against Output requirements 3 and 4.
  *
  * Blocks are the memos in the result; `Hidden` memos are the memos
- * outside the result, which order only through store model Pragmas 2.
+ * outside the result, neither absent nor omitted, which order only
+ * through store model Pragmas 2.
  * Blocks are ranked by store order (store model, Memo order). Scopes are
  * atoms with a strict partial order `broader` (Scope 2; output.als checks
  * that the narrower check is transitive), one atom per scope after
@@ -50,18 +51,17 @@ fact setup {
 
 fun pos[x: Ord, b: Block]: Int { x.o.idxOf[b] }
 
-// store model Pragmas 2: "A memo is **ordered before** another when it
+// store model Pragmas 2: "A memo is **placed before** another when it
 // has a `before` pragma referring to the other, or the other has an
-// `after` pragma referring to it". `prec` holds X->A when X has to come
+// `after` pragma referring to it." `prec` holds X->A when X is placed
 // before A.
 fun prec: Memo -> Memo { ~afterP + beforeP }
-// store model Pragmas 2: "Memos whose `before` and `after` pragmas
-// place each before the other, directly or through other such memos,
-// form a **cycle**." Ordered before: "directly or through other such
-// memos, unless the two are in one cycle."
-// Order 1: "When a memo is ordered before another (store model,
-// Pragmas) and both are in the result, the memo is printed before the
-// other."
+// store model Pragmas 2: "A memo is **ordered before** another when it
+// is placed before the other, directly or through other memos, and the
+// other isn't placed before it in the same way. Memos placed before
+// each other in that way form a **cycle**."
+// Order 1: "When a memo is ordered before another (Pragmas 2) and both
+// are in the result, the memo is printed before the other."
 fun ord: Block -> Block { { a, b: Block | a -> b in ^prec and b -> a not in ^prec } }
 pred allowed[x: Ord] { all a, b: Block | a -> b in ord implies pos[x, a] < pos[x, b] }
 
@@ -70,11 +70,11 @@ pred allowed[x: Ord] { all a, b: Block | a -> b in ord implies pos[x, a] < pos[x
 fun lines[x: Ord]: Int {
   add[1, #{ i: x.o.inds - 0 | x.o[i].scope != x.o[sub[i, 1]].scope }]
 }
-// Order 2: "The answer's scopes form a tree. `general` is the root. The
-// candidate parents of a scope are the other scopes in the answer that
-// it is narrower than (Scope 2). Its parent is a candidate that no
-// other candidate is narrower than. The place of a scope in store order
-// is that of its earliest memo (store model, Memo order). When several
+// Order 2: "The scopes in the answer form a tree. `general` is the
+// root. The place of a scope in store order is that of its earliest
+// memo (Memo order). The candidate parents of a scope are the other
+// scopes in the answer that it is narrower than (Scope 2). Its parent
+// is a candidate that no other candidate is narrower than. When several
 // candidates qualify, the parent is the one earliest in store order.
 // Siblings are ordered by store order."
 fun place[s: Sc]: Block { bo/min[scope.s] }
@@ -90,7 +90,8 @@ pred preBefore[s, t: Sc] {
     some a: s.*par, b: t.*par | a != b and a.par = b.par and placedBefore[a, b])
 }
 // Order 3: "A block **waits on** another block that is ordered before it
-// and not yet printed. A block is available when it waits on no block. The current scope is the scope of the block printed last.
+// and not yet printed. A block is **available** when it waits on no
+// block. The **current scope** is the scope of the block printed last.
 // Before the first block there is no current scope. The next block is
 // the earliest available block, in store order, of the current scope.
 // When the current scope has none, the next block is the earliest
@@ -151,8 +152,8 @@ fun scopeOrd: Sc -> Sc { { s, t: Sc | s != t and some a: scope.s, b: scope.t | a
 
 // ---------------------------------------------------------------------
 
-// store model Pragmas 2: ordered before "unless the two are in one
-// cycle". Some order is always allowed.
+// store model Pragmas 2: ordered before only when "the other isn't
+// placed before it in the same way". Some order is always allowed.
 assert someOrderAllowed { some x: Ord | allowed[x] }
 check someOrderAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // Output requirements 3 (Determinism): Order 1 to 3 pick one order.
@@ -161,10 +162,10 @@ check oneFinalOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // Order 3's procedure prints an order 1 allows.
 assert finalIsAllowed { all x: Ord | final[x] implies allowed[x] }
 check finalIsAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// store model Pragmas 2: ordered before "directly or through other such
-// memos, unless the two are in one cycle". Two blocks joined by pragmas
-// through any memos, a cycle included, keep their order unless they are
-// in one cycle.
+// store model Pragmas 2: ordered before when "placed before the other,
+// directly or through other memos, and the other isn't placed before it
+// in the same way". Two blocks joined by pragmas through any memos, a
+// cycle included, keep their order unless they are in one cycle.
 assert orderIsTransitive {
   all x: Ord, a, c: Block, m: Memo |
     (final[x] and a -> m in ^prec and m -> c in ^prec and c -> a not in ^prec)

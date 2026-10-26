@@ -34,8 +34,8 @@ one sig BP, BColon, BHash, BBq, BBs, BSp, BEq, BBang, BStar, BBrace extends Byte
 fun namechar: set Byte { BP + BColon + BHash }
 // Filters, `char`: any byte but HTAB LF SP * , ? [ \ ] { }
 fun char: set Byte { BP + BColon + BHash + BBq + BEq + BBang }
-// Filters: "Only the bytes the notation uses, line feed, and `[` and
-// `]`, are reserved": space and tab, line feed, = ! < >, \ , { } * ?,
+// Filters: "The reserved bytes are line feed, `[`, `]` and the bytes
+// the notation uses": space and tab, line feed, = ! < >, \ , { } * ?,
 // [ ].
 fun reserved: set Byte { BSp + BEq + BBang + BBs + BStar + BBrace }
 // Notifications, `wfirst`: `namechar` or an escape. `wchar`: any byte
@@ -80,9 +80,8 @@ pred reads[t: Text, r: Read] {
 }
 
 // output Listings 2, for a value: "VALUE is the value as read. Every
-// reserved byte (query language, Filters) in it that is literal is
-// escaped, at any position. A backtick is escaped too (query language,
-// Lookups 1), and so is `#` (4). Nothing else is escaped." So a glob's
+// reserved byte (Filters) in it that is literal is escaped, at any
+// position. A backtick is escaped too (Lookups 1), and so is `#` (4). Nothing else is escaped." So a glob's
 // literal `*` and `?` are escaped and its special ones aren't.
 pred listed[t: Text, r: Read] {
   reads[t, r]

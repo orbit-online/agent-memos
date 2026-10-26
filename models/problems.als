@@ -4,7 +4,7 @@
  * removes instructions from what the implementation prints: it never
  * adds one or changes the text of one."
  *
- * For a key that doesn't repeat, txtar Key-value 6: "the implementation
+ * For a key that doesn't repeat, txtar Key-value 4: "the implementation
  * uses the last line ... Earlier lines are not checked." Stating it more
  * than once is the txtar problem `duplicate-property`, for which
  * "Nothing" is omitted. The promise is read

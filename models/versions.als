@@ -1,57 +1,32 @@
 /*
- * spec/memo.md Reading a store, against Version problems.
+ * spec/memo.md Versions 1, against the `version` row of Store problems.
  *
- * Versions are pairs of small numbers. An implementation reads memo and
- * encoding versions up to a highest minor per major it supports, and
- * prints one output version, its own (Output versions 2).
+ * A version is a pair of small numbers, or missing. An implementation
+ * supports a set of versions (Versions 1). One version covers the
+ * memo specification and its encodings (txtar Versions).
  */
 module versions
 
-sig Store {
-  memoMajor, memoMinor, outMajor, outMinor, encMajor, encMinor: one Int
-}
-one sig Impl {
-  memoMax: Int -> lone Int,   // major -> highest minor read
-  outMajor, outMinor: one Int,
-  encMax: Int -> lone Int
-}
+sig Store { major, minor: lone Int }
+one sig Impl { supports: Int -> Int }
 fact smallVersions {
-  all s: Store | s.(memoMajor + memoMinor + outMajor + outMinor + encMajor + encMinor) in 0 + 1 + 2
-  Impl.(outMajor + outMinor) in 0 + 1 + 2
-  Impl.memoMax in (0 + 1 + 2) -> (0 + 1 + 2)
-  Impl.encMax in (0 + 1 + 2) -> (0 + 1 + 2)
+  all s: Store | (some s.major iff some s.minor) and s.(major + minor) in 0 + 1 + 2
+  Impl.supports in (0 + 1 + 2) -> (0 + 1 + 2)
 }
 
-// Reading a store 1: a memo version or output version "of a major
-// version the implementation doesn't support"
-pred rule1[s: Store] { s.memoMajor not in Impl.memoMax.Int or s.outMajor != Impl.outMajor }
-// 2: "supports only older minor memo versions of the same major"
-pred rule2[s: Store] { s.memoMajor in Impl.memoMax.Int and s.memoMinor > Impl.memoMax[s.memoMajor] }
-// 3: "prints only an older minor output version"
-pred rule3[s: Store] { s.outMajor = Impl.outMajor and s.outMinor > Impl.outMinor }
-// 4: "can't read the store's encoding version", "a newer minor encoding
-// version too"
-pred rule4[s: Store] { s.encMajor not in Impl.encMax.Int or s.encMinor > Impl.encMax[s.encMajor] }
+pred missing[s: Store] { no s.major }
+pred supported[s: Store] { some s.major and s.major -> s.minor in Impl.supports }
 
-pred rejected[s: Store] { rule1[s] or rule3[s] or rule4[s] }
+// Reading A, Versions 1: "It rejects a store whose version it doesn't
+// support". A missing version is none it supports.
+pred leftOutA[s: Store] { not supported[s] }
+// Reading B, by the problem's row: "The version of the store is
+// missing, isn't of the form `MAJOR.MINOR`, or is one the
+// implementation doesn't support". Omitted: "The store." Every version
+// here has the form.
+pred leftOutB[s: Store] { missing[s] or not supported[s] }
 
-// Which stores get a `version` problem: 2 ("The store also has a
-// `version` problem") and 5 ("A rejected store has a `version`
-// problem").
-pred versionProblem[s: Store] { rejected[s] or rule2[s] }
-
-// Which stores are left out, reading A: what Reading a store states. 1,
-// 3 and 4 reject the store; 2 uses a store with a newer minor memo
-// version "unless 1, 3 or 4 rejects it", with a `version` problem.
-pred leftOutA[s: Store] { rejected[s] }
-// Reading B: by the problem's name. Version problems' `version`
-// row: "A version is missing, malformed or unsupported (Reading a
-// store)." Omitted: "The store. For a newer minor memo version (Reading
-// a store 2): nothing."
-pred leftOutB[s: Store] { versionProblem[s] and not (rule2[s] and not rejected[s]) }
-
-// The two readings agree: a store is rejected exactly when the row
-// omits it.
+// The two readings agree.
 assert versionProblemReadingsAgree {
   all s: Store | leftOutA[s] iff leftOutB[s]
 }

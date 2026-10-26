@@ -61,20 +61,20 @@ and Show draws the instance.
 
 | Model | Spec | What it covers |
 |---|---|---|
-| `query_language.als` | Query language | Covers, Overlaps and a shortcut for it, Query requirements 4, 6 and 7, Notifications 4 |
+| `query_language.als` | Query language | Covers, Overlaps and a shortcut for it, Query requirements 5, 7 and 8, Notifications 3 |
 | `written_form.als` | Query language, Output | Listing lines and the written form of lookups and calls, as bytes |
 | `output.als` | Output | Scope 2 to 5: the narrower check, absorption, sameness |
 | `listings.als` | Output | Listings 3 against Output requirements 3 |
 | `txtar.als` | encodings/txtar.md | The marker-line escape; entry-name problems with `@` entries |
-| `versions.als` | Versions | Reading a store against the `version` problem |
+| `versions.als` | Versions | Versions 1 against the `version` problem |
 | `store_model.als` | Store model, encodings/txtar.md | `duplicate-store`'s self-reference, deduced aliases, memo references |
 | `paths.als` | Query language | `~` expansion against path values, globs and `!=`; the `home` problem |
 | `order.als` | Output | Order 1 to 3 over three blocks and all six orders, against Output requirements 3 and 4 and the exact order the procedure replaced |
 | `order4.als` | Output | `order.als`'s checks over four blocks and all 24 orders |
 | `problems.als` | Store model, encodings/txtar.md | Store problems' left-out parts against "it never adds one", properties given twice |
 | `reports.als` | Output | Report lines as printed; telling them from the rest of an answer |
-| `listing_lines.als` | Output | Listings 4: splitting a listing line into text, tags and definition |
-| `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `terms` split |
+| `listing_lines.als` | Output | Listings 4: splitting a listing line into text, tags and documentation |
+| `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `store/docs` split |
 | `globs.als` | Query language | String and path globs against the examples in Types |
 
 `lines.als` holds the marker-line and escape rules the models share. It
@@ -156,8 +156,9 @@ encoding changes.
    Order 3's choices is a total order on distinct blocks, since
    pre-order is total on distinct scopes. `orderIsTransitive`
    restates how `ord` encodes store model Pragmas 2.
-4. `versions` `versionProblemReadingsAgree`: reading B minus the
-   newer-minor case is reading A, by propositional logic alone.
+4. `versions` `versionProblemReadingsAgree`: a missing version is
+   one the implementation doesn't support, by propositional logic
+   alone.
 5. `store_model` `referenceReadsBack`: a slug has no `/`, so the last
    `/` is the one between alias and slug.
 6. `paths` `formsAgree`: matching sees only the expanded path, so two
@@ -165,9 +166,9 @@ encoding changes.
 7. `problems` `promise`: a property given twice takes its last
    occurrence and `duplicate-property` omits nothing, so both
    readings are the same store.
-8. `reports` `noReportLost`: Reports 1 and 3 give a line per
-   problem, so different details never share one.
-   `printAlikeBothReported` shows the case the old rule lost.
+8. `txtar` `atNeverCostsMore`: `entry` omits only entries this spec
+   doesn't define that aren't `@` entries, so a defined entry is never
+   omitted.
 9. `written_form` `listedNameFitsLookup`: `namechar` has no backtick,
    and the written form uses `name`, so every name fits.
 10. `globs`: the spec's examples run against a reference matcher. They
@@ -177,9 +178,8 @@ encoding changes.
 
 1. output Order over five blocks or more: one check ran into a
    15-minute timeout.
-2. output Listings 5 and 6: where definitions come from, and the
-   continuation lines.
-3. store-model Definitions and Absent memos.
+2. output Listings 5: where documentation comes from.
+3. store-model Documentation and Absent memos.
 4. txtar here-documents beyond the WORD line and the marker-line escape.
 5. Globs mixed into an element (`a*b/c`), and `?` against multi-byte
    UTF-8 characters.

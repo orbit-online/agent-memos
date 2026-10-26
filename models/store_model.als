@@ -13,7 +13,8 @@ module store_model
 // same name as one before it in store order", omitted: "The later
 // store". The rule refers to itself: whether a store is omitted
 // depends on which earlier stores are. The checks ask whether that has
-// exactly one answer.
+// exactly one answer. A store without a name is omitted as a whole
+// (`store`), and so is one with a `version` problem.
 
 sig SName {}
 sig LStore { rank: one Int, sname: lone SName, versionBroken: lone LStore }
@@ -24,7 +25,7 @@ fact {
 
 pred leftOut[out: set LStore] {
   all s: LStore | s in out iff
-    (some s.versionBroken
+    (some s.versionBroken or no s.sname
      or some t: LStore - out | t.rank < s.rank and some s.sname and t.sname = s.sname)
 }
 
@@ -43,8 +44,8 @@ check earlierNameWins for 5
 
 // ---------------------------------------------------------------------
 // txtar `store/imports` 1: "The deduced alias is the last element of
-// the store name, up to the element's first dot". The name rules below
-// and the sentence "No element of a name starts with a dot, so a
+// the store name, up to the first dot in the element". The name rules
+// below and the sentence "No element of a name starts with a dot, so a
 // deduced alias is never empty" are gone: store model Name allows "one
 // or more bytes other than line feed (0x0A) and carriage return
 // (0x0D)", and txtar `store/imports` 2 replaces the guarantee: "An
@@ -90,18 +91,19 @@ assert deducedAliasNeverEmpty {
 check deducedAliasNeverEmpty for 2 but 8 seq, 5 int
 
 // ---------------------------------------------------------------------
-// txtar Memo references: "A memo reference without a `/` is
-// unqualified. In one with a `/`, the last `/` separates the alias from
-// the slug". txtar `store/imports` 2: an alias is "one or more bytes
-// other than line feed (0x0A) and carriage return (0x0D)", so it may
-// contain `/`. store model Slug: "A slug contains no `/`".
+// txtar Memo references: "A qualified memo reference is written
+// `ALIAS/SLUG`, where the last `/` ends the alias". An alias is a key
+// (txtar Key-value: "one or more bytes other than carriage return") or
+// a deduced alias, so it may contain `/`. store model Slug: "A slug is
+// one or more bytes other than `/` (0x2F), line feed (0x0A) and
+// carriage return (0x0D)".
 //
 // Every import alias and slug pair is written as ALIAS/SLUG; the check
 // is that the reading of ALIAS/SLUG gives back that pair.
 sig Ref { alias: seq Ch, slug: seq Ch, written: seq Ch }
 fact {
   all r: Ref {
-    some r.alias
+    some r.alias and some r.slug
     Sl not in r.slug.elems
     r.written = r.alias.append[(0 -> Sl)].append[r.slug]
   }
@@ -110,6 +112,6 @@ assert referenceReadsBack {
   all r: Ref | #r.alias < 4 and #r.slug < 4 implies
     (let k = max[r.written.Sl] |
       r.written.subseq[0, sub[k, 1]] = r.alias
-      and (k = sub[#r.written, 1] implies no r.slug else r.written.subseq[add[k, 1], sub[#r.written, 1]] = r.slug))
+      and r.written.subseq[add[k, 1], sub[#r.written, 1]] = r.slug)
 }
 check referenceReadsBack for 2 but 8 seq, 5 int
