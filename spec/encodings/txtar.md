@@ -2,7 +2,8 @@
 
 Status: draft. This spec is normative: an implementation that disagrees with it
 is wrong. A rule is stated in the indicative. The word "may" grants a
-permission. Text labelled Informative states no requirement.
+permission. Text labelled Informative states no requirement. A word set in bold
+is defined there and has that meaning throughout this spec.
 
 This spec is an encoding of the store model ([Store
 model](../memo.md#store-model)): it specifies how a store is stored in a txtar
@@ -46,17 +47,17 @@ that matters.
 ## Versions
 
 This encoding changes only with a version of the memo specification
-([Versions](../memo.md#versions)). A file has the same meaning across minor
-versions when it encodes the same store, with the same problems.
+([Versions](../memo.md#versions)). Two versions give a file the same meaning
+when it encodes the same store, with the same problems.
 
 ## Layout
 
-A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
-([Problems](#problems)). Everywhere in a store, lines end in a line ending
+A file is UTF-8. A file that isn't valid UTF-8 is a `utf-8` problem
+([Problems](#problems)). Everywhere in a file, lines end in a line ending
 ([store model, Store terminology](../memo.md#store-terminology)), read as a line
 feed.
 
-A store is a txtar archive. The rules below conform to the
+A file is a txtar archive. The rules below conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package at
 v0.52.0.
 
@@ -66,17 +67,18 @@ v0.52.0.
    remains, the line is not a marker line.
 2. An entry starts at its marker line and runs to the next marker line or the
    end of the file. The lines in between are its content.
-3. Text before the first marker line is the store's comment. An implementation
+3. Text before the first marker line is the file's comment. An implementation
    ignores it.
 4. A file that doesn't end in a line feed is read as if it did.
 
 ### Entry names
 
-1. A name is a sequence of elements separated by `/`. No element is empty, `.`
-   or `..`, so a name never starts or ends with `/`.
-2. A name may not appear twice in a store. Names are compared byte for byte.
-   When an entry name appears more than once, the implementation uses the last
-   entry. Earlier entries with that name are not checked.
+1. An entry name is a sequence of elements separated by `/`. No element is
+   empty, `.` or `..`, so a name never starts or ends with `/`.
+2. An entry name appears at most once in a file. Two entry names are the same
+   when their bytes are. When an entry name appears more than once, the
+   implementation uses the last entry. Earlier entries with that name are not
+   checked.
 3. An entry with any element that starts with `@` (0x40) is reserved for
    extensions. An implementation ignores it beyond [Entry names 1 and
    2](#entry-names), unless an extension it supports defines it.
@@ -90,14 +92,16 @@ Entries may appear in any order.
 
 ## Syntaxes
 
-Every section uses one of two syntaxes: **key-value** or free-form.
+Every section uses one of two syntaxes: **key-value** or **free-form**.
 
 ### Key-value
 
 One `KEY=VALUE` per line. The first `=` ends the key. A key written with `\` as
 its first byte has that byte removed: `\#x` is the key `#x`, `\\x` is `\x`.
 Every later rule on keys applies to the key after that removal. Outside a
-here-document, every line has an `=`, and its key is one or more bytes other
+here-document, a line that is blank ([store model, Store
+terminology](../memo.md#store-terminology)) or starts with `#` is dropped when
+parsing. Every other line has an `=`, and its key is one or more bytes other
 than carriage return (0x0D).
 
 1. In `description` in `store/properties`, `rationale` in `annotations` and
@@ -109,13 +113,10 @@ than carriage return (0x0D).
    `\` and then a marker line loses one `\`. Nothing else in it is expanded or
    escaped.
 2. A here-document whose entry ends before its WORD line is a broken property.
-3. Outside here-documents, a line that is blank ([store model, Store
-   terminology](../memo.md#store-terminology)) or starts with `#` is dropped
-   when parsing.
-4. A key that starts with `@` is an extension property ([store model, Extension
+3. A key that starts with `@` is an extension property ([store model, Extension
    properties](../memo.md#extension-properties)). Any other key is a problem
    unless the section defines it.
-5. A section defines, for each of its keys, whether the key repeats. When a key
+4. A section defines, for each of its keys, whether the key repeats. When a key
    that doesn't repeat appears on several lines, the implementation uses the
    last line ([Problems](#problems), `duplicate-property`). Earlier lines are
    not checked.
@@ -131,10 +132,10 @@ written. The line feed ending the last line is not part of the text.
 
 ### `store/properties`
 
-[Key-value](#key-value): the properties of the store itself ([store model, Store
-properties](../memo.md#store-properties)). The section and its keys `version`
-and `name` are required. Every byte of a value is literal ([query language,
-Filters](../memo.md#filters)).
+[Key-value](#key-value): the version, name and description of the store ([store
+model, Store properties](../memo.md#store-properties)). The section and its keys
+`version` and `name` are required. Every byte of a value is literal ([query
+language, Filters](../memo.md#filters)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -274,8 +275,8 @@ Injectors](../memo.md#injectors)).
 
 A value is a command line: the injector's program and its arguments, as words.
 
-1. The words are the longest runs of bytes without an unescaped space (0x20) or
-   tab (0x09).
+1. The words are the longest sequences of bytes without an unescaped space
+   (0x20) or tab (0x09).
 2. A `\` before a space, a tab or another `\` makes that byte literal and is
    removed. Every other `\` is literal, and so is every other byte:
    `C:\ProgramData\x` is one word with its backslashes.
@@ -365,15 +366,15 @@ with these additions.
 
 | Problem | Rule | Omitted |
 |---|---|---|
-| `encoding` | The file isn't UTF-8 ([Layout](#layout)). | The store. |
+| `utf-8` | The file isn't UTF-8 ([Layout](#layout)). | The store. |
 | `version` | The `store/properties` section is missing. | The store. |
-| `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. |
+| `entry` | An entry name names neither a section nor a script ([`store/bin/NAME`](#storebinname)), or breaks [Layout](#layout) other than by appearing more than once. | The entry. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
-| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 5](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/terms` lines with the same key define values that read the same. | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/terms` lines with the same key define values that read the same. | Nothing. |
 
 A line that breaks [Syntaxes](#syntaxes) is a broken property of whatever the
 section contains. A key that doesn't repeat, written on more than one line,
-makes no broken property ([Key-value 5](#key-value)). The problem is `store` in
+makes no broken property ([Key-value 4](#key-value)). The problem is `store` in
 `store/properties`, `pragmas` in `pragmas`, and `property` in `store/imports`,
 `store/types`, `store/facets`, `store/terms`, `store/values/static`,
 `store/values/dynamic` or `annotations`.
