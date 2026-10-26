@@ -54,8 +54,8 @@ minor versions when it encodes the same store, with the same problems.
 
 A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
 ([Problems](#problems)). Lines end in a line feed (0x0A). Everywhere in
-a store, one carriage return (0x0D) right before a line feed is ignored.
-A carriage return before that one is kept.
+a store, at most one carriage return (0x0D) right before a line feed is
+ignored: a line ending in two carriage returns keeps one.
 
 A store is a txtar archive. The rules below conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
@@ -357,12 +357,10 @@ encoding.
 
 An unqualified memo reference ([store model, Memo
 references](../memo.md#memo-references)) is written as its slug.
-A qualified memo reference is written `ALIAS/SLUG`. It refers to the
-memo SLUG in the store imported as ALIAS ([`store/imports`](#storeimports)).
-
-A memo reference without a `/` is unqualified. In one with a `/`, the
-last `/` separates the alias from the slug (`company/team/errors`: alias
-`company/team`, slug `errors`).
+A qualified memo reference is written `ALIAS/SLUG`, where the last `/`
+ends the alias (`company/team/errors`: alias `company/team`, slug
+`errors`). `ALIAS/SLUG` refers to the memo SLUG in the store imported as
+ALIAS ([`store/imports`](#storeimports)).
 
 ## Memo order
 
