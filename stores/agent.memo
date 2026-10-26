@@ -1,0 +1,37 @@
+-- store/properties --
+version=1.0
+name=memo/agent
+description=The AI agent making a call, its model, and how it reaches memo.
+-- store/types --
+agent=string
+model=string
+transport=string
+capability.shell=boolean
+-- store/docs --
+agent                 # The AI agent making the call
+agent=claude-code     # Claude Code
+agent=codex           # OpenAI's Codex CLI
+agent=gemini-cli      # Google's Gemini CLI
+model                 # The model answering, as its API id, when the agent makes it known
+transport             # How the call reaches memo
+transport=cli         # From a command line
+transport=mcp         # Through the Model Context Protocol
+capability.shell      # Whether the agent can run shell commands
+-- store/values/dynamic --
+unix=agent
+-- store/bin/agent --
+#!/bin/sh
+echo "transport=$MEMO_TRANSPORT"
+[ "$MEMO_TRANSPORT" = cli ] && echo capability.shell=true
+if [ -n "$CLAUDECODE" ]; then
+  echo agent=claude-code
+elif [ -n "$CODEX_THREAD_ID" ]; then
+  echo agent=codex
+elif [ -n "$GEMINI_CLI" ]; then
+  echo agent=gemini-cli
+fi
+# Claude Code passes the model on its command line only.
+if [ -r "/proc/$CLAUDE_PID/cmdline" ]; then
+  tr '\0' '\n' <"/proc/$CLAUDE_PID/cmdline" | sed -n 's/^--model=/model=/p'
+fi
+exit 0

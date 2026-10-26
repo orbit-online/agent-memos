@@ -1,0 +1,62 @@
+-- store/properties --
+version=1.0
+name=memo/memos
+description=Writing, changing, auditing and cleaning up memos.
+-- store/docs --
+topic=memos          # Memos and the stores that hold them
+activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts
+activity=auditing    # Checking existing work against its rules, without changing it unasked
+-- writing/pragmas --
+filter=activity={authoring,auditing} topic=memos
+-- writing/instructions --
+Writing a memo:
+
+- Filters decide when a memo loads. Pick values from `memo:list:NAME`; a new
+  value is fine when none fits.
+- An instruction never lists the values of an attribute name. A memo that
+  says when to load others names the lookups: `memo:list:NAME`, then
+  `memo:get:NAME=VALUE` for the values that fit.
+- State the rule in general terms. No quoted wording and no sample replies:
+  readers match the quote and miss the general case. Notation (a command, a
+  path, a format) is fine.
+- No references to other memos. When an instruction needs another memo, the
+  same lookup has to bring it in.
+- Don't restate what the filters select on: the memo only loads where they
+  hold.
+- Keep memos terse. To change a behaviour, reword the lines that already
+  cover it, stale ones included; add a line only when none do.
+- Document every attribute name and value a store's filters use.
+- `memo check` and `memo lint` pass before a store is saved for good.
+-- writing/annotations --
+rationale=<<EOF
+Quotes and examples in a rule make readers fixate on them and miss the
+general case, while general wording covers the whole class with fewer rules.
+EOF
+-- changing/pragmas --
+filter=activity=authoring topic=memos
+after=writing
+-- changing/instructions --
+Changing the instructions: find the memos that already cover the change and
+reword them, in their voice; write a new memo only when none do. Ask first
+only when the change is ambiguous or conflicts with an existing memo.
+-- cleanup/pragmas --
+filter=activity=auditing topic=memos
+after=writing
+-- cleanup/instructions --
+Cleaning up memos. Instructions rot: a newer model does unprompted what an old
+line had to force, and notes collect detail nobody needs. Run a cleanup in a
+fresh session, so it isn't anchored on the memos it judges.
+
+1. Read every memo of the stores in scope in full, and run `memo lint`.
+2. For each line: would you do this without it? Is it stale? Is it detail
+   that changes no behaviour? Is it said twice, or in the wrong memo? Can
+   several lines become fewer by rewording them? Every value an instruction
+   or lookup names has to be one `memo:list:NAME` still lists.
+3. A line that records a correction exists because a model got it wrong.
+   Drop one only when you are sure you wouldn't repeat the mistake, and say
+   why.
+4. Fix typos, exact duplicates and dead links right away.
+5. Summarise the rest for review, one short line each, naming the memo, the
+   change and the reason: drops, rewrites, merges and moves, corrections
+   you'd drop. End with one line listing the fixes from 4.
+6. Apply what the user approves, then run `memo check` and `memo lint`.
