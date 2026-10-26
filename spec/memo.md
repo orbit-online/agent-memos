@@ -68,8 +68,9 @@ Attributes also differ in their source:
   without the caller naming them (`date=2026-10-25`,
   `model=claude-opus-5-5`).
 
-The query language doesn't specify which attributes are injected into
-a call, or how they combine with its explicit attributes.
+The store model specifies which attributes are injected into a call
+and how they combine with its explicit attributes ([Merging
+stores](#merging-stores)).
 
 The two distinctions are independent: an attribute of either kind may be
 explicit or injected.
@@ -195,8 +196,9 @@ the **date and time types** `full-date`, `partial-time` and
 values are equal, and, where the type has them, its order and its
 globs.
 
-In a call, every attribute name has exactly one type. The query
-language doesn't specify how types are assigned.
+In a call, every attribute name has exactly one type. The store model
+specifies how types are assigned ([Typing](#typing), [Merging
+stores](#merging-stores)).
 
 A value **fits** a type when it has the form the section of the type
 defines. A value in a filter that doesn't fit the type of its attribute
@@ -464,9 +466,6 @@ Only text in an instruction that matches `lookup` is a lookup.
 5. The values a filter names for N are the values of its constraints on
    N, whatever their operator. A set constraint names its members. A
    glob is listed as a pattern: any value it matches can be passed.
-6. The query language doesn't specify how an agent carries out a lookup
-   (a command, a tool call, a library call) or how the answer is printed
-   ([output](#output)).
 
 ### Extensions
 
@@ -481,18 +480,11 @@ language defines none.
 
 ## Store model
 
-This part specifies what a store contains and the meaning of its
-contents, whatever encoding ([Store terms](#store-terms)) the store is
-stored in, such as txtar ([encodings/txtar.md](encodings/txtar.md)).
-
 ### Store terms
 
 - **Store**: zero or more memos and the store's own properties: its
   version, name, description, imports, types, definitions and value
   sources.
-- **Memo**: a memo as the query language defines it, with a slug,
-  pragmas and annotations. Its filters are its `filter` pragmas
-  ([Pragmas](#pragmas)).
 - **Slug**: the name of a memo, unique within its store.
 - **Pragma**: a property of a memo that an implementation acts on: its
   filters, its place relative to other memos, whether it is enabled.
@@ -500,7 +492,8 @@ stored in, such as txtar ([encodings/txtar.md](encodings/txtar.md)).
   maintaining it. An implementation never prints one.
 - **Memo reference**: how a memo or a store names a memo ([Memo
   references](#memo-references)).
-- **Encoding**: a form stores are stored in.
+- **Encoding**: a form stores are stored in, such as txtar
+  ([encodings/txtar.md](encodings/txtar.md)).
 - **Blank line**: a line that is empty or contains only spaces (0x20)
   and tabs (0x09).
 
@@ -659,6 +652,9 @@ of these that the store has:
    any store can state any name.
 
 ### Memo properties
+
+A memo has a slug, pragmas, annotations and instructions. Its filters
+are its `filter` pragmas ([Pragmas](#pragmas)).
 
 #### Slug
 
@@ -844,13 +840,9 @@ Valid but likely mistakes, which linters may check:
 
 ## Output
 
-This part specifies what the answer to a lookup (`` `memo:get:N` ``, ``
-`memo:list` `` or `` `memo:list:N` ``) contains and how it is laid out.
-
 Stores are portable between implementations, so a store's instructions
 can tell a reader only what this part specifies about the answer. The
-implementation defines these ([query language, Lookups
-6](#lookups)): how a lookup is carried out, how its
+implementation defines these: how a lookup is carried out, how its
 answer reaches the reader ([Transport](#transport)), flags, diagnostics
 outside the answer, other commands, and files that deliver answers ahead
 of time to a reader that can't carry out a lookup.
