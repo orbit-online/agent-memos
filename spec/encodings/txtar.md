@@ -53,7 +53,8 @@ versions when it encodes the same store, with the same problems.
 
 A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
 ([Problems](#problems)). Everywhere in a store, lines end in a line ending
-([store model, Store terms](../memo.md#store-terms)), read as a line feed.
+([store model, Store terminology](../memo.md#store-terminology)), read as a line
+feed.
 
 A store is a txtar archive. The rules below conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package at
@@ -109,7 +110,8 @@ than carriage return (0x0D).
    escaped.
 2. A here-document whose entry ends before its WORD line is a broken property.
 3. Outside here-documents, a line that is blank ([store model, Store
-   terms](../memo.md#store-terms)) or starts with `#` is dropped when parsing.
+   terminology](../memo.md#store-terminology)) or starts with `#` is dropped
+   when parsing.
 4. A key that starts with `@` is an extension property ([store model, Extension
    properties](../memo.md#extension-properties)). Any other key is a problem
    unless the section defines it.
@@ -121,9 +123,9 @@ than carriage return (0x0D).
 ### Free-form
 
 Leading and trailing blank lines ([store model, Store
-terms](../memo.md#store-terms)) are trimmed. A line made of one or more `\` and
-then a marker line loses one `\`. Every other line is kept as written. The line
-feed ending the last line is not part of the text.
+terminology](../memo.md#store-terminology)) are trimmed. A line made of one or
+more `\` and then a marker line loses one `\`. Every other line is kept as
+written. The line feed ending the last line is not part of the text.
 
 ## Store sections
 

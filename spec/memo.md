@@ -7,7 +7,7 @@ is defined there and has that meaning throughout this spec.
 
 ## Query language
 
-### Query terms
+### Query terminology
 
 Each memo has filters. A memo applies to a call when any of its filters matches
 the call's notification.
@@ -98,7 +98,7 @@ the rules that follow from it.
    ignored.)
 4. **Open vocabulary.** Facets and injected attributes can be added without a
    registry. A new attribute never stops memos written before it from matching.
-   ([Query terms](#query-terms); [Covers 2](#covers).)
+   ([Query terminology](#query-terminology); [Covers 2](#covers).)
 5. **Gating on demand.** A filter that constrains a facet can only cover
    notifications containing that facet. ([Covers 4](#covers).)
 6. **No combinatorial writing.** Neither a memo nor a call spells out
@@ -442,7 +442,7 @@ defines none.
 
 ## Store model
 
-### Store terms
+### Store terminology
 
 - **Store**: zero or more memos and the store's own properties: its version,
   name, description, imports, types, definitions and value sources.
@@ -561,8 +561,8 @@ runs the first of these that the store has:
 2. The injector inherits the implementation's environment, with these variables
    added:
    - `MEMO_TRANSPORT`: the transport the call came through ([Query
-     terms](#query-terms)), `cli` for a command line and `mcp` for the Model
-     Context Protocol. The implementation names any other transport.
+     terminology](#query-terminology)), `cli` for a command line and `mcp` for
+     the Model Context Protocol. The implementation names any other transport.
    - `MEMO_MCP_META`: for a call through the Model Context Protocol at protocol
      version 2026-07-28 or later, the call's `_meta` object as JSON, when the
      call has one. Otherwise the injector's environment has no `MEMO_MCP_META`.
@@ -570,8 +570,8 @@ runs the first of these that the store has:
      executable file named by the name of the script.
 3. The injector writes its attributes to standard output, one line each, in raw
    form ([Notifications](#notifications)). A line ending ([Store
-   terms](#store-terms)) is not part of the attribute. A blank line ([Store
-   terms](#store-terms)) is skipped.
+   terminology](#store-terminology)) is not part of the attribute. A blank line
+   ([Store terminology](#store-terminology)) is skipped.
 4. A line without `=`, or with an attribute name the query language can't read
    ([Filters](#filters), `name`), is the problem `injector`, with the line as
    its detail. Without an extension that defines its attribute name, a line
@@ -671,9 +671,9 @@ derived from slugs or store names.
 
 ### Merging stores
 
-A call's injected attributes ([Query terms](#query-terms)) and the types of its
-attribute names come from the stores. The implementation assigns no type and
-injects no attribute of its own, except through an extension
+A call's injected attributes ([Query terminology](#query-terminology)) and the
+types of its attribute names come from the stores. The implementation assigns no
+type and injects no attribute of its own, except through an extension
 ([Extensions](#extensions)).
 
 Stores are merged per attribute name: all of a notification's attributes with
@@ -724,7 +724,7 @@ properties](#extension-properties)).
 |---|---|---|
 | `store` | A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
-| `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terms](#query-terms)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
+| `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `mistyped` | A type that isn't one of the query language's types ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. |
@@ -769,7 +769,7 @@ defines these: how a lookup is carried out, how its answer reaches the reader
 commands, and files that deliver answers ahead of time to a reader that can't
 carry out a lookup.
 
-### Output terms
+### Output terminology
 
 - **Reader**: the agent or person that acts on the output.
 - **User**: the person who maintains the stores and the setup of the
@@ -782,7 +782,7 @@ carry out a lookup.
 - **Scope line**: the line that states a scope.
 - **Report line**: a line of an answer that describes a malformed explicit
   attribute ([Notifications 3](#notifications)) or a problem ([Query
-  terms](#query-terms)).
+  terminology](#query-terminology)).
 
 ### Output requirements
 
@@ -909,9 +909,9 @@ Every line an answer prints ends in a line feed (0x0A).
 1. A `get` answer starts as [Reports 4](#reports) specifies. The result's blocks
    follow in order. One empty line separates each block from the next.
 2. A block is the memo's instructions ([Instructions](#instructions)) with each
-   line ending ([Store terms](#store-terms)) replaced by a line feed, then
-   leading and trailing blank lines ([Store terms](#store-terms)) removed, then
-   a final line feed removed.
+   line ending ([Store terminology](#store-terminology)) replaced by a line
+   feed, then leading and trailing blank lines ([Store
+   terminology](#store-terminology)) removed, then a final line feed removed.
 3. Right before the first block, and right before every block whose scope isn't
    the same ([Scope 3](#scope)) as the scope of the previous block, a scope line
    is printed: `SCOPE: ` followed by the scope of that block as [Scope 5 and
@@ -955,10 +955,10 @@ fix. `BROKEN:` report lines are about anything else, which the user has to fix.
    - `type TYPE`: its value doesn't fit the type of its attribute name, TYPE
      ([Types](#types)).
 3. The answer to a call has a report line, `BROKEN: PROBLEM: DETAIL`, for every
-   problem ([Query terms](#query-terms)) present in the call. PROBLEM is the
-   name of the problem. DETAIL is printed last and names where the problem is.
-   The implementation defines the form of DETAIL, beyond what the problem's
-   definition requires it to name.
+   problem ([Query terminology](#query-terminology)) present in the call.
+   PROBLEM is the name of the problem. DETAIL is printed last and names where
+   the problem is. The implementation defines the form of DETAIL, beyond what
+   the problem's definition requires it to name.
 4. Report lines are always printed first, before any scope line: `MALFORMED:`
    lines in the order their written attributes were first passed, then `BROKEN:`
    lines in byte order. Identical `BROKEN:` lines are printed once. An answer
