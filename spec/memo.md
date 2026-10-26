@@ -490,7 +490,7 @@ language defines none.
 - **Pragma**: a property of a memo that an implementation acts on: its
   filters, its place relative to other memos, whether it is enabled.
 - **Annotation**: a property of a memo for the people and tools
-  maintaining it. An implementation never prints one.
+  maintaining it.
 - **Memo reference**: how a memo or a store names a memo ([Memo
   references](#memo-references)).
 - **Encoding**: a form stores are stored in, such as txtar
@@ -520,7 +520,7 @@ reject only on the same grounds.
 |---|---|---|
 | version | yes | The version the store is written for ([Versions](#versions)). |
 | name | yes | The store's name. |
-| description | no | What the store contains, as prose. An implementation never prints it. |
+| description | no | What the store contains, as prose. |
 | imports | no | Zero or more imports ([Imports](#imports)). |
 | types | no | Zero or more types of attribute names ([Typing](#typing)). |
 | definitions | no | Zero or more definitions ([Definitions](#definitions)). |
@@ -688,8 +688,8 @@ same only if their bytes are. An encoding may restrict slugs further.
 
 #### Instructions
 
-The text an implementation prints for the memo, in any form: prose,
-Markdown, YAML or anything else. Missing instructions are empty.
+The text of the memo, in any form: prose, Markdown, YAML or anything
+else. Missing instructions are empty.
 
 #### Absent memos
 
