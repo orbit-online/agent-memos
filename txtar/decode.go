@@ -1,6 +1,8 @@
 package txtar
 
 import (
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/orbit-online/agent-memos/store"
@@ -8,13 +10,18 @@ import (
 
 // Problem names this encoding adds.
 const (
-	PEncoding          = "encoding"
+	PUTF8              = "utf-8"
 	PEntry             = "entry"
 	PDuplicateEntry    = "duplicate-entry"
 	PDuplicateProperty = "duplicate-property"
 )
 
-var storeSections = map[string]bool{"store": true, "imports": true, "facets": true, "terms": true}
+// storeSections are the sections whose first element is `store`, besides
+// the scripts `store/bin/NAME`.
+var storeSections = map[string]bool{
+	"store/properties": true, "store/imports": true, "store/types": true, "store/docs": true,
+	"store/values/static": true, "store/values/dynamic": true,
+}
 var memoSections = map[string]bool{"pragmas": true, "annotations": true, "instructions": true}
 
 type decoder struct {
@@ -45,38 +52,61 @@ func Decode(src []byte, source string) (*store.Store, []store.Problem) {
 
 func (d *decoder) decode(src []byte) *store.Store {
 	if !ValidUTF8(src) {
-		d.problem(PEncoding, "", 0, "not UTF-8")
+		d.problem(PUTF8, "", 0, "not UTF-8")
 		return nil
 	}
 	entries := d.entries(Split(src))
-	st, ok := entries["store"]
+	st, ok := entries["store/properties"]
 	if !ok {
-		d.problem(store.PVersion, "", 0, "no store section")
+		d.problem(store.PVersion, "", 0, "no store/properties section")
 		return nil
 	}
 	d.s.Loc = store.Loc{Line: st.Line}
-	if !d.storeSection(st) {
+	if !d.properties(st) {
 		return nil
 	}
 	if p, ok := store.CheckVersion(d.s); !ok {
 		d.problems = append(d.problems, p)
 		return nil
 	}
-	if e, ok := entries["imports"]; ok {
-		d.imports(e)
+	sections := []struct {
+		name string
+		read func(*Entry)
+	}{
+		{"store/imports", d.imports}, {"store/types", d.types}, {"store/docs", d.docs},
+		{"store/values/static", d.static}, {"store/values/dynamic", d.dynamic},
 	}
-	if e, ok := entries["facets"]; ok {
-		d.definitions(e, false)
+	for _, sec := range sections {
+		if e, ok := entries[sec.name]; ok {
+			sec.read(e)
+		}
 	}
-	if e, ok := entries["terms"]; ok {
-		d.definitions(e, true)
+	for _, name := range slices.Sorted(maps.Keys(entries)) {
+		if script, ok := strings.CutPrefix(name, "store/bin/"); ok {
+			if d.s.Scripts == nil {
+				d.s.Scripts = map[string]string{}
+			}
+			d.s.Scripts[script] = FreeForm(entries[name].Content) + "\n"
+		}
 	}
 	d.memos(entries)
 	return d.s
 }
 
-// entries checks entry names and returns the entries that name sections,
-// by name, the last of each name. It records memo order in d.order.
+// reserved reports whether an entry name has an element reserved for
+// extensions (Entry names 3).
+func reserved(name string) bool {
+	for _, el := range strings.Split(name, "/") {
+		if strings.HasPrefix(el, "@") {
+			return true
+		}
+	}
+	return false
+}
+
+// entries checks entry names and returns the entries that name sections
+// or scripts, by name, the last of each name. It records memo order in
+// d.order.
 func (d *decoder) entries(f File) map[string]*Entry {
 	byName := map[string]*Entry{}
 	var names []string
@@ -89,53 +119,26 @@ func (d *decoder) entries(f File) map[string]*Entry {
 		}
 		byName[e.Name] = e
 	}
-	omit := map[string]bool{}
-	author := func(name string) bool {
-		for _, el := range strings.Split(name, "/") {
-			if strings.HasPrefix(el, "@") {
-				return true
-			}
-		}
-		return false
-	}
-	for _, n := range names {
-		e := byName[n]
-		for _, el := range strings.Split(n, "/") {
-			if el == "" || el == "." || el == ".." {
-				d.problem(PEntry, n, e.Line, "empty, . or .. element")
-				omit[n] = true
-				break
-			}
-		}
-	}
-	for _, a := range names {
-		for _, b := range names {
-			if !strings.HasPrefix(b, a+"/") || omit[a] || omit[b] {
-				continue
-			}
-			d.problem(PEntry, a, byName[a].Line, "entry "+a+" beside "+b)
-			switch {
-			case author(a) || author(b):
-				omit[a], omit[b] = author(a), author(b)
-			case storeSections[a]:
-				omit[b] = true
-			default:
-				omit[a], omit[b] = true, true
-			}
-		}
-	}
 	out := map[string]*Entry{}
 	for _, n := range names {
 		e := byName[n]
-		if omit[n] || author(n) {
+		els := strings.Split(n, "/")
+		if slices.ContainsFunc(els, func(el string) bool { return el == "" || el == "." || el == ".." }) {
+			d.problem(PEntry, n, e.Line, "empty, . or .. element")
 			continue
 		}
-		els := strings.Split(n, "/")
+		if reserved(n) {
+			continue
+		}
 		switch {
-		case len(els) == 1 && storeSections[n]:
-		case len(els) == 2 && memoSections[els[1]] && !storeSections[els[0]]:
-			if strings.HasSuffix(els[0], " ") || strings.HasSuffix(els[0], "\t") {
-				d.problem(PEntry, n, e.Line, "slug ends in white space")
+		case storeSections[n]:
+		case len(els) == 3 && els[0] == "store" && els[1] == "bin":
+		case els[0] == "store":
+			d.problem(PEntry, n, e.Line, "names no store section")
+			continue
+		case len(els) == 2 && memoSections[els[1]]:
+			if strings.HasSuffix(els[0], " ") || strings.HasSuffix(els[0], "\t") || strings.Contains(els[0], "\r") {
+				d.problem(PEntry, n, e.Line, "slug ends in white space or contains a carriage return")
 				continue
 			}
 		default:

@@ -174,10 +174,11 @@ func (s *Server) Completion(_ context.Context, p *protocol.CompletionParams) (pr
 }
 
 var sectionKeys = map[string][]string{
-	"store":       {"format", "memo", "output", "name", "description"},
-	"imports":     {"import"},
-	"pragmas":     {"filter", "before", "after", "state"},
-	"annotations": {"rationale"},
+	"store/properties":     {"version", "name", "description"},
+	"store/imports":        {"import"},
+	"store/values/dynamic": store.InjectorNames,
+	"pragmas":              {"filter", "before", "after", "state"},
+	"annotations":          {"rationale"},
 }
 
 func (c at) complete() []protocol.CompletionItem {
@@ -189,12 +190,12 @@ func (c at) complete() []protocol.CompletionItem {
 		for _, l := range c.lines {
 			if l.kind == kMarker {
 				have[l.entry] = true
-				if slug, _, ok := strings.Cut(l.entry, "/"); ok && !slices.Contains(slugs, slug) {
+				if slug, _, ok := strings.Cut(l.entry, "/"); ok && slug != "store" && !slices.Contains(slugs, slug) {
 					slugs = append(slugs, slug)
 				}
 			}
 		}
-		names := []string{"store", "imports", "facets", "terms"}
+		names := []string{"store/properties", "store/imports", "store/types", "store/docs", "store/values/static", "store/values/dynamic"}
 		for _, slug := range slugs {
 			names = append(names, slug+"/pragmas", slug+"/annotations", slug+"/instructions")
 		}
@@ -205,9 +206,20 @@ func (c at) complete() []protocol.CompletionItem {
 				out = append(out, item)
 			}
 		}
+	case c.l.kind == kDocs && !strings.ContainsAny(c.pre, " \t"):
+		key, _, value := strings.Cut(c.pre, "=")
+		if value {
+			for _, it := range c.a.values(key) {
+				out = append(out, c.edit(len(key)+1, it.String(), protocol.CompletionItemKindValue, ""))
+			}
+			break
+		}
+		for _, k := range c.a.names() {
+			out = append(out, c.edit(0, k, protocol.CompletionItemKindProperty, strings.Join(c.a.facetDefs(k), "\n")))
+		}
 	case c.l.kind == kKV && !strings.Contains(c.pre, "="):
 		keys := sectionKeys[c.l.section]
-		if c.l.section == "facets" || c.l.section == "terms" {
+		if c.l.section == "store/types" || c.l.section == "store/values/static" {
 			keys = c.a.names()
 		}
 		for _, k := range keys {
@@ -219,9 +231,13 @@ func (c at) complete() []protocol.CompletionItem {
 		switch {
 		case c.l.section == "pragmas" && key == "filter":
 			out = c.completeConstraint(off, v, false)
-		case c.l.section == "terms":
+		case c.l.section == "store/values/static":
 			for _, it := range c.a.values(key) {
-				out = append(out, c.edit(off, it.String(), protocol.CompletionItemKindValue, ""))
+				out = append(out, c.edit(off, it.Bytes, protocol.CompletionItemKindValue, ""))
+			}
+		case c.l.section == "store/types":
+			for t := ql.String; t <= ql.DateTime; t++ {
+				out = append(out, c.edit(off, t.String(), protocol.CompletionItemKindEnumMember, ""))
 			}
 		case c.l.section == "pragmas" && (key == "before" || key == "after"):
 			out = c.completeRefs(off)
@@ -229,8 +245,10 @@ func (c at) complete() []protocol.CompletionItem {
 			for _, v := range []string{"enabled", "disabled"} {
 				out = append(out, c.edit(off, v, protocol.CompletionItemKindEnumMember, ""))
 			}
-		case c.l.section == "store" && (key == "format" || key == "memo" || key == "output"):
-			out = append(out, c.edit(off, "1.0", protocol.CompletionItemKindEnumMember, ""))
+		case c.l.section == "store/properties" && key == "version":
+			for _, v := range store.Versions {
+				out = append(out, c.edit(off, v.String(), protocol.CompletionItemKindEnumMember, ""))
+			}
 		}
 	case c.l.kind == kFree:
 		i := strings.LastIndex(c.pre, "`memo:")
@@ -418,7 +436,7 @@ func (s *Server) Definition(_ context.Context, p *protocol.DefinitionParams) (pr
 		}
 		return nil, nil
 	}
-	if c.l.kind == kKV && c.l.section == "imports" {
+	if c.l.kind == kKV && c.l.section == "store/imports" {
 		if _, name, ok := strings.Cut(c.l.text, "="); ok {
 			for _, st := range c.a.set.Stores {
 				if st.Name == name {

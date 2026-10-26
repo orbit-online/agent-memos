@@ -20,13 +20,13 @@ func Lint(src []byte, source, label string) []store.Problem {
 	last := map[string]int{} // slug → index of its last entry
 	for i, e := range Split(src).Entries {
 		slug, section, memo := strings.Cut(e.Name, "/")
-		if memo && !strings.Contains(section, "/") {
+		if memo && slug != "store" && !strings.Contains(section, "/") {
 			if j, ok := last[slug]; ok && j != i-1 {
 				warn("scattered-memo", e.Name, e.Line, "the entries of memo "+slug+" are not adjacent")
 			}
 			last[slug] = i
 		}
-		if !(storeSections[e.Name] || section == "pragmas" || section == "annotations") {
+		if !(storeSections[e.Name] && e.Name != "store/docs" || slug != "store" && (section == "pragmas" || section == "annotations")) {
 			continue
 		}
 		word := ""
@@ -38,9 +38,9 @@ func Lint(src []byte, source, label string) []store.Problem {
 				}
 			case blank(l.Text):
 				warn("blank-line", e.Name, l.Num, "a blank line in a key-value section")
-			default:
-				if _, v, ok := strings.Cut(l.Text, "="); ok && strings.HasPrefix(v, "<<") && len(v) > 2 && !strings.ContainsAny(v, " \t") {
-					word = v[2:]
+			case !strings.HasPrefix(l.Text, "#"):
+				if k, v, ok := strings.Cut(l.Text, "="); ok && !strings.Contains(k, "\r") && Here(e.Name, strings.TrimPrefix(k, `\`)) {
+					word, _ = opens(v)
 				}
 			}
 		}

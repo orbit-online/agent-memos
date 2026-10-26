@@ -5,9 +5,16 @@
 #
 #   omitted    true when the store is omitted as a whole
 #   store_name the store's name
+#   ext        the store's extension properties, "KEY=VALUE", in order
 #   imports    "ALIAS=NAME", in order
-#   facets     "NAME=DEFINITION"
-#   terms      "NAME=VALUE DEFINITION" (VALUE as in a filter)
+#   types      "NAME=TYPE", TYPE as written, in order
+#   docs       "NAME # TEXT" or "NAME=VALUE # TEXT" (VALUE as in a
+#              filter), " # TEXT" left out for empty documentation;
+#              the attribute names' first, then the values', each in
+#              order
+#   static     "NAME=VALUE", in order
+#   dynamic    per injector name, its words
+#   scripts    per script name, its text
 #   memos      the slugs of the memos, in store order
 #   memo       per slug: filters, before, after, disabled, rationale,
 #              instructions
@@ -19,21 +26,29 @@
   name: the spec's example
   store: |
     Notes for whoever maintains this store.
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
     name=github.com/example/notes/go.memo
-    description=Go conventions.
-    -- imports --
+    description=Go conventions, and the model the work is done with.
+    -- store/imports --
     team=github.com/example/team/conventions.memo
-    -- facets --
-    language=The programming language the work is in
-    -- terms --
-    language=go Go, the language at go.dev
+    -- store/types --
+    language=string
+    model=string
+    priority=number
+    -- store/docs --
+    language    # The programming language the work is in
+    model       # The model answering, as its API id
+    priority    # How urgent the work is, 1 to 5, passed by the caller
+    language=go # Go, the language at go.dev
+    -- store/values/dynamic --
+    linux=detect-model
+    -- store/bin/detect-model --
+    #!/bin/sh
+    tr '\0' '\n' </proc/"$CLAUDE_PID"/cmdline | sed -n 's/^--model=/model=/p'
     -- go-errors/pragmas --
     # Reviews get it too.
-    filter=activity=coding language=go
+    filter=activity=coding language=go priority>=3
     filter=activity=reviewing language=go
     after=team/go-style
     -- go-errors/annotations --
@@ -42,12 +57,20 @@
     Wrap errors with fmt.Errorf("...: %w", err).
   store_name: github.com/example/notes/go.memo
   imports: ["team=github.com/example/team/conventions.memo"]
-  facets: ["language=The programming language the work is in"]
-  terms: ["language=go Go, the language at go.dev"]
+  types: [language=string, model=string, priority=number]
+  docs:
+    - "language # The programming language the work is in"
+    - "model # The model answering, as its API id"
+    - "priority # How urgent the work is, 1 to 5, passed by the caller"
+    - "language=go # Go, the language at go.dev"
+  dynamic:
+    linux: [detect-model]
+  scripts:
+    detect-model: "#!/bin/sh\ntr '\\0' '\\n' </proc/\"$CLAUDE_PID\"/cmdline | sed -n 's/^--model=/model=/p'\n"
   memos: [go-errors]
   memo:
     go-errors:
-      filters: ["activity=coding language=go", "activity=reviewing language=go"]
+      filters: ["activity=coding language=go priority>=3", "activity=reviewing language=go"]
       after: [team/go-style]
       rationale: ["The call site's context ends up in the message."]
       instructions: 'Wrap errors with fmt.Errorf("...: %w", err).'
@@ -55,113 +78,161 @@
 
 - rule: encodings/txtar#layout
   name: not UTF-8
-  store_base64: LS0gc3RvcmUgLS0KZm9ybWF0PTEuMAptZW1vPTEuMApvdXRwdXQ9MS4wCi0tIGEvaW5zdHJ1Y3Rpb25zIC0tCv8K
+  store_base64: LS0gc3RvcmUvcHJvcGVydGllcyAtLQp2ZXJzaW9uPTEuMApuYW1lPXgubWVtbwotLSBhL2luc3RydWN0aW9ucyAtLQr/Cg==
   omitted: true
-  problems: [encoding]
+  problems: [utf-8]
 
 - rule: encodings/txtar#layout
   name: carriage returns before line feeds are ignored
-  store: "-- store --\r\nformat=1.0\r\nmemo=1.0\r\noutput=1.0\r\n-- a/instructions --\r\nx\r\n"
+  store: "-- store/properties --\r\nversion=1.0\r\nname=x.memo\r\n-- a/instructions --\r\nx\r\n"
+  store_name: x.memo
   memos: [a]
   memo:
     a:
       instructions: x
   problems: []
 
+- rule: memo#store-terminology
+  name: a line ending takes one carriage return
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\r\r\n-- a/instructions --\nx\r\r\n"
+  omitted: true
+  problems: ["store store/properties:3", "store store/properties:1"]
+
+- rule: memo#store-terminology
+  name: a carriage return before a line ending is text
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a/instructions --\nx\r\r\n"
+  memos: [a]
+  memo:
+    a:
+      instructions: "x\r"
+  problems: []
+
 - rule: encodings/txtar#problems
-  name: no store section
+  name: no store/properties section
   store: |
     -- a/instructions --
     x
   omitted: true
   problems: [version]
 
-- rule: encodings/txtar#storeproperties
-  name: missing output version
+- rule: encodings/txtar#entry-names/5
+  name: the old store sections are entry problems
   store: |
     -- store --
     format=1.0
     memo=1.0
+    output=1.0
+    -- imports --
+    -- facets --
+    -- terms --
+    -- store/properties --
+    version=1.0
+    name=x.memo
+  store_name: x.memo
+  problems: ["entry store:1", "entry imports:5", "entry facets:6", "entry terms:7"]
+
+- rule: encodings/txtar#storeproperties
+  name: missing version
+  store: |
+    -- store/properties --
+    name=x.memo
   omitted: true
-  problems: ["version store:1"]
+  problems: ["version store/properties:1"]
 
 - rule: encodings/txtar#storeproperties
   name: malformed version
   store: |
-    -- store --
-    format=1.0
-    memo=01.0
-    output=1.0
+    -- store/properties --
+    version=01.0
+    name=x.memo
   omitted: true
-  problems: ["version store:3"]
+  problems: ["version store/properties:2"]
 
 - rule: memo#versions/1
   name: a newer minor version rejects
   store: |
-    -- store --
-    format=1.0
-    memo=1.3
-    output=1.0
+    -- store/properties --
+    version=1.3
+    name=x.memo
     -- a/instructions --
     x
   omitted: true
   problems: [version]
 
-- rule: memo#versions/1
-  name: newer minor output version rejects
+- rule: encodings/txtar#storeproperties
+  name: a missing name omits the store
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.1
+    -- store/properties --
+    version=1.0
+    -- a/instructions --
+    x
   omitted: true
-  problems: [version]
+  problems: ["store store/properties:1"]
 
-- rule: memo#versions/1
-  name: newer minor format version rejects
+- rule: memo#name
+  name: an empty name omits the store
   store: |
-    -- store --
-    format=1.1
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=
   omitted: true
-  problems: ["version store:2"]
+  problems: ["store store/properties:3", "store store/properties:1"]
 
 - rule: encodings/txtar#key-value/4
   name: a key stated twice uses the last line
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
     name=first
     name=second
   store_name: second
-  problems: ["duplicate-property store:5"]
+  problems: ["duplicate-property store/properties:3"]
+
+- rule: encodings/txtar#storeproperties
+  name: unknown store keys
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    format=1.0
+    sort=1
+    @x=ext
+    @x=again
+  ext: ["@x=ext", "@x=again"]
+  problems: ["store store/properties:4", "store store/properties:5"]
 
 - rule: encodings/txtar#key-value
   name: escaped key
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- facets --
-    \#x=hash
-  facets: ["#x=hash"]
-  problems: []
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/types --
+    \#x=string
+    \\y=string
+  types: ["#x=string"]
+  problems: ["property store/types:6"]
+
+- rule: encodings/txtar#key-value
+  name: a key with a carriage return is broken
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- store/types --\nto\rpic=string\n"
+  types: []
+  problems: ["property store/types:5"]
 
 - rule: encodings/txtar#key-value/1
-  name: here-document
+  name: here-documents in description, rationale and @ keys
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     description=<<EOF
     two
     lines
     EOF
+    -- a/pragmas --
+    @x=<<E
+    filter=topic=a
+    E
     -- a/annotations --
     rationale=<<END
     \-- not a marker --
@@ -172,33 +243,73 @@
   memos: [a]
   memo:
     a:
+      filters: []
       rationale: ["-- not a marker --\n# not a comment"]
   problems: []
 
-- rule: encodings/txtar#key-value/2
-  name: unterminated here-document in pragmas omits the memo
+- rule: encodings/txtar#key-value/1
+  name: elsewhere <<WORD is a literal value
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=<<EOF
+    -- store/values/static --
+    topic=<<EOF
+  store_name: <<EOF
+  static: [topic=<<EOF]
+  problems: []
+
+- rule: encodings/txtar#key-value/1
+  name: a filter can't be a here-document
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- a/pragmas --
     filter=<<EOF
     topic=a
+    EOF
     -- a/instructions --
     x
     -- b/instructions --
     y
   memos: [b]
-  problems: ["pragmas a/pragmas:6"]
+  problems: ["pragmas a/pragmas:5", "pragmas a/pragmas:6", "pragmas a/pragmas:7"]
+
+- rule: encodings/txtar#key-value/2
+  name: an unterminated here-document is a broken property
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/annotations --
+    rationale=<<EOF
+    x
+    -- a/instructions --
+    y
+  memos: [a]
+  memo:
+    a:
+      rationale: []
+  problems: ["property a/annotations:5"]
+
+- rule: encodings/txtar#problems
+  name: an unterminated description is a store problem
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    description=<<EOF
+    x
+  store_name: x.memo
+  problems: ["store store/properties:4"]
 
 - rule: encodings/txtar#problems
   name: a broken filter omits only that filter
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- a/pragmas --
     filter=topic=a
     filter=topic<>b
@@ -208,49 +319,27 @@
   memo:
     a:
       filters: ["topic=a"]
-  problems: ["pragmas a/pragmas:7"]
-
-- rule: encodings/txtar#key-value/1
-  name: a filter here-document with a line feed
-  store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- a/pragmas --
-    filter=<<EOF
-    topic=a
-    topic=b
-    EOF
-    -- a/instructions --
-    x
-  memos: [a]
-  memo:
-    a:
-      filters: []
   problems: ["pragmas a/pragmas:6"]
 
 - rule: encodings/txtar#problems
   name: an unknown pragma omits the memo
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- a/pragmas --
     sort=1
     -- a/instructions --
     x
   memos: []
-  problems: ["pragmas a/pragmas:6"]
+  problems: ["pragmas a/pragmas:5"]
 
 - rule: encodings/txtar#pragmas
   name: disabled memo
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- go-errors/pragmas --
     state=disabled
     filter=activity=coding language=go
@@ -265,10 +354,9 @@
 - rule: encodings/txtar#memo-order
   name: memo order is the order of instructions entries
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- b/pragmas --
     filter=topic=b
     -- a/instructions --
@@ -281,10 +369,9 @@
 - rule: encodings/txtar#entry-names/2
   name: duplicate entry uses the last
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- a/instructions --
     first
     -- a/instructions --
@@ -293,94 +380,114 @@
   memo:
     a:
       instructions: second
-  problems: ["duplicate-entry a/instructions:7"]
+  problems: ["duplicate-entry a/instructions:6"]
 
 - rule: encodings/txtar#entry-names/3
-  name: author entries are ignored
+  name: entries reserved for extensions are ignored
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- @notes --
     anything
     -- go-errors/@notes --
     anything
     -- @draft/instructions --
     anything
-  memos: []
-  problems: []
-
-- rule: encodings/txtar#entry-names/4
-  name: a slug can't be a store section name
-  store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- imports/instructions --
-    x
-  memos: []
-  problems: ["entry imports/instructions:5"]
-
-- rule: encodings/txtar#entry-names/5
-  name: unknown memo section
-  store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- a/tests --
-    x
-  memos: []
-  problems: ["entry a/tests:5"]
-
-- rule: encodings/txtar#entry-names/5
-  name: a beside a/b, a a store section
-  store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- facets --
-    -- facets/instructions --
-    x
-  memos: []
-  problems: ["entry facets:5"]
-
-- rule: encodings/txtar#entry-names/3
-  name: a beside a/b with an author entry
-  store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/@x --
+    anything
     -- a/instructions --
     x
     -- a/instructions/@notes --
     y
   memos: [a]
-  problems: ["entry a/instructions:5"]
+  problems: []
+
+- rule: encodings/txtar#entry-names/4
+  name: a slug may be the name of a store section
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- imports/instructions --
+    x
+    -- properties/instructions --
+    y
+  memos: [imports, properties]
+  problems: []
+
+- rule: encodings/txtar#entry-names/4
+  name: an entry whose first element is store isn't a memo
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/instructions --
+    x
+    -- store/bin --
+    -- store/bin/a/b --
+    -- store/values --
+    -- store/properties/x --
+  memos: []
+  problems: ["entry store/instructions:4", "entry store/bin:6", "entry store/bin/a/b:7", "entry store/values:8", "entry store/properties/x:9"]
+
+- rule: encodings/txtar#entry-names/5
+  name: unknown memo section
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/tests --
+    x
+    -- a/b/instructions --
+    y
+    -- a --
+  memos: []
+  problems: ["entry a/tests:4", "entry a/b/instructions:6", "entry a:8"]
+
+- rule: encodings/txtar#entry-names/5
+  name: a beside a/b is no problem
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- facets --
+    -- facets/instructions --
+    x
+  memos: [facets]
+  problems: ["entry facets:4"]
+
+- rule: encodings/txtar#entry-names/1
+  name: empty, . and .. elements
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a//instructions --
+    -- ./instructions --
+    -- ../instructions --
+    -- store/bin/.. --
+  memos: []
+  problems: ["entry a//instructions:4", "entry ./instructions:5", "entry ../instructions:6", "entry store/bin/..:7"]
 
 - rule: encodings/txtar#entry-names/6
   name: slug ending in a space
-  store: "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n-- a \t/instructions --\nx\n"
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a \t/instructions --\nx\n"
   memos: []
-  problems: ["entry a \t/instructions:5"]
+  problems: ["entry a \t/instructions:4"]
 
 - rule: encodings/txtar#layout/1
   name: marker name is trimmed
-  store: "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n--   a/instructions  --\nx\n"
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n--   a/instructions  --\nx\n"
   memos: [a]
   problems: []
 
 - rule: encodings/txtar#free-form
   name: escaped marker lines in instructions
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- a/instructions --
 
     \-- x --
@@ -395,18 +502,17 @@
 
 - rule: memo#absent-memos
   name: whitespace-only instructions are still a memo
-  store: "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n-- a/instructions --\n \t\n"
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a/instructions --\n \t\n"
   memos: [a]
   problems: []
 
 - rule: encodings/txtar#storeimports
   name: deduced and explicit aliases
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- imports --
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/imports --
     import=github.com/example/handbook/best-practices.memo
     import=foo.bar.memo
     vendor=github.com/x/product-details.memo
@@ -416,61 +522,191 @@
 - rule: encodings/txtar#storeimports/2
   name: deduced alias would be empty
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- imports --
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/imports --
     import=github.com/x/.memo
+    import=github.com/x/@y.memo
   imports: []
-  problems: ["property imports:6"]
+  problems: ["property store/imports:5", "property store/imports:6"]
 
 - rule: encodings/txtar#storeimports/4
   name: the last import of an alias wins
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- imports --
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/imports --
     team=a
     import=x/team.memo
   imports: ["team=x/team.memo"]
-  problems: ["duplicate-property imports:6"]
+  problems: ["duplicate-property store/imports:5"]
+
+- rule: encodings/txtar#storeimports
+  name: an @ key is an extension property whatever its value
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/imports --
+    @mirror=
+    team=
+  imports: []
+  ext: ["@mirror="]
+  problems: ["property store/imports:6"]
+
+- rule: encodings/txtar#storetypes
+  name: types
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/types --
+    topic=string
+    priority=nubmer
+    topic=path
+    a b=string
+    @x=string
+  types: [priority=nubmer, topic=path]
+  ext: ["@x=string"]
+  problems: ["duplicate-property store/types:5", "property store/types:8"]
 
 - rule: encodings/txtar#storedocs/2
-  name: terms with escaped spaces, globs and sets
+  name: documentation with escaped spaces, globs and sets
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- terms --
-    topic=release\ notes Notes shipped with a release
-    repo=example/* The team's open-source repos
-    topic={a,b}	two at once
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/docs --
+    # A comment.
+    topic=release\ notes # Notes shipped with a release
+
+    repo=example/* # The team's open-source repos
+    topic={a,b}	#	two at once
     topic=bare
-  terms: ['topic=release\ notes Notes shipped with a release', "repo=example/* The team's open-source repos", "topic={a,b} two at once", "topic=bare"]
+    topic=hash #
+    topic # The subject # of the work
+    \#x # A name with a hash
+  docs:
+    - "topic # The subject # of the work"
+    - "#x # A name with a hash"
+    - 'topic=release\ notes # Notes shipped with a release'
+    - "repo=example/* # The team's open-source repos"
+    - "topic={a,b} # two at once"
+    - "topic=bare"
+    - "topic=hash"
   problems: []
 
-- rule: encodings/txtar#storeproperties
-  name: unknown store key
+- rule: encodings/txtar#storedocs/3
+  name: anything else after the name is broken
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    sort=1
-    @x=ext
-  problems: ["store store:5"]
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/docs --
+    topic Notes
+    topic=a #Notes
+    topic=b# x
+    topic!=c # Not an attribute
+    topic= # Empty
+    a,b # Not a name
+  docs: []
+  problems: ["property store/docs:5", "property store/docs:6", "property store/docs:7", "property store/docs:8", "property store/docs:9", "property store/docs:10"]
+
+- rule: encodings/txtar#storedocs/3
+  name: white space after the name without a # is broken
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- store/docs --\ntopic \t\ntopic=a #\t\n"
+  docs: [topic=a]
+  problems: ["property store/docs:5"]
+
+- rule: encodings/txtar#storedocs/2
+  name: documentation with a carriage return is broken
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- store/docs --\ntopic # a\rb\n"
+  docs: []
+  problems: ["property store/docs:5"]
+
+- rule: encodings/txtar#storedocs/4
+  name: the last documentation of a name or value is used
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/docs --
+    topic # First
+    topic # Second
+    topic={a,b} # Both
+    topic=\a # Only a
+    topic=c # C
+    topic=b # Only b
+  docs: ["topic # Second", "topic=a # Only a", "topic=c # C", "topic=b # Only b"]
+  problems: ["duplicate-property store/docs:5", "duplicate-property store/docs:7"]
+
+- rule: encodings/txtar#storevaluesstatic
+  name: static values
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/values/static --
+    arch=arm64
+    os=linux
+    os=unix
+    path=a\ b
+    a b=c
+    @x=y
+  static: [arch=arm64, os=linux, os=unix, 'path=a\ b']
+  ext: ["@x=y"]
+  problems: ["property store/values/static:9"]
+
+- rule: encodings/txtar#storevaluesdynamic/2
+  name: injector words
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/values/dynamic --
+    linux=detect-model
+    windows=json-injector C:\ProgramData\memo\machine\ name.json machine=.name
+    unix=  a\\b	c\	d  e\
+  dynamic:
+    linux: [detect-model]
+    windows: [json-injector, 'C:\ProgramData\memo\machine name.json', machine=.name]
+    unix: ['a\b', "c\td", 'e\']
+  problems: []
+
+- rule: encodings/txtar#storevaluesdynamic/3
+  name: broken injectors
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- store/values/dynamic --\nlinux=\ndarwin= \t\nmacos=x\ndefault=a\ndefault=b\n@x=y\n"
+  dynamic:
+    default: [b]
+  ext: ["@x=y"]
+  problems: ["property store/values/dynamic:5", "property store/values/dynamic:6", "property store/values/dynamic:7", "duplicate-property store/values/dynamic:8"]
+
+- rule: encodings/txtar#storebinname
+  name: a script is its text and a line feed
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/bin/a --
+
+    #!/bin/sh
+    \-- x --
+    echo a=b
+
+    -- store/bin/empty --
+  scripts:
+    a: "#!/bin/sh\n-- x --\necho a=b\n"
+    empty: "\n"
+  problems: []
 
 - rule: encodings/txtar#annotations
   name: unknown annotation
   store: |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
     -- a/annotations --
     kind=fact
     @kind=fact
@@ -480,14 +716,13 @@
   memo:
     a:
       rationale: []
-  problems: ["property a/annotations:6"]
+  problems: ["property a/annotations:5"]
 
 - rule: encodings/txtar#layout/3
   name: comment before the first marker is ignored
   store: |
     -- not a marker
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=x.memo
   problems: []

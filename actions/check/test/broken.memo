@@ -1,7 +1,6 @@
--- store --
-format=1.0
-memo=1.0
-output=1.0
+-- store/properties --
+version=1.0
+name=broken.memo
 -- memos/pragmas --
 filter=topic<>memos
 -- memos/instructions --

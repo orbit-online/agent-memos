@@ -3,7 +3,9 @@ package txtar
 import (
 	"encoding/base64"
 	"fmt"
+	"maps"
 	"os"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -29,9 +31,13 @@ type txtarCase struct {
 	Base64    string `yaml:"store_base64"`
 	Omitted   bool
 	StoreName *string `yaml:"store_name"`
+	Ext       []string
 	Imports   []string
-	Facets    []string
-	Terms     []string
+	Types     []string
+	Docs      []string
+	Static    []string
+	Dynamic   map[string][]string
+	Scripts   map[string]string
 	Memos     []string
 	Memo      map[string]memoCase
 	Problems  []string
@@ -95,14 +101,32 @@ func TestConformance(t *testing.T) {
 				t.Errorf("name %q, want %q", s.Name, *c.StoreName)
 			}
 			check("imports", strs(s.Imports, func(i store.Import) string { return i.Alias + "=" + i.Name }), c.Imports)
-			check("facets", strs(s.NameDocs, func(d store.Documentation) string { return d.Name + "=" + d.Text }), c.Facets)
-			check("terms", strs(s.ValueDocs, func(d store.Documentation) string {
-				v := d.Name + "=" + d.Value.String()
+			check("ext", strs(s.Ext, func(p store.Property) string { return p.Key + "=" + p.Value }), c.Ext)
+			check("types", strs(s.Types, func(t store.Typing) string { return t.Name + "=" + t.Type }), c.Types)
+			doc := func(d store.Documentation) string {
+				v := d.Name
+				if d.Value != nil {
+					v += "=" + d.Value.String()
+				}
 				if d.Text != "" {
-					v += " " + d.Text
+					v += " # " + d.Text
 				}
 				return v
-			}), c.Terms)
+			}
+			check("docs", append(strs(s.NameDocs, doc), strs(s.ValueDocs, doc)...), c.Docs)
+			check("static", strs(s.Static, func(a store.Static) string { return a.Raw() }), c.Static)
+			if c.Dynamic != nil {
+				got := map[string][]string{}
+				for name, inj := range s.Injectors {
+					got[name] = inj.Argv
+				}
+				if !reflect.DeepEqual(got, c.Dynamic) {
+					t.Errorf("dynamic %q, want %q", got, c.Dynamic)
+				}
+			}
+			if c.Scripts != nil && !maps.Equal(s.Scripts, c.Scripts) {
+				t.Errorf("scripts %q, want %q", s.Scripts, c.Scripts)
+			}
 			check("memos", strs(s.Memos, func(m *store.Memo) string { return m.Slug }), c.Memos)
 			for slug, want := range c.Memo {
 				i := slices.IndexFunc(s.Memos, func(m *store.Memo) bool { return m.Slug == slug })

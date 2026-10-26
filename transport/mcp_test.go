@@ -11,7 +11,7 @@ import (
 
 func TestMCP(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "a.memo")
-	store := "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n-- go/pragmas --\nfilter=topic=go activity=coding\n-- go/instructions --\nWrap errors.\n"
+	store := "-- store/properties --\nversion=1.0\nname=a.memo\n-- go/pragmas --\nfilter=topic=go activity=coding\n-- go/instructions --\nWrap errors.\n"
 	if err := os.WriteFile(path, []byte(store), 0o644); err != nil {
 		t.Fatal(err)
 	}

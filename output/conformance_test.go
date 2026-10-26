@@ -22,15 +22,17 @@ type outCase struct {
 	Answer   string
 }
 
-const header = "-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n"
+// header is the store/properties section prepended to a store without
+// one, with the name store-N.
+const header = "-- store/properties --\nversion=1.0\nname=store-%d\n"
 
-// load decodes txtar stores, named store-N while unnamed.
+// load decodes txtar stores.
 func load(files []string, env ql.Env) *store.Set {
 	var stores []*store.Store
 	var problems []store.Problem
 	for i, f := range files {
-		if !strings.HasPrefix(f, "-- store --") {
-			f = header + f
+		if !strings.HasPrefix(f, "-- store/properties --") {
+			f = fmt.Sprintf(header, i+1) + f
 		}
 		s, ps := txtar.Decode([]byte(f), fmt.Sprintf("store-%d", i+1))
 		problems = append(problems, ps...)

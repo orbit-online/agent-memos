@@ -1,8 +1,7 @@
 # Conformance cases for spec/memo.md, Store model, across loaded stores.
 #
 # Every case has a `rule` (see query-language.yaml) and `stores`: txtar
-# files in store order, each named store-N (N from 1) while it has no
-# name. Expectations:
+# files in store order. Expectations:
 #
 #   memos      present memos in store order, "STORE SLUG"
 #   edges      "STORE SLUG -> STORE SLUG": a memo ordered before another
@@ -12,18 +11,14 @@
   name: a second store with the same name is omitted
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
     name=x
     -- a/instructions --
     one
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
     name=x
     -- b/instructions --
     two
@@ -34,11 +29,10 @@
   name: an import of a store that isn't loaded
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- imports --
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/imports --
     import=y/team.memo
     -- a/pragmas --
     after=team/z
@@ -52,19 +46,16 @@
   name: qualified and unqualified references
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
     name=team.memo
     -- style/instructions --
     style
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- imports --
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/imports --
     import=team.memo
     -- a/pragmas --
     after=team/style
@@ -81,10 +72,9 @@
   name: a reference to an absent memo resolves to nothing
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=store-1
     -- a/pragmas --
     before=b
     -- a/instructions --
@@ -101,10 +91,9 @@
   name: a cycle is a problem and omits nothing
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=store-1
     -- a/pragmas --
     before=b
     -- a/instructions --
@@ -120,10 +109,9 @@
   name: a memo placed before itself isn't a cycle
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=store-1
     -- a/pragmas --
     before=a
     -- a/instructions --
@@ -134,10 +122,9 @@
   name: a cycle takes two memos placed before each other
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
+    name=store-1
     -- a/pragmas --
     before=a
     before=b
@@ -153,37 +140,31 @@
   name: a later store's documentation of a value replaces an earlier one's
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- terms --
-    topic=go Go
-    topic={rust,zig} Systems
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/docs --
+    topic=go # Go
+    topic={rust,zig} # Systems
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
-    -- terms --
-    topic=go Go, the language
-    topic=zig Systems
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/docs --
+    topic=go # Go, the language
+    topic=zig # Systems
   problems: [redocumented]
 
 - rule: memo#store-problems
   name: an omitted store takes part in nothing
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=2.0
-    output=1.0
+    -- store/properties --
+    version=2.0
     name=x
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
     name=x
     -- a/instructions --
     one

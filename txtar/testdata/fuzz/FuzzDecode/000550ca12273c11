@@ -1,2 +1,2 @@
 go test fuzz v1
-[]byte("-- store --\nformat=1.0\nmemo=1.0\noutput=1.0\n-- 0/pragmas --\nfilter=")
+[]byte("-- store/properties --\nversion=1.0\nname=0\n-- 0/pragmas --\nfilter=")

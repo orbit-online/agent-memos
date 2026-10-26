@@ -1,8 +1,7 @@
--- store --
-format=1.0
-memo=1.0
-output=1.0
--- imports --
+-- store/properties --
+version=1.0
+name=doc.memo
+-- store/imports --
 import=team.memo
 -- errors/pragmas --
 filter=topic=go

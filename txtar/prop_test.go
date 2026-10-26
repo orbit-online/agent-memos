@@ -2,7 +2,7 @@ package txtar
 
 import (
 	"fmt"
-	"reflect"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -81,16 +81,42 @@ func TestMarkerEscapeRoundTrips(t *testing.T) {
 	})
 }
 
+// genCR is "" or a carriage return, for the end of a line of text.
+var genCR = rapid.SampledFrom([]string{"", "", "\r"})
+
+// genText is lines of text, some ending in a carriage return.
 var genText = rapid.Custom(func(r *rapid.T) string {
-	return strings.Join(rapid.SliceOfN(genLine, 0, 4).Draw(r, "lines"), "\n")
+	lines := rapid.SliceOfN(genLine, 0, 4).Draw(r, "lines")
+	for i := range lines {
+		lines[i] += genCR.Draw(r, "cr")
+	}
+	return strings.Join(lines, "\n")
 })
 
 var genOneLine = rapid.StringOfN(textRune, 1, 6, -1)
 
+// genValue is a value on one line, which may end in a carriage return.
+var genValue = rapid.Custom(func(r *rapid.T) string {
+	return rapid.StringOfN(textRune, 0, 6, -1).Draw(r, "value") + genCR.Draw(r, "cr")
+})
+
 // genSlug: a slug with a txtar form: no /, not . or .., no white space at
-// either end, not starting with @, not a store section.
+// either end, not starting with @, not store.
 var genSlug = rapid.StringOfN(textRune, 1, 4, -1).Filter(func(s string) bool {
-	return !strings.Contains(s, "/") && s != "." && s != ".." && strings.TrimSpace(s) == s && !strings.HasPrefix(s, "@") && !storeSections[s]
+	return !strings.Contains(s, "/") && s != "." && s != ".." && strings.TrimSpace(s) == s && !strings.HasPrefix(s, "@") && s != "store"
+})
+
+// genName is an attribute name that can be a key.
+var genName = rapid.StringOfN(rapid.OneOf(smallRune, specialRune, anyRune).Filter(func(c rune) bool {
+	return c >= 0x80 || ql.IsNameChar(byte(c)) && c != '@'
+}), 1, 3, -1)
+
+// genDoc is documentation with a txtar form.
+var genDoc = rapid.StringOfN(textRune, 0, 6, -1).Filter(func(s string) bool { return strings.TrimLeft(s, " \t") == s })
+
+// genInjWord is an injector word.
+var genInjWord = rapid.Custom(func(r *rapid.T) string {
+	return rapid.StringOfN(rapid.OneOf(textRune, rapid.Just('\\')), 1, 5, -1).Draw(r, "word") + genCR.Draw(r, "cr")
 })
 
 // genFilterText writes a filter of random constraints and values.
@@ -111,11 +137,40 @@ var genFilterText = rapid.Custom(func(r *rapid.T) string {
 })
 
 var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
-	s := &store.Store{Source: "gen", Version: store.Versions[0]}
-	if rapid.Bool().Draw(r, "named") {
-		s.Name = genOneLine.Draw(r, "name")
-	}
+	s := &store.Store{Source: "gen", Version: store.Versions[0], Name: genOneLine.Draw(r, "name")}
 	s.Description = genText.Draw(r, "description")
+	for range rapid.IntRange(0, 2).Draw(r, "ext") {
+		s.Ext = append(s.Ext, store.Property{Key: "@" + genName.Draw(r, "key"), Value: genText.Draw(r, "v")})
+	}
+	for _, alias := range rapid.SliceOfNDistinct(genName, 0, 2, rapid.ID[string]).Draw(r, "aliases") {
+		if alias != "import" {
+			s.Imports = append(s.Imports, store.Import{Alias: alias, Name: genOneLine.Draw(r, "import")})
+		}
+	}
+	names := rapid.SliceOfNDistinct(genName, 0, 3, rapid.ID[string]).Draw(r, "types")
+	for _, n := range names {
+		typ := rapid.SampledFrom([]string{"string", "number", "path", "nubmer", "<<EOF"}).Draw(r, "type") + genCR.Draw(r, "cr")
+		s.Types = append(s.Types, store.Typing{Name: n, Type: typ})
+	}
+	for _, n := range rapid.SliceOfNDistinct(rapid.SampledFrom(append(names, "#a")), 0, 2, rapid.ID[string]).Draw(r, "named docs") {
+		s.NameDocs = append(s.NameDocs, store.Documentation{Name: n, Text: genDoc.Draw(r, "doc")})
+	}
+	for i, v := range rapid.SliceOfNDistinct(genValue.Filter(func(v string) bool { return v != "" }), 0, 2, rapid.ID[string]).Draw(r, "values") {
+		val := ql.Value{Items: []ql.Item{ql.Lit(v)}}
+		s.ValueDocs = append(s.ValueDocs, store.Documentation{Name: fmt.Sprint("v", i), Value: &val, Text: genDoc.Draw(r, "doc")})
+	}
+	for range rapid.IntRange(0, 2).Draw(r, "static") {
+		s.Static = append(s.Static, store.Static{Attr: ql.Attr{Name: genName.Draw(r, "name"), Value: genValue.Draw(r, "value")}})
+	}
+	for _, n := range rapid.SliceOfNDistinct(rapid.SampledFrom(store.InjectorNames), 0, 2, rapid.ID[string]).Draw(r, "injectors") {
+		if s.Injectors == nil {
+			s.Injectors = map[string]store.Injector{}
+		}
+		s.Injectors[n] = store.Injector{Argv: rapid.SliceOfN(genInjWord, 1, 3).Draw(r, "argv")}
+	}
+	for range rapid.IntRange(0, 1).Draw(r, "scripts") {
+		s.Scripts = map[string]string{genSlug.Draw(r, "script"): printed(genText.Draw(r, "text")) + "\n"}
+	}
 	for _, slug := range rapid.SliceOfNDistinct(genSlug, 0, 3, rapid.ID[string]).Draw(r, "slugs") {
 		m := &store.Memo{Slug: slug, Disabled: rapid.Bool().Draw(r, "disabled")}
 		for range rapid.IntRange(0, 2).Draw(r, "filters") {
@@ -132,22 +187,29 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 		for range rapid.IntRange(0, 2).Draw(r, "rationale") {
 			m.Rationale = append(m.Rationale, genText.Draw(r, "r"))
 		}
-		// Instructions in their printed form: no leading or trailing blank line.
-		lines := strings.Split(genText.Draw(r, "i"), "\n")
-		for len(lines) > 0 && blank(lines[0]) {
-			lines = lines[1:]
-		}
-		for len(lines) > 0 && blank(lines[len(lines)-1]) {
-			lines = lines[:len(lines)-1]
-		}
-		m.Instructions = strings.Join(lines, "\n")
-		if m.Instructions == "" {
+		// A carriage return before a line feed would differ from the block.
+		m.Instructions = printed(strings.ReplaceAll(genText.Draw(r, "i"), "\r", ""))
+		if m.Instructions != "" {
+			m.Instructions += genCR.Draw(r, "cr")
+		} else {
 			m.Instructions = "x"
 		}
 		s.Memos = append(s.Memos, m)
 	}
 	return s
 })
+
+// printed is text in its printed form: no leading or trailing blank line.
+func printed(text string) string {
+	lines := strings.Split(text, "\n")
+	for len(lines) > 0 && blank(lines[0]) {
+		lines = lines[1:]
+	}
+	for len(lines) > 0 && blank(lines[len(lines)-1]) {
+		lines = lines[:len(lines)-1]
+	}
+	return strings.Join(lines, "\n")
+}
 
 func TestEncodeDecodeRoundTrip(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
@@ -157,39 +219,11 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 		if len(ps) > 0 || got == nil {
 			r.Fatalf("problems %v in\n%s", ps, src)
 		}
-		for _, m := range got.Memos {
-			if len(m.Filters) == 0 {
-				m.Filters = nil
-			}
+		if why := Writable(s); why != "" {
+			r.Fatalf("no txtar form: %s", why)
 		}
-		for _, m := range s.Memos {
-			if len(m.Filters) == 0 {
-				m.Filters = nil
-			}
-		}
-		strip := func(s *store.Store) any {
-			type memo struct {
-				Slug, Filters, Instructions string
-				Before                      []string
-				Disabled                    bool
-				Rationale                   []string
-			}
-			var ms []memo
-			for _, m := range s.Memos {
-				var fs []string
-				for _, f := range m.Filters {
-					fs = append(fs, f.String())
-				}
-				var before []string
-				for _, r := range m.Before {
-					before = append(before, r.String())
-				}
-				ms = append(ms, memo{m.Slug, strings.Join(fs, "|"), m.Instructions, before, m.Disabled, m.Rationale})
-			}
-			return []any{s.Name, s.Description, ms}
-		}
-		if !reflect.DeepEqual(strip(got), strip(s)) {
-			r.Fatalf("round trip:\n%#v\n%#v\n%s", strip(got), strip(s), src)
+		if canon(got) != canon(s) {
+			r.Fatalf("round trip:\n%s\n%s\n%s", canon(got), canon(s), src)
 		}
 	})
 }
@@ -197,10 +231,12 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 // Decode reads anything without panicking.
 func TestDecodeTotal(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		lines := []string{"-- store --", "format=1.0", "memo=1.0", "output=1.0"}
+		lines := []string{"-- store/properties --", "version=1.0", "name=gen"}
 		lines = append(lines, rapid.SliceOfN(rapid.SampledFrom([]string{"-- a/pragmas --", "-- a/instructions --",
-			"-- imports --", "-- terms --", "-- facets --", "-- @x/y --", "-- a --", "-- a/b/c --",
-			"filter=topic=a", "filter=<<E", "E", "before=x/y", "import=a.memo", "topic=a b", "x", "=", "@k=v"}), 0, 12).Draw(r, "lines")...)
+			"-- store/imports --", "-- store/docs --", "-- store/types --", "-- store/values/static --",
+			"-- store/values/dynamic --", "-- store/bin/x --", "-- @x/y --", "-- a --", "-- a/b/c --",
+			"filter=topic=a", "@k=<<E", "E", "before=x/y", "import=a.memo", "topic=a b", "topic # x", "linux=a\\ b",
+			"x", "=", "@k=v"}), 0, 12).Draw(r, "lines")...)
 		Decode([]byte(strings.Join(lines, "\n")), "gen")
 	})
 }
@@ -211,7 +247,7 @@ func TestDecodeTotal(t *testing.T) {
 var genFile = rapid.Custom(func(r *rapid.T) []byte {
 	var lines []string
 	if rapid.IntRange(0, 4).Draw(r, "header") > 0 {
-		lines = append(lines, "-- store --", "format=1.0", "memo=1.0", "output=1.0")
+		lines = append(lines, "-- store/properties --", "version=1.0", "name=gen")
 	}
 	gen := rapid.OneOf(
 		genLine,
@@ -220,7 +256,7 @@ var genFile = rapid.Custom(func(r *rapid.T) []byte {
 			return "-- " + genSlug.Draw(r, "slug") + "/" + sec + " --"
 		}),
 		rapid.Custom(func(r *rapid.T) string {
-			return "-- " + rapid.SampledFrom([]string{"imports", "facets", "terms", "store"}).Draw(r, "section") + " --"
+			return "-- store/" + rapid.SampledFrom([]string{"properties", "imports", "types", "docs", "values/static", "values/dynamic", "bin/x"}).Draw(r, "section") + " --"
 		}),
 		rapid.Custom(func(r *rapid.T) string { return "filter=" + genFilterText.Draw(r, "f") }),
 		// A whole pragmas section, so filters and references land in one.
@@ -240,8 +276,18 @@ var genFile = rapid.Custom(func(r *rapid.T) []byte {
 			return strings.Join(append(block, "-- "+slug+"/instructions --", genOneLine.Draw(r, "text")), "\n")
 		}),
 		rapid.Custom(func(r *rapid.T) string {
-			k := rapid.SampledFrom([]string{"before", "after", "state", "rationale", "import", "name", "description", "topic", "@x"}).Draw(r, "key")
+			k := rapid.SampledFrom([]string{"before", "after", "state", "rationale", "import", "name", "description", "topic", "@x", "linux", "default"}).Draw(r, "key")
 			return k + "=" + genOneLine.Draw(r, "v")
+		}),
+		rapid.Custom(func(r *rapid.T) string {
+			return rapid.SampledFrom([]string{"rationale", "description", "@x"}).Draw(r, "key") + "=<<" + genWord.Draw(r, "word")
+		}),
+		rapid.Custom(func(r *rapid.T) string {
+			doc := ""
+			if rapid.Bool().Draw(r, "doc") {
+				doc = rapid.SampledFrom([]string{" # ", "\t#", " #\t"}).Draw(r, "sep") + genOneLine.Draw(r, "doc")
+			}
+			return genName.Draw(r, "name") + rapid.SampledFrom([]string{"", "=a", "={a,b}", "=a\\ b", "=*"}).Draw(r, "value") + doc
 		}),
 	)
 	lines = append(lines, rapid.SliceOfN(gen, 0, 14).Draw(r, "lines")...)
@@ -255,11 +301,25 @@ func canon(s *store.Store) string {
 	for _, im := range s.Imports {
 		fmt.Fprintf(&b, "import %q %q\n", im.Alias, im.Name)
 	}
+	for _, t := range s.Types {
+		fmt.Fprintf(&b, "type %q %q\n", t.Name, t.Type)
+	}
 	for _, d := range s.NameDocs {
-		fmt.Fprintf(&b, "facet %q %q\n", d.Name, d.Text)
+		fmt.Fprintf(&b, "name doc %q %q\n", d.Name, d.Text)
 	}
 	for _, d := range s.ValueDocs {
-		fmt.Fprintf(&b, "term %q %q %q\n", d.Name, d.Value.String(), d.Text)
+		fmt.Fprintf(&b, "value doc %q %q %q\n", d.Name, d.Value.String(), d.Text)
+	}
+	for _, a := range s.Static {
+		fmt.Fprintf(&b, "static %q\n", a.Raw())
+	}
+	for _, n := range store.InjectorNames {
+		if inj, ok := s.Injectors[n]; ok {
+			fmt.Fprintf(&b, "injector %s %q\n", n, inj.Argv)
+		}
+	}
+	for _, n := range slices.Sorted(maps.Keys(s.Scripts)) {
+		fmt.Fprintf(&b, "script %q %q\n", n, s.Scripts[n])
 	}
 	for _, m := range s.Memos {
 		fmt.Fprintf(&b, "memo %q disabled=%v %q %q\n", m.Slug, m.Disabled, m.Rationale, m.Instructions)

@@ -9,10 +9,9 @@
 - name: get prints the covering memos
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- go/pragmas --
       filter=topic=go
       -- go/instructions --
@@ -28,10 +27,9 @@
 - name: the notification is one argument, as N in memo:get:N
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- go/pragmas --
       filter=topic=go activity=coding
       -- go/instructions --
@@ -47,10 +45,9 @@
 - name: date is injected
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- old/pragmas --
       filter=date<2026-01-01
       -- old/instructions --
@@ -70,19 +67,17 @@
 - name: stores in the order of the flags
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- a/pragmas --
       filter=topic=x
       -- a/instructions --
       From a.
     b.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=b.memo
       -- b/pragmas --
       filter=topic=x
       -- b/instructions --
@@ -106,10 +101,9 @@
 - name: no notification is a call with only injected attributes
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- a/pragmas --
       filter=date>=2000-01-01
       -- a/instructions --
@@ -132,10 +126,9 @@
 - name: list
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- a/pragmas --
       filter=topic=x date>=2026-01-01
       -- a/instructions --
@@ -150,10 +143,9 @@
 - name: list a name
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- a/pragmas --
       filter=date>=2026-01-01
       -- a/instructions --
@@ -169,12 +161,11 @@
 - name: check passes a clean store
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
-      -- terms --
-      topic=x An x
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/docs --
+      topic=x # An x
       -- a/pragmas --
       filter=topic=x
       -- a/instructions --
@@ -186,30 +177,29 @@
 - name: check fails on a problem
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- a/pragmas --
       filter=topic<>x
       -- a/instructions --
       x
   args: [check, --store=a.memo]
   stdout: |
-    error: pragmas: a.memo a/pragmas:6: filter: unknown operator <> at byte 6
+    error: pragmas: a.memo a/pragmas:5: filter: unknown operator <> at byte 6
   exit: 1
 
 - name: lint reports likely mistakes
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
-      -- facets --
-      topic=What it's about
-      -- terms --
-      topic=x An x
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/types --
+      topic=string
+      -- store/docs --
+      topic   # What it's about
+      topic=x # An x
       -- a/pragmas --
       filter=topic=x
       -- a/instructions --
@@ -226,7 +216,6 @@
     warning: no-filter: a.memo b:13: the memo has no filter, so it never matches
     warning: empty: a.memo b:13: the memo's instructions are empty, so it is absent
     warning: unsatisfiable: a.memo c:17: filter topic=x topic=y can't be satisfied
-    warning: undocumented: a.memo a:10: no loaded store documents topic
     warning: unknown-lookup: a.memo a:12: no loaded filter constrains language
     warning: unknown-lookup: a.memo a:12: no loaded filter constrains repo
     warning: undocumented: a.memo c:17: no loaded store documents topic=y
@@ -234,15 +223,20 @@
   exit: 1
 
 - name: lint passes a clean store
-  # The old encoding's stores can't type, and so can't document, an
-  # attribute name (memo#typing), which every filter constrains, so the
-  # clean store has no memo.
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/types --
+      topic=string
+      -- store/docs --
+      topic   # What it's about
+      topic=x # An x
+      -- a/pragmas --
+      filter=topic=x
+      -- a/instructions --
+      x
   args: [lint, --store=a.memo]
   stdout: ""
   exit: 0
@@ -254,19 +248,17 @@
       - ~/memos/b.memo
       - a.memo
     home/.config/memo/a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=home/.config/memo/a.memo
       -- a/pragmas --
       filter=topic=x
       -- a/instructions --
       From a.
     home/memos/b.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=home/memos/b.memo
       -- b/pragmas --
       filter=topic=x
       -- b/instructions --
@@ -287,19 +279,17 @@
       stores:
       - stores/*.memo
     home/.config/memo/stores/2.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=home/.config/memo/stores/2.memo
       -- two/pragmas --
       filter=topic=x
       -- two/instructions --
       Two.
     home/.config/memo/stores/1.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=home/.config/memo/stores/1.memo
       -- one/pragmas --
       filter=topic=x
       -- one/instructions --
@@ -320,10 +310,9 @@
       stores:
       - nope.memo
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- a/pragmas --
       filter=topic=x
       -- a/instructions --
@@ -341,10 +330,9 @@
     other.yaml: |
       stores: [a.memo]
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- a/pragmas --
       filter=topic=x
       -- a/instructions --
@@ -376,17 +364,16 @@
 - name: check reports as GitHub annotations
   files:
     a.memo: |
-      -- store --
-      format=1.0
-      memo=1.0
-      output=1.0
+      -- store/properties --
+      version=1.0
+      name=a.memo
       -- a/pragmas --
       filter=topic<>x
       -- a/instructions --
       x
   args: [check, --format=github, --store=a.memo]
   stdout: |
-    ::error file=a.memo,line=6,col=13,endColumn=15,title=memo pragmas::a.memo a/pragmas:6: filter: unknown operator <> at byte 6
+    ::error file=a.memo,line=5,col=13,endColumn=15,title=memo pragmas::a.memo a/pragmas:5: filter: unknown operator <> at byte 6
   exit: 1
 
 - name: an unknown format is a usage error

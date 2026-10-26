@@ -11,11 +11,12 @@ import (
 )
 
 // last tracks keys that don't repeat: the last line is used, earlier
-// ones are a duplicate-property problem and aren't checked.
+// ones are a duplicate-property problem and aren't checked. `@` keys
+// repeat, since no extension says otherwise.
 func (d *decoder) last(e *Entry, kvs []KV, repeats func(string) bool) []KV {
 	lastAt := map[string]int{}
 	for i, kv := range kvs {
-		if kv.Err == "" && !repeats(kv.Key) {
+		if kv.Err == "" && !ext(kv) && !repeats(kv.Key) {
 			lastAt[kv.Key] = i
 		}
 	}
@@ -31,35 +32,30 @@ func (d *decoder) last(e *Entry, kvs []KV, repeats func(string) bool) []KV {
 }
 
 func noRepeat(string) bool { return false }
+func repeat(string) bool   { return true }
 
 func ext(kv KV) bool { return strings.HasPrefix(kv.Key, "@") }
 
 func oneLine(s string) bool { return !strings.ContainsAny(s, "\n\r") }
 
-// storeSection reads `store`; false means a version problem rejects the
-// store.
-func (d *decoder) storeSection(e *Entry) bool {
-	var format, memo, output *KV
-	for _, kv := range d.last(e, KeyValue(e.Content), noRepeat) {
+// properties reads store/properties; false means a version or name
+// problem omits the store.
+func (d *decoder) properties(e *Entry) bool {
+	var version *KV
+	named := false
+	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), noRepeat) {
 		switch {
-		case kv.Err != "" && (kv.Key == "format" || kv.Key == "memo" || kv.Key == "output"):
-			d.problem(store.PVersion, e.Name, kv.Line, kv.Err)
-			return false
 		case kv.Err != "":
 			d.problem(store.PStore, e.Name, kv.Line, kv.Err)
 		case ext(kv):
 			d.s.Ext = append(d.s.Ext, store.Property{Key: kv.Key, Value: kv.Value})
-		case kv.Key == "format":
-			format = &kv
-		case kv.Key == "memo":
-			memo = &kv
-		case kv.Key == "output":
-			output = &kv
+		case kv.Key == "version":
+			version = &kv
 		case kv.Key == "name":
 			if kv.Value == "" || !oneLine(kv.Value) {
 				d.problem(store.PStore, e.Name, kv.Line, "broken name")
 			} else {
-				d.s.Name = kv.Value
+				d.s.Name, named = kv.Value, true
 			}
 		case kv.Key == "description":
 			d.s.Description = kv.Value
@@ -67,33 +63,20 @@ func (d *decoder) storeSection(e *Entry) bool {
 			d.problem(store.PStore, e.Name, kv.Line, "unknown key "+kv.Key)
 		}
 	}
-	version := func(key string, kv *KV) (store.Version, bool) {
-		if kv == nil {
-			d.problem(store.PVersion, e.Name, e.Line, "no "+key)
-			return store.Version{}, false
-		}
-		v, ok := store.ParseVersion(kv.Value)
-		if !ok {
-			d.problem(store.PVersion, e.Name, kv.Line, "malformed "+key+" version "+kv.Value)
-		}
-		return v, ok
+	ok := named
+	if version == nil {
+		d.problem(store.PVersion, e.Name, e.Line, "no version")
+		ok = false
+	} else if v, vok := store.ParseVersion(version.Value); !vok {
+		d.problem(store.PVersion, e.Name, version.Line, "malformed version "+version.Value)
+		ok = false
+	} else {
+		d.s.Version = v
 	}
-	f, ok1 := version("format", format)
-	m, ok2 := version("memo", memo)
-	o, ok3 := version("output", output)
-	if !ok1 || !ok2 || !ok3 {
-		return false
+	if !named {
+		d.problem(store.PStore, e.Name, e.Line, "no name")
 	}
-	if f.Major != FormatVersion.Major || f.Minor > FormatVersion.Minor {
-		d.problem(store.PVersion, e.Name, format.Line, "unsupported format version "+f.String())
-		return false
-	}
-	if o.Major != OutputVersion.Major || o.Minor > OutputVersion.Minor {
-		d.problemAt(store.PVersion, "", d.s.Loc, "unsupported output version "+o.String())
-		return false
-	}
-	d.s.Version = m
-	return true
+	return ok
 }
 
 // deducedAlias is the last element of a store name, up to its first dot.
@@ -111,17 +94,18 @@ func (d *decoder) imports(e *Entry) {
 		line int
 	}
 	var ims []imp
-	for _, kv := range KeyValue(e.Content) {
+	for _, kv := range KeyValue(e.Name, e.Content) {
 		alias := kv.Key
 		switch {
 		case kv.Err != "":
 			d.problem(store.PProperty, e.Name, kv.Line, kv.Err)
 			continue
+		case ext(kv):
+			d.s.Ext = append(d.s.Ext, store.Property{Key: kv.Key, Value: kv.Value})
+			continue
 		case kv.Value == "" || !oneLine(kv.Value):
 			d.problem(store.PProperty, e.Name, kv.Line, "broken store name")
 			continue
-		case ext(kv):
-			continue // an extension's import
 		case kv.Key == "import":
 			alias = deducedAlias(kv.Value)
 			if alias == "" || strings.HasPrefix(alias, "@") {
@@ -149,55 +133,158 @@ func isName(s string) bool {
 	return ok && end == len(s)
 }
 
-func (d *decoder) definitions(e *Entry, terms bool) {
-	for _, kv := range KeyValue(e.Content) {
+// attrs reads a key-value section keyed by attribute names, each line
+// passed to add. `@` keys are extension properties.
+func (d *decoder) attrs(e *Entry, repeats func(string) bool, add func(KV)) {
+	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), repeats) {
+		switch {
+		case kv.Err != "":
+			d.problem(store.PProperty, e.Name, kv.Line, kv.Err)
+		case ext(kv):
+			d.s.Ext = append(d.s.Ext, store.Property{Key: kv.Key, Value: kv.Value})
+		case !isName(kv.Key):
+			d.problem(store.PProperty, e.Name, kv.Line, "not an attribute name: "+kv.Key)
+		default:
+			add(kv)
+		}
+	}
+}
+
+// types reads store/types. A type that isn't one of the query language's
+// is the store's to report (mistyped), since it still claims the name.
+func (d *decoder) types(e *Entry) {
+	d.attrs(e, noRepeat, func(kv KV) {
+		d.s.Types = append(d.s.Types, store.Typing{Name: kv.Key, Type: kv.Value, Loc: valueLoc(kv)})
+	})
+}
+
+func (d *decoder) static(e *Entry) {
+	d.attrs(e, repeat, func(kv KV) {
+		d.s.Static = append(d.s.Static, store.Static{Attr: ql.Attr{Name: kv.Key, Value: kv.Value}, Loc: valueLoc(kv)})
+	})
+}
+
+func (d *decoder) dynamic(e *Entry) {
+	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), noRepeat) {
 		bad := func(msg string) { d.problem(store.PProperty, e.Name, kv.Line, msg) }
 		switch {
 		case kv.Err != "":
 			bad(kv.Err)
-			continue
 		case ext(kv):
+			d.s.Ext = append(d.s.Ext, store.Property{Key: kv.Key, Value: kv.Value})
+		case !slices.Contains(store.InjectorNames, kv.Key):
+			bad("unknown injector " + kv.Key)
+		default:
+			argv := words(kv.Value)
+			if len(argv) == 0 {
+				bad("no program")
+				continue
+			}
+			if d.s.Injectors == nil {
+				d.s.Injectors = map[string]store.Injector{}
+			}
+			d.s.Injectors[kv.Key] = store.Injector{Argv: argv, Loc: valueLoc(kv)}
+		}
+	}
+}
+
+// words splits an injector's command line into words (store/values/dynamic
+// 1-2): at unescaped spaces and tabs, with `\` before a space, a tab or
+// another `\` removed.
+func words(v string) []string {
+	var out []string
+	var w []byte
+	in := false
+	for i := 0; i < len(v); i++ {
+		c := v[i]
+		switch {
+		case c == ' ' || c == '\t':
+			if in {
+				out, w, in = append(out, string(w)), nil, false
+			}
 			continue
-		case !isName(kv.Key):
-			bad("not an attribute name: " + kv.Key)
-			continue
-		case !oneLine(kv.Value):
-			bad("definition spans lines")
+		case c == '\\' && i+1 < len(v) && (v[i+1] == ' ' || v[i+1] == '\t' || v[i+1] == '\\'):
+			i++
+			c = v[i]
+		}
+		w, in = append(w, c), true
+	}
+	if in {
+		out = append(out, string(w))
+	}
+	return out
+}
+
+// docs reads store/docs. Lines are read from the last, so a line that
+// documents what a later one does is a duplicate and isn't checked.
+func (d *decoder) docs(e *Entry) {
+	var names []string
+	var items []ql.Constraint // one per documented value, single items
+	var nameDocs, valueDocs []store.Documentation
+	for i := len(e.Content) - 1; i >= 0; i-- {
+		l := e.Content[i]
+		if blank(l.Text) || strings.HasPrefix(l.Text, "#") {
 			continue
 		}
-		def := store.Documentation{Name: kv.Key, Text: kv.Value, Loc: store.Loc{Line: kv.Line}}
-		if terms {
-			val, text := splitTerm(kv.Value)
-			c, ds := ql.ParseFilter([]byte(kv.Key + "=" + val))
-			if len(ds) > 0 || len(c.Constraints) != 1 {
+		text := strings.TrimPrefix(l.Text, `\`)
+		end := 0
+		for end < len(text) && text[end] != ' ' && text[end] != '\t' {
+			if text[end] == '\\' {
+				end++
+			}
+			end++
+		}
+		end = min(end, len(text))
+		token, rest := text[:end], text[end:]
+		bad := func(msg string) { d.problem(store.PProperty, e.Name, l.Num, msg) }
+		doc := store.Documentation{Name: token, Loc: store.Loc{Line: l.Num}}
+		var dup bool
+		if name, val, isValue := strings.Cut(token, "="); isValue {
+			f, ds := ql.ParseFilter([]byte(token))
+			if len(ds) > 0 || len(f.Constraints) != 1 || f.Constraints[0].Op != ql.Eq {
 				bad("broken value " + val)
 				continue
 			}
-			def.Value, def.Text = &c.Constraints[0].Value, text
+			c := f.Constraints[0]
+			doc.Name, doc.Value = name, &c.Value
+			for _, it := range c.Value.Items {
+				one := ql.Constraint{Name: name, Value: ql.Value{Items: []ql.Item{it}}}
+				dup = dup || slices.ContainsFunc(items, one.Same)
+				items = append(items, one)
+			}
+		} else if !isName(token) {
+			bad("not an attribute name: " + token)
+			continue
+		} else {
+			dup = slices.Contains(names, token)
+			names = append(names, token)
 		}
-		d.s.ValueDocs = appendIf(d.s.ValueDocs, def, terms)
-		d.s.NameDocs = appendIf(d.s.NameDocs, def, !terms)
-	}
-}
-
-func appendIf[T any](s []T, v T, ok bool) []T {
-	if ok {
-		return append(s, v)
-	}
-	return s
-}
-
-// splitTerm splits a terms value at its first unescaped space or tab.
-func splitTerm(v string) (value, text string) {
-	for i := 0; i < len(v); i++ {
-		switch {
-		case v[i] == '\\':
-			i++
-		case v[i] == ' ' || v[i] == '\t':
-			return v[:i], strings.TrimLeft(v[i:], " \t")
+		if dup {
+			d.problem(PDuplicateProperty, e.Name, l.Num, token+" is documented more than once")
+			continue
+		}
+		if rest != "" {
+			after, ok := strings.CutPrefix(strings.TrimLeft(rest, " \t"), "#")
+			doc.Text = strings.TrimLeft(after, " \t")
+			switch {
+			case !ok || after != "" && doc.Text == after:
+				bad("text after " + token + " that isn't documentation")
+				continue
+			case !oneLine(doc.Text):
+				bad("documentation contains a carriage return")
+				continue
+			}
+		}
+		if doc.Value == nil {
+			nameDocs = append(nameDocs, doc)
+		} else {
+			valueDocs = append(valueDocs, doc)
 		}
 	}
-	return v, ""
+	slices.Reverse(nameDocs)
+	slices.Reverse(valueDocs)
+	d.s.NameDocs = append(d.s.NameDocs, nameDocs...)
+	d.s.ValueDocs = append(d.s.ValueDocs, valueDocs...)
 }
 
 // parseRef reads a memo reference: the last `/` separates alias and slug.
@@ -217,7 +304,7 @@ func (d *decoder) memos(entries map[string]*Entry) {
 		seen[s] = true
 	}
 	for _, name := range slices.Sorted(maps.Keys(entries)) {
-		if slug, _, ok := strings.Cut(name, "/"); ok && !seen[slug] {
+		if slug, _, ok := strings.Cut(name, "/"); ok && slug != "store" && !seen[slug] {
 			seen[slug] = true
 			slugs = append(slugs, slug)
 		}
@@ -259,25 +346,18 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 		d.problem(store.PPragmas, e.Name, kv.Line, msg)
 		ok = false
 	}
-	for _, kv := range d.last(e, KeyValue(e.Content), func(k string) bool { return k != "state" }) {
+	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), func(k string) bool { return k != "state" }) {
 		switch {
 		case kv.Err != "":
 			bad(kv, kv.Err)
 		case ext(kv):
 			m.Ext = append(m.Ext, store.Property{Key: kv.Key, Value: kv.Value})
 		case kv.Key == "filter":
-			if !oneLine(kv.Value) {
-				d.problem(store.PPragmas, e.Name, kv.Line, "filter spans lines")
-				continue
-			}
 			f, ds := ql.ParseFilter([]byte(kv.Value))
 			if len(ds) > 0 {
 				// At least one byte wide, but never past the value.
 				end := min(max(ds[0].Span.End, ds[0].Span.Start+1), len(kv.Value))
 				loc := store.Loc{Line: kv.Line, Col: kv.Col + ds[0].Span.Start, EndCol: kv.Col + max(end, ds[0].Span.Start)}
-				if kv.Here {
-					loc = store.Loc{Line: kv.Line}
-				}
 				d.problemAt(store.PPragmas, e.Name, loc, "filter: "+store.DiagText(ds[0]))
 				continue
 			}
@@ -320,7 +400,7 @@ func valueLoc(kv KV) store.Loc {
 }
 
 func (d *decoder) annotations(e *Entry, m *store.Memo) {
-	for _, kv := range KeyValue(e.Content) {
+	for _, kv := range KeyValue(e.Name, e.Content) {
 		switch {
 		case kv.Err != "":
 			d.problem(store.PProperty, e.Name, kv.Line, kv.Err)

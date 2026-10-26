@@ -1,12 +1,11 @@
--- store --
-format=1.0
-memo=1.0
-output=1.0
+-- store/properties --
+version=1.0
 name=team.memo
--- facets --
-topic=What the work is about
--- terms --
-topic=go Go, the language
+-- store/types --
+topic=string
+-- store/docs --
+topic    # What the work is about
+topic=go # Go, the language
 -- style/pragmas --
 filter=topic=go
 -- style/instructions --

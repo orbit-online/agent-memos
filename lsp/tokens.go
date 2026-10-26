@@ -34,6 +34,7 @@ const (
 	kHereBody // inside a here-document
 	kHereEnd  // the line that ends one
 	kFree     // free-form text
+	kDocs     // a line of store/docs, comment and blank lines included
 )
 
 // line is what the scanner knows about one line of a document.
@@ -41,13 +42,13 @@ type line struct {
 	text    string
 	kind    lineKind
 	entry   string // the entry the line is in
-	section string // the entry's section: its name, or what follows SLUG/
+	section string // the entry's section: a store entry's name, or what follows SLUG/
 	key     string // for kHereBody and kHereEnd, the key of the here-document
 }
 
 func keyValue(section string) bool {
 	switch section {
-	case "store", "imports", "facets", "terms", "pragmas", "annotations":
+	case "store/properties", "store/imports", "store/types", "store/values/static", "store/values/dynamic", "pragmas", "annotations":
 		return true
 	}
 	return false
@@ -62,7 +63,7 @@ func scan(text string) []line {
 		l = strings.TrimSuffix(l, "\r")
 		if name, ok := txtar.MarkerName(l); ok {
 			cur = line{kind: kMarker, entry: name, section: name}
-			if _, sec, ok := strings.Cut(name, "/"); ok {
+			if slug, sec, ok := strings.Cut(name, "/"); ok && slug != "store" {
 				cur.section = sec
 			}
 			word = ""
@@ -81,9 +82,12 @@ func scan(text string) []line {
 		case keyValue(cur.section):
 			ln.kind = kKV
 			if k, v, ok := strings.Cut(l, "="); ok && !strings.HasPrefix(l, "#") &&
-				strings.HasPrefix(v, "<<") && len(v) > 2 && !strings.ContainsAny(v[2:], " \t") {
+				strings.HasPrefix(v, "<<") && len(v) > 2 && !strings.ContainsAny(v[2:], " \t") &&
+				txtar.Here(cur.entry, strings.TrimPrefix(k, `\`)) {
 				word, key = v[2:], strings.TrimPrefix(k, `\`)
 			}
+		case cur.section == "store/docs":
+			ln.kind = kDocs
 		default:
 			ln.kind = kFree
 		}
@@ -165,6 +169,20 @@ func tokens(text string) []token {
 			for _, lk := range ql.FindLookups([]byte(t)) {
 				add(lk.Span.Start, lk.Span.End, tMacro)
 			}
+		case kDocs:
+			if strings.HasPrefix(t, "#") {
+				add(0, len(t), tComment)
+				continue
+			}
+			doc, start := docSplit(t)
+			if k, v, ok := strings.Cut(t[:doc], "="); ok {
+				add(start, len(k), tProperty)
+				add(len(k), len(k)+1, tOperator)
+				out = append(out, filterTokens(n, v, len(k)+1)...)
+			} else {
+				add(start, doc, tProperty)
+			}
+			add(doc, len(t), tComment)
 		case kKV:
 			if strings.HasPrefix(t, "#") {
 				add(0, len(t), tComment)
@@ -184,11 +202,8 @@ func tokens(text string) []token {
 			case l.section == "pragmas" && key == "filter":
 				out = append(out, filterTokens(n, v, off)...)
 			case l.section == "pragmas" && (key == "before" || key == "after" || key == "state"),
-				l.section == "store" && (key == "format" || key == "memo" || key == "output"):
+				l.section == "store/properties" && key == "version", l.section == "store/types":
 				add(off, len(t), tEnum)
-			case l.section == "terms":
-				val, _ := splitTerm(v)
-				out = append(out, filterTokens(n, "x="+val, off-2)[2:]...)
 			default:
 				add(off, len(t), tString)
 			}
@@ -197,17 +212,19 @@ func tokens(text string) []token {
 	return out
 }
 
-// splitTerm splits a terms value at its first unescaped space or tab.
-func splitTerm(v string) (value, text string) {
-	for i := 0; i < len(v); i++ {
-		switch {
-		case v[i] == '\\':
-			i++
-		case v[i] == ' ' || v[i] == '\t':
-			return v[:i], strings.TrimLeft(v[i:], " \t")
+// docSplit returns where the attribute name or attribute of a store/docs
+// line ends, at its first unescaped space or tab, and where it starts,
+// after an escaping `\`.
+func docSplit(t string) (end, start int) {
+	if strings.HasPrefix(t, `\`) {
+		start = 1
+	}
+	for end = start; end < len(t) && t[end] != ' ' && t[end] != '\t'; end++ {
+		if t[end] == '\\' {
+			end++
 		}
 	}
-	return v, ""
+	return min(end, len(t)), start
 }
 
 func (s *Server) SemanticTokensFull(_ context.Context, p *protocol.SemanticTokensParams) (*protocol.SemanticTokens, error) {

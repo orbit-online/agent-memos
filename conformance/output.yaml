@@ -1,13 +1,12 @@
 # Conformance cases for spec/memo.md, Output.
 #
 # Every case has a `rule` (see query-language.yaml), `stores` (txtar
-# files in store order, named store-N while unnamed), a `lookup` (the
-# text inside the backticks: `memo:get:N`, `memo:list`,
-# `memo:list:N`), optional `injected` attributes (written), and the
-# expected `answer`, byte for byte.
+# files in store order), a `lookup` (the text inside the backticks:
+# `memo:get:N`, `memo:list`, `memo:list:N`), optional `injected`
+# attributes (written), and the expected `answer`, byte for byte.
 #
-# A store without a store section gets one prepended: format, memo and
-# output 1.0, no name.
+# A store without a store/properties section gets one prepended:
+# version 1.0, named store-N.
 
 - rule: memo#layout
   name: the spec's layout example
@@ -306,12 +305,10 @@
   name: the spec's reports example
   stores:
   - |
-    -- store --
-    format=1.0
-    memo=1.0
-    output=1.0
+    -- store/properties --
+    version=1.0
     name=github.com/example/notes/go.memo
-    -- imports --
+    -- store/imports --
     team=github.com/example/team/conventions.memo
     -- english/instructions --
     Answer in English.
@@ -340,34 +337,33 @@
 
 - rule: memo#listings
   name: the spec's name listing example
-  # The old encoding's stores can't type topic and path, so documenting
-  # them is untyped (memo#typing) until stores are written with types.
   stores:
   - |
-    -- facets --
-    topic=A system, tool or kind of artifact the work is about
-    path=The directory the work happens in
+    -- store/types --
+    topic=string
+    path=path
+    -- store/docs --
+    topic # A system, tool or kind of artifact the work is about
+    path  # The directory the work happens in
     -- a/pragmas --
     filter=topic=memos activity=coding path=~/src
     -- a/instructions --
     x
   lookup: "memo:list"
   answer: |
-    BROKEN: untyped: store-1 path:7: documents path, which the store doesn't type
-    BROKEN: untyped: store-1 topic:6: documents topic, which the store doesn't type
+    OK
 
-    topic
+    topic # A system, tool or kind of artifact the work is about
     activity
-    path # [type=path]
+    path # [type=path] The directory the work happens in
 
 - rule: memo#listings/5
   name: the spec's definitions example
   stores:
   - |
-    -- terms --
-    activity=writing Prose about concepts and ideas that stands on its own
-    activity=writing Text about how a tool works, once it no longer follows the tool
-    activity=authoring Text that tells its reader what to do
+    -- store/docs --
+    activity=writing   # Prose about concepts and ideas that stands on its own
+    activity=authoring # Text that tells its reader what to do
     -- a/pragmas --
     filter=activity={writing,authoring}
     -- a/instructions --
@@ -377,26 +373,26 @@
     OK
 
     activity
-    activity=writing # Text about how a tool works, once it no longer follows the tool
+    activity=writing # Prose about concepts and ideas that stands on its own
     activity=authoring # Text that tells its reader what to do
 
 - rule: memo#listings/5
   name: documentation from several stores is listed once, merged
   stores:
   - |
-    -- terms --
-    activity=writing Prose from the first store
-    activity=authoring Text that tells its reader what to do
+    -- store/docs --
+    activity=writing # Prose from the first store
+    activity=authoring # Text that tells its reader what to do
   - |
-    -- terms --
-    activity={writing} Prose about concepts and ideas that stands on its own
+    -- store/docs --
+    activity={writing} # Prose about concepts and ideas that stands on its own
     -- a/pragmas --
     filter=activity={writing,authoring}
     -- a/instructions --
     x
   lookup: "memo:list:activity"
   answer: |
-    BROKEN: redocumented: store-2 activity=writing:6: documents activity=writing differently from store-1
+    BROKEN: redocumented: store-2 activity=writing:5: documents activity=writing differently from store-1
 
     activity
     activity=writing # Prose about concepts and ideas that stands on its own
@@ -443,8 +439,8 @@
   name: documentation starting with a bracket
   stores:
   - |
-    -- terms --
-    topic=a [draft] what it's about
+    -- store/docs --
+    topic=a # [draft] what it's about
     -- a/pragmas --
     filter=topic=a
     -- a/instructions --

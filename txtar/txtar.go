@@ -9,13 +9,6 @@ import (
 	"unicode/utf8"
 )
 
-// FormatVersion and OutputVersion are the format and output versions
-// this package implements.
-var (
-	FormatVersion = struct{ Major, Minor int }{1, 0}
-	OutputVersion = FormatVersion
-)
-
 // Line is a line of a file, without its line feed and without a carriage
 // return before it. Num is 1-based.
 type Line struct {
@@ -126,8 +119,25 @@ type KV struct {
 	Here  bool
 }
 
-// KeyValue reads a key-value section.
-func KeyValue(lines []Line) []KV {
+// Here reports whether key may open a here-document in the entry
+// (Key-value 1): description in store/properties, rationale in
+// annotations, and every `@` key.
+func Here(entry, key string) bool {
+	if strings.HasPrefix(key, "@") {
+		return true
+	}
+	_, section, _ := strings.Cut(entry, "/")
+	return entry == "store/properties" && key == "description" || section == "annotations" && key == "rationale"
+}
+
+// opens returns the WORD of a value that opens a here-document.
+func opens(value string) (string, bool) {
+	word, ok := strings.CutPrefix(value, "<<")
+	return word, ok && word != "" && !strings.ContainsAny(word, " \t")
+}
+
+// KeyValue reads the key-value section of the entry named entry.
+func KeyValue(entry string, lines []Line) []KV {
 	var out []KV
 	for i := 0; i < len(lines); i++ {
 		l := lines[i]
@@ -137,13 +147,15 @@ func KeyValue(lines []Line) []KV {
 		key, value, ok := strings.Cut(l.Text, "=")
 		key = strings.TrimPrefix(key, `\`)
 		kv := KV{Key: key, Value: value, Line: l.Num, Col: len(l.Text) - len(value) + 1}
+		word, here := opens(value)
 		switch {
 		case !ok:
 			kv.Err = "line has no ="
 		case key == "":
 			kv.Err = "empty key"
-		case strings.HasPrefix(value, "<<") && len(value) > 2 && !strings.ContainsAny(value[2:], " \t"):
-			word := value[2:]
+		case strings.Contains(key, "\r"):
+			kv.Err = "key contains a carriage return"
+		case here && Here(entry, key):
 			kv.Here = true
 			var body []string
 			end := -1

@@ -36,28 +36,26 @@ func (c *testClient) PublishDiagnostics(_ context.Context, p *protocol.PublishDi
 	return nil
 }
 
-const team = `-- store --
-format=1.0
-memo=1.0
-output=1.0
+const team = `-- store/properties --
+version=1.0
 name=team.memo
--- facets --
-topic=What the work is about
--- terms --
-topic=go Go, the language
+-- store/types --
+topic=string
+-- store/docs --
+topic    # What the work is about
+topic=go # Go, the language
 -- style/pragmas --
 filter=topic=go
 -- style/instructions --
 Use gofmt.
 `
 
-// The document under edit: a broken filter (line 9), a reference to the
+// The document under edit: a broken filter (line 8), a reference to the
 // team store, a lookup.
-const doc = `-- store --
-format=1.0
-memo=1.0
-output=1.0
--- imports --
+const doc = `-- store/properties --
+version=1.0
+name=doc.memo
+-- store/imports --
 import=team.memo
 -- errors/pragmas --
 filter=topic=go
@@ -103,8 +101,8 @@ func TestDiagnostics(t *testing.T) {
 			for _, d := range ds {
 				got = append(got, string(d.Code.(protocol.String)))
 				if d.Code == protocol.String("pragmas") {
-					if d.Range.Start.Line != 8 || d.Range.Start.Character != 12 || d.Range.End.Character != 14 {
-						t.Errorf("pragmas range %+v, want line 8, characters 12 to 14", d.Range)
+					if d.Range.Start.Line != 7 || d.Range.Start.Character != 12 || d.Range.End.Character != 14 {
+						t.Errorf("pragmas range %+v, want line 7, characters 12 to 14", d.Range)
 					}
 				}
 			}
@@ -139,15 +137,15 @@ func TestFeatures(t *testing.T) {
 		return out
 	}
 	// filter=topic=| completes topic's values.
-	if got := labels(7, 13); !strings.Contains(strings.Join(got, " "), "go") {
+	if got := labels(6, 13); !strings.Contains(strings.Join(got, " "), "go") {
 		t.Errorf("values %v, want go", got)
 	}
 	// filter=| completes attribute names.
-	if got := labels(7, 7); !strings.Contains(strings.Join(got, " "), "topic") {
+	if got := labels(6, 7); !strings.Contains(strings.Join(got, " "), "topic") {
 		t.Errorf("names %v, want topic", got)
 	}
 	// after=| completes references into the imported store.
-	if got := labels(9, 6); !strings.Contains(strings.Join(got, " "), "team/style") {
+	if got := labels(8, 6); !strings.Contains(strings.Join(got, " "), "team/style") {
 		t.Errorf("refs %v, want team/style", got)
 	}
 	hover := func(line, char uint32) string {
@@ -157,25 +155,24 @@ func TestFeatures(t *testing.T) {
 		}
 		return h.Contents.(*protocol.MarkupContent).Value
 	}
-	// The team store can't type topic, so its documentation is untyped.
-	if got := hover(7, 8); !strings.Contains(got, "`topic`: string") {
+	if got := hover(6, 8); !strings.Contains(got, "`topic`: string") || !strings.Contains(got, "What the work is about") {
 		t.Errorf("hover on topic: %q", got)
 	}
-	if got := hover(7, 14); !strings.Contains(got, "Go, the language") {
+	if got := hover(6, 14); !strings.Contains(got, "Go, the language") {
 		t.Errorf("hover on go: %q", got)
 	}
-	if got := hover(9, 8); !strings.Contains(got, "Use gofmt.") {
+	if got := hover(8, 8); !strings.Contains(got, "Use gofmt.") {
 		t.Errorf("hover on team/style: %q", got)
 	}
-	if got := hover(11, 22); !strings.Contains(got, "SCOPE: topic=go") || !strings.Contains(got, "Use gofmt.") {
+	if got := hover(10, 22); !strings.Contains(got, "SCOPE: topic=go") || !strings.Contains(got, "Use gofmt.") {
 		t.Errorf("hover on the lookup: %q", got)
 	}
-	def, err := server.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp(9, 8)})
+	def, err := server.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp(8, 8)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l := def.(*protocol.Location); l.URI != uri.File(teamPath) || l.Range.Start.Line != 9 {
-		t.Errorf("definition %+v, want %s line 9", l, teamPath)
+	if l := def.(*protocol.Location); l.URI != uri.File(teamPath) || l.Range.Start.Line != 8 {
+		t.Errorf("definition %+v, want %s line 8", l, teamPath)
 	}
 	toks, err := server.SemanticTokensFull(ctx, &protocol.SemanticTokensParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}})
 	if err != nil {

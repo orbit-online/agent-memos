@@ -30,10 +30,10 @@ exports.run = async function () {
   const broken = diags.find((d) => d.code === 'pragmas')
   assert.ok(broken, 'a pragmas problem: ' + JSON.stringify(diags))
   assert.strictEqual(broken.severity, vscode.DiagnosticSeverity.Error)
-  assert.deepStrictEqual([broken.range.start.line, broken.range.start.character, broken.range.end.character], [8, 12, 14])
+  assert.deepStrictEqual([broken.range.start.line, broken.range.start.character, broken.range.end.character], [7, 12, 14])
 
   const at = (line, ch) => new vscode.Position(line, ch)
-  const completion = await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', doc.uri, at(9, 6))
+  const completion = await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', doc.uri, at(8, 6))
   const labels = completion.items.map((i) => (typeof i.label === 'string' ? i.label : i.label.label))
   assert.ok(labels.includes('team/style'), 'completes team/style: ' + labels)
 
@@ -41,10 +41,10 @@ exports.run = async function () {
     const hs = await vscode.commands.executeCommand('vscode.executeHoverProvider', doc.uri, at(line, ch))
     return hs.flatMap((h) => h.contents.map((c) => c.value ?? c)).join('\n')
   }
-  assert.match(await text(7, 8), /What the work is about/)
-  assert.match(await text(11, 22), /SCOPE: topic=go/)
+  assert.match(await text(6, 8), /What the work is about/)
+  assert.match(await text(10, 22), /SCOPE: topic=go/)
 
-  const defs = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', doc.uri, at(9, 8))
+  const defs = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', doc.uri, at(8, 8))
   assert.strictEqual(defs.length, 1)
   const def = defs[0].uri ?? defs[0].targetUri
   assert.strictEqual(path.basename(def.fsPath), 'team.memo')
