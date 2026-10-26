@@ -556,32 +556,33 @@ runs the first of these that the store has:
    more scripts, each a named file.
    - Except on Windows, a script names its interpreter in a first line that
      starts with `#!`, which the operating system reads.
-   - On Windows, the extension of the name of the script selects the
-     interpreter: `.ps1` runs under PowerShell, `.cmd` and `.bat` under
-     `cmd.exe`.
-   - A script without its interpreter selected so can't start, and its injector
-     fails (6).
 
-   The implementation runs the program without a shell.
+   The implementation runs the program without a shell. It runs in the working
+   directory of the implementation, with standard input empty.
 2. The injector inherits the implementation's environment, with these variables
    added:
    - `MEMO_TRANSPORT`: the transport the call came through ([Query
      terms](#query-terms)), `cli` for a command line and `mcp` for the Model
      Context Protocol. The implementation names any other transport.
    - `MEMO_MCP_META`: for a call through the Model Context Protocol at protocol
-     version 2026-07-28 or later, the call's `_meta` object as JSON.
+     version 2026-07-28 or later, the call's `_meta` object as JSON, when the
+     call has one. Otherwise the injector's environment has no `MEMO_MCP_META`.
+   - `MEMO_BIN`: the directory that holds the scripts of the store, each as a
+     file named by its name.
 3. The injector writes its attributes to standard output, one line each, in raw
    form ([Notifications](#notifications)). A line ending ([Store
    terms](#store-terms)) is not part of the attribute. A blank line ([Store
    terms](#store-terms)) is skipped.
 4. A line without `=`, or with an attribute name the query language can't read
    ([Filters](#filters), `name`), is the problem `injector`, with the line as
-   its detail. A line whose attribute name starts with `@` belongs to its
-   extension. Without the extension, the line is ignored and not reported.
-5. A line `NAME=PROBLEM DETAIL` on standard error is the problem PROBLEM, with a
-   detail that names the store, the attribute name NAME and DETAIL. Any other
-   text on standard error is one `injector` problem with that text as its
-   detail, also when the injector succeeds.
+   its detail. Without an extension that defines its attribute name, a line
+   whose attribute name starts with `@` is ignored and not reported.
+5. A line on standard error is a **problem line** when it is an attribute name
+   ([Filters](#filters), `name`), `=`, and PROBLEM, one or more bytes other than
+   space (0x20), optionally followed by a space and DETAIL. It is the problem
+   PROBLEM, with a detail that names the store, the attribute name and DETAIL.
+   Any other text on standard error is one `injector` problem with that text as
+   its detail, also when the injector succeeds.
 6. An injector **fails** when it exits with a status other than zero, when it
    can't start, or when it runs past the implementation's time limit. The
    implementation chooses the time limit. A failed injector injects no
