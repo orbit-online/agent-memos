@@ -483,7 +483,7 @@ is valid. The rules of an encoding reject only on the same grounds.
 | types | no | Zero or more types of attribute names ([Typing](#typing)). |
 | documentation | no | Documentation of attribute names and values ([Documentation](#documentation)). |
 | static values | no | Zero or more attributes ([Value sources](#value-sources)). |
-| injectors | no | The injectors `linux`, `darwin`, `windows`, `unix` and `default` ([Injectors](#injectors)). |
+| injectors | no | Zero or more of the injectors `linux`, `darwin`, `windows`, `unix` and `default` ([Injectors](#injectors)). |
 | scripts | no | Zero or more named files an injector can run ([Injectors](#injectors)). |
 
 #### Name
@@ -547,16 +547,17 @@ attribute from either of them.
 
 A store may have an injector for each of these names: `linux`, `darwin` (macOS),
 `windows`, `unix` (every operating system but Windows) and `default` (any
-operating system). The implementation runs the first of these that the store
-has:
+operating system). The implementation runs the first injector in this list
+that the store has:
 
 - the injector named for the operating system the implementation runs on;
 - `unix`, except on Windows;
 - `default`.
 
-1. An injector names its program. The program is the script of the store with
-   that name, or else the program the operating system finds for that name as a
-   command. A store has zero or more scripts, each a named file.
+1. An injector names its program. When the store has a script with that program
+   name, the program is the script. Otherwise it is the program the operating
+   system finds for that name as a command. A store has zero or more scripts,
+   each a named file.
 
    The implementation runs the program without a shell. It runs in the working
    directory of the implementation, with standard input empty.
@@ -711,11 +712,11 @@ attribute name are either all injected by exactly one store or all explicit.
 ### Store problems
 
 An implementation that finds a problem in a store omits the part the table
-names, reports the problem by its name, and answers with the rest. This section
-applies to every rule this part calls a problem. Omitting a memo, a filter, an
-attribute or a type only ever removes instructions from what the implementation
-prints: it never adds one or changes the text of one. An encoding names the
-problems its own rules add. This section applies to them.
+names, reports the problem by its name, and builds its answer from the rest.
+This section applies to every rule this part calls a problem. Omitting a memo, a
+filter, an attribute or a type only ever removes instructions from what the
+implementation prints: it never adds one or changes the text of one. An encoding
+names the problems its own rules add. This section applies to them.
 
 A store omitted as a whole participates in neither `duplicate-store` nor
 imports.
@@ -748,7 +749,8 @@ by where the implementation found it.
 
 ### Linting
 
-Linters may check for the following, which are valid but likely unintended:
+Linters may check for the following cases, which are valid but likely
+unintended:
 
 1. A memo with no filter, which covers no notification.
 2. A memo whose instructions make it absent ([Absent memos](#absent-memos)).
@@ -1011,13 +1013,13 @@ Only the listed filters of the memos in the result count.
    space follows the brackets when documentation follows. The rest of the
    comment is documentation. Documentation that starts with `[` is printed with
    a `\` before it.
-5. An attribute name is listed with its documentation, and an attribute with the
-   documentation of its value, as merging stores leaves them ([Merging
-   stores](#merging-stores)). The documentation of a value applies to every
-   value that reads the same ([Filters](#filters)). The documentation of an
-   attribute name that starts with `@`, and of its attributes, is listed only
-   through an extension that defines it ([Extensions](#extensions)). Empty
-   documentation isn't listed.
+5. An attribute name is listed with its documentation. An attribute is listed
+   with the documentation of its value. Both are the documentation that remains
+   after merging stores ([Merging stores](#merging-stores)). The documentation
+   of a value applies to every value that reads the same ([Filters](#filters)).
+   The documentation of an attribute name that starts with `@`, and of its
+   values, is listed only through an extension that defines it
+   ([Extensions](#extensions)). Empty documentation isn't listed.
 
 ```
 OK

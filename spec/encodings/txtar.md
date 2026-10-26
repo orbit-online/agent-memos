@@ -374,8 +374,8 @@ The detail of a problem also names the entry the problem is in, if there is one.
 
 ## Linting
 
-Linters may check for the following, besides those of [store model,
-Linting](../memo.md#linting), which are valid but likely unintended:
+Besides the cases in [store model, Linting](../memo.md#linting), linters may
+check for the following cases, which are valid but likely unintended:
 
 1. A blank line in a key-value section.
 2. A memo whose entries are not adjacent.
