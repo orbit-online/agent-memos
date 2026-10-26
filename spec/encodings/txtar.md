@@ -87,9 +87,8 @@ at v0.52.0.
    implementation ignores it beyond [Entry names 1 and 2](#entry-names).
 5. Every other entry is a problem unless this spec defines it: a store
    section or a script under `store/`, a memo section as `SLUG/SECTION`.
-6. Besides the store model's rules for slugs ([store model,
-   Slug](../memo.md#slug)), a slug doesn't end in a space (0x20)
-   or tab (0x09).
+6. Beyond the rules of [store model, Slug](../memo.md#slug), a slug
+   doesn't end in a space (0x20) or tab (0x09).
 
 Entries may appear in any order.
 
@@ -402,8 +401,8 @@ first.
 
 ## Problems
 
-The [store model, Store problems](../memo.md#store-problems) apply,
-with these additions.
+The rules of [store model, Store
+problems](../memo.md#store-problems) apply, with these additions.
 
 | Problem | Rule | Omitted |
 |---|---|---|
@@ -419,18 +418,15 @@ more than one line, makes no broken property ([Key-value
 6](#key-value)). The problem is `store` in
 `store/properties`, `pragmas` in `pragmas`, and `property` in
 `store/imports`, `store/types`, `store/facets`, `store/terms`,
-`store/values/static`, `store/values/dynamic` or `annotations`. A broken
-`version` line is a `version` problem instead. For a broken `filter`
-line, only that filter is omitted.
+`store/values/static`, `store/values/dynamic` or `annotations`.
 
-In addition to what the store model requires ([store model, Store
-problems](../memo.md#store-problems)), a problem's detail names the
-entry the problem is in, if there is one.
+The detail of a problem also names the entry the problem is in, if
+there is one.
 
 ## Linting
 
-Valid but likely mistakes, besides those of the store model ([store
-model, Linting](../memo.md#linting)), which linters may check:
+Valid but likely mistakes, besides those of [store model,
+Linting](../memo.md#linting), which linters may check:
 
 1. A blank line in a key-value section.
 2. A memo whose entries are not adjacent.
