@@ -1,9 +1,8 @@
 # memo txtar encoding
 
-Version: format 1.0. Status: draft. This spec is normative: an
-implementation that disagrees with it is wrong. A rule is stated in the
-indicative. The word "may" grants a permission. Text labelled
-Informative states no requirement.
+Status: draft. This spec is normative: an implementation that disagrees
+with it is wrong. A rule is stated in the indicative. The word "may"
+grants a permission. Text labelled Informative states no requirement.
 
 This spec is an encoding of the store model
 ([Store model](../memo.md#store-model)): it specifies how a store is
@@ -22,7 +21,7 @@ stored in a txtar file. Words the memo specification
 
 | Store model | File format |
 |---|---|
-| memo version, output version | `store/properties` section, `memo`, `output` |
+| version | `store/properties` section, `version` |
 | name, description | `store/properties` section, `name`, `description` |
 | imports | `store/imports` section |
 | types | `store/types` section |
@@ -46,16 +45,11 @@ possible around the text that matters.
 
 ## Versions
 
-Format versions are numbered as [Numbering](../memo.md#numbering)
-specifies. A store states its format version in `format`. The format
-version is the store's encoding version
-([versions, What a store states](../memo.md#what-a-store-states)).
+This encoding changes only with a version of the memo specification
+([Versions](../memo.md#versions)).
 
 1. A file has the same meaning across minor versions when it encodes
    the same store, with the same problems.
-2. A format version can write a store when every part of the store has
-   a form in that version. `format` is the oldest format version that
-   can write the store.
 
 ## Layout
 
@@ -151,23 +145,18 @@ written. The line feed ending the last line is not part of the text.
 
 [Key-value](#key-value): the properties of the store itself ([store
 model, Store properties](../memo.md#store-properties)). The
-section and its keys `format`, `memo`, `output` and `name` are
-required. Every byte of a value is literal ([query language,
-Filters](../memo.md#filters)).
+section and its keys `version` and `name` are required. Every byte of
+a value is literal ([query language, Filters](../memo.md#filters)).
 
 | Key | Repeats | Value |
 |---|---|---|
-| `format` | no | The oldest format version the store needs ([Versions](#versions)). |
-| `memo` | no | The store's memo version. |
-| `output` | no | The store's output version. |
+| `version` | no | The version the store is written for ([store model, Store versions](../memo.md#store-versions)). |
 | `name` | no | The store's name ([store model, Name](../memo.md#name)). |
 | `description` | no | The store's description. |
 
 ```
 -- store/properties --
-format=1.0
-memo=1.0
-output=1.0
+version=1.0
 name=github.com/example/handbook/best-practices.memo
 description=Engineering practices shared across the team's repos.
 ```
@@ -416,8 +405,7 @@ first.
 
 ## Problems
 
-The [Store problems](../memo.md#store-problems) and
-[Version problems](../memo.md#version-problems) apply, with these
+The [Store problems](../memo.md#store-problems) apply, with these
 additions.
 
 | Problem | Rule | Omitted |
@@ -437,8 +425,8 @@ repeat, written on more than one line, makes no broken property
 `store/properties`, `pragmas` in `pragmas`, and `property` in
 `store/imports`, `store/types`, `store/facets`, `store/terms`,
 `store/values/static`, `store/values/dynamic` or `annotations`. A broken
-`format`, `memo` or `output` line is a `version` problem instead. For a
-broken `filter` line, only that filter is omitted. An unterminated
+`version` line is a `version` problem instead. For a broken `filter`
+line, only that filter is omitted. An unterminated
 here-document in `pragmas` ([Key-value 2](#key-value)) is the exception:
 it breaks the section, so the memo is omitted.
 
@@ -460,9 +448,7 @@ model, Linting](../memo.md#linting)), which linters may check:
 ```
 Notes for whoever maintains this store.
 -- store/properties --
-format=1.0
-memo=1.0
-output=1.0
+version=1.0
 name=github.com/example/notes/go.memo
 description=Go conventions, and the model the work is done with.
 -- store/imports --
