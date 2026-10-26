@@ -109,13 +109,14 @@ with `\` as its first byte has that byte removed: `\#x` is the key `#x`,
 removal. Outside a here-document, a line with no `=`, or with an empty
 key, is a problem.
 
-1. A value that is exactly `<<WORD` opens a **here-document**: the value
-   is the lines that follow, up to the first line that is exactly
-   `WORD`. WORD is one or more bytes other than space (0x20), tab (0x09)
-   and line feed (0x0A). The line break before that line is not part of
-   the value. In a here-document, a line made of one or more `\` and
-   then a marker line loses one `\`. Nothing else in it is expanded or
-   escaped.
+1. A value that is exactly `<<WORD` opens a **here-document** where the
+   value can contain a line feed. Elsewhere, `<<WORD` is that literal
+   value. The value is the lines that follow, up to the first line that
+   is exactly `WORD`. WORD is one or more bytes other than space (0x20),
+   tab (0x09) and line feed (0x0A). The line break before that line is
+   not part of the value. In a here-document, a line made of one or more
+   `\` and then a marker line loses one `\`. Nothing else in it is
+   expanded or escaped.
 2. A here-document whose entry ends before its WORD line is
    unterminated. An unterminated here-document is a broken property.
 3. Outside here-documents, a line starting with `#` is a comment and is
@@ -221,10 +222,9 @@ priority=number
 
 ### `store/facets` and `store/terms`
 
-Both sections: each line is one definition. A here-document that
-contains a line feed is a problem. An `@` key here is an extension
-property ([Key-value 5](#key-value)). Its extension specifies whether
-it is a definition.
+Both sections: each line is one definition. An `@` key here is an
+extension property ([Key-value 5](#key-value)). Its extension specifies
+whether it is a definition.
 
 `store/facets`: key-value lines defining attribute names ([store model,
 Definitions](../memo.md#definitions)). The section is optional.
@@ -278,7 +278,7 @@ optional. An `@` key here is an extension property ([Key-value
 Each line is a static value in raw form ([query language,
 Notifications](../memo.md#notifications)), as an injector
 writes it ([store model, Injectors 3](../memo.md#injectors)). A
-here-document that contains a line feed is a problem.
+static value contains no line feed.
 
 ```
 -- store/values/static --
@@ -343,7 +343,7 @@ and `state`. The section is optional. A memo's filters are in the order
 of their `filter` lines.
 
 The value after `filter=` is the filter exactly as written in the query
-language. A here-document that contains a line feed is a problem.
+language.
 
 ```
 -- go-errors/pragmas --
@@ -382,9 +382,9 @@ EOF
 Instructions](../memo.md#instructions)). Optional: a memo without
 this section has empty instructions.
 
-A memo's instructions have a txtar form only when they are the block an
-implementation prints for them ([output, Layout
-2](../memo.md#layout)).
+Instructions that differ from the block an implementation prints for
+them ([output, Layout 2](../memo.md#layout)) can't be stored in this
+encoding.
 
 ## Memo references
 
@@ -426,9 +426,7 @@ repeat, written on more than one line, makes no broken property
 `store/imports`, `store/types`, `store/facets`, `store/terms`,
 `store/values/static`, `store/values/dynamic` or `annotations`. A broken
 `version` line is a `version` problem instead. For a broken `filter`
-line, only that filter is omitted. An unterminated
-here-document in `pragmas` ([Key-value 2](#key-value)) is the exception:
-it breaks the section, so the memo is omitted.
+line, only that filter is omitted.
 
 In addition to what the store model requires ([Store
 problems](../memo.md#store-problems)), a problem's detail names the
