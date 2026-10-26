@@ -31,11 +31,9 @@ var genLocMemo = rapid.Custom(func(r *rapid.T) []byte {
 		lines = append(lines, "filter="+f)
 	}
 	lines = append(lines, "-- "+genSlug.Draw(r, "slug")+"/instructions --")
-	for _, l := range rapid.SliceOfN(rapid.SampledFrom([]string{
+	lines = append(lines, rapid.SliceOfN(rapid.SampledFrom([]string{
 		"Use `memo:list:zz`.", "\t`memo:get:a=x qq=1` and `memo:list`", "`memo:get:a=x\\`y`", "`memo:list:", "plain", "  `memo:list:a` `memo:list:q`",
-	}), 1, 3).Draw(r, "instructions") {
-		lines = append(lines, l)
-	}
+	}), 1, 3).Draw(r, "instructions")...)
 	return []byte(strings.Join(lines, "\n") + "\n")
 })
 
