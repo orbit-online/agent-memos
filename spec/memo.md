@@ -216,11 +216,10 @@ read ([Filters](#filters)). The values are then compared by the
 equality of their type, or, in an ordering constraint, by the order of
 their type.
 
-A glob always matches the whole value: `go*` doesn't match `ago`, and
-`foo` doesn't match `~/x/foo`. `string` and `path` allow globs, and
-their sections define how a glob matches. The other types listed here
-don't. A glob in a value of one of them, or in an ordering constraint,
-is a problem.
+A glob always matches the whole value: `go*` doesn't match `ago`.
+`string` and `path` allow globs, and their sections define how a glob
+matches. The other types listed here don't. A glob in a value of one of
+them, or in an ordering constraint, is a problem.
 
 #### `string`
 
@@ -250,8 +249,7 @@ determine the home directory, a call with a `path` value starting with
 with `/`, such a call also has the problem `home`. In such a call, a
 `path` value starting with `~` makes a filter cover and overlap no
 notification, and makes a notification attribute malformed
-([Notifications 3](#notifications)). In values of other types, `~` is
-literal.
+([Notifications 3](#notifications)).
 
 Two `path` values are equal when their bytes are.
 
@@ -494,9 +492,8 @@ language defines none.
 An encoding maps every part of this model to its own form. It conforms
 to every rule of this part. It may add rules of its own.
 
-A store that is valid in one encoding has the same meaning in another
-that can store it: converting a store between encodings changes no
-meaning.
+A store that is valid in one encoding has the same meaning in every
+other encoding that can store it.
 
 ### Principle
 
@@ -542,8 +539,7 @@ extension assigns it one ([Extensions](#extensions)).
 A definition of an attribute name ([Definitions](#definitions)), or an
 attribute from the value sources of its store ([Value
 sources](#value-sources)), whose attribute name the store doesn't type
-is a problem ([Store problems](#store-problems), `untyped`). A
-definition of a value needs no type.
+is a problem ([Store problems](#store-problems), `untyped`).
 
 #### Definitions
 
@@ -775,7 +771,7 @@ property this part doesn't define, other than an extension property
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terms](#query-terms)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
 | `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
-| `mistyped` | A type that isn't one of the query language's types ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. The store still claims the attribute name. |
+| `mistyped` | A type that isn't one of the query language's types ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. |
 | `untyped` | A definition of an attribute name, or an attribute, whose attribute name its store doesn't type ([Typing](#typing)). | The definition or the attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redefined` | A definition replaces an earlier store's definition that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
@@ -1126,12 +1122,7 @@ it delivers answers, except in a report line ([Reports 1 and
 ### Reading instruction
 
 An implementation that delivers answers other than through a lookup
-provides the instruction for reading them.
-
-Informative. The implementation words the instruction itself, at the
-length a given reader needs.
-
-Whatever its wording, the instruction conveys:
+provides the instruction for reading them. The instruction conveys:
 
 1. A scope line applies to the blocks below it, up to the next one.
 2. `general` applies to all work.
@@ -1165,10 +1156,10 @@ This specification has a version, `MAJOR.MINOR`: two decimal numbers
 without leading zeros. Corrections to the text that change no meaning
 don't change the version number.
 
-Within a major version, a new minor version only widens what is valid.
-A minor version may also make invalid what had no single meaning under
-the version before it, since there was no meaning to keep. What was
-valid keeps its meaning. Any other change needs a new major version.
+Within a major version, a new minor version may widen what is valid. It
+may also make invalid what had no single meaning under the version
+before it. What was valid keeps its meaning. Any other change needs a
+new major version.
 
 Two versions give the same meaning to:
 
@@ -1184,12 +1175,10 @@ Two versions give the same meaning to:
 
 An encoding defines the same meaning for what it specifies.
 
-1. A store states the version it is written for ([Store
-   properties](#store-properties)).
-2. An implementation rejects a store whose version it doesn't know, a
-   newer minor version included. A rejected store is omitted as a whole
-   ([Store problems](#store-problems), `version`).
-3. An implementation reads filters, notifications, lookups and stores at
+1. An implementation rejects a store whose version it doesn't know, a
+   newer minor version included ([Store problems](#store-problems),
+   `version`).
+2. An implementation reads filters, notifications, lookups and stores at
    the version it implements, and prints answers at that version. An
    answer never states its version. The implementation defines how it
    reads a lookup written for an older version.

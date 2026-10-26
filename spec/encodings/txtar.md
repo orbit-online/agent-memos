@@ -57,8 +57,7 @@ A store is UTF-8. A file that isn't valid UTF-8 is an `encoding` problem
 a store, one carriage return (0x0D) right before a line feed is ignored.
 A carriage return before that one is kept.
 
-A store is a txtar archive. The txtar format specifies the rules below,
-restated so this spec is self-contained. They conform to the
+A store is a txtar archive. The rules below conform to the
 [`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package
 at v0.52.0.
 
@@ -128,8 +127,7 @@ here-document, a line with no `=`, or with an empty key, is a problem.
 
 Leading and trailing blank lines ([store model, Store
 terms](../memo.md#store-terms)) are trimmed. A line made of one or more
-`\` and then a marker line loses one `\`. For example, `\-- x --` reads
-as `-- x --`, and `\\-- x --` as `\-- x --`. Every other line is kept as
+`\` and then a marker line loses one `\`. Every other line is kept as
 written. The line feed ending the last line is not part of the text.
 
 ## Store sections
