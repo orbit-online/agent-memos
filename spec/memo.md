@@ -3,19 +3,8 @@
 Status: draft. This spec is normative: an implementation that disagrees
 with it is wrong. A rule is stated in the indicative. The word "may"
 grants a permission. Text labelled Informative states no requirement.
-
-## Versions
-
-A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
-Corrections to the text that change no meaning don't change the
-version number.
-
-Within a major version, a new minor version only widens what is valid.
-A minor version may also make invalid what had no single meaning under
-the version before it, since there was no meaning to keep. What was
-valid keeps its meaning. Any other change needs a new major version.
-Each part or encoding defines what the same meaning is for the things
-it specifies.
+A word set in bold is defined there and has that meaning throughout
+this spec.
 
 ## Query language
 
@@ -28,9 +17,6 @@ Informative. The matching model is borrowed from content-based
 filtering in the Siena event notification service.[^siena] The words
 facet and focus are borrowed from
 [faceted classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganathan]
-
-A word set in bold is defined there and has that meaning throughout
-this spec.
 
 - **Attribute**: an attribute name and a value, written `NAME=VALUE`.
 - **Attribute name**: what an attribute is called (`topic`, `date`). A
@@ -87,6 +73,19 @@ a call, or how they combine with its explicit attributes.
 
 The two distinctions are independent: an attribute of either kind may be
 explicit or injected.
+
+### Deviations from the literature
+
+Informative.
+
+1. A focus is `NAME=VALUE`. In Ranganathan's facet analysis a focus is
+   the value, one division within a facet. His foci are drawn from
+   schedules that belong to one facet, so the facet is implied. Values
+   here repeat across facets, so the attribute name is
+   written.[^raghavan] The value alone is a term. In the facet analysis
+   of the Classification Research Group, a term is what is sorted into
+   facets.[^isko]
+2. Facets are open, so they are not collectively exhaustive.
 
 ### Query requirements
 
@@ -495,19 +494,6 @@ language defines none.
    notification.
 2. A notification attribute with such an attribute name is valid.
 
-### Deviations from the literature
-
-Informative.
-
-1. A focus is `NAME=VALUE`. In Ranganathan's facet analysis a focus is
-   the value, one division within a facet. His foci are drawn from
-   schedules that belong to one facet, so the facet is implied. Values
-   here repeat across facets, so the attribute name is
-   written.[^raghavan] The value alone is a term. In the facet analysis
-   of the Classification Research Group, a term is what is sorted into
-   facets.[^isko]
-2. Facets are open, so they are not collectively exhaustive.
-
 ## Store model
 
 This part specifies what a store contains and the meaning of its
@@ -529,11 +515,14 @@ stored in, such as txtar ([encodings/txtar.md](encodings/txtar.md)).
   maintaining it. An implementation never prints one.
 - **Memo reference**: how a memo or a store names a memo ([Memo
   references](#memo-references)).
-- **Encoding**: a form stores are stored in. An encoding maps every
-  part of this model to its own form. It conforms to every rule of this
-  part. It may add rules of its own.
+- **Encoding**: a form stores are stored in.
 - **Blank line**: a line that is empty or contains only spaces (0x20)
   and tabs (0x09).
+
+### Encodings
+
+An encoding maps every part of this model to its own form. It conforms
+to every rule of this part. It may add rules of its own.
 
 A store that is valid in one encoding has the same meaning in another
 that can store it: converting a store between encodings changes no
@@ -629,6 +618,75 @@ of prose.
    Filters](#filters)): a definition of
    `repo=example/*` defines the glob, not the repos it matches.
 
+#### Value sources
+
+A store has two value sources: its static values and its injector. A
+store's injected attributes are every attribute from either of them.
+Several attributes with the same attribute name are alternatives ([query
+language, Covers 3](#covers)).
+
+- A **static value** is an attribute written in the store.
+- An **injector** is a program the implementation runs, with its
+  arguments, to obtain attributes ([Injectors](#injectors)).
+
+#### Injectors
+
+A store may have an injector for Linux, for macOS, for Windows, for
+every operating system but Windows, and for any operating system. The
+implementation runs at most one injector of a store. It runs the first
+of these that the store has:
+
+- the injector for the operating system the implementation runs on;
+- the injector for every operating system but Windows, except on
+  Windows;
+- the injector for any operating system.
+
+1. An injector's program is a script the store carries, or else the
+   program the operating system finds for its name as a command. A
+   store carries zero or more scripts, each a named file.
+   - Except on Windows, a script names its interpreter in a first line
+     that starts with `#!`, which the operating system reads.
+   - On Windows, the extension of the name of the script selects the
+     interpreter: `.ps1` runs under PowerShell, `.cmd` and `.bat` under
+     `cmd.exe`.
+   - A script without its interpreter selected so can't start, and its
+     injector fails (6).
+
+   The implementation runs the program without a shell.
+2. The injector inherits the implementation's environment, with these
+   variables added:
+   - `MEMO_TRANSPORT`: the transport the call came through ([Query
+     terms](#query-terms)), `cli` for a command
+     line and `mcp` for the Model Context Protocol. The implementation
+     names any other transport.
+   - `MEMO_MCP_META`: for a call through the Model Context Protocol at
+     protocol version 2026-07-28 or later, the call's `_meta` object as
+     JSON. It contains the client's name and version.
+3. The injector writes its attributes to standard output, one line each,
+   in raw form ([query language,
+   Notifications](#notifications)). One carriage return
+   (0x0D) right before the line feed is dropped. A blank line
+   ([Store terms](#store-terms)) is skipped.
+4. A line without `=`, or with an attribute name the query language
+   can't read ([query language, Filters](#filters),
+   `name`), is the problem `injector`, with the line as its detail. A
+   line whose attribute name starts with `@` belongs to its extension.
+   Without the extension, the line is ignored and not reported.
+5. A line `NAME=PROBLEM DETAIL` on standard error is the problem
+   PROBLEM, with a detail that names the store, the attribute name NAME
+   and DETAIL. Any other text on standard error is one `injector`
+   problem with that text as its detail, also when the injector
+   succeeds.
+6. An injector **fails** when it exits with a status other than zero,
+   when it can't start, or when it runs past the implementation's time
+   limit. The implementation chooses the time limit. A failed injector
+   injects no attributes, not even those it wrote. Its failure is the
+   problem `injector`, with a detail that says why.
+7. The implementation may refuse to run a store's injector. A refused
+   injector injects no attributes. Each refusal is the problem
+   `refused`. A refusal never depends on the name a store states, since
+   any store can state any name.
+
 ### Memo properties
 
 #### Slug
@@ -708,84 +766,13 @@ the order of the memos across stores: stores in that order, and the
 memos of one store as the store orders them. It is never derived from
 slugs or store names.
 
-### Injected attributes
+### Merging stores
 
 A call's injected attributes ([Query
 terms](#query-terms)) and the types of its attribute names
 come from the stores. The implementation assigns no
 type and injects no attribute of its own, except through an extension
 ([query language, Extensions](#extensions)).
-
-#### Value sources
-
-A store has two value sources: its static values and its injector. A
-store's injected attributes are every attribute from either of them.
-Several attributes with the same attribute name are alternatives ([query
-language, Covers 3](#covers)).
-
-- A **static value** is an attribute written in the store.
-- An **injector** is a program the implementation runs, with its
-  arguments, to obtain attributes ([Injectors](#injectors)).
-
-#### Injectors
-
-A store may have an injector for Linux, for macOS, for Windows, for
-every operating system but Windows, and for any operating system. The
-implementation runs at most one injector of a store. It runs the first
-of these that the store has:
-
-- the injector for the operating system the implementation runs on;
-- the injector for every operating system but Windows, except on
-  Windows;
-- the injector for any operating system.
-
-1. An injector's program is a script the store carries, or else the
-   program the operating system finds for its name as a command. A
-   store carries zero or more scripts, each a named file.
-   - Except on Windows, a script names its interpreter in a first line
-     that starts with `#!`, which the operating system reads.
-   - On Windows, the extension of the name of the script selects the
-     interpreter: `.ps1` runs under PowerShell, `.cmd` and `.bat` under
-     `cmd.exe`.
-   - A script without its interpreter selected so can't start, and its
-     injector fails (6).
-
-   The implementation runs the program without a shell.
-2. The injector inherits the implementation's environment, with these
-   variables added:
-   - `MEMO_TRANSPORT`: the transport the call came through ([Query
-     terms](#query-terms)), `cli` for a command
-     line and `mcp` for the Model Context Protocol. The implementation
-     names any other transport.
-   - `MEMO_MCP_META`: for a call through the Model Context Protocol at
-     protocol version 2026-07-28 or later, the call's `_meta` object as
-     JSON. It contains the client's name and version.
-3. The injector writes its attributes to standard output, one line each,
-   in raw form ([query language,
-   Notifications](#notifications)). One carriage return
-   (0x0D) right before the line feed is dropped. A blank line
-   ([Store terms](#store-terms)) is skipped.
-4. A line without `=`, or with an attribute name the query language
-   can't read ([query language, Filters](#filters),
-   `name`), is the problem `injector`, with the line as its detail. A
-   line whose attribute name starts with `@` belongs to its extension.
-   Without the extension, the line is ignored and not reported.
-5. A line `NAME=PROBLEM DETAIL` on standard error is the problem
-   PROBLEM, with a detail that names the store, the attribute name NAME
-   and DETAIL. Any other text on standard error is one `injector`
-   problem with that text as its detail, also when the injector
-   succeeds.
-6. An injector **fails** when it exits with a status other than zero,
-   when it can't start, or when it runs past the implementation's time
-   limit. The implementation chooses the time limit. A failed injector
-   injects no attributes, not even those it wrote. Its failure is the
-   problem `injector`, with a detail that says why.
-7. The implementation may refuse to run a store's injector. A refused
-   injector injects no attributes. Each refusal is the problem
-   `refused`. A refusal never depends on the name a store states, since
-   any store can state any name.
-
-### Merging stores
 
 Several attributes from one store, or from the call, may have the same
 attribute name. Stores are therefore merged per attribute name: all of a
@@ -1016,6 +1003,47 @@ The result's memos are ordered as follows.
    qualifies, it is the earliest available block of the first scope in
    pre-order that has an available block.
 
+### Order procedure
+
+Informative. The procedure below is one way to compute [Order](#order)
+1 to 3. `memos` are the memos of the stores, without absent ones
+([store model, Absent memos](#absent-memos)) and omitted
+ones ([Store problems](#store-problems)). The scope rank
+of a block is the place of its scope in the pre-order of [Order
+2](#order). The store rank of a block is the place of its memo in store
+order.
+
+```
+edges  = {(a, b) in memos × memos : a has a before pragma referring to b,
+                                    or b has an after pragma referring to a}
+comp   = the strongly connected components of (memos, edges)
+cycles = the components with more than one memo
+before = {(a, b) in result × result : comp[a] ≠ comp[b],
+                                      comp[b] is reachable from comp[a]}
+
+for each block b:
+    waits[b] = |{a : (a, b) in before}|
+    away[b]  = |{a : (a, b) in before, scope[a] ≠ scope[b]}|
+
+current = none
+while some block is unprinted:
+    blocked = {scope[b] : b unprinted, away[b] > 0}
+    next    = the unprinted block b with waits[b] = 0 that is least by
+              (scope[b] ≠ current, scope[b] in blocked,
+               scope rank of b, store rank of b), with false < true
+    print next
+    current = scope[next]
+    for each b with (next, b) in before:
+        waits[b] -= 1
+        if scope[b] ≠ scope[next]:
+            away[b] -= 1
+```
+
+Every component in `cycles` is a `cycle` problem. `before` is the
+ordering of [Order 1](#order). `comp` drops the ordering among the
+memos of a cycle. Reachability carries the ordering through memos
+outside the result.
+
 ### Layout
 
 Every line an answer prints ends in a line feed (0x0A).
@@ -1228,46 +1256,18 @@ Whatever its wording, the instruction conveys:
     copied unchanged into a lookup. An attribute name without a `type=`
     has the type `string`.
 
-### Order procedure
+## Versions
 
-Informative. The procedure below is one way to compute [Order](#order)
-1 to 3. `memos` are the memos of the stores, without absent ones
-([store model, Absent memos](#absent-memos)) and omitted
-ones ([Store problems](#store-problems)). The scope rank
-of a block is the place of its scope in the pre-order of [Order
-2](#order). The store rank of a block is the place of its memo in store
-order.
+A version is `MAJOR.MINOR`, two decimal numbers without leading zeros.
+Corrections to the text that change no meaning don't change the
+version number.
 
-```
-edges  = {(a, b) in memos × memos : a has a before pragma referring to b,
-                                    or b has an after pragma referring to a}
-comp   = the strongly connected components of (memos, edges)
-cycles = the components with more than one memo
-before = {(a, b) in result × result : comp[a] ≠ comp[b],
-                                      comp[b] is reachable from comp[a]}
-
-for each block b:
-    waits[b] = |{a : (a, b) in before}|
-    away[b]  = |{a : (a, b) in before, scope[a] ≠ scope[b]}|
-
-current = none
-while some block is unprinted:
-    blocked = {scope[b] : b unprinted, away[b] > 0}
-    next    = the unprinted block b with waits[b] = 0 that is least by
-              (scope[b] ≠ current, scope[b] in blocked,
-               scope rank of b, store rank of b), with false < true
-    print next
-    current = scope[next]
-    for each b with (next, b) in before:
-        waits[b] -= 1
-        if scope[b] ≠ scope[next]:
-            away[b] -= 1
-```
-
-Every component in `cycles` is a `cycle` problem. `before` is the
-ordering of [Order 1](#order). `comp` drops the ordering among the
-memos of a cycle. Reachability carries the ordering through memos
-outside the result.
+Within a major version, a new minor version only widens what is valid.
+A minor version may also make invalid what had no single meaning under
+the version before it, since there was no meaning to keep. What was
+valid keeps its meaning. Any other change needs a new major version.
+Each part or encoding defines what the same meaning is for the things
+it specifies.
 
 [^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and
     Evaluation of a Wide-Area Event Notification Service", *ACM
