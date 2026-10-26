@@ -545,14 +545,11 @@ attribute from either of them.
 
 #### Injectors
 
-A store may have an injector for each of these names: `linux`, `darwin` (macOS),
-`windows`, `unix` (every operating system but Windows) and `default` (any
-operating system). The implementation runs the first injector that the store
-has, in this order:
-
-- the injector named for the operating system the implementation runs on;
-- `unix`, except on Windows;
-- `default`.
+A store may have an injector for each of these names, from most to least
+specific: `linux`, `darwin` (macOS) or `windows`, then `unix` (every operating
+system but Windows), then `default` (any operating system). The implementation
+runs the most specific injector the store has that applies to its operating
+system.
 
 1. An injector names its program. When the store has a script with that program
    name, the program is the script. Otherwise it is the program the operating
