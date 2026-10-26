@@ -17,7 +17,8 @@ stored in a txtar file. Words the memo specification
 - **Section**: an entry that contains one group of the properties of the
   store or of a memo ([Store sections](#store-sections), [Memo
   sections](#memo-sections)). A script is an entry, not a section
-  ([`store/bin/NAME`](#storebinname)).
+  ([`store/bin/NAME`](#storebinname)). Every section but
+  `store/properties` is optional.
 
 | Store model | File format |
 |---|---|
@@ -46,10 +47,8 @@ possible around the text that matters.
 ## Versions
 
 This encoding changes only with a version of the memo specification
-([Versions](../memo.md#versions)).
-
-1. A file has the same meaning across minor versions when it encodes
-   the same store, with the same problems.
+([Versions](../memo.md#versions)). A file has the same meaning across
+minor versions when it encodes the same store, with the same problems.
 
 ## Layout
 
@@ -85,8 +84,7 @@ at v0.52.0.
 4. An entry with any element that starts with `@` (0x40) belongs to the
    author (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An
    implementation ignores it beyond [Entry names 1 and 2](#entry-names).
-5. Every other entry is a problem unless this spec defines it: a store
-   section or a script under `store/`, a memo section as `SLUG/SECTION`.
+5. Every other entry is a problem unless this spec defines it.
 6. Beyond the rules of [store model, Slug](../memo.md#slug), a slug
    doesn't end in a space (0x20) or tab (0x09).
 
@@ -98,12 +96,11 @@ Every section uses one of two syntaxes: **key-value** or free-form.
 
 ### Key-value
 
-One `KEY=VALUE` per line. The first `=` ends the key. A key contains no
-`=` (0x3D), line feed (0x0A) or carriage return (0x0D). A key written
-with `\` as its first byte has that byte removed: `\#x` is the key `#x`,
-`\\x` is `\x`. Every later rule on keys applies to the key after that
-removal. Outside a here-document, a line with no `=`, or with an empty
-key, is a problem.
+One `KEY=VALUE` per line. The first `=` ends the key, which contains no
+carriage return (0x0D). A key written with `\` as its first byte has
+that byte removed: `\#x` is the key `#x`, `\\x` is `\x`. Every later
+rule on keys applies to the key after that removal. Outside a
+here-document, a line with no `=`, or with an empty key, is a problem.
 
 1. In `description` in `store/properties`, `rationale` in `annotations`
    and every key that starts with `@`, a value that is exactly `<<WORD`
@@ -114,17 +111,15 @@ key, is a problem.
    before that line is not part of the value. In a here-document, a line
    made of one or more `\` and then a marker line loses one `\`. Nothing
    else in it is expanded or escaped.
-2. A here-document whose entry ends before its WORD line is
-   unterminated. An unterminated here-document is a broken property.
-3. Outside here-documents, a line starting with `#` is a comment and is
-   dropped when parsing. Inside a here-document, it is content.
-4. Blank lines ([store model, Store terms](../memo.md#store-terms))
-   outside here-documents are dropped when parsing.
-5. A key that starts with `@` is an extension property ([store model,
-   Extension properties](../memo.md#extension-properties)). Any
-   other key is a problem unless the section defines it, as a fixed set
-   or by a grammar.
-6. A section defines, for each of its keys, whether the key repeats.
+2. A here-document whose entry ends before its WORD line is a broken
+   property.
+3. Outside here-documents, a line that is blank ([store model, Store
+   terms](../memo.md#store-terms)) or starts with `#` is dropped when
+   parsing.
+4. A key that starts with `@` is an extension property ([store model,
+   Extension properties](../memo.md#extension-properties)). Any other
+   key is a problem unless the section defines it.
+5. A section defines, for each of its keys, whether the key repeats.
    When a key that doesn't repeat appears on several lines, the
    implementation uses the last line ([Problems](#problems),
    `duplicate-property`). Earlier lines are not checked.
@@ -162,18 +157,15 @@ description=Engineering practices shared across the team's repos.
 ### `store/imports`
 
 [Key-value](#key-value), one line per import ([store model,
-Imports](../memo.md#imports)). The value of an import is the
-name of the store it imports ([store model,
-Name](../memo.md#name)). Every byte of a value is literal
-([query language, Filters](../memo.md#filters)).
+Imports](../memo.md#imports)). Every byte of a value is literal ([query
+language, Filters](../memo.md#filters)).
 
 | Key | Repeats | Value |
 |---|---|---|
-| `import` | yes | A store name, imported under its deduced alias. |
+| `import` | yes | A store name ([store model, Name](../memo.md#name)), imported under its deduced alias. |
 | any other key not starting with `@` | no | A store name, imported under the key as its alias. |
 
-An `@` key here is an extension property ([Key-value 5](#key-value)).
-Its extension specifies whether it is an import.
+The extension of an `@` key specifies whether it is an import.
 
 ```
 -- store/imports --
@@ -182,17 +174,13 @@ team=github.com/example/handbook/team-details.memo
 import=github.com/example/handbook/best-practices.memo
 ```
 
-1. An alias is written explicitly as the key of its line, or deduced on
-   an `import` line. A store name splits at each `/` into elements. The
-   **deduced alias** is the last element of the store name, up to the
-   element's first dot, or the whole element if it has no dot:
-   `best-practices` for
-   `github.com/example/handbook/best-practices.memo`,
-   `foo` for `foo.bar.memo`.
-2. An alias, explicit or deduced, is one or more bytes other than line
-   feed (0x0A) and carriage return (0x0D). An `import` line whose
-   deduced alias would be empty or would start with `@` (0x40) is
-   broken. A broken import has no alias.
+1. A store name splits at each `/` into elements. The **deduced alias**
+   is the last element of the store name, up to the element's first dot,
+   or the whole element if it has no dot: `best-practices` for
+   `github.com/example/handbook/best-practices.memo`, `foo`
+   for `foo.bar.memo`.
+2. An `import` line whose deduced alias would be empty or would start
+   with `@` (0x40) is broken. A broken import has no alias.
 3. Rule 4 and the `import` problem ([store model,
    Imports](../memo.md#imports)) don't apply to an import whose
    alias starts with `@`.
@@ -204,8 +192,7 @@ import=github.com/example/handbook/best-practices.memo
 ### `store/types`
 
 [Key-value](#key-value), one line per type ([store model,
-Typing](../memo.md#typing)). The section is optional. An `@` key here
-is an extension property ([Key-value 5](#key-value)).
+Typing](../memo.md#typing)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -219,14 +206,12 @@ priority=number
 
 ### `store/facets` and `store/terms`
 
-Both sections: each line is one definition. An `@` key here is an
-extension property ([Key-value 5](#key-value)). Its extension specifies
-whether it is a definition.
+Both sections: each line is one definition. The extension of an `@` key
+specifies whether it is a definition.
 
 `store/facets`: key-value lines defining attribute names ([store model,
-Definitions](../memo.md#definitions)). The section is optional.
-Every byte of a value is literal ([query language,
-Filters](../memo.md#filters)).
+Definitions](../memo.md#definitions)). Every byte of a value is literal
+([query language, Filters](../memo.md#filters)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -239,8 +224,7 @@ activity=The kind of work done within a topic
 ```
 
 `store/terms`: key-value lines defining values of attribute names
-([store model, Definitions](../memo.md#definitions)). The
-section is optional.
+([store model, Definitions](../memo.md#definitions)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -264,9 +248,7 @@ the implementation uses the definition on the last of them
 ### `store/values/static`
 
 [Key-value](#key-value), one line per static value ([store model,
-Value sources](../memo.md#value-sources)). The section is
-optional. An `@` key here is an extension property ([Key-value
-5](#key-value)).
+Value sources](../memo.md#value-sources)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -286,7 +268,7 @@ os=unix
 ### `store/values/dynamic`
 
 [Key-value](#key-value): the store's injectors ([store model,
-Injectors](../memo.md#injectors)). The section is optional.
+Injectors](../memo.md#injectors)).
 
 | Key | Repeats | Value |
 |---|---|---|
@@ -335,8 +317,7 @@ tr '\0' '\n' </proc/"$CLAUDE_PID"/cmdline | sed -n 's/^--model=/model=/p'
 
 [Key-value](#key-value), one line per pragma ([store model,
 Pragmas](../memo.md#pragmas)), keyed `filter`, `before`, `after`
-and `state`. The section is optional. A memo's filters are in the order
-of their `filter` lines.
+and `state`. A memo's filters are in the order of their `filter` lines.
 
 The value after `filter=` is the filter exactly as written in the query
 language.
@@ -349,18 +330,11 @@ after=go-style
 before=best-practices/errors
 ```
 
-```
--- go-errors/pragmas --
-state=disabled
-filter=activity=coding language=go
-```
-
 ### `annotations`
 
 [Key-value](#key-value), one line per annotation ([store model,
-Annotations](../memo.md#annotations)), keyed `rationale`. The
-section is optional. Every byte of a value is literal ([query language,
-Filters](../memo.md#filters)).
+Annotations](../memo.md#annotations)), keyed `rationale`. Every byte of
+a value is literal ([query language, Filters](../memo.md#filters)).
 
 ```
 -- go-errors/annotations --
@@ -375,8 +349,7 @@ EOF
 ### `instructions`
 
 [Free-form](#free-form): the memo's instructions ([store model,
-Instructions](../memo.md#instructions)). Optional: a memo without
-this section has empty instructions.
+Instructions](../memo.md#instructions)).
 
 Instructions that differ from the block an implementation prints for
 them ([output, Layout 2](../memo.md#layout)) can't be stored in this
@@ -396,8 +369,7 @@ last `/` separates the alias from the slug (`company/team/errors`: alias
 ## Memo order
 
 A store orders its memos by the position of their `instructions`
-entries: the memo whose `instructions` entry appears first is ordered
-first.
+entries.
 
 ## Problems
 
@@ -410,15 +382,15 @@ problems](../memo.md#store-problems) apply, with these additions.
 | `version` | The `store/properties` section is missing. | The store. |
 | `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
-| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 6](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/terms` lines with the same key define values that read the same. | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 5](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/terms` lines with the same key define values that read the same. | Nothing. |
 
 A line that breaks [Syntaxes](#syntaxes) is a broken property of
 whatever the section contains. A key that doesn't repeat, written on
 more than one line, makes no broken property ([Key-value
-6](#key-value)). The problem is `store` in
-`store/properties`, `pragmas` in `pragmas`, and `property` in
-`store/imports`, `store/types`, `store/facets`, `store/terms`,
-`store/values/static`, `store/values/dynamic` or `annotations`.
+5](#key-value)). The problem is `store` in `store/properties`, `pragmas`
+in `pragmas`, and `property` in `store/imports`, `store/types`,
+`store/facets`, `store/terms`, `store/values/static`,
+`store/values/dynamic` or `annotations`.
 
 The detail of a problem also names the entry the problem is in, if
 there is one.
