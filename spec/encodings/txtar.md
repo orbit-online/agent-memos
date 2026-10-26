@@ -96,13 +96,13 @@ Every section but [`store/docs`](#storedocs) uses one of two syntaxes:
 
 ### Key-value
 
-One `KEY=VALUE` per line. The first `=` ends the key. A key written with `\` as
-its first byte has that byte removed: `\#x` is the key `#x`, `\\x` is `\x`.
-Every later rule on keys applies to the key after that removal. Outside a
-here-document, a line that is blank ([store model, Store
+A key-value section has one `KEY=VALUE` per line. Outside a here-document, a
+line that is blank ([store model, Store
 terminology](../memo.md#store-terminology)) or starts with `#` is dropped when
-parsing. Every other line has an `=`, and its key is one or more bytes other
-than carriage return (0x0D).
+parsing. Every other line has an `=`. The first `=` ends the key. A key written
+with `\` as its first byte has that byte removed: `\#x` is the key `#x`, `\\x`
+is `\x`. Every later rule on keys applies to the key after that removal. A key
+is one or more bytes other than carriage return (0x0D).
 
 1. In `description` in `store/properties`, `rationale` in `annotations` and
    every key that starts with `@`, a value that is exactly `<<WORD` opens a
@@ -258,11 +258,11 @@ Injectors](../memo.md#injectors)).
 
 | Key | Repeats | Value |
 |---|---|---|
-| `linux` | no | The injector for Linux. |
-| `darwin` | no | The injector for macOS. |
-| `windows` | no | The injector for Windows. |
-| `unix` | no | The injector for every operating system but Windows. |
-| `default` | no | The injector for any operating system. |
+| `linux` | no | The `linux` injector. |
+| `darwin` | no | The `darwin` injector. |
+| `windows` | no | The `windows` injector. |
+| `unix` | no | The `unix` injector. |
+| `default` | no | The `default` injector. |
 
 A value is a command line: the injector's program and its arguments, as words.
 
@@ -364,18 +364,18 @@ with these additions.
 | `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](#storedocs)). | Nothing. |
 
 A line that breaks [Syntaxes](#syntaxes) or [`store/docs`](#storedocs) is a
-broken property of whatever the section contains. A key that doesn't repeat,
-written on more than one line, makes no broken property ([Key-value
-4](#key-value)). The problem is `store` in `store/properties`, `pragmas` in
+broken property. The problem is `store` in `store/properties`, `pragmas` in
 `pragmas`, and `property` in `store/imports`, `store/types`, `store/docs`,
-`store/values/static`, `store/values/dynamic` or `annotations`.
+`store/values/static`, `store/values/dynamic` or `annotations`. A key that
+doesn't repeat but appears on more than one line isn't a broken property: it is
+the problem `duplicate-property` ([Key-value 4](#key-value)).
 
 The detail of a problem also names the entry the problem is in, if there is one.
 
 ## Linting
 
-Valid but likely mistakes, besides those of [store model,
-Linting](../memo.md#linting), which linters may check:
+Linters may check for the following, besides those of [store model,
+Linting](../memo.md#linting), which are valid but likely unintended:
 
 1. A blank line in a key-value section.
 2. A memo whose entries are not adjacent.
