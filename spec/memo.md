@@ -443,8 +443,8 @@ defines none.
 
 ### Store terminology
 
-- **Store**: zero or more memos and the store's own properties: its version,
-  name, description, imports, types, definitions and value sources.
+- **Store**: zero or more memos and the properties of the store ([Store
+  properties](#store-properties)).
 - **Slug**: the name of a memo, unique within its store.
 - **Pragma**: a property of a memo that an implementation acts on: its filters,
   its place relative to other memos, whether it is enabled.
@@ -493,7 +493,7 @@ with the same name are a problem ([Store problems](#store-problems),
 `duplicate-store`).
 
 A name is one or more bytes other than line feed (0x0A) and carriage return
-(0x0D). Two names are the same only if their bytes are.
+(0x0D). Two names are the same when their bytes are.
 
 #### Imports
 
@@ -534,12 +534,13 @@ prose.
 
 #### Value sources
 
-A store has two value sources: its static values and its injector. A store's
-injected attributes are every attribute from either of them.
+A store has two value sources: its static values and its injectors
+([Injectors](#injectors)). A store's injected attributes are every attribute
+from either of them.
 
 - A **static value** is an attribute written in the store.
-- An **injector** is a program the implementation runs, with its arguments, to
-  obtain attributes ([Injectors](#injectors)).
+- An **injector** is a program and its arguments, which the implementation runs
+  to obtain attributes ([Injectors](#injectors)).
 
 #### Injectors
 
@@ -598,7 +599,7 @@ A memo has a slug, pragmas, annotations and instructions. Its filters are its
 #### Slug
 
 A slug is one or more bytes other than `/` (0x2F), line feed (0x0A) and carriage
-return (0x0D). Two slugs are the same only if their bytes are. An encoding may
+return (0x0D). Two slugs are the same when their bytes are. An encoding may
 restrict slugs further.
 
 #### Pragmas
@@ -723,7 +724,7 @@ properties](#extension-properties)).
 |---|---|---|
 | `store` | A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
-| `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since filters are ORed. |
+| `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since a memo's filters are alternatives. |
 | `property` | A broken import, definition, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `mistyped` | A type that isn't one of the query language's types ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, meaning every filter that constrains it, every attribute with it, and every definition of it or its values. Otherwise nothing. |
@@ -733,7 +734,7 @@ properties](#extension-properties)).
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the injector's attributes. For a line on standard output, the line. Otherwise nothing. |
 | `refused` | The implementation refuses to run an injector ([Injectors 7](#injectors)). | The injector's attributes. |
 | `cycle` | A cycle ([Pragmas 2](#pragmas)). | Nothing. |
-| `version` | The store's version is missing, malformed or one the implementation doesn't support ([Versions](#versions)). | The store. |
+| `version` | The store's version is missing, isn't of the form `MAJOR.MINOR`, or is one the implementation doesn't support ([Versions](#versions)). | The store. |
 
 The detail of a problem names the store, then the memo or property. For a
 `cycle` problem, it names every memo of the cycle by its store and slug, in
@@ -745,7 +746,7 @@ by where the implementation found it.
 
 Valid but likely mistakes, which linters may check:
 
-1. A memo with no filter, which never matches.
+1. A memo with no filter, which covers no notification.
 2. A memo whose instructions make it absent ([Absent memos](#absent-memos)).
 3. A memo reference that resolves to no memo.
 4. An attribute name or value with an empty definition.
