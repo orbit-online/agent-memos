@@ -76,11 +76,11 @@ v0.52.0.
 2. A name may not appear twice in a store. Names are compared byte for byte.
    When an entry name appears more than once, the implementation uses the last
    entry. Earlier entries with that name are not checked.
-3. An entry whose first element is `store` belongs to the store. Every other
-   entry named `SLUG/SECTION` belongs to the memo SLUG.
-4. An entry with any element that starts with `@` (0x40) belongs to the author
-   (`@notes`, `go-errors/@notes`, `go-errors/@drafts/v2`). An implementation
-   ignores it beyond [Entry names 1 and 2](#entry-names).
+3. An entry with any element that starts with `@` (0x40) is reserved for
+   extensions. An implementation ignores it beyond [Entry names 1 and
+   2](#entry-names), unless an extension it supports defines it.
+4. An entry whose first element is `store` contains properties of the store.
+   Every other entry named `SLUG/SECTION` contains properties of the memo SLUG.
 5. Every other entry is a problem unless this spec defines it.
 6. Beyond the rules of [store model, Slug](../memo.md#slug), a slug doesn't end
    in a space (0x20) or tab (0x09).

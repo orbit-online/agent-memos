@@ -431,9 +431,9 @@ Only text in an instruction that matches `lookup` is a lookup.
 
 ### Extensions
 
-An attribute name that starts with `@` (0x40) belongs to an extension, which
-defines its type, its values and how it matches. The query language defines
-none.
+An attribute name that starts with `@` (0x40) is reserved for extensions. An
+extension may define its type, its values and how it matches. The query language
+defines none.
 
 1. When the implementation has no extension for an `@` attribute name, a filter
    that constrains that attribute name never overlaps a notification.
@@ -504,9 +504,9 @@ problem ([Store problems](#store-problems), `import`).
 
 A type assigns an attribute name one of the query language's types
 ([Types](#types)). A store types an attribute name at most once. An attribute
-name that starts with `@` has no type in a store: the extension it belongs to
-assigns one ([Extensions](#extensions)). A definition of such an attribute name,
-or an attribute with it, is never `untyped`.
+name that starts with `@` has no type in a store: an extension that defines it
+may assign one ([Extensions](#extensions)). A definition of such an attribute
+name, or an attribute with it, is never `untyped`.
 
 A definition of an attribute name ([Definitions](#definitions)), or an attribute
 from the value sources of its store ([Value sources](#value-sources)), whose
@@ -648,10 +648,11 @@ other memo. Its slug counts toward uniqueness within its store.
 
 ### Extension properties
 
-A store or a memo may have properties whose names start with `@`. They belong to
-an extension. An implementation without that extension ignores them. That
-extension specifies whether one repeats. An extension property's value may be a
-memo reference. It resolves as any other memo reference does.
+A store or a memo may have properties whose names start with `@`. They are
+reserved for extensions. An implementation without an extension that defines
+them ignores them. That extension specifies whether one repeats. An extension
+property's value may be a memo reference. It resolves as any other memo
+reference does.
 
 ### Memo references
 
