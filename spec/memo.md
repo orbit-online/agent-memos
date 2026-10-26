@@ -9,13 +9,8 @@ is defined there and has that meaning throughout this spec.
 
 ### Query terminology
 
-Each memo has filters. A memo applies to a call when any of its filters matches
-the call's notification.
-
-Informative. The matching model is borrowed from content-based filtering in the
-Siena event notification service.[^siena] The words facet and focus are borrowed
-from [faceted
-classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganathan]
+Each memo has filters. A memo applies to a call when it covers the call's
+notification ([Covers](#covers)).
 
 - **Attribute**: an attribute name and a value, written `NAME=VALUE`.
 - **Attribute name**: what an attribute is called (`topic`, `date`). A
@@ -33,8 +28,7 @@ classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganat
 - **Covers**: a filter covers a notification when the notification satisfies it
   ([Covers](#covers)).
 - **Overlaps**: a filter overlaps a notification when it covers some completion
-  of it: the notification with attributes added for any attribute names it lacks
-  ([Overlaps](#overlaps)).
+  of one of its single-valued notifications ([Overlaps](#overlaps)).
 - **Lookup**: a request written in an instruction, of two kinds
   ([Lookups](#lookups)): listing possible attribute names or values, and
   requesting the memos that cover a notification.
@@ -43,8 +37,7 @@ classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganat
   attribute name ([Covers](#covers)).
 - **Problem**: a fault the implementation finds while answering a call. A
   problem has a name and a detail that locates the fault. A problem in a filter
-  is named by the part that contains the filter ([Store
-  problems](#store-problems), `pragmas`).
+  is the problem `pragmas` ([Store problems](#store-problems)).
 
 There are two kinds of attributes, which differ in what they describe.
 
@@ -61,8 +54,8 @@ Attributes also differ in their source:
 
 - **Explicit**: passed by the caller (`topic=memos`, `hook=startup`,
   `path=~/src/app`).
-- **Injected**: added to the notification by the implementation, without the
-  caller naming them (`date=2026-10-25`, `model=claude-opus-5-5`).
+- **Injected**: added by the implementation, without the caller naming them
+  (`date=2026-10-25`, `model=claude-opus-5-5`).
 
 The store model specifies which attributes are injected into a call and how they
 combine with its explicit attributes ([Merging stores](#merging-stores)).
@@ -72,7 +65,10 @@ explicit or injected.
 
 ### Deviations from the literature
 
-Informative.
+Informative. The matching model is borrowed from content-based filtering in the
+Siena event notification service.[^siena] The words facet and focus are borrowed
+from [faceted
+classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganathan]
 
 1. A focus is `NAME=VALUE`. In Ranganathan's facet analysis a focus is the
    value, one division within a facet. His foci are drawn from schedules that
@@ -98,7 +94,7 @@ the rules that follow from it.
    ignored.)
 4. **Open vocabulary.** Facets and injected attributes can be added without a
    registry. A new attribute never stops memos written before it from matching.
-   ([Query terminology](#query-terminology); [Covers 2](#covers).)
+   ([Query terminology](#query-terminology), [Covers 2](#covers).)
 5. **Gating on demand.** A filter that constrains a facet can only cover
    notifications containing that facet. ([Covers 4](#covers).)
 6. **No combinatorial writing.** Neither a memo nor a call spells out
@@ -158,10 +154,10 @@ A value that the `value` rule matches is in **filter notation**.
   Every other byte, control characters included, is literal.
 - An attribute name has no escapes, so it contains none of the reserved bytes
   and no backtick ([Lookups 1](#lookups)).
-- The operator is the whole run of `!`, `=`, `<` and `>` bytes after the
-  attribute name, and must be one of the six: `a<>b` is a problem (unknown
-  operator `<>`). A value that starts with one of those bytes escapes it
-  (`a<\=b`). After its first byte, a value may contain them.
+- The operator is the longest sequence of `!`, `=`, `<` and `>` bytes right
+  after the attribute name, and must be one of the six: `a<>b` is a problem
+  (unknown operator `<>`). A value that starts with one of those bytes escapes
+  it (`a<\=b`). After its first byte, a value may contain them.
 - In a value, a backslash makes the next byte literal. There is no quoting.
 - Reading a value consumes its escapes and set syntax (`\`, `{`, `,` and `}`).
   Each remaining byte is **literal** or **special**: an unescaped byte with a
@@ -177,7 +173,7 @@ A value that the `value` rule matches is in **filter notation**.
 - Braces only ever form a set, and only as the whole value. A brace anywhere
   else must be escaped. A value is never empty: `NAME=` is a problem. A set may
   be empty: an `=` constraint with the empty set (`NAME={}`) can't be satisfied.
-- Unescaped `*` and `?` make a value a glob ([Types](#types)).
+- A special `*` or `?` makes a value a glob ([Types](#types)).
 
 ### Types
 
@@ -292,7 +288,7 @@ Two `version` values are equal when neither sorts before the other.
 
 The date and time types are written as the rules of the same names in [RFC
 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with no extensions.
-A value names a date or time that exists.
+A value fits only when it names a date or time that exists.
 
 | type | example |
 |---|---|
@@ -301,7 +297,7 @@ A value names a date or time that exists.
 | `date-time` | `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
 
 - `T` and `Z` are upper case. `T` is never replaced by a space.
-- Seconds of `60` and the offset `-00:00` are invalid.
+- A value with seconds of `60` or the offset `-00:00` doesn't fit its type.
 - A `full-date` or a `partial-time` is local, in a timezone the query language
   doesn't specify.
 
@@ -325,8 +321,8 @@ time<06:00:00
 
 ### Notifications
 
-A call passes a notification in its **written form**, which the implementation
-reads. In ABNF over bytes, as in [Filters](#filters):
+A call passes a notification as a **written notification**, which the
+implementation reads. In ABNF over bytes, as in [Filters](#filters):
 
 ```abnf
 written    = wattr *( 1*WSP wattr )
@@ -337,20 +333,20 @@ wchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            ; any byte but HTAB LF SP * , ? [ \ ] ` { }
 ```
 
-The **written attributes** of a written notification are its longest runs of
-bytes without an unescaped space or tab. In a value, a backslash makes the next
-byte literal. Reading a written attribute consumes its escapes and yields an
-attribute: the attribute name and the bytes of its value, every byte literal.
+The **written attributes** of a written notification are its longest sequences
+of bytes without an unescaped space or tab. In a value, a backslash makes the
+next byte literal. Reading a written attribute consumes its escapes and yields
+an attribute: the attribute name and the bytes of its value, every byte literal.
 
 An attribute's **raw form** is its attribute name, `=`, and the bytes of its
 value, every byte literal.
 
-Each transport defines how a call passes the written notification. A transport
-that can't transmit a byte of a written attribute still passes the attribute on,
-as malformed (3).
+The implementation defines how a call passes the written notification through
+each transport. A transport that can't transmit a byte of a written attribute
+still passes the attribute on, as malformed (3).
 
-1. The attribute name of a written attribute is its longest leading run of bytes
-   that `namechar` matches. The operator is read as in a filter
+1. The attribute name of a written attribute is its longest leading sequence of
+   bytes that `namechar` matches. The operator is read as in a filter
    ([Filters](#filters)). In a notification, the operator is `=`.
 2. A notification is a set: an attribute listed twice counts once.
 3. An attribute is **malformed** when its written attribute doesn't match
@@ -407,13 +403,16 @@ case-sensitive string ([RFC 7405](https://www.rfc-editor.org/rfc/rfc7405)):
 ```abnf
 lookup     = %s"`memo:" ( list / get ) "`"
 list       = %s"list" [ ":" name ]
-get        = %s"get:" written   ; Notifications
+get        = %s"get:" written
 ```
+
+`name` is the rule of [Filters](#filters), and `written` the rule of
+[Notifications](#notifications).
 
 Only text in an instruction that matches `lookup` is a lookup.
 
-1. The backticks delimit the lookup. A backtick (0x60) inside one is reserved:
-   attribute names contain none, and a value escapes it.
+1. The backticks delimit the lookup. A backtick (0x60) appears inside a lookup
+   only escaped, in a value: attribute names contain none.
 2. `` `memo:get:N` `` requests the memos that cover the notification of a call
    whose explicit attributes are N. N is a written notification
    ([Notifications](#notifications)), read as the notification of a call is
