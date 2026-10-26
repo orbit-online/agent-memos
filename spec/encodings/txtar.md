@@ -109,14 +109,15 @@ with `\` as its first byte has that byte removed: `\#x` is the key `#x`,
 removal. Outside a here-document, a line with no `=`, or with an empty
 key, is a problem.
 
-1. A value that is exactly `<<WORD` opens a **here-document** where the
-   value can contain a line feed. Elsewhere, `<<WORD` is that literal
-   value. The value is the lines that follow, up to the first line that
-   is exactly `WORD`. WORD is one or more bytes other than space (0x20),
-   tab (0x09) and line feed (0x0A). The line break before that line is
-   not part of the value. In a here-document, a line made of one or more
-   `\` and then a marker line loses one `\`. Nothing else in it is
-   expanded or escaped.
+1. In `description` in `store/properties`, `rationale` in `annotations`
+   and every key that starts with `@`, a value that is exactly `<<WORD`
+   opens a **here-document**. Elsewhere, `<<WORD` is that literal value.
+   The value is the lines that follow, up to the first line that is
+   exactly `WORD`. WORD is one or more bytes other than space (0x20), tab
+   (0x09) and line feed (0x0A). The line break before that line is not
+   part of the value. In a here-document, a line made of one or more `\`
+   and then a marker line loses one `\`. Nothing else in it is expanded
+   or escaped.
 2. A here-document whose entry ends before its WORD line is
    unterminated. An unterminated here-document is a broken property.
 3. Outside here-documents, a line starting with `#` is a comment and is
@@ -277,8 +278,7 @@ optional. An `@` key here is an extension property ([Key-value
 
 Each line is a static value in raw form ([query language,
 Notifications](../memo.md#notifications)), as an injector
-writes it ([store model, Injectors 3](../memo.md#injectors)). A
-static value contains no line feed.
+writes it ([store model, Injectors 3](../memo.md#injectors)).
 
 ```
 -- store/values/static --
