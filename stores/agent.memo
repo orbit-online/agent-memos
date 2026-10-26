@@ -12,6 +12,11 @@ agent                 # The AI agent making the call
 agent=claude-code     # Claude Code
 agent=codex           # OpenAI's Codex CLI
 agent=gemini-cli      # Google's Gemini CLI
+agent=opencode        # opencode
+agent=crush           # Charm's Crush
+agent=cline           # Cline, in a VS Code terminal
+agent=roo-code        # Roo Code
+agent=goose           # Block's Goose
 model                 # The model answering, as its API id, when the agent makes it known
 transport             # How the call reaches memo
 transport=cli         # From a command line
@@ -29,6 +34,16 @@ elif [ -n "$CODEX_THREAD_ID" ]; then
   echo agent=codex
 elif [ -n "$GEMINI_CLI" ]; then
   echo agent=gemini-cli
+elif [ -n "$OPENCODE" ]; then
+  echo agent=opencode
+elif [ -n "$CRUSH" ]; then
+  echo agent=crush
+elif [ -n "$CLINE_ACTIVE" ]; then
+  echo agent=cline
+elif [ -n "$ROO_ACTIVE" ]; then
+  echo agent=roo-code
+elif [ -n "$AGENT_SESSION_ID" ]; then
+  echo agent=goose
 fi
 # Claude Code passes the model on its command line only.
 if [ -r "/proc/$CLAUDE_PID/cmdline" ]; then
