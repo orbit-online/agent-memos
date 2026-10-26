@@ -175,7 +175,7 @@ A value that the `value` rule matches is in **filter notation**.
 - Braces only ever form a set, and only as the whole value. A brace anywhere
   else must be escaped. A value is never empty: `NAME=` is a problem. A set may
   be empty: an `=` constraint with the empty set (`NAME={}`) can't be satisfied.
-- Unescaped `*` and `?` form a glob ([Types](#types)).
+- Unescaped `*` and `?` make a value a glob ([Types](#types)).
 
 ### Types
 
@@ -187,10 +187,11 @@ type has them, its order and its globs.
 In a call, every attribute name has exactly one type. The store model specifies
 how types are assigned ([Typing](#typing), [Merging stores](#merging-stores)).
 
-A value **fits** a type when it has the form the section of the type defines. A
-value in a filter that doesn't fit the type of its attribute name is a problem.
-In a set, each member is checked separately. In a notification, such a value
-makes its attribute malformed ([Notifications 3](#notifications)).
+A value **fits** a type when, as read ([Filters](#filters)), it has the form the
+section of the type defines. A value in a filter that doesn't fit the type of
+its attribute name is a problem. In a set, each member is checked separately. In
+a notification, such a value makes its attribute malformed ([Notifications
+3](#notifications)).
 
 A constraint with the operator `<`, `<=`, `>` or `>=` is an **ordering
 constraint**. The **ordered** types are `number`, `version` and the date and
@@ -201,10 +202,10 @@ When a constraint is checked ([Covers](#covers)), each value is first read
 ([Filters](#filters)). The values are then compared by the equality of their
 type, or, in an ordering constraint, by the order of their type.
 
-A glob always matches the whole value: `go*` doesn't match `ago`. `string` and
-`path` allow globs, and their sections define how a glob matches. The other
-types listed here don't. A glob in a value of one of them, or in an ordering
-constraint, is a problem.
+A value that contains a special `*` or `?` is a **glob**. A glob always matches
+the whole value: `go*` doesn't match `ago`. `string` and `path` allow globs, and
+their sections define how a glob matches. A value of any other type that is a
+glob, and a glob in an ordering constraint, are problems.
 
 #### `string`
 
@@ -289,6 +290,7 @@ Two `version` values are equal when neither sorts before the other.
 
 The date and time types are written as the rules of the same names in [RFC
 3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with no extensions.
+A value names a date or time that exists.
 
 | type | example |
 |---|---|
