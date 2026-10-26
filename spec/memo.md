@@ -28,8 +28,7 @@ facet and focus are borrowed from
 - **Notification**: a set of attributes with concrete values that
   filters are matched against.
 - **Memo**: instructions together with the filters that select them.
-- **Filter**: a list of constraints. A filter can be thought of as a
-  query.
+- **Filter**: a list of constraints.
 - **Constraint**: an attribute name, an operator and a value
   (`topic=memos`, `topic!=finance`, `date>=2026-10-01`).
 - **Covers**: a filter covers a notification when the notification
@@ -56,9 +55,7 @@ There are two kinds of attributes, which differ in what they describe.
 - **Situation**: where and when an instruction is delivered, independent
   of what it is about,[^dey] such as `arch`, `path` or `date`.
 
-The line between the two isn't sharp: a path can be what an instruction
-is about as much as where it is delivered. Nothing in the query language
-depends on it.
+Nothing in the query language depends on the line between the two.
 
 Attributes also differ in their source:
 
@@ -167,14 +164,13 @@ A value that the `value` rule matches is in **filter notation**.
 
   Every other byte, control characters included, is literal.
 - An attribute name has no escapes, so it contains none of the reserved
-  bytes and no backtick ([Lookups 1](#lookups)). An attribute name
-  starting with `@` belongs to an extension ([Extensions](#extensions)).
+  bytes and no backtick ([Lookups 1](#lookups)).
 - The operator is the whole run of `!`, `=`, `<` and `>` bytes after the
   attribute name, and must be one of the six: `a<>b` is a problem
   (unknown operator `<>`). A value that starts with one of those bytes
   escapes it (`a<\=b`). After its first byte, a value may contain them.
-- In a value, a backslash makes the next byte literal. That byte may
-  be any byte but a line feed. There is no quoting.
+- In a value, a backslash makes the next byte literal. There is no
+  quoting.
 - Reading a value consumes its escapes and set syntax (`\`, `{`, `,` and
   `}`). Each remaining byte is **literal** or **special**: an unescaped
   byte with a meaning in values is special, and every other byte is
@@ -208,7 +204,7 @@ A value **fits** a type when it has the form the section of the type
 defines. A value in a filter that doesn't fit the type of its attribute
 name is a problem. In a set, each member is checked separately. In a
 notification, such a value makes its attribute malformed
-([Notifications 4](#notifications)).
+([Notifications 3](#notifications)).
 
 A constraint with the operator `<`, `<=`, `>` or `>=` is an **ordering
 constraint**. The **ordered** types are `number`, `version` and the
@@ -254,7 +250,7 @@ determine the home directory, a call with a `path` value starting with
 with `/`, such a call also has the problem `home`. In such a call, a
 `path` value starting with `~` makes a filter cover and overlap no
 notification, and makes a notification attribute malformed
-([Notifications 4](#notifications)). In values of other types, `~` is
+([Notifications 3](#notifications)). In values of other types, `~` is
 literal.
 
 Two `path` values are equal when their bytes are.
@@ -326,9 +322,8 @@ extensions.
 
 - `T` and `Z` are upper case. `T` is never replaced by a space.
 - Seconds of `60` and the offset `-00:00` are invalid.
-- A `date-time` always ends in `Z` or an offset, so it names one
-  instant. A `full-date` or a `partial-time` has neither: it is local,
-  in a timezone the query language doesn't specify.
+- A `full-date` or a `partial-time` is local, in a timezone the query
+  language doesn't specify.
 
 A `full-date` value is equal to another when their bytes are. A
 `partial-time` value is equal to another when they are the same time,
@@ -371,31 +366,25 @@ escapes and yields an attribute: the attribute name and the bytes of its
 value, every byte literal.
 
 An attribute's **raw form** is its attribute name, `=`, and the bytes
-of its value, every byte literal. Nothing in it is escaped.
+of its value, every byte literal.
 
 Each transport defines how a call passes the written notification.
 A transport that can't transmit a byte of a written attribute still
-passes the attribute on, as malformed (4).
+passes the attribute on, as malformed (3).
 
-1. A notification is data, never a query. Its values are concrete:
-   once read, they have no escapes, no sets and no globs. A value may
-   start with any byte.
-2. The attribute name of a written attribute is its longest leading run
+1. The attribute name of a written attribute is its longest leading run
    of bytes that `namechar` matches. The operator is read as in a filter
    ([Filters](#filters)). In a notification, the operator is `=`.
-3. A notification is a set: an attribute listed twice counts once.
-4. An attribute is **malformed** when its written attribute doesn't
+2. A notification is a set: an attribute listed twice counts once.
+3. An attribute is **malformed** when its written attribute doesn't
    match `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't
    fit the type of its attribute name, or its written attribute contains
-   a byte the transport can't transmit. The implementation doesn't
-   repair a malformed attribute.
-   - A malformed explicit attribute is omitted. The implementation
-     reports it ([Reports 1](#reports)).
-   - A malformed injected attribute is omitted, for covers and overlaps
-     alike. Every malformed injected attribute is reported as the
-     problem `injected`, with the attribute in raw form as its detail,
-     whether or not it would have been part of the notification
-     ([Merging stores 2 and 4](#merging-stores)).
+   a byte the transport can't transmit. The implementation omits a
+   malformed attribute. It reports a malformed explicit attribute
+   ([Reports 1](#reports)). It reports every malformed injected
+   attribute as the problem `injected`, with the attribute in raw form
+   as its detail, whether or not it would have been part of the
+   notification ([Merging stores 2 and 4](#merging-stores)).
 
 ### Matching
 
@@ -460,14 +449,12 @@ Only text in an instruction that matches `lookup` is a lookup.
    injected attributes.
 
    `` `memo:list:N` `` requests the type of N and the values any listed
-   filter names for N. N runs to the closing backtick, so it may contain
-   `:`.
+   filter names for N.
 4. The **listed filters** are the filters that overlap the notification
-   whose attributes are the call's injected attributes, so a listing
-   excludes what those attributes rule out (another account, a date that
-   has passed). Each filter counts on its own: with the filters
-   `arch=amd64 topic=x` and `topic=y` and the injected attribute
-   `arch=arm64`, `` `memo:list:topic` `` lists `y` and not `x`.
+   whose attributes are the call's injected attributes. Each filter
+   counts on its own: with the filters `arch=amd64 topic=x` and
+   `topic=y` and the injected attribute `arch=arm64`,
+   `` `memo:list:topic` `` lists `y` and not `x`.
 5. The values a filter names for N are the values of its constraints on
    N, whatever their operator. A set constraint names its members. A
    glob is listed as a pattern: any value it matches can be passed.
@@ -515,8 +502,7 @@ meaning.
 
 This part's rules reject a store, or a part of one, only for what is
 ambiguous or harmful. What is merely pointless, such as a memo with no
-filters, is valid. A linter may check for it. An encoding's rules
-reject only on the same grounds.
+filters, is valid. An encoding's rules reject only on the same grounds.
 
 ### Store properties
 
@@ -564,23 +550,20 @@ definition of a value needs no type.
 A definition describes an attribute name or a value of one, as one line
 of prose.
 
-1. An attribute name that starts with `@` belongs to an extension
-   ([Extensions](#extensions)). A store
-   may define it or its values like any other.
+1. A store may define an attribute name that starts with `@`
+   ([Extensions](#extensions)), or its values, like any other.
 2. A definition contains no line feed (0x0A) or carriage return (0x0D).
 3. A store defines an attribute name at most once, and values that read
    the same ([Filters](#filters)) at
    most once.
 4. A value is in filter notation ([Filters](#filters)), so it may be a
    glob or a set. A definition of a set is a separate definition of each
-   of its members. Whether a value fits the type of its attribute name
-   is checked after merging stores, as 5 specifies.
-5. The value a definition defines is checked against the type of its
-   attribute name as the value of an `=` constraint is
-   ([Types](#types)): `priority=high` and `priority=*` don't fit a
-   `number`. A definition of a value that would be a problem as the
-   value of an `=` constraint is broken ([Store
-   problems](#store-problems), `property`).
+   of its members.
+5. After merging stores, a definition of a value is broken ([Store
+   problems](#store-problems), `property`) when its value would be a
+   problem as the value of an `=` constraint on its attribute name
+   ([Types](#types)): `priority=high` and `priority=*` are broken when
+   `priority` is a `number`.
 6. A definition defines the value it is written as
    ([Filters](#filters)): a definition of `repo=example/*` defines the
    glob, not the repos it matches.
@@ -589,8 +572,6 @@ of prose.
 
 A store has two value sources: its static values and its injector. A
 store's injected attributes are every attribute from either of them.
-Several attributes with the same attribute name are alternatives
-([Covers 3](#covers)).
 
 - A **static value** is an attribute written in the store.
 - An **injector** is a program the implementation runs, with its
@@ -600,8 +581,7 @@ Several attributes with the same attribute name are alternatives
 
 A store may have an injector for Linux, for macOS, for Windows, for
 every operating system but Windows, and for any operating system. The
-implementation runs at most one injector of a store. It runs the first
-of these that the store has:
+implementation runs the first of these that the store has:
 
 - the injector for the operating system the implementation runs on;
 - the injector for every operating system but Windows, except on
@@ -673,8 +653,7 @@ are. An encoding may restrict slugs further.
 | `after` | yes | A memo reference: the memo to order this memo after ([Order](#order)). |
 | `state` | no | `enabled` or `disabled`. A memo without a `state` pragma is enabled. |
 
-1. A memo's filters are ORed ([Covers
-   1](#covers)). They are ordered as in the store.
+1. A memo's filters are ordered as in the store.
 2. Memos that are neither absent ([Absent memos](#absent-memos)) nor
    omitted ([Store problems](#store-problems)) are ordered by their
    pragmas. Memos whose `before` and `after` pragmas place each before
@@ -729,11 +708,10 @@ A memo reference that resolves to no memo is valid.
 
 ### Memo order
 
-A store orders its memos. Each encoding specifies how they are ordered.
-The implementation orders its stores. The **store order** is
-the order of the memos across stores: stores in that order, and the
-memos of one store as the store orders them. It is never derived from
-slugs or store names.
+Each encoding specifies how a store orders its memos. The implementation
+orders its stores. The **store order** is the order of the memos across
+stores: stores in that order, and the memos of one store as the store
+orders them. It is never derived from slugs or store names.
 
 ### Merging stores
 
@@ -743,10 +721,8 @@ come from the stores. The implementation assigns no
 type and injects no attribute of its own, except through an extension
 ([Extensions](#extensions)).
 
-Several attributes from one store, or from the call, may have the same
-attribute name. Stores are therefore merged per attribute name: all of a
-notification's attributes with one attribute name come from one store,
-or from the call.
+Stores are merged per attribute name: all of a notification's attributes
+with one attribute name come from one store, or from the call.
 
 1. A store **claims** each attribute name it types ([Typing](#typing)),
    whether or not its value sources have an attribute with it. A store
@@ -755,17 +731,14 @@ or from the call.
 2. The **last claimant** of an attribute name is the last store that
    claims it, in store order ([Memo order](#memo-order)). The type of
    the attribute name, its definition and its injected attributes are
-   those of the last claimant. Earlier stores' types, definitions and
-   attributes for that attribute name are ignored. When the last
-   claimant has no attribute with that attribute name, the notification
-   has none from any store, also when the injector of the last claimant
-   failed or was refused.
+   those of the last claimant. When the last claimant has no attribute
+   with that attribute name, the notification has none from any store,
+   also when the injector of the last claimant failed or was refused.
 3. An attribute name that no store claims has the type `string`.
 4. For each attribute name the call passes, the explicit attributes
    with that attribute name replace the injected attributes of the last
    claimant. A malformed explicit attribute whose attribute name can be
-   read ([Notifications
-   4](#notifications)) replaces them too.
+   read ([Notifications 3](#notifications)) replaces them too.
 5. A definition of a value doesn't make its store claim the attribute
    name. Definitions of values are merged per attribute name and value:
    a store's definition of a value replaces an earlier store's
@@ -815,8 +788,7 @@ The detail of a problem names the store, then the memo or property. For
 a `cycle` problem, it names every memo of the cycle by its store and
 slug, in store order. For a `retyped` or `redefined` problem, it names
 both stores. A detail names a store by its name, or, for a store with
-a missing or broken name, by where the implementation found it. The
-Output part specifies how problems are shown ([Reports](#reports)).
+a missing or broken name, by where the implementation found it.
 
 ### Linting
 
@@ -853,19 +825,15 @@ of time to a reader that can't carry out a lookup.
 - **User**: the person who maintains the stores and the setup of the
   implementation.
 - **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the
-  memos that cover the notification of a call whose explicit attributes
-  are N ([Lookups 2](#lookups)); for
-  `` `memo:list` `` and `` `memo:list:N` ``, the memos with a listed
-  filter ([Lookups](#lookups)). A memo
-  absent from answers ([Absent
-  memos](#absent-memos)) is never in a result.
+  memos it requests ([Lookups 2](#lookups)); for `` `memo:list` `` and
+  `` `memo:list:N` ``, the memos with a listed filter ([Lookups
+  4](#lookups)).
 - **Block**: one memo's instructions in the output.
 - **Scope**: what a block applies to, as the reader is told.
 - **Scope line**: the line that states a scope.
 - **Report line**: a line of an answer that describes a malformed
-  explicit attribute ([Notifications
-  4](#notifications)) or a problem ([Query
-  terms](#query-terms)).
+  explicit attribute ([Notifications 3](#notifications)) or a problem
+  ([Query terms](#query-terms)).
 
 ### Output requirements
 
@@ -889,11 +857,11 @@ Informative. Each requirement names the rules that follow from it.
    order](#memo-order)). The output then has the shape of
    a document. ([Order 2 and 3](#order).)
 5. **Degradation.** A malformed attribute, or a problem in one memo or
-   store, never empties the answer: the implementation omits the
-   malformed attribute ([Notifications 4](#notifications)), what is
-   broken ([Store problems](#store-problems)) or what it can't transmit
-   ([Transport](#transport)), prints a report line for it, and answers
-   with the rest. ([Reports](#reports), [Transport](#transport).)
+   store, never empties the answer: the implementation omits what is
+   malformed, broken or can't be transmitted, reports it, and answers
+   with the rest. ([Notifications 3](#notifications), [Store
+   problems](#store-problems), [Reports](#reports),
+   [Transport](#transport).)
 
 ### Scope
 
@@ -1000,9 +968,9 @@ outside the result.
 
 Every line an answer prints ends in a line feed (0x0A).
 
-1. A `get` answer starts as [Reports 4](#reports) specifies: its report
-   lines, or `OK` when there are none. The result's blocks follow in
-   order. One empty line separates each block from the next.
+1. A `get` answer starts as [Reports 4](#reports) specifies. The
+   result's blocks follow in order. One empty line separates each block
+   from the next.
 2. A block is the memo's instructions ([Instructions](#instructions))
    with each carriage return (0x0D) before a line feed removed, then
    leading and trailing blank lines ([Store terms](#store-terms))
@@ -1034,13 +1002,13 @@ State each rule in general terms.
 
 ### Reports
 
-Report lines describe what is wrong. There are two kinds. `MALFORMED:`
-lines are about the reader's own call, which the reader can fix.
-`BROKEN:` lines are about anything else, which the user has to fix.
+`MALFORMED:` report lines are about the reader's own call, which the
+reader can fix. `BROKEN:` report lines are about anything else, which
+the user has to fix.
 
 1. An answer has one report line, `MALFORMED: REASON: ATTRIBUTE`, per
    written attribute of a malformed explicit attribute ([Notifications
-   4](#notifications)). Written attributes with the same bytes are
+   3](#notifications)). Written attributes with the same bytes are
    counted once, however often they are passed. ATTRIBUTE is the written
    attribute ([Notifications](#notifications)) as the call passed it,
    escapes included, except for line feeds (4). The implementation
@@ -1054,13 +1022,10 @@ lines are about the reader's own call, which the reader can fix.
      name, TYPE ([Types](#types)).
 3. The answer to a call has one report line, `BROKEN: PROBLEM: DETAIL`,
    for each problem ([Query terms](#query-terms)) present in the call
-   that the user has to fix. PROBLEM is the name the problem's
-   definition assigns it: in [Store problems](#store-problems), in an
-   encoding, in the implementation, in the [query
-   language](#query-language), or in an injector's report ([Injectors
-   5](#injectors)). DETAIL is printed last and names where the problem
-   is. The implementation defines the form of DETAIL, beyond what the
-   problem's definition requires it to name.
+   that the user has to fix. PROBLEM is the name of the problem. DETAIL
+   is printed last and names where the problem is. The implementation
+   defines the form of DETAIL, beyond what the problem's definition
+   requires it to name.
 4. Report lines are always printed first, before any scope line:
    `MALFORMED:` lines in the order their written attributes were first
    passed, then `BROKEN:` lines in byte order. An answer with no report
