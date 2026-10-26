@@ -77,12 +77,9 @@ at v0.52.0.
 
 1. A name is a sequence of elements separated by `/`. No element is
    empty, `.` or `..`, so a name never starts or ends with `/`.
-2. A name may not appear twice in a store, and may not be both an entry
-   and the leading elements of another (`a` beside `a/b`), so every
-   store can be extracted to a directory tree. Both checks compare names
-   byte for byte. When an entry name appears more than once, the
-   implementation uses the last entry. Earlier entries with that name
-   are not checked.
+2. A name may not appear twice in a store. Names are compared byte for
+   byte. When an entry name appears more than once, the implementation
+   uses the last entry. Earlier entries with that name are not checked.
 3. An entry whose first element is `store` belongs to the store. Every
    other entry named `SLUG/SECTION` belongs to the memo SLUG.
 4. An entry with any element that starts with `@` (0x40) belongs to the
@@ -412,11 +409,9 @@ with these additions.
 |---|---|---|
 | `encoding` | The file isn't UTF-8 ([Layout](#layout)). | The store. |
 | `version` | The `store/properties` section is missing. | The store. |
-| `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. For `a` beside `a/b`: those of the two that are `@` entries, if any; otherwise the memo `a` when `a` is a store section; otherwise both. |
+| `entry` | An entry name names no section, or breaks [Layout](#layout) other than by appearing more than once. | The entry. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
 | `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 6](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/terms` lines with the same key define values that read the same. | Nothing. |
-
-Each `a` beside `a/b` pair is one problem.
 
 A line that breaks [Syntaxes](#syntaxes) or the rules of its section is
 a broken property of whatever the section contains. A key that doesn't
