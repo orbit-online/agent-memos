@@ -555,8 +555,6 @@ runs the first of these that the store has:
 1. An injector's program is a script the store carries, or else the program the
    operating system finds for its name as a command. A store carries zero or
    more scripts, each a named file.
-   - Except on Windows, a script names its interpreter in a first line that
-     starts with `#!`, which the operating system reads.
 
    The implementation runs the program without a shell. It runs in the working
    directory of the implementation, with standard input empty.
@@ -569,7 +567,7 @@ runs the first of these that the store has:
      version 2026-07-28 or later, the call's `_meta` object as JSON, when the
      call has one. Otherwise the injector's environment has no `MEMO_MCP_META`.
    - `MEMO_BIN`: the directory that holds the scripts of the store, each as a
-     file named by its name.
+     file named by the name of the script.
 3. The injector writes its attributes to standard output, one line each, in raw
    form ([Notifications](#notifications)). A line ending ([Store
    terms](#store-terms)) is not part of the attribute. A blank line ([Store
