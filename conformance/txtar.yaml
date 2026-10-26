@@ -95,7 +95,7 @@
   omitted: true
   problems: ["version store:3"]
 
-- rule: memo#reading-a-store/2
+- rule: memo#versions/1
   name: newer minor memo version is used with a version problem
   store: |
     -- store --
@@ -107,7 +107,7 @@
   memos: [a]
   problems: [version]
 
-- rule: memo#reading-a-store/3
+- rule: memo#versions/1
   name: newer minor output version rejects
   store: |
     -- store --
@@ -117,7 +117,7 @@
   omitted: true
   problems: [version]
 
-- rule: memo#reading-a-store/4
+- rule: memo#versions/1
   name: newer minor format version rejects
   store: |
     -- store --
@@ -127,7 +127,7 @@
   omitted: true
   problems: ["version store:2"]
 
-- rule: encodings/txtar#key-value/6
+- rule: encodings/txtar#key-value/4
   name: a key stated twice uses the last line
   store: |
     -- store --
@@ -210,7 +210,7 @@
       filters: ["topic=a"]
   problems: ["pragmas a/pragmas:7"]
 
-- rule: encodings/txtar#problems
+- rule: encodings/txtar#key-value/1
   name: a filter here-document with a line feed
   store: |
     -- store --
@@ -295,7 +295,7 @@
       instructions: second
   problems: ["duplicate-entry a/instructions:7"]
 
-- rule: encodings/txtar#entry-names/4
+- rule: encodings/txtar#entry-names/3
   name: author entries are ignored
   store: |
     -- store --
@@ -311,7 +311,7 @@
   memos: []
   problems: []
 
-- rule: encodings/txtar#entry-names/5
+- rule: encodings/txtar#entry-names/4
   name: a slug can't be a store section name
   store: |
     -- store --
@@ -335,7 +335,7 @@
   memos: []
   problems: ["entry a/tests:5"]
 
-- rule: encodings/txtar#problems
+- rule: encodings/txtar#entry-names/5
   name: a beside a/b, a a store section
   store: |
     -- store --
@@ -348,7 +348,7 @@
   memos: []
   problems: ["entry facets:5"]
 
-- rule: encodings/txtar#problems
+- rule: encodings/txtar#entry-names/3
   name: a beside a/b with an author entry
   store: |
     -- store --
@@ -438,7 +438,7 @@
   imports: ["team=x/team.memo"]
   problems: ["duplicate-property imports:6"]
 
-- rule: encodings/txtar#storefacets-and-storeterms
+- rule: encodings/txtar#storedocs/2
   name: terms with escaped spaces, globs and sets
   store: |
     -- store --

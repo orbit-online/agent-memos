@@ -79,7 +79,7 @@
     SCOPE: topic=memos
     Memos on arm64.
 
-- rule: memo#scope/3
+- rule: memo#scope/4
   name: absorption drops the narrower clause
   stores:
   - |
@@ -95,7 +95,7 @@
     SCOPE: topic=memos
     x
 
-- rule: memo#scope/5
+- rule: memo#layout/3
   name: same scopes share one scope line, spelled as the first
   stores:
   - |
@@ -138,7 +138,7 @@
     SCOPE: activity=coding topic=y
     y
 
-- rule: memo#order/3
+- rule: memo#order/2
   name: narrower scopes follow their parent, siblings in store order
   stores:
   - |
@@ -217,7 +217,7 @@
 
     third
 
-- rule: memo#order/2
+- rule: memo#pragmas/2
   name: a cycle is reported and orders nothing
   stores:
   - |
@@ -240,7 +240,7 @@
 
     b
 
-- rule: memo#order/4
+- rule: memo#order/3
   name: a scope whose block waits on another scope comes later
   stores:
   - |
@@ -324,7 +324,7 @@
     activity
     path # [type=path] The directory the work happens in
 
-- rule: memo#listings/6
+- rule: memo#listings/5
   name: the spec's definitions example
   stores:
   - |

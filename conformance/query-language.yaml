@@ -266,48 +266,48 @@
 
 # Notifications
 
-- rule: memo#notifications/6
+- rule: memo#notifications/3
   name: double equals
   notification: "topic==a"
   attrs: []
   malformed: ["syntax: topic==a"]
-- rule: memo#notifications/6
+- rule: memo#notifications/3
   name: not-equals in a notification
   notification: "topic!=a"
   attrs: []
   malformed: ["syntax: topic!=a"]
-- rule: memo#notifications/6
+- rule: memo#notifications/3
   name: empty value
   notification: "topic="
   attrs: []
   malformed: ["syntax: topic="]
-- rule: memo#notifications/6
+- rule: memo#notifications/3
   name: glob in a notification
   notification: "topic=a*"
   attrs: []
   malformed: ["syntax: topic=a*"]
-- rule: memo#notifications/6
+- rule: memo#notifications/3
   name: escaped star in a notification
   notification: 'topic=a\*'
   attrs: ['topic=a\*']
   malformed: []
-- rule: memo#notifications/6
+- rule: memo#notifications/3
   name: type mismatch
   notification: "date=2026-10-16T12:00:00Z"
   attrs: []
   malformed: ["type full-date: date=2026-10-16T12:00:00Z"]
-- rule: memo#notifications/3
+- rule: memo#notifications/2
   name: an attribute listed twice counts once
   notification: "topic=a topic=a topic=b"
   attrs: ["topic=a", "topic=b"]
   malformed: []
-- rule: memo#notifications/4
+- rule: memo#merging-stores/4
   name: explicit replaces injected
   notification: "arch=amd64"
   injected: ["arch=arm64", "date=2026-10-15"]
   attrs: ["date=2026-10-15", "arch=amd64"]
   malformed: []
-- rule: memo#notifications/6
+- rule: memo#merging-stores/4
   name: malformed explicit still replaces injected
   notification: "date=tomorrow"
   injected: ["date=2026-10-15"]

@@ -116,7 +116,7 @@
   memos: ["store-1 a", "store-1 b"]
   problems: [cycle]
 
-- rule: memo#store-problems
+- rule: memo#linting/9
   name: a memo ordered before itself is a cycle
   stores:
   - |
