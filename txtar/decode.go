@@ -3,15 +3,15 @@ package txtar
 import (
 	"strings"
 
-	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 )
 
 // Problem names this encoding adds.
 const (
-	PEncoding       = "encoding"
-	PEntry          = "entry"
-	PDuplicateEntry = "duplicate-entry"
+	PEncoding          = "encoding"
+	PEntry             = "entry"
+	PDuplicateEntry    = "duplicate-entry"
+	PDuplicateProperty = "duplicate-property"
 )
 
 var storeSections = map[string]bool{"store": true, "imports": true, "facets": true, "terms": true}
@@ -20,7 +20,6 @@ var memoSections = map[string]bool{"pragmas": true, "annotations": true, "instru
 type decoder struct {
 	s        *store.Store
 	problems []store.Problem
-	types    ql.Types
 	order    []string // slugs, in memo order
 }
 
@@ -35,8 +34,8 @@ func (d *decoder) problemAt(name, where string, loc store.Loc, msg string) {
 // Decode reads a store. source names the store while it has no name. The
 // store is nil when it is omitted as a whole. Every problem is returned,
 // with the store's label filled in.
-func Decode(src []byte, source string, types ql.Types) (*store.Store, []store.Problem) {
-	d := &decoder{s: &store.Store{Source: source}, types: types}
+func Decode(src []byte, source string) (*store.Store, []store.Problem) {
+	d := &decoder{s: &store.Store{Source: source}}
 	s := d.decode(src)
 	for i := range d.problems {
 		d.problems[i].Store = d.s.Label()
@@ -59,11 +58,9 @@ func (d *decoder) decode(src []byte) *store.Store {
 	if !d.storeSection(st) {
 		return nil
 	}
-	if reject, ps := store.CheckVersions(d.s); len(ps) > 0 {
-		d.problems = append(d.problems, ps...)
-		if reject {
-			return nil
-		}
+	if p, ok := store.CheckVersion(d.s); !ok {
+		d.problems = append(d.problems, p)
+		return nil
 	}
 	if e, ok := entries["imports"]; ok {
 		d.imports(e)

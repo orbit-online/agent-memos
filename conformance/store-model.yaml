@@ -117,7 +117,7 @@
   problems: [cycle]
 
 - rule: memo#linting/9
-  name: a memo ordered before itself is a cycle
+  name: a memo placed before itself isn't a cycle
   stores:
   - |
     -- store --
@@ -128,7 +128,47 @@
     before=a
     -- a/instructions --
     one
+  problems: []
+
+- rule: memo#order-procedure
+  name: a cycle takes two memos placed before each other
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- a/pragmas --
+    before=a
+    before=b
+    -- a/instructions --
+    one
+    -- b/pragmas --
+    before=a
+    -- b/instructions --
+    two
   problems: [cycle]
+
+- rule: memo#merging-stores/5
+  name: a later store's documentation of a value replaces an earlier one's
+  stores:
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- terms --
+    topic=go Go
+    topic={rust,zig} Systems
+  - |
+    -- store --
+    format=1.0
+    memo=1.0
+    output=1.0
+    -- terms --
+    topic=go Go, the language
+    topic=zig Systems
+  problems: [redocumented]
 
 - rule: memo#store-problems
   name: an omitted store takes part in nothing

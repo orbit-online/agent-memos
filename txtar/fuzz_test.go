@@ -3,7 +3,6 @@ package txtar
 import (
 	"encoding/base64"
 	"os"
-	"slices"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
@@ -32,7 +31,7 @@ func FuzzDecode(f *testing.F) {
 	}
 	env := ql.NewEnv(ql.DefaultTypes, "/home/u")
 	f.Fuzz(func(t *testing.T, file []byte) {
-		s, ps := Decode(file, "fuzz", ql.DefaultTypes)
+		s, ps := Decode(file, "fuzz")
 		ps = append(ps, Lint(file, "fuzz", "fuzz")...)
 		if s != nil {
 			set := store.Load([]*store.Store{s}, nil)
@@ -40,9 +39,7 @@ func FuzzDecode(f *testing.F) {
 		}
 		if s != nil && Writable(s) == "" {
 			again := Encode(s)
-			s2, ps2 := Decode(again, "fuzz", ql.DefaultTypes)
-			// A newer minor memo version stays a problem (Versions 2).
-			ps2 = slices.DeleteFunc(ps2, func(p store.Problem) bool { return p.Name == store.PVersion && s.Memo.Minor > store.MemoVersion.Minor })
+			s2, ps2 := Decode(again, "fuzz")
 			if s2 == nil || len(ps2) > 0 || canon(s) != canon(s2) {
 				t.Fatalf("not a fixpoint: %v\n%s\nre-decoded\n%s\nfrom\n%s", ps2, canon(s), canonOrNil(s2), again)
 			}

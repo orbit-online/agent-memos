@@ -224,14 +224,8 @@ func (a *answer) nameLine(name string) {
 	if t := a.c.Env.TypeOf(name); t != ql.String {
 		tags = append(tags, "type="+t.String())
 	}
-	if !strings.HasPrefix(name, "@") {
-		for _, s := range a.c.Set.Stores {
-			for _, d := range s.Facets {
-				if d.Name == name {
-					defs = append(defs, d.Text)
-				}
-			}
-		}
+	if d, ok := a.c.Set.NameDoc(name); ok && !strings.HasPrefix(name, "@") {
+		defs = append(defs, d.Text)
 	}
 	a.line(name, tags, defs)
 }
@@ -273,14 +267,8 @@ func List(c Call, name string) []byte {
 		if it.IsGlob() {
 			tags = append(tags, "matching=glob")
 		}
-		if !strings.HasPrefix(name, "@") {
-			for _, s := range c.Set.Stores {
-				for _, d := range s.Terms {
-					if d.Name == name && slices.ContainsFunc(d.Value.Items, it.Same) {
-						defs = append(defs, d.Text)
-					}
-				}
-			}
+		if d, ok := c.Set.ValueDoc(name, it); ok && !strings.HasPrefix(name, "@") {
+			defs = append(defs, d.Text)
 		}
 		a.line(name+"="+it.Escape(escapeListed), tags, defs)
 	}

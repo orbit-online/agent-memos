@@ -1,0 +1,42 @@
+package store_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/orbit-online/agent-memos/ql"
+	"github.com/orbit-online/agent-memos/store"
+)
+
+// Linting 6 to 9.
+func TestLint(t *testing.T) {
+	a := typed("a", "v", "version")
+	a.Version = store.Version{Major: 1, Minor: 0}
+	a.Imports = []store.Import{{Alias: "b", Name: "b"}}
+	a.Injectors = map[string]store.Injector{"windows": {}, "unix": {}, "default": {}}
+	a.Static = []store.Static{{Attr: ql.Attr{Name: "v", Value: "v1.2"}}}
+	a.ValueDocs = []store.Documentation{{Name: "v", Value: value(t, "v", "{1.x,2-rc}"), Text: "V"}}
+	a.Memos = []*store.Memo{{Slug: "m", Instructions: "x", Before: []store.Ref{{Slug: "m"}}, After: []store.Ref{{Alias: "b", Slug: "n"}},
+		Filters: []ql.Filter{filter(t, "v>=5.latest+build v<6")}}}
+	b := typed("b")
+	b.Version = store.Version{Major: 1, Minor: 1}
+	b.Memos = []*store.Memo{{Slug: "n", Instructions: "y", Filters: []ql.Filter{filter(t, "v=7")}}}
+	set := store.Load([]*store.Store{a, b}, nil)
+	var got []string
+	for _, w := range set.Lint(set.Env(ql.Env{})) {
+		if w.Name != "undocumented" && w.Name != "unused-documentation" {
+			got = append(got, w.Name+": "+w.Detail())
+		}
+	}
+	want := []string{
+		"version-release: a v={1.x,2-rc}: a release component of version 1.x doesn't start with a digit",
+		"version-release: a v: a release component of version v1.2 doesn't start with a digit",
+		"unused-injector: a default: windows and unix leave no operating system to default",
+		"older-than-import: a: version 1.0 is older than b's 1.1",
+		"self-reference: a m: m refers to the memo itself",
+		"version-release: a m: a release component of version 5.latest+build doesn't start with a digit",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("warnings\n%q\nwant\n%q", got, want)
+	}
+}

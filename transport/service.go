@@ -26,30 +26,35 @@ type Service struct {
 	Stores   []string        // store files, in store order
 	Problems []store.Problem // found before loading, such as the config's
 	Env      ql.Env
-	// Injected returns the injected attributes of a call.
+	// Caller is what the call adds to the environment of injectors.
+	Caller store.Caller
+	// Injected returns the attributes a call injects besides the stores'.
+	// A name a store claims is the stores' alone.
 	Injected func() []ql.Injected
 	// Transmits reports which bytes the transport can transmit; nil means
 	// every byte.
 	Transmits func(byte) bool
 }
 
-// New returns a Service over stores with memo's typing, the environment's
-// home directory, and date and time injected in the local timezone.
+// New returns a Service for command-line calls over stores with memo's
+// typing, the environment's home directory, and date and time injected in
+// the local timezone.
 func New(stores []string, problems []store.Problem) Service {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = ""
 	}
-	return Service{Stores: stores, Problems: problems, Env: ql.NewEnv(ql.DefaultTypes, home), Injected: Now}
+	return Service{Stores: stores, Problems: problems, Env: ql.NewEnv(ql.DefaultTypes, home),
+		Caller: store.Caller{Transport: "cli"}, Injected: Now}
 }
 
-// Now injects date and time, in the machine's local timezone. No store
-// injects them, so they have no store label.
+// Now injects date and time, in the machine's local timezone, under the
+// store label core until a core store injects them.
 func Now() []ql.Injected {
 	t := time.Now()
 	return []ql.Injected{
-		{Attr: ql.Attr{Name: "date", Value: t.Format(time.DateOnly)}, Last: true},
-		{Attr: ql.Attr{Name: "time", Value: t.Format(time.TimeOnly)}, Last: true},
+		{Attr: ql.Attr{Name: "date", Value: t.Format(time.DateOnly)}, Store: "core", Last: true},
+		{Attr: ql.Attr{Name: "time", Value: t.Format(time.TimeOnly)}, Store: "core", Last: true},
 	}
 }
 
@@ -97,7 +102,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: strings.TrimPrefix(err.Error(), "open "+path+": ")})
 			continue
 		}
-		st, ps := txtar.Decode(src, path, s.Env.Types)
+		st, ps := txtar.Decode(src, path)
 		problems = append(problems, ps...)
 		if st != nil {
 			stores = append(stores, st)
@@ -108,11 +113,17 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 }
 
 func (s Service) call(written []byte) output.Call {
-	var inj []ql.Injected
+	set := s.load().set
+	env := set.Env(s.Env)
+	inj := set.Inject(s.Caller)
 	if s.Injected != nil {
-		inj = s.Injected()
+		for _, a := range s.Injected() {
+			if set.LastClaimant(a.Name) == nil {
+				inj = append(inj, a)
+			}
+		}
 	}
-	return output.Call{Set: s.load().set, Env: s.Env, Read: s.Env.Read(written, inj, s.Transmits), Transmits: s.Transmits}
+	return output.Call{Set: set, Env: env, Read: env.Read(written, inj, s.Transmits), Transmits: s.Transmits}
 }
 
 // Get answers `memo:get:N` for the written notification N.
@@ -121,10 +132,11 @@ func (s Service) Get(written []byte) []byte { return output.Get(s.call(written))
 // List answers `memo:list` (name "") and `memo:list:N`.
 func (s Service) List(name string) []byte { return output.List(s.call(nil), name) }
 
-// Check returns the problems of the stores, one per line, and whether
-// there are none.
+// Check returns the problems of the stores and their injectors, one per
+// line, and whether there are none.
 func (s Service) Check(format Format) (report []byte, ok bool) {
 	l := s.load()
+	l.set.Inject(s.Caller)
 	return format.lines("error", l.set.Problems), len(l.set.Problems) == 0
 }
 
@@ -139,7 +151,7 @@ func (s Service) Lint(format Format) (report []byte, ok bool) {
 func (s Service) Warnings() []store.Problem { return s.warnings(s.load()) }
 
 func (s Service) warnings(l loaded) []store.Problem {
-	ws := l.set.Lint(s.Env)
+	ws := l.set.Lint(l.set.Env(s.Env))
 	for _, st := range l.set.Stores {
 		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label())...)
 	}

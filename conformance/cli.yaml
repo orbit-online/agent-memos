@@ -173,8 +173,6 @@
       format=1.0
       memo=1.0
       output=1.0
-      -- facets --
-      topic=What it's about
       -- terms --
       topic=x An x
       -- a/pragmas --
@@ -228,27 +226,23 @@
     warning: no-filter: a.memo b:13: the memo has no filter, so it never matches
     warning: empty: a.memo b:13: the memo's instructions are empty, so it is absent
     warning: unsatisfiable: a.memo c:17: filter topic=x topic=y can't be satisfied
+    warning: undocumented: a.memo a:10: no loaded store documents topic
     warning: unknown-lookup: a.memo a:12: no loaded filter constrains language
     warning: unknown-lookup: a.memo a:12: no loaded filter constrains repo
-    warning: undefined: a.memo c:17: no loaded store defines topic=y
+    warning: undocumented: a.memo c:17: no loaded store documents topic=y
     warning: scattered-memo: a.memo a/annotations:14: the entries of memo a are not adjacent
   exit: 1
 
 - name: lint passes a clean store
+  # The old encoding's stores can't type, and so can't document, an
+  # attribute name (memo#typing), which every filter constrains, so the
+  # clean store has no memo.
   files:
     a.memo: |
       -- store --
       format=1.0
       memo=1.0
       output=1.0
-      -- facets --
-      topic=What it's about
-      -- terms --
-      topic=x An x
-      -- a/pragmas --
-      filter=topic=x
-      -- a/instructions --
-      x
   args: [lint, --store=a.memo]
   stdout: ""
   exit: 0

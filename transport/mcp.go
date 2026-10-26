@@ -2,6 +2,7 @@ package transport
 
 import (
 	"context"
+	"encoding/json"
 	"runtime/debug"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -19,6 +20,21 @@ func text(b []byte) *mcp.CallToolResult {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}
 }
 
+// mcpCall is svc for one call through MCP: its injectors see the call's
+// `_meta` from protocol version 2026-07-28 on.
+func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
+	svc.Caller.Transport = "mcp"
+	if req == nil || req.Params == nil || req.Params.Meta == nil || req.Session == nil {
+		return svc
+	}
+	if ip := req.Session.InitializeParams(); ip != nil && ip.ProtocolVersion >= "2026-07-28" {
+		if b, err := json.Marshal(req.Params.Meta); err == nil {
+			svc.Caller.MCPMeta = string(b)
+		}
+	}
+	return svc
+}
+
 // NewMCP returns an MCP server with the tools get and list over svc. It
 // loads the stores on every call, so edits show up without a restart.
 // JSON strings carry only UTF-8, which txtar stores and the calls they
@@ -32,14 +48,14 @@ func NewMCP(svc Service) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get",
 		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N.",
-	}, func(_ context.Context, _ *mcp.CallToolRequest, in getInput) (*mcp.CallToolResult, any, error) {
-		return text(svc.Get([]byte(in.Notification))), nil, nil
+	}, func(_ context.Context, req *mcp.CallToolRequest, in getInput) (*mcp.CallToolResult, any, error) {
+		return text(mcpCall(svc, req).Get([]byte(in.Notification))), nil, nil
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list",
 		Description: "Carries out the lookup `memo:list` (no name) or `memo:list:N`: the attribute names to pass, or the values of N.",
-	}, func(_ context.Context, _ *mcp.CallToolRequest, in listInput) (*mcp.CallToolResult, any, error) {
-		return text(svc.List(in.Name)), nil, nil
+	}, func(_ context.Context, req *mcp.CallToolRequest, in listInput) (*mcp.CallToolResult, any, error) {
+		return text(mcpCall(svc, req).List(in.Name)), nil, nil
 	})
 	return s
 }

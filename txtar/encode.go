@@ -45,8 +45,8 @@ func Encode(s *store.Store) []byte {
 	}
 	entry("store")
 	kv("format", "1.0")
-	kv("memo", s.Memo.String())
-	kv("output", s.Output.String())
+	kv("memo", s.Version.String())
+	kv("output", "1.0")
 	if s.Name != "" {
 		kv("name", s.Name)
 	}
@@ -64,15 +64,15 @@ func Encode(s *store.Store) []byte {
 			}
 		}
 	}
-	if len(s.Facets) > 0 {
+	if len(s.NameDocs) > 0 {
 		entry("facets")
-		for _, d := range s.Facets {
+		for _, d := range s.NameDocs {
 			kv(d.Name, d.Text)
 		}
 	}
-	if len(s.Terms) > 0 {
+	if len(s.ValueDocs) > 0 {
 		entry("terms")
-		for _, d := range s.Terms {
+		for _, d := range s.ValueDocs {
 			v := d.Value.String()
 			if d.Text != "" {
 				v += " " + d.Text
@@ -133,8 +133,8 @@ func Writable(s *store.Store) string {
 	for _, im := range s.Imports {
 		texts = append(texts, [2]string{"import " + im.Alias, im.Name})
 	}
-	for _, d := range append(append([]store.Definition(nil), s.Facets...), s.Terms...) {
-		texts = append(texts, [2]string{"definition of " + d.Name, d.Text})
+	for _, d := range append(append([]store.Documentation(nil), s.NameDocs...), s.ValueDocs...) {
+		texts = append(texts, [2]string{"documentation of " + d.Name, d.Text})
 	}
 	for _, m := range s.Memos {
 		if strings.TrimLeftFunc(m.Slug, unicode.IsSpace) != m.Slug {

@@ -111,7 +111,7 @@ var genFilterText = rapid.Custom(func(r *rapid.T) string {
 })
 
 var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
-	s := &store.Store{Source: "gen", Memo: store.MemoVersion, Output: store.OutputVersion}
+	s := &store.Store{Source: "gen", Version: store.Versions[0]}
 	if rapid.Bool().Draw(r, "named") {
 		s.Name = genOneLine.Draw(r, "name")
 	}
@@ -153,7 +153,7 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		s := genStore.Draw(r, "store")
 		src := Encode(s)
-		got, ps := Decode(src, "gen", ql.DefaultTypes)
+		got, ps := Decode(src, "gen")
 		if len(ps) > 0 || got == nil {
 			r.Fatalf("problems %v in\n%s", ps, src)
 		}
@@ -201,7 +201,7 @@ func TestDecodeTotal(t *testing.T) {
 		lines = append(lines, rapid.SliceOfN(rapid.SampledFrom([]string{"-- a/pragmas --", "-- a/instructions --",
 			"-- imports --", "-- terms --", "-- facets --", "-- @x/y --", "-- a --", "-- a/b/c --",
 			"filter=topic=a", "filter=<<E", "E", "before=x/y", "import=a.memo", "topic=a b", "x", "=", "@k=v"}), 0, 12).Draw(r, "lines")...)
-		Decode([]byte(strings.Join(lines, "\n")), "gen", ql.DefaultTypes)
+		Decode([]byte(strings.Join(lines, "\n")), "gen")
 	})
 }
 
@@ -251,14 +251,14 @@ var genFile = rapid.Custom(func(r *rapid.T) []byte {
 // canon writes everything the model holds about a store, locations aside.
 func canon(s *store.Store) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%q %q %v %v %q\n", s.Name, s.Description, s.Memo, s.Output, s.Ext)
+	fmt.Fprintf(&b, "%q %q %v %q\n", s.Name, s.Description, s.Version, s.Ext)
 	for _, im := range s.Imports {
 		fmt.Fprintf(&b, "import %q %q\n", im.Alias, im.Name)
 	}
-	for _, d := range s.Facets {
+	for _, d := range s.NameDocs {
 		fmt.Fprintf(&b, "facet %q %q\n", d.Name, d.Text)
 	}
-	for _, d := range s.Terms {
+	for _, d := range s.ValueDocs {
 		fmt.Fprintf(&b, "term %q %q %q\n", d.Name, d.Value.String(), d.Text)
 	}
 	for _, m := range s.Memos {
@@ -284,12 +284,12 @@ func canon(s *store.Store) string {
 func TestDecodeIsAFixpoint(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := genFile.Draw(r, "file")
-		s, _ := Decode(src, "gen", ql.DefaultTypes)
+		s, _ := Decode(src, "gen")
 		if s == nil {
 			return
 		}
 		again := Encode(s)
-		s2, ps := Decode(again, "gen", ql.DefaultTypes)
+		s2, ps := Decode(again, "gen")
 		if s2 == nil || len(ps) > 0 {
 			r.Fatalf("problems %v re-reading\n%s\nfrom\n%s", ps, again, src)
 		}
@@ -304,7 +304,7 @@ func TestLocationsInBounds(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := genFile.Draw(r, "file")
 		lines := Lines(src)
-		s, ps := Decode(src, "gen", ql.DefaultTypes)
+		s, ps := Decode(src, "gen")
 		if s != nil {
 			set := store.Load([]*store.Store{s}, nil)
 			ps = append(ps, set.Problems...)

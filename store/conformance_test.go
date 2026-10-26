@@ -8,7 +8,6 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/txtar"
 )
@@ -36,7 +35,7 @@ func TestConformance(t *testing.T) {
 			var stores []*store.Store
 			var problems []store.Problem
 			for i, file := range c.Stores {
-				s, ps := txtar.Decode([]byte(file), fmt.Sprintf("store-%d", i+1), ql.DefaultTypes)
+				s, ps := txtar.Decode([]byte(file), fmt.Sprintf("store-%d", i+1))
 				problems = append(problems, ps...)
 				if s != nil {
 					stores = append(stores, s)

@@ -1,0 +1,182 @@
+package store
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/orbit-online/agent-memos/ql"
+)
+
+// Caller is what a call adds to the environment of an injector
+// (Injectors 2).
+type Caller struct {
+	Transport string // MEMO_TRANSPORT
+	MCPMeta   string // MEMO_MCP_META, "" when the call has none
+}
+
+// InjectTimeout is the time limit of an injector (Injectors 6).
+var InjectTimeout = 5 * time.Second
+
+// Inject returns the injected attributes of every store: its static
+// values and the output of its injector. The attributes of a store that
+// isn't the last claimant of their name are returned too, so that
+// malformed ones are reported. Its problems are added to the set's.
+func (set *Set) Inject(c Caller) []ql.Injected {
+	var out []ql.Injected
+	for _, s := range set.Stores {
+		attrs := make([]ql.Attr, 0, len(s.Static))
+		for _, a := range s.Static {
+			attrs = append(attrs, a.Attr)
+		}
+		attrs = append(attrs, set.runInjector(s, c)...)
+		for _, a := range attrs {
+			if !set.Omitted(a.Name) {
+				out = append(out, ql.Injected{Attr: a, Store: s.Label(), Last: set.LastClaimant(a.Name) == s})
+			}
+		}
+	}
+	return out
+}
+
+// injectorFor returns the name of the most specific injector the store
+// has for an operating system, or "".
+func injectorFor(goos string, injectors map[string]Injector) string {
+	var names []string
+	if goos == "linux" || goos == "darwin" || goos == "windows" {
+		names = append(names, goos)
+	}
+	if goos != "windows" {
+		names = append(names, "unix")
+	}
+	for _, n := range append(names, "default") {
+		if _, ok := injectors[n]; ok {
+			return n
+		}
+	}
+	return ""
+}
+
+// runInjector runs the injector of a store and returns its attributes.
+func (set *Set) runInjector(s *Store, c Caller) []ql.Attr {
+	name := injectorFor(runtime.GOOS, s.Injectors)
+	if name == "" {
+		return nil
+	}
+	inj := s.Injectors[name]
+	p := func(problem, where, msg string) {
+		set.problem(Problem{Name: problem, Source: s.Source, Store: s.Label(), Where: where, Loc: inj.Loc, Msg: msg})
+	}
+	stdout, stderr, err := run(s, inj.Argv, c)
+	var text []string
+	for _, l := range lines(stderr) {
+		n, rest, _ := strings.Cut(l, "=")
+		problem, detail, _ := strings.Cut(rest, " ")
+		if isName(n) && problem != "" {
+			set.problem(Problem{Name: problem, Source: s.Source, Store: s.Label(), Where: n, Msg: detail})
+		} else {
+			text = append(text, l)
+		}
+	}
+	if t := strings.TrimSpace(strings.Join(text, "\n")); t != "" {
+		p(PInjector, name, t)
+	}
+	if err != nil {
+		p(PInjector, name, err.Error())
+		return nil
+	}
+	var out []ql.Attr
+	for _, l := range lines(stdout) {
+		n, v, ok := strings.Cut(l, "=")
+		switch {
+		case strings.Trim(l, " \t") == "":
+		case !ok || !isName(n):
+			p(PInjector, name, l)
+		case ext(n):
+		case !typed(s, n):
+			p(PUntyped, name, "injects "+n+", which the store doesn't type")
+		default:
+			out = append(out, ql.Attr{Name: n, Value: v})
+		}
+	}
+	return out
+}
+
+// run runs an injector's program, its scripts in a directory of their
+// own, and returns what it wrote. The error says why it failed.
+func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
+	bin, err := os.MkdirTemp("", "memo-bin-")
+	if err != nil {
+		return nil, nil, err
+	}
+	defer os.RemoveAll(bin)
+	for name, text := range s.Scripts {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte(text), 0o755); err != nil {
+			return nil, nil, err
+		}
+	}
+	prog := argv[0]
+	if _, ok := s.Scripts[prog]; ok {
+		prog = filepath.Join(bin, prog)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), InjectTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, prog, argv[1:]...)
+	cmd.Env = append(os.Environ(), "MEMO_TRANSPORT="+c.Transport, "MEMO_BIN="+bin)
+	if c.MCPMeta != "" {
+		cmd.Env = append(cmd.Env, "MEMO_MCP_META="+c.MCPMeta)
+	}
+	var out, errOut bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errOut
+	cmd.WaitDelay = time.Second
+	err = cmd.Run()
+	var exit *exec.ExitError
+	switch {
+	case ctx.Err() != nil:
+		err = errors.New("ran past the time limit of " + InjectTimeout.String())
+	case errors.As(err, &exit):
+		err = errors.New("exited with status " + strconv.Itoa(exit.ExitCode()))
+	case err != nil:
+		err = errors.New("can't start: " + err.Error())
+	}
+	return out.Bytes(), errOut.Bytes(), err
+}
+
+// lines splits output at its line endings.
+func lines(b []byte) []string {
+	var out []string
+	for _, l := range strings.SplitAfter(string(b), "\n") {
+		if t, ok := strings.CutSuffix(l, "\n"); ok {
+			l = strings.TrimSuffix(t, "\r")
+		}
+		if l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func typed(s *Store, name string) bool {
+	for _, t := range s.Types {
+		if t.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+func isName(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if !ql.IsNameChar(s[i]) {
+			return false
+		}
+	}
+	return s != ""
+}

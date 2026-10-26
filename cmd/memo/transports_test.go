@@ -65,7 +65,7 @@ func genStores(r *rapid.T, paths []string) []*store.Store {
 	var out []*store.Store
 	i := 0
 	for _, p := range paths {
-		s := &store.Store{Source: p, Memo: store.MemoVersion, Output: store.OutputVersion}
+		s := &store.Store{Source: p, Version: store.Versions[0]}
 		n := rapid.IntRange(0, 3).Draw(r, "memos")
 		for j := range n {
 			m := &store.Memo{Slug: fmt.Sprintf("m%d", i+j), Instructions: fmt.Sprintf("M%d", i+j)}

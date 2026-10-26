@@ -9,8 +9,12 @@ import (
 	"unicode/utf8"
 )
 
-// FormatVersion is the format version this package implements.
-var FormatVersion = struct{ Major, Minor int }{1, 0}
+// FormatVersion and OutputVersion are the format and output versions
+// this package implements.
+var (
+	FormatVersion = struct{ Major, Minor int }{1, 0}
+	OutputVersion = FormatVersion
+)
 
 // Line is a line of a file, without its line feed and without a carriage
 // return before it. Num is 1-based.

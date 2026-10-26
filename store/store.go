@@ -32,11 +32,8 @@ func ParseVersion(s string) (Version, bool) {
 	return Version{a, b}, ok && ok1 && ok2
 }
 
-// The versions this implementation implements.
-var (
-	MemoVersion   = Version{1, 0}
-	OutputVersion = Version{1, 0}
-)
+// Versions are the versions this implementation supports.
+var Versions = []Version{{1, 0}}
 
 // Loc is where a part of a store is in its source, as its encoding
 // numbers it: a 1-based line, and the 1-based byte columns [Col, EndCol)
@@ -49,13 +46,16 @@ type Store struct {
 	Loc         Loc    // of the store's own properties
 	Name        string // "" when unnamed
 	Description string
-	Memo        Version
-	Output      Version
+	Version     Version
 	Imports     []Import
-	Facets      []Definition // definitions of attribute names
-	Terms       []Definition // definitions of values
-	Memos       []*Memo      // in store order
-	Ext         []Property   // extension properties
+	Types       []Typing
+	NameDocs    []Documentation // documentation of attribute names
+	ValueDocs   []Documentation // documentation of values
+	Static      []Static
+	Injectors   map[string]Injector // by injector name
+	Scripts     map[string]string   // by script name, the text of each
+	Memos       []*Memo             // in store order
+	Ext         []Property          // extension properties
 }
 
 // Label names the store in problem details: by its name, or for an
@@ -74,24 +74,49 @@ type Import struct {
 	Loc   Loc
 }
 
-// Definition is one line of prose for an attribute name, or for a value
-// of one.
-type Definition struct {
+// Typing is a type a store assigns an attribute name. Type is the text
+// of the type as written, so a mistyped one still claims the name.
+type Typing struct {
+	Name, Type string
+	Loc        Loc
+}
+
+// Documentation is one line of prose for an attribute name, or for a
+// value of one.
+type Documentation struct {
 	Name  string
-	Value *ql.Value // nil for a definition of the attribute name
+	Value *ql.Value // nil for documentation of the attribute name
 	Text  string
 	Loc   Loc
 }
+
+// Static is a static value.
+type Static struct {
+	ql.Attr
+	Loc Loc
+}
+
+// Injector is a program and its arguments.
+type Injector struct {
+	Argv []string
+	Loc  Loc
+}
+
+// The injector names, from most to least specific.
+var InjectorNames = []string{"linux", "darwin", "windows", "unix", "default"}
 
 // Property is an extension property: an `@` key and its value.
 type Property struct{ Key, Value string }
 
 // Memo is a memo with its pragmas, annotations and instructions.
 type Memo struct {
-	Slug         string
-	Loc          Loc // of the memo's first entry
-	Filters      []ql.Filter
-	FilterLocs   []Loc // one per filter
+	Slug       string
+	Loc        Loc // of the memo's first entry
+	Filters    []ql.Filter
+	FilterLocs []Loc // one per filter
+	// PragmasWhere names the memo's pragmas in problem details, as the
+	// encoding names them.
+	PragmasWhere string
 	Before       []Ref
 	After        []Ref
 	Disabled     bool
@@ -123,14 +148,19 @@ func (r Ref) String() string {
 
 // Problem names.
 const (
-	PVersion           = "version"
-	PStore             = "store"
-	PDuplicateStore    = "duplicate-store"
-	PPragmas           = "pragmas"
-	PProperty          = "property"
-	PDuplicateProperty = "duplicate-property"
-	PImport            = "import"
-	PCycle             = "cycle"
+	PVersion        = "version"
+	PStore          = "store"
+	PDuplicateStore = "duplicate-store"
+	PPragmas        = "pragmas"
+	PProperty       = "property"
+	PImport         = "import"
+	PMistyped       = "mistyped"
+	PUntyped        = "untyped"
+	PRetyped        = "retyped"
+	PRedocumented   = "redocumented"
+	PInjector       = "injector"
+	PRefused        = "refused"
+	PCycle          = "cycle"
 )
 
 // Problem is a problem in a store, or a likely mistake a linter finds.

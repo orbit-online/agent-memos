@@ -32,7 +32,7 @@ func load(files []string, env ql.Env) *store.Set {
 		if !strings.HasPrefix(f, "-- store --") {
 			f = header + f
 		}
-		s, ps := txtar.Decode([]byte(f), fmt.Sprintf("store-%d", i+1), env.Types)
+		s, ps := txtar.Decode([]byte(f), fmt.Sprintf("store-%d", i+1))
 		problems = append(problems, ps...)
 		if s != nil {
 			stores = append(stores, s)
@@ -43,6 +43,7 @@ func load(files []string, env ql.Env) *store.Set {
 
 // answerLookup carries out a lookup's text.
 func answerLookup(set *store.Set, env ql.Env, lookup string, injected []string) string {
+	env = set.Env(env)
 	var inj []ql.Injected
 	for _, w := range injected {
 		k, v, _ := strings.Cut(w, "=")

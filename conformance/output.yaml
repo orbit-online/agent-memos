@@ -307,6 +307,8 @@
 
 - rule: memo#listings
   name: the spec's name listing example
+  # The old encoding's stores can't type topic and path, so documenting
+  # them is untyped (memo#typing) until stores are written with types.
   stores:
   - |
     -- facets --
@@ -318,11 +320,12 @@
     x
   lookup: "memo:list"
   answer: |
-    OK
+    BROKEN: untyped: store-1 path:7: documents path, which the store doesn't type
+    BROKEN: untyped: store-1 topic:6: documents topic, which the store doesn't type
 
-    topic # A system, tool or kind of artifact the work is about
+    topic
     activity
-    path # [type=path] The directory the work happens in
+    path # [type=path]
 
 - rule: memo#listings/5
   name: the spec's definitions example
@@ -341,8 +344,7 @@
     OK
 
     activity
-    activity=writing # Prose about concepts and ideas that stands on its own
-                     # Text about how a tool works, once it no longer follows the tool
+    activity=writing # Text about how a tool works, once it no longer follows the tool
     activity=authoring # Text that tells its reader what to do
 
 - rule: memo#listings/2
@@ -383,20 +385,21 @@
     topic=\#1
 
 - rule: memo#listings/4
-  name: a definition starting with a bracket
+  name: documentation starting with a bracket
   stores:
   - |
-    -- facets --
-    topic=[draft] what it's about
+    -- terms --
+    topic=a [draft] what it's about
     -- a/pragmas --
     filter=topic=a
     -- a/instructions --
     x
-  lookup: "memo:list"
+  lookup: "memo:list:topic"
   answer: |
     OK
 
-    topic # \[draft] what it's about
+    topic
+    topic=a # \[draft] what it's about
 
 - rule: memo#lookups/4
   name: listed filters exclude what injected attributes rule out

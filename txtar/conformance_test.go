@@ -76,7 +76,7 @@ func TestConformance(t *testing.T) {
 			if c.Base64 != "" {
 				file, _ = base64.StdEncoding.DecodeString(c.Base64)
 			}
-			s, ps := Decode(file, "test.memo", ql.DefaultTypes)
+			s, ps := Decode(file, "test.memo")
 			check := func(what string, got, want []string) {
 				t.Helper()
 				if want != nil && !slices.Equal(got, want) {
@@ -95,8 +95,8 @@ func TestConformance(t *testing.T) {
 				t.Errorf("name %q, want %q", s.Name, *c.StoreName)
 			}
 			check("imports", strs(s.Imports, func(i store.Import) string { return i.Alias + "=" + i.Name }), c.Imports)
-			check("facets", strs(s.Facets, func(d store.Definition) string { return d.Name + "=" + d.Text }), c.Facets)
-			check("terms", strs(s.Terms, func(d store.Definition) string {
+			check("facets", strs(s.NameDocs, func(d store.Documentation) string { return d.Name + "=" + d.Text }), c.Facets)
+			check("terms", strs(s.ValueDocs, func(d store.Documentation) string {
 				v := d.Name + "=" + d.Value.String()
 				if d.Text != "" {
 					v += " " + d.Text

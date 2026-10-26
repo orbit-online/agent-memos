@@ -19,28 +19,24 @@ type Set struct {
 	Memos    []*Entry // present memos, in store order
 	byName   map[string]*Store
 	bySlug   map[*Store]map[string]*Entry
+	claims   map[string]claim         // by attribute name, the last claimant's
+	nameDocs map[string]Documentation // merged, by attribute name
+	valDocs  map[string][]valueDoc    // merged, by attribute name
 }
 
-// CheckVersions applies Reading a store to a store's memo and output
-// versions. reject means the store is omitted as a whole.
-func CheckVersions(s *Store) (reject bool, problems []Problem) {
-	p := func(msg string) Problem {
-		return Problem{Name: PVersion, Source: s.Source, Store: s.Label(), Loc: s.Loc, Msg: msg}
+// CheckVersion applies Versions 1 to a store's version: false means the
+// store is omitted as a whole, with the problem.
+func CheckVersion(s *Store) (Problem, bool) {
+	if slices.Contains(Versions, s.Version) {
+		return Problem{}, true
 	}
-	switch {
-	case s.Memo.Major != MemoVersion.Major:
-		return true, []Problem{p("unsupported memo version " + s.Memo.String())}
-	case s.Output.Major != OutputVersion.Major || s.Output.Minor > OutputVersion.Minor:
-		return true, []Problem{p("unsupported output version " + s.Output.String())}
-	case s.Memo.Minor > MemoVersion.Minor:
-		return false, []Problem{p("memo version " + s.Memo.String() + " is newer than " + MemoVersion.String())}
-	}
-	return false, nil
+	return Problem{Name: PVersion, Source: s.Source, Store: s.Label(), Loc: s.Loc, Msg: "unsupported version " + s.Version.String()}, false
 }
 
-// Load checks the stores against each other: duplicate names, imports and
-// cycles. stores are the ones their encodings didn't reject; problems are
-// the encodings' problems, kept in the result.
+// Load checks the stores against each other: duplicate names, imports,
+// types, documentation, filters and cycles. stores are the ones their
+// encodings didn't reject; problems are the encodings' problems, kept in
+// the result. What a problem omits is removed from the stores.
 func Load(stores []*Store, problems []Problem) *Set {
 	set := &Set{Problems: problems, byName: map[string]*Store{}, bySlug: map[*Store]map[string]*Entry{}}
 	for _, s := range stores {
@@ -69,6 +65,7 @@ func Load(stores []*Store, problems []Problem) *Set {
 			}
 		}
 	}
+	set.merge()
 	set.findCycles()
 	return set
 }
@@ -151,11 +148,7 @@ func (set *Set) Components() (comp map[*Entry]int, cycles [][]*Entry) {
 					break
 				}
 			}
-			self := false
-			for _, w := range edges[v] {
-				self = self || w == v
-			}
-			if len(members) > 1 || self {
+			if len(members) > 1 {
 				cycles = append(cycles, members)
 			}
 		}

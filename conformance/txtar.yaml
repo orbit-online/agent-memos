@@ -96,7 +96,7 @@
   problems: ["version store:3"]
 
 - rule: memo#versions/1
-  name: newer minor memo version is used with a version problem
+  name: a newer minor version rejects
   store: |
     -- store --
     format=1.0
@@ -104,7 +104,7 @@
     output=1.0
     -- a/instructions --
     x
-  memos: [a]
+  omitted: true
   problems: [version]
 
 - rule: memo#versions/1

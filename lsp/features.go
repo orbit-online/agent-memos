@@ -69,7 +69,7 @@ func (v *analysisView) names() []string {
 				}
 			}
 		}
-		for _, d := range st.Facets {
+		for _, d := range st.NameDocs {
 			add(d.Name)
 		}
 	}
@@ -97,39 +97,25 @@ func (v *analysisView) values(name string) []ql.Item {
 				}
 			}
 		}
-		for _, d := range st.Terms {
-			if d.Name == name {
-				for _, it := range d.Value.Items {
-					add(it)
-				}
-			}
-		}
+	}
+	for _, d := range v.set.ValueDocs(name) {
+		add(d.Value.Items[0])
 	}
 	return out
 }
 
 func (v *analysisView) facetDefs(name string) []string {
-	var out []string
-	for _, st := range v.set.Stores {
-		for _, d := range st.Facets {
-			if d.Name == name {
-				out = append(out, d.Text)
-			}
-		}
+	if d, ok := v.set.NameDoc(name); ok {
+		return []string{d.Text}
 	}
-	return out
+	return nil
 }
 
 func (v *analysisView) termDefs(name string, it ql.Item) []string {
-	var out []string
-	for _, st := range v.set.Stores {
-		for _, d := range st.Terms {
-			if d.Name == name && slices.ContainsFunc(d.Value.Items, it.Same) {
-				out = append(out, d.Text)
-			}
-		}
+	if d, ok := v.set.ValueDoc(name, it); ok {
+		return []string{d.Text}
 	}
-	return out
+	return nil
 }
 
 // segment returns the start of the constraint the cursor is in, within a
@@ -361,12 +347,13 @@ func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Ho
 			if s.svc.Injected != nil {
 				inj = s.svc.Injected()
 			}
-			call := output.Call{Set: c.a.set, Env: s.svc.Env}
+			env := c.a.set.Env(s.svc.Env)
+			call := output.Call{Set: c.a.set, Env: env}
 			if lk.Kind == ql.Get {
-				call.Read = s.svc.Env.Read([]byte(lk.Arg), inj, nil)
+				call.Read = env.Read([]byte(lk.Arg), inj, nil)
 				return markdown(fence(string(output.Get(call)))), nil
 			}
-			call.Read = s.svc.Env.Read(nil, inj, nil)
+			call.Read = env.Read(nil, inj, nil)
 			return markdown(fence(string(output.List(call, lk.Arg)))), nil
 		}
 	}
@@ -392,7 +379,7 @@ func (c at) hoverConstraint(off int) *protocol.Hover {
 		return nil
 	}
 	if rel < start+len(name)+len(op) || val == "" {
-		text := fmt.Sprintf("`%s`: %s", name, c.s.svc.Env.TypeOf(name))
+		text := fmt.Sprintf("`%s`: %s", name, c.a.set.Types(name))
 		for _, d := range c.a.facetDefs(name) {
 			text += "\n\n" + d
 		}

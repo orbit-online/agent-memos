@@ -3,7 +3,6 @@ package txtar
 import (
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/orbit-online/agent-memos/internal/parse"
@@ -23,7 +22,7 @@ func (d *decoder) last(e *Entry, kvs []KV, repeats func(string) bool) []KV {
 	var out []KV
 	for i, kv := range kvs {
 		if j, ok := lastAt[kv.Key]; ok && kv.Err == "" && j != i {
-			d.problem(store.PDuplicateProperty, e.Name, kv.Line, kv.Key+" is stated more than once")
+			d.problem(PDuplicateProperty, e.Name, kv.Line, kv.Key+" is stated more than once")
 			continue
 		}
 		out = append(out, kv)
@@ -89,7 +88,11 @@ func (d *decoder) storeSection(e *Entry) bool {
 		d.problem(store.PVersion, e.Name, format.Line, "unsupported format version "+f.String())
 		return false
 	}
-	d.s.Memo, d.s.Output = m, o
+	if o.Major != OutputVersion.Major || o.Minor > OutputVersion.Minor {
+		d.problemAt(store.PVersion, "", d.s.Loc, "unsupported output version "+o.String())
+		return false
+	}
+	d.s.Version = m
 	return true
 }
 
@@ -134,7 +137,7 @@ func (d *decoder) imports(e *Entry) {
 	}
 	for i, im := range ims {
 		if lastAt[im.Alias] != i {
-			d.problem(store.PDuplicateProperty, e.Name, im.line, "alias "+im.Alias+" is imported more than once")
+			d.problem(PDuplicateProperty, e.Name, im.line, "alias "+im.Alias+" is imported more than once")
 			continue
 		}
 		d.s.Imports = append(d.s.Imports, im.Import)
@@ -162,7 +165,7 @@ func (d *decoder) definitions(e *Entry, terms bool) {
 			bad("definition spans lines")
 			continue
 		}
-		def := store.Definition{Name: kv.Key, Text: kv.Value, Loc: store.Loc{Line: kv.Line}}
+		def := store.Documentation{Name: kv.Key, Text: kv.Value, Loc: store.Loc{Line: kv.Line}}
 		if terms {
 			val, text := splitTerm(kv.Value)
 			c, ds := ql.ParseFilter([]byte(kv.Key + "=" + val))
@@ -172,8 +175,8 @@ func (d *decoder) definitions(e *Entry, terms bool) {
 			}
 			def.Value, def.Text = &c.Constraints[0].Value, text
 		}
-		d.s.Terms = appendIf(d.s.Terms, def, terms)
-		d.s.Facets = appendIf(d.s.Facets, def, !terms)
+		d.s.ValueDocs = appendIf(d.s.ValueDocs, def, terms)
+		d.s.NameDocs = appendIf(d.s.NameDocs, def, !terms)
 	}
 }
 
@@ -250,6 +253,7 @@ func (d *decoder) memos(entries map[string]*Entry) {
 
 // pragmas reads a memo's pragmas; false means the memo is omitted.
 func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
+	m.PragmasWhere = e.Name
 	ok := true
 	bad := func(kv KV, msg string) {
 		d.problem(store.PPragmas, e.Name, kv.Line, msg)
@@ -267,9 +271,6 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 				continue
 			}
 			f, ds := ql.ParseFilter([]byte(kv.Value))
-			if len(ds) == 0 {
-				ds = ql.Check(f, d.types)
-			}
 			if len(ds) > 0 {
 				// At least one byte wide, but never past the value.
 				end := min(max(ds[0].Span.End, ds[0].Span.Start+1), len(kv.Value))
@@ -277,7 +278,7 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 				if kv.Here {
 					loc = store.Loc{Line: kv.Line}
 				}
-				d.problemAt(store.PPragmas, e.Name, loc, "filter: "+diagText(kv.Value, ds[0]))
+				d.problemAt(store.PPragmas, e.Name, loc, "filter: "+store.DiagText(ds[0]))
 				continue
 			}
 			m.Filters = append(m.Filters, f)
@@ -307,10 +308,6 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 		}
 	}
 	return ok
-}
-
-func diagText(src string, d parse.Diag) string {
-	return d.Msg + " at byte " + strconv.Itoa(d.Span.Start+1)
 }
 
 // valueLoc is the location of a key-value line's value: its columns on a

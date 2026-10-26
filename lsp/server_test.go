@@ -157,7 +157,8 @@ func TestFeatures(t *testing.T) {
 		}
 		return h.Contents.(*protocol.MarkupContent).Value
 	}
-	if got := hover(7, 8); !strings.Contains(got, "What the work is about") {
+	// The team store can't type topic, so its documentation is untyped.
+	if got := hover(7, 8); !strings.Contains(got, "`topic`: string") {
 		t.Errorf("hover on topic: %q", got)
 	}
 	if got := hover(7, 14); !strings.Contains(got, "Go, the language") {
