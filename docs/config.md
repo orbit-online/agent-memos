@@ -1,0 +1,112 @@
+# Config
+
+The config file lists the stores that every `memo` call loads, in store order.
+It is YAML.
+
+```yaml
+$schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
+stores:
+  - embed:core
+  - embed:agent
+  - embed:facets
+  - embed:interface
+  - embed:memos
+  - go.memo
+```
+
+## Location
+
+`memo` reads `config.yaml` in the `agent-memos` directory of the user config
+directory:
+
+| OS | Path |
+|---|---|
+| Linux | `$XDG_CONFIG_HOME/agent-memos/config.yaml`, by default `~/.config/agent-memos/config.yaml` |
+| macOS | `~/Library/Application Support/agent-memos/config.yaml` |
+| Windows | `%AppData%\agent-memos\config.yaml` |
+
+`memo --help` prints the path on the current machine. The option
+`--config=PATH` reads another file. A file that `--config` names has to exist.
+
+## Built-in default
+
+Without a file at the default path, `memo` loads the five
+[embedded stores](stores.md) in this order: `embed:core`, `embed:agent`,
+`embed:facets`, `embed:interface`, `embed:memos`. A config file replaces this
+list, so list the embedded stores you want to keep. The example above keeps all
+five and adds `go.memo`.
+
+## Store order
+
+Store order is the order of the `stores` list. An answer prints memos in store
+order where scopes and pragmas leave them unordered ([Order](spec/memo.md#order)).
+Store order also selects the type, documentation and injected values of an
+attribute name that several stores type ([`stores`](#stores)).
+
+## `--store`
+
+The option `--store=PATH`, given once or more, replaces the whole `stores` list
+for one call. It takes a store file or `embed:NAME`. A relative path is relative
+to the working directory. `memo` expands neither `~` nor globs in it:
+
+```console
+$ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
+```
+
+## Keys
+
+### `$schema`
+
+<!-- generated: schema /properties/$schema -->
+
+Editors with YAML language support, such as VS Code with the YAML extension,
+check the file against the schema at this URL.
+
+```yaml
+$schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
+```
+
+### `stores`
+
+<!-- generated: schema /properties/stores -->
+
+```yaml
+stores:
+  - embed:core
+  - go.memo
+```
+
+Each entry is an embedded store or a store file.
+
+#### Embedded stores
+
+<!-- generated: schema /properties/stores/items/anyOf/0 -->
+
+```yaml
+stores:
+  - embed:facets
+```
+
+#### Store files
+
+<!-- generated: schema /properties/stores/items/anyOf/1 -->
+
+```yaml
+stores:
+  - go.memo              # next to config.yaml
+  - ~/src/team/team.memo # in the home directory
+  - stores/*.memo        # every match, in file name order
+```
+
+A glob that matches nothing adds no store. A file that doesn't exist is the
+problem [`read`](problems.md#read).
+
+## Problems with the config
+
+A config file that `memo` can't read or parse is the problem
+[`config`](problems.md#config). An unknown key is one too:
+
+```console
+$ memo check
+error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
+```
