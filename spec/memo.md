@@ -587,8 +587,8 @@ system.
    can't start, when it runs past the time limit of the implementation, or when
    it writes more than the output limit of the implementation. The
    implementation defines the time limit and the output limit. A failed injector
-   injects no attributes, not even those it wrote. Its failure is the problem `injector`,
-   with a detail that says why.
+   injects no attributes, not even those it wrote. Its failure is the problem
+   `injector`, with a detail that says why.
 7. The implementation may refuse to run an injector of a store. A refused
    injector injects no attributes. Each refusal is the problem `refused`. A
    refusal never depends on the name of a store, since any store can have any
