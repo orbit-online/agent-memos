@@ -17,8 +17,18 @@ func Lint(src []byte, source, label string) []store.Problem {
 	if bytes.HasPrefix(src, []byte("\xef\xbb\xbf")) {
 		warn("bom", "", 1, "the file starts with a byte order mark")
 	}
+	// Only the entries the decoder uses: not those a later entry of the
+	// same name replaces (Entry names 2), nor reserved or misnamed ones.
+	f := Split(src)
+	used := (&decoder{s: &store.Store{Source: source}}).entries(f)
+	var entries []*Entry
+	for i := range f.Entries {
+		if e := &f.Entries[i]; used[e.Name] == e {
+			entries = append(entries, e)
+		}
+	}
 	last := map[string]int{} // slug → index of its last entry
-	for i, e := range Split(src).Entries {
+	for i, e := range entries {
 		slug, section, memo := strings.Cut(e.Name, "/")
 		if memo && slug != "store" && !strings.Contains(section, "/") {
 			if j, ok := last[slug]; ok && j != i-1 {

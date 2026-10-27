@@ -126,7 +126,6 @@ func TestEarlierDuplicatesAreNotChecked(t *testing.T) {
 
 // The same for the likely mistakes of txtar.md Linting.
 func TestLintSkipsEarlierDuplicates(t *testing.T) {
-	t.Skip(`Lint reads entries a later one of the same name replaces; minimal inputs "-- a/pragmas --\n\n-- a/pragmas --\n" (blank-line at line 2) and "-- a/pragmas --\n-- b/pragmas --\n-- a/pragmas --\n" (scattered-memo)`)
 	rapid.Check(t, func(r *rapid.T) {
 		src := genFile.Draw(r, "file")
 		renamed := renameEarlier(src)
