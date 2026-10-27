@@ -9,7 +9,7 @@ import (
 )
 
 // Lint returns likely mistakes in the loaded stores, as problems that
-// omit nothing: Linting 1 to 9, and three of memo's own, `unsatisfiable`
+// omit nothing: Linting 1 to 10, and three of memo's own, `unsatisfiable`
 // (a filter that overlaps no notification), `overlaps` (a filter for which
 // that can't be decided) and `unknown-lookup` (a lookup naming an
 // attribute name no loaded filter constrains).
@@ -34,6 +34,10 @@ func (set *Set) Lint(env ql.Env) []Problem {
 		for _, d := range s.ValueDocs {
 			if d.Text == "" {
 				warn("empty-documentation", s, d.Name+"="+d.Value.String(), d.Loc, "the documentation is empty")
+			}
+			f := ql.Filter{Constraints: []ql.Constraint{{Name: d.Name, Op: ql.Eq, Value: *d.Value}}}
+			if ds := ql.Check(f, set.Types); len(ds) > 0 {
+				warn("unfit-documentation", s, d.Name+"="+d.Value.String(), d.Loc, "as the value of an = constraint: "+ds[0].Msg)
 			}
 			for _, it := range d.Value.Items {
 				version(s, d.Name+"="+d.Value.String(), d.Loc, d.Name, it.Bytes)

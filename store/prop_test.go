@@ -183,11 +183,12 @@ func TestEmptyValueRemoves(t *testing.T) {
 }
 
 // retypeIgnoresEarlier: after a store retypes an attribute name, the
-// documentation of its values comes from that store or a later one.
+// documentation of it and its values comes from that store or a later
+// one; the name's is the last documenting store's (Merging stores 5).
 func TestRetypeIgnoresEarlier(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		var stores []*store.Store
-		prev, retype := "", -1
+		prev, retype, lastDoc := "", -1, -1
 		for i := range rapid.IntRange(1, 4).Draw(r, "stores") {
 			s := typed(fmt.Sprint(i))
 			if rapid.Bool().Draw(r, "claims") {
@@ -201,9 +202,19 @@ func TestRetypeIgnoresEarlier(t *testing.T) {
 			for _, v := range rapid.SliceOfDistinct(rapid.SampledFrom([]string{"1", "2", "{1,2}", "{2,3}"}), rapid.ID[string]).Draw(r, "docs") {
 				s.ValueDocs = append(s.ValueDocs, store.Documentation{Name: "p", Value: drawnValue(r, "p="+v), Text: s.Name})
 			}
+			if rapid.Bool().Draw(r, "documents p") {
+				s.NameDocs = []store.Documentation{{Name: "p", Text: s.Name}}
+				lastDoc = i
+			}
 			stores = append(stores, s)
 		}
 		set := store.Load(stores, nil)
+		switch d, ok := set.NameDoc("p"); {
+		case (lastDoc < 0 || lastDoc < retype) && ok:
+			r.Fatalf("p keeps the documentation of store %s, none from the retype in %d on", d.Text, retype)
+		case lastDoc >= 0 && lastDoc >= retype && (!ok || d.Text != fmt.Sprint(lastDoc)):
+			r.Fatalf("p is documented by %q (%v), want store %d", d.Text, ok, lastDoc)
+		}
 		for _, d := range set.ValueDocs("p") {
 			if i := int(d.Text[0] - '0'); i < retype {
 				r.Fatalf("p=%s keeps the documentation of store %d, before the retype in %d", d.Value, i, retype)
@@ -212,10 +223,10 @@ func TestRetypeIgnoresEarlier(t *testing.T) {
 	})
 }
 
-// brokenExamples, Documentation 5: the documentation of a value that
-// doesn't fit the type of its attribute name, or of a glob of a type
-// that has none, is broken and not kept.
-func TestBrokenValueDocsDropped(t *testing.T) {
+// Linting 10: the documentation of a value that doesn't fit the type of
+// its attribute name, or of a glob of a type that has none, is kept and
+// linted, once per documentation line.
+func TestBrokenValueDocsLinted(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		var stores []*store.Store
 		for i := range rapid.IntRange(1, 3).Draw(r, "stores") {
@@ -226,12 +237,25 @@ func TestBrokenValueDocsDropped(t *testing.T) {
 			stores = append(stores, s)
 		}
 		set := store.Load(stores, nil)
-		typ := set.Types("p")
-		for _, d := range set.ValueDocs("p") {
-			it := d.Value.Items[0]
-			if !ql.Fits(typ, it.Bytes) || (it.IsGlob() && typ != ql.String) {
-				r.Fatalf("p is %s, but the documentation of %s is kept", typ, d.Value)
+		if slices.ContainsFunc(set.Problems, func(p store.Problem) bool { return p.Name != store.PRetyped && p.Name != store.PRedocumented }) {
+			r.Fatalf("problems %v", set.Problems)
+		}
+		typ, unfit := set.Types("p"), 0
+		for _, s := range stores {
+			for _, d := range s.ValueDocs {
+				if slices.ContainsFunc(d.Value.Items, func(it ql.Item) bool { return !ql.Fits(typ, it.Bytes) || it.IsGlob() && typ != ql.String }) {
+					unfit++
+				}
 			}
+		}
+		got := 0
+		for _, w := range set.Lint(set.Env(ql.Env{})) {
+			if w.Name == "unfit-documentation" {
+				got++
+			}
+		}
+		if got != unfit {
+			r.Fatalf("p is %s: %d unfit-documentation warnings, want %d", typ, got, unfit)
 		}
 	})
 }

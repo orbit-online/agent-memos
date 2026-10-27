@@ -265,7 +265,7 @@
   problems: [unknown-type, retyped]
 
 - rule: memo#typing
-  name: documenting a name the store doesn't type is untyped
+  name: documenting a name the store doesn't type is no problem
   stores:
   - |
     -- store/properties --
@@ -276,11 +276,12 @@
     -- store/docs --
     topic    # What the work is about
     activity # The kind of work
-    @kind    # An extension's name is never untyped
-  problems: [untyped]
+    activity=coding # Writing code
+    @kind    # An extension's name
+  problems: []
 
-- rule: memo#documentation/5
-  name: documentation of a value is checked against the merged type
+- rule: memo#linting/10
+  name: documentation of a value that doesn't fit the merged type is no problem
   stores:
   - |
     -- store/properties --
@@ -294,7 +295,7 @@
     name=store-2
     -- store/types --
     priority=number
-  problems: [property]
+  problems: []
 
 - rule: memo#store-problems
   name: a filter is checked against the merged types

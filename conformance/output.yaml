@@ -953,8 +953,34 @@
     priority # [type=number]
     priority=3
 
-- rule: memo#merging-stores/2
-  name: a name's documentation is the last claimant's, even when it has none
+- rule: memo#merging-stores/5
+  name: a retype clears the earlier documentation of the name, a later store documents it again
+  stores:
+  - |
+    -- store/types --
+    n=string
+    -- store/docs --
+    n # A count, as text
+    n=3 # Three, as text
+  - |
+    -- store/types --
+    n=number
+    -- a/pragmas --
+    filter=n=3
+    -- a/instructions --
+    x
+  - |
+    -- store/docs --
+    n=3 # Three
+  lookup: "memo:list:n"
+  answer: |
+    BROKEN: retyped: store-2 store/types:5: n is number, but string in store-1
+
+    n # [type=number]
+    n=3 # Three
+
+- rule: memo#merging-stores/5
+  name: a later claimant without documentation keeps the earlier documentation
   stores:
   - |
     -- store/types --
@@ -972,4 +998,4 @@
   answer: |
     OK
 
-    topic
+    topic # From the first

@@ -35,8 +35,8 @@ func parseType(s string) (ql.Type, bool) {
 
 func ext(name string) bool { return strings.HasPrefix(name, "@") }
 
-// merge applies Typing, Documentation 5 and Merging stores to the loaded
-// stores, then checks every filter against the merged types.
+// merge applies Typing and Merging stores to the loaded stores, then
+// checks every filter against the merged types.
 func (set *Set) merge() {
 	set.claims = map[string]claim{}
 	set.nameDocs = map[string]Documentation{}
@@ -51,7 +51,8 @@ func (set *Set) merge() {
 		p(name, b, where, loc, msg+a.Label())
 	}
 	// Types and claims, in store order. retyped records the stores that
-	// retype a name, which drop the earlier documentation of its values.
+	// retype a name, which drop the earlier documentation of it and its
+	// values.
 	typeText := map[string]string{}
 	retyped := map[*Store]map[string]bool{}
 	for _, s := range set.Stores {
@@ -76,16 +77,9 @@ func (set *Set) merge() {
 	}
 	// Untyped and omitted parts of each store.
 	for _, s := range set.Stores {
-		s.NameDocs = slices.DeleteFunc(s.NameDocs, func(d Documentation) bool {
-			switch {
-			case set.Omitted(d.Name):
-				return true
-			case !ext(d.Name) && !typed(s, d.Name):
-				p(PUntyped, s, "", d.Loc, "documents "+d.Name+", which the store doesn't type")
-				return true
-			}
-			return false
-		})
+		omitted := func(d Documentation) bool { return set.Omitted(d.Name) }
+		s.NameDocs = slices.DeleteFunc(s.NameDocs, omitted)
+		s.ValueDocs = slices.DeleteFunc(s.ValueDocs, omitted)
 		s.Static = slices.DeleteFunc(s.Static, func(a Static) bool {
 			switch {
 			case ext(a.Name) || set.Omitted(a.Name):
@@ -96,31 +90,22 @@ func (set *Set) merge() {
 			}
 			return false
 		})
-		s.ValueDocs = slices.DeleteFunc(s.ValueDocs, func(d Documentation) bool {
-			if set.Omitted(d.Name) {
-				return true
-			}
-			f := ql.Filter{Constraints: []ql.Constraint{{Name: d.Name, Op: ql.Eq, Value: *d.Value}}}
-			if ds := ql.Check(f, set.Types); len(ds) > 0 {
-				p(PProperty, s, d.Name+"="+d.Value.String(), d.Loc, "documentation of a value: "+ds[0].Msg)
-				return true
-			}
-			return false
-		})
 		for _, m := range s.Memos {
 			set.checkFilters(s, m)
 		}
 	}
-	// Documentation, in store order.
+	// Documentation, in store order: the last store that documents a
+	// name or value wins, and a retype clears the earlier documentation.
 	for _, s := range set.Stores {
+		for n := range retyped[s] {
+			delete(set.nameDocs, n)
+			delete(set.valDocs, n)
+		}
 		for _, d := range s.NameDocs {
 			if prev, ok := set.nameDocs[d.Name]; ok && prev.Text != d.Text {
 				both(PRedocumented, set.docStore(prev), s, "", d.Loc, "documents "+d.Name+" differently from ")
 			}
 			set.nameDocs[d.Name] = d
-		}
-		for n := range retyped[s] {
-			delete(set.valDocs, n)
 		}
 		for _, d := range s.ValueDocs {
 			for _, it := range d.Value.Items {
@@ -137,12 +122,6 @@ func (set *Set) merge() {
 				}
 				vds[i] = valueDoc{s, it, one}
 			}
-		}
-	}
-	// The documentation of a claimed name is the last claimant's.
-	for n, c := range set.claims {
-		if d, ok := set.nameDocs[n]; ok && !slices.Contains(c.store.NameDocs, d) {
-			delete(set.nameDocs, n)
 		}
 	}
 }

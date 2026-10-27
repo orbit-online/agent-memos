@@ -107,15 +107,14 @@ func TestUntyped(t *testing.T) {
 	a.ValueDocs = []store.Documentation{{Name: "q", Value: value(t, "q", "1"), Text: "one"}}
 	a.Static = []store.Static{{Attr: ql.Attr{Name: "p", Value: "1"}}, {Attr: ql.Attr{Name: "q", Value: "1"}}, {Attr: ql.Attr{Name: "@e", Value: "1"}}}
 	set := store.Load([]*store.Store{a}, nil)
-	// The @x type is a property problem; q's name documentation and
-	// static value are untyped; q's value documentation and every @ name
-	// are fine.
-	wantProblems(t, set, store.PProperty, store.PUntyped, store.PUntyped)
+	// The @x type is a property problem; q's static value is untyped;
+	// documentation never is, and neither is anything of an @ name.
+	wantProblems(t, set, store.PProperty, store.PUntyped)
 	if _, ok := set.NameDoc("@e"); !ok {
 		t.Error("@e's documentation is dropped")
 	}
-	if _, ok := set.NameDoc("q"); ok {
-		t.Error("q's documentation is kept")
+	if _, ok := set.NameDoc("q"); !ok {
+		t.Error("q's documentation is dropped")
 	}
 	if _, ok := set.ValueDoc("q", value(t, "q", "1").Items[0]); !ok {
 		t.Error("q=1's documentation is dropped")
@@ -131,7 +130,7 @@ func TestDocumentation(t *testing.T) {
 	vdoc := func(name, v, text string) store.Documentation {
 		return store.Documentation{Name: name, Value: value(t, name, v), Text: text}
 	}
-	// The name documentation is the last claimant's, also when it has none.
+	// The documentation of a name is the last documenting store's.
 	a, b, c := typed("a", "p", "string", "q", "string"), typed("b", "p", "string", "q", "string"), typed("c", "q", "string")
 	a.NameDocs = []store.Documentation{doc("p", "first"), doc("q", "Q")}
 	b.NameDocs = []store.Documentation{doc("p", "second"), doc("q", "Q")}
@@ -142,8 +141,8 @@ func TestDocumentation(t *testing.T) {
 	if d, _ := set.NameDoc("p"); d.Text != "second" {
 		t.Errorf("p is documented %q", d.Text)
 	}
-	if _, ok := set.NameDoc("q"); ok {
-		t.Error("q keeps documentation its last claimant doesn't have")
+	if d, _ := set.NameDoc("q"); d.Text != "Q" {
+		t.Errorf("q is documented %q", d.Text)
 	}
 	var got []string
 	for _, d := range set.ValueDocs("p") {
@@ -156,9 +155,10 @@ func TestDocumentation(t *testing.T) {
 		t.Errorf("q=x is documented %q", d.Text)
 	}
 
-	// A store that retypes a name drops the earlier documentation of its
-	// values.
+	// A store that retypes a name drops the earlier documentation of it
+	// and its values.
 	a, b = typed("a", "p", "string"), typed("b", "p", "number")
+	a.NameDocs = []store.Documentation{doc("p", "P")}
 	a.ValueDocs = []store.Documentation{vdoc("p", "1", "one"), vdoc("p", "2", "two")}
 	b.ValueDocs = []store.Documentation{vdoc("p", "1", "One")}
 	set = store.Load([]*store.Store{a, b}, nil)
@@ -166,14 +166,17 @@ func TestDocumentation(t *testing.T) {
 	if ds := set.ValueDocs("p"); len(ds) != 1 || ds[0].Text != "One" {
 		t.Errorf("p's values %v, want only b's", ds)
 	}
+	if _, ok := set.NameDoc("p"); ok {
+		t.Error("p keeps the documentation from before the retype")
+	}
 
-	// Documentation 5: a value that isn't a valid = constraint value.
+	// Linting 10: a value that isn't a valid = constraint value is kept.
 	a = typed("a", "priority", "number")
 	a.ValueDocs = []store.Documentation{vdoc("priority", "high", "H"), vdoc("priority", "*", "Any"), vdoc("priority", "3", "Three")}
 	set = store.Load([]*store.Store{a}, nil)
-	wantProblems(t, set, store.PProperty, store.PProperty)
-	if ds := set.ValueDocs("priority"); len(ds) != 1 || ds[0].Text != "Three" {
-		t.Errorf("priority's values %v, want only 3", ds)
+	wantProblems(t, set)
+	if ds := set.ValueDocs("priority"); len(ds) != 3 {
+		t.Errorf("priority's values %v, want all three", ds)
 	}
 }
 

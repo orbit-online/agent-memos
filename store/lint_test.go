@@ -8,14 +8,14 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Linting 6 to 9.
+// Linting 6 to 10.
 func TestLint(t *testing.T) {
 	a := typed("a", "v", "version")
 	a.Version = store.Version{Major: 1, Minor: 0}
 	a.Imports = []store.Import{{Alias: "b", Name: "b"}}
 	a.Injectors = map[string]store.Injector{"windows": {}, "unix": {}, "default": {}}
 	a.Static = []store.Static{{Attr: ql.Attr{Name: "v", Value: "v1.2"}}}
-	a.ValueDocs = []store.Documentation{{Name: "v", Value: value(t, "v", "{1.x,2-rc}"), Text: "V"}}
+	a.ValueDocs = []store.Documentation{{Name: "v", Value: value(t, "v", "{1.x,2-rc}"), Text: "V"}, {Name: "v", Value: value(t, "v", "1*"), Text: "Ones"}}
 	a.Memos = []*store.Memo{{Slug: "m", Instructions: "x", Before: []store.Ref{{Slug: "m"}}, After: []store.Ref{{Alias: "b", Slug: "n"}},
 		Filters: []ql.Filter{filter(t, "v>=5.latest+build v<6")}}}
 	b := typed("b")
@@ -30,6 +30,7 @@ func TestLint(t *testing.T) {
 	}
 	want := []string{
 		"version-release: a v={1.x,2-rc}: a release component of version 1.x doesn't start with a digit",
+		"unfit-documentation: a v=1*: as the value of an = constraint: glob in a version value",
 		"version-release: a v: a release component of version v1.2 doesn't start with a digit",
 		"unused-injector: a default: windows and unix leave no operating system to default",
 		"older-than-import: a: version 1.0 is older than b's 1.1",
