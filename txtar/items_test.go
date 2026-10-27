@@ -293,3 +293,52 @@ func TestSetItemsKeepsStructure(t *testing.T) {
 		}
 	})
 }
+
+// Moving entries keeps the line texts of every entry, moved or not, and
+// the order of the others, and puts the moved ones, in their order,
+// before the entry named or at the end.
+func TestMoveEntriesKeepsStructure(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		src := genAnyFile.Draw(r, "src")
+		root := Parse(src)
+		f := SplitTree(root, string(src))
+		n := len(f.Entries)
+		if n == 0 {
+			return
+		}
+		move := rapid.SliceOfNDistinct(rapid.IntRange(0, n-1), 1, n, rapid.ID[int]).Draw(r, "move")
+		slices.Sort(move)
+		to := rapid.IntRange(0, n).Draw(r, "before")
+		var nodes []*parse.Node
+		var moved, want [][]string
+		for _, k := range move {
+			nodes = append(nodes, f.Entries[k].Node)
+			moved = append(moved, entryTexts(f)[k])
+		}
+		var before *parse.Node
+		if to < n {
+			before = f.Entries[to].Node
+		}
+		got, err := MoveEntries(root, nodes, before)
+		if (err != nil) != slices.Contains(move, to) {
+			r.Fatalf("MoveEntries %v before %d: %v", move, to, err)
+		}
+		if err != nil {
+			return
+		}
+		for k, e := range entryTexts(f) {
+			if k == to {
+				want = append(want, moved...)
+			}
+			if !slices.Contains(move, k) {
+				want = append(want, e)
+			}
+		}
+		if to == n {
+			want = append(want, moved...)
+		}
+		if g := entryTexts(SplitTree(got, got.String())); !slices.EqualFunc(g, want, slices.Equal) {
+			r.Fatalf("%q moved %v before %d:\n%q\nwant\n%q\n%s", src, move, to, g, want, got.String())
+		}
+	})
+}

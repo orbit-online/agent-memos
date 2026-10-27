@@ -212,3 +212,39 @@ func insert(root, before *parse.Node, text string) *parse.Node {
 	}
 	return Parse([]byte(src[:before.Span.Start] + text + src[before.Span.Start:]))
 }
+
+// MoveEntries moves entries, in their order, before the entry before,
+// or to the end of the file when before is nil. Each keeps its bytes,
+// and a line feed that ends the file's last line is added where an
+// entry needs it to end before a marker line.
+func MoveEntries(root *parse.Node, entries []*parse.Node, before *parse.Node) (*parse.Node, error) {
+	var moved strings.Builder
+	for _, e := range entries {
+		if e.Kind != KEntry || !slices.Contains(root.Kids, e) || e == before {
+			return nil, errors.New("Not an entry of the file to move")
+		}
+		moved.WriteString(e.String())
+		if !strings.HasSuffix(e.String(), "\n") {
+			moved.WriteString("\n")
+		}
+	}
+	if before != nil && (before.Kind != KEntry || !slices.Contains(root.Kids, before)) {
+		return nil, errors.New("Not an entry of the file")
+	}
+	var b strings.Builder
+	for _, k := range root.Kids {
+		if k == before {
+			b.WriteString(moved.String())
+		}
+		if !slices.Contains(entries, k) {
+			b.WriteString(k.String())
+		}
+	}
+	if before == nil {
+		if b.Len() > 0 && !strings.HasSuffix(b.String(), "\n") {
+			b.WriteString("\n")
+		}
+		b.WriteString(moved.String())
+	}
+	return Parse([]byte(b.String())), nil
+}
