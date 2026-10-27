@@ -8,8 +8,10 @@ import (
 	"testing"
 	"time"
 
+	agentmemos "github.com/orbit-online/agent-memos"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
+	"github.com/orbit-online/agent-memos/txtar"
 )
 
 // script is a store whose default injector is the script x.
@@ -147,5 +149,33 @@ func TestInjectLast(t *testing.T) {
 	inj := store.Load([]*store.Store{a, b}, nil).Inject(store.Caller{})
 	if len(inj) != 2 || inj[0].Last || !inj[1].Last {
 		t.Errorf("injected %+v", inj)
+	}
+}
+
+// The core store injects datetime as a date-time, the time of the call
+// in UTC.
+func TestCoreDatetime(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("core's windows injector needs PowerShell")
+	}
+	src, _ := agentmemos.Store("core")
+	s, problems := txtar.Decode(src, "core")
+	set := store.Load([]*store.Store{s}, problems)
+	call := set.Env(ql.NewEnv(ql.DefaultTypes, "/home/u")).Read(nil, set.Inject(store.Caller{Transport: "cli"}), nil)
+	if got := set.Types("datetime").String(); got != "date-time" {
+		t.Errorf("datetime is a %s", got)
+	}
+	var got []string
+	for _, a := range call.Notification.Attrs() {
+		if a.Name == "datetime" {
+			got = append(got, a.Value)
+		}
+	}
+	if len(got) != 1 || len(call.Injected) > 0 || len(set.Problems) > 0 {
+		t.Fatalf("datetime %q, malformed %v, problems %q", got, call.Injected, details(set.Problems))
+	}
+	at, err := time.Parse("2006-01-02T15:04:05Z", got[0])
+	if d := time.Since(at); err != nil || d < -time.Second || d > time.Minute {
+		t.Errorf("datetime %s isn't the time of the call in UTC: %v", got[0], err)
 	}
 }

@@ -14,7 +14,7 @@
         "minLength": 1,
         "anyOf": [
           {
-            "description": "A store memo ships. core types and injects date, time, path and os; agent injects agent, model, transport and capability.shell; facets types and documents topic and activity; interface tells an agent how to use memo; memos is about writing and cleaning up memos. memo dump embed:NAME prints one, to start a copy that replaces it.",
+            "description": "A store memo ships. core types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; facets types and documents topic and activity; interface tells an agent how to use memo; memos is about writing and cleaning up memos. memo dump embed:NAME prints one, to start a copy that replaces it.",
             "pattern": "^embed:(core|agent|facets|interface|memos)$"
           },
           {

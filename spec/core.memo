@@ -1,15 +1,17 @@
 -- store/properties --
 version=1.0
 name=memo/core
-description=The date, time, working directory and operating system of a call.
+description=The date and time of a call, locally and in UTC, and its working directory and operating system.
 -- store/types --
 date=full-date
 time=partial-time
+datetime=date-time
 path=path
 os=string
 -- store/docs --
 date       # The local date of the call
 time       # The local time of the call
+datetime   # The date and time of the call in UTC
 path       # The working directory of the implementation, unset when the call comes through the Model Context Protocol
 os         # The operating system the implementation runs on, by name and by family
 os=linux   # Linux
@@ -18,10 +20,11 @@ os=windows # Windows
 os=unix    # Every operating system but Windows
 -- store/values/dynamic --
 unix=core
-windows=powershell -NoProfile -NonInteractive -Command 'date='+(Get-Date -Format yyyy-MM-dd); 'time='+(Get-Date -Format HH:mm:ss); 'os=windows'
+windows=powershell -NoProfile -NonInteractive -Command 'date='+(Get-Date -Format yyyy-MM-dd); 'time='+(Get-Date -Format HH:mm:ss); 'datetime='+(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); 'os=windows'
 -- store/bin/core --
 #!/bin/sh
 date '+date=%Y-%m-%d%ntime=%H:%M:%S'
+date -u +datetime=%Y-%m-%dT%H:%M:%SZ
 [ "$MEMO_TRANSPORT" = mcp ] || printf 'path=%s\n' "$(pwd)"
 case $(uname -s) in
   Linux) echo os=linux ;;
