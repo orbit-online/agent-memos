@@ -160,24 +160,26 @@ func TestReferences(t *testing.T) {
 
 // Hover shows the merged documentation (spec/memo.md, Merging stores 5):
 // doc.memo, the last claimant, documents topic=go but not topic itself,
-// so topic keeps team.memo's documentation.
+// so topic keeps team.memo's documentation. Line 8 redocuments topic=go,
+// so its hover ends with that problem's docs.
 func TestHoverDocumentation(t *testing.T) {
 	s, u, _ := navServer(t)
+	redoc := "\n\n**`redocumented`**\n\n" + problemDocs["redocumented"]
 	for _, c := range []struct {
 		what       string
 		line, char uint32
 		want       string
 	}{
 		{"a filter's attribute name", 10, 8, "`topic`: string\n\nWhat the work is about"},
-		{"a documented name", 8, 1, "`topic`: string\n\nWhat the work is about"},
+		{"a documented name", 8, 1, "`topic`: string\n\nWhat the work is about" + redoc},
 		{"a type", 6, 2, "`topic`: string\n\nWhat the work is about"},
 		{"a lookup's attribute name", 14, 16, "`topic`: string\n\nWhat the work is about"},
 		{"a filter's value", 10, 14, "`topic=go`: Go"},
-		{"a documented value", 8, 7, "`topic=go`: Go"},
+		{"a documented value", 8, 7, "`topic=go`: Go" + redoc},
 		{"a static value", 20, 7, "`topic=go`: Go"},
 		{"a lookup's value", 14, 21, "`topic=go`: Go"},
 		{"an undocumented value", 16, 13, ""},
-		{"documentation prose", 8, 11, ""},
+		{"documentation prose", 8, 11, redoc[2:]},
 	} {
 		h, err := s.Hover(context.Background(), &protocol.HoverParams{TextDocumentPositionParams: tdp(u, c.line, c.char)})
 		if err != nil {
@@ -194,5 +196,55 @@ func TestHoverDocumentation(t *testing.T) {
 	h, err := s.Hover(context.Background(), &protocol.HoverParams{TextDocumentPositionParams: tdp(u, 14, 6)})
 	if err != nil || h == nil || !strings.Contains(h.Contents.(*protocol.MarkupContent).Value, "Use gofmt.") {
 		t.Errorf("hover on the lookup: %+v %v, want its answer", h, err)
+	}
+}
+
+// Hover on a section marker, a key the encoding defines and a problem
+// shows the first paragraph of its docs, generated from docs/ and spec/.
+func TestHoverGeneratedDocs(t *testing.T) {
+	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+	u := uri.File(filepath.Join(t.TempDir(), "doc.memo"))
+	text := "-- store/properties --\nversion=1.0\nname=doc.memo\n-- store/imports --\nimport=nope.memo\n-- store/bin/x --\nexit 0\n-- a/pragmas --\nfilter=topic=go\n-- a/instructions --\nA.\n"
+	s.set(u, &text)
+	for _, c := range []struct {
+		what       string
+		line, char uint32
+		want       string
+	}{
+		{"a store section", 0, 5, "**`store/properties`**\n\n" + sectionDocs["store/properties"]},
+		{"a script", 5, 5, "**`store/bin/NAME`**\n\n" + sectionDocs["store/bin/NAME"]},
+		{"a memo section", 7, 5, "**`pragmas`**\n\n" + sectionDocs["pragmas"]},
+		{"a key", 1, 2, "**`version`** in `store/properties`\n\n" + keyDocs[[2]string{"store/properties", "version"}]},
+		{"a pragma", 8, 3, "**`filter`** in `pragmas`\n\n" + keyDocs[[2]string{"pragmas", "filter"}]},
+		{"a problem", 4, 9, "**`import`**\n\n" + problemDocs["import"]},
+		{"a value", 1, 9, ""},
+	} {
+		h, err := s.Hover(context.Background(), &protocol.HoverParams{TextDocumentPositionParams: tdp(u, c.line, c.char)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		if h != nil {
+			got = h.Contents.(*protocol.MarkupContent).Value
+		}
+		if got != c.want {
+			t.Errorf("%s (%d:%d): %q, want %q", c.what, c.line, c.char, got, c.want)
+		}
+	}
+	if d := sectionDocs["store/properties"]; !strings.HasPrefix(d, "[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value): the version") {
+		t.Errorf("store/properties: %q, want its first paragraph with absolute links", d)
+	}
+	if d := problemDocs["import"]; !strings.HasPrefix(d, "An import of a name no store has") {
+		t.Errorf("import: %q, want the rule of the problem", d)
+	}
+	for section, keys := range sectionKeys {
+		if _, ok := sectionDocs[section]; !ok {
+			t.Errorf("no docs for section %s", section)
+		}
+		for _, k := range keys {
+			if _, ok := keyDocs[[2]string{section, k}]; !ok {
+				t.Errorf("no docs for key %s of %s", k, section)
+			}
+		}
 	}
 }

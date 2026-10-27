@@ -358,26 +358,54 @@ func markdown(text string) *protocol.Hover {
 func fence(text string) string { return "```\n" + strings.TrimSuffix(text, "\n") + "\n```" }
 
 // Hover shows the memo a reference resolves to; an attribute name's
-// type and merged documentation; a value's merged documentation; and
-// elsewhere in a lookup, its answer.
+// type and merged documentation; a value's merged documentation;
+// elsewhere in a lookup, its answer; and the docs of a section marker, a
+// key of a section the encoding defines and the problems under the
+// cursor.
 func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Hover, error) {
 	c, ok := s.at(p.TextDocument.URI, p.Position)
 	if !ok {
 		return nil, nil
 	}
+	var text []string
+	if h := s.hover(c); h != "" {
+		text = append(text, h)
+	}
+	text = append(text, s.diagnosticDocs(p.TextDocument.URI, p.Position)...)
+	if len(text) == 0 {
+		return nil, nil
+	}
+	return markdown(strings.Join(text, "\n\n")), nil
+}
+
+func (s *Server) hover(c at) string {
 	if r, ok := c.ref(); ok && c.a.self != nil {
 		e := c.a.set.Resolve(c.a.self, r)
 		if e == nil {
-			return markdown("`" + r.String() + "` resolves to no memo"), nil
+			return "`" + r.String() + "` resolves to no memo"
 		}
-		return markdown(fmt.Sprintf("**%s** in %s\n\n%s", e.Memo.Slug, e.Store.Label(), fence(e.Memo.Instructions))), nil
+		return fmt.Sprintf("**%s** in %s\n\n%s", e.Memo.Slug, e.Store.Label(), fence(e.Memo.Instructions))
+	}
+	if c.l.kind == kMarker {
+		section := c.l.section
+		if strings.HasPrefix(c.l.entry, "store/bin/") {
+			section = "store/bin/NAME"
+		}
+		if d, ok := sectionDocs[section]; ok {
+			return "**`" + section + "`**\n\n" + d
+		}
+	}
+	if key, _, _ := strings.Cut(c.l.text, "="); c.l.kind == kKV && c.b <= len(key) {
+		if d, ok := keyDocs[[2]string{c.l.section, key}]; ok {
+			return "**`" + key + "`** in `" + c.l.section + "`\n\n" + d
+		}
 	}
 	if a, ok := c.attr(); ok && a.items == nil {
 		text := fmt.Sprintf("`%s`: %s", a.name, c.a.set.Types(a.name))
 		for _, d := range c.a.nameDocs(a.name) {
 			text += "\n\n" + d
 		}
-		return markdown(text), nil
+		return text
 	} else if ok {
 		var text []string
 		for _, it := range a.items {
@@ -386,7 +414,7 @@ func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Ho
 			}
 		}
 		if len(text) > 0 {
-			return markdown(strings.Join(text, "\n\n")), nil
+			return strings.Join(text, "\n\n")
 		}
 	}
 	if lk, ok := c.lookup(); ok {
@@ -395,10 +423,33 @@ func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Ho
 		call := output.Call{Set: c.a.set, Env: env}
 		if lk.Kind == ql.Get {
 			call.Read = env.Read([]byte(lk.Arg), inj, nil)
-			return markdown(fence(string(output.Get(call)))), nil
+			return fence(string(output.Get(call)))
 		}
 		call.Read = env.Read(nil, inj, nil)
-		return markdown(fence(string(output.List(call, lk.Arg)))), nil
+		return fence(string(output.List(call, lk.Arg)))
 	}
-	return nil, nil
+	return ""
+}
+
+// diagnosticDocs returns the docs of the problems and likely mistakes whose
+// diagnostics cover pos.
+func (s *Server) diagnosticDocs(u uri.URI, pos protocol.Position) []string {
+	a, docs := s.analysis()
+	m := s.positions(docs[u])
+	before := func(p, q protocol.Position) bool {
+		return p.Line < q.Line || p.Line == q.Line && p.Character <= q.Character
+	}
+	var out []string
+	for _, pr := range slices.Concat(a.Problems, a.Warnings) {
+		d, ok := problemDocs[pr.Name]
+		if !ok || pr.Source != path(u) || !pr.Located() {
+			continue
+		}
+		if r := m.rangeOf(pr.Loc); before(r.Start, pos) && before(pos, r.End) {
+			if d = "**`" + pr.Name + "`**\n\n" + d; !slices.Contains(out, d) {
+				out = append(out, d)
+			}
+		}
+	}
+	return out
 }
