@@ -80,12 +80,15 @@ type DocItem struct {
 	Text    string `json:"text,omitempty" jsonschema:"the documentation"`
 }
 
-// MemoEdit is a memo as WriteMemo writes it.
+// MemoEdit is a memo as WriteMemo writes it. BeforeMemo or AfterMemo,
+// when one isn't "", places it in memo order right before or after
+// another memo of the store, moving its entries there.
 type MemoEdit struct {
-	Slug         string
-	Pragmas      []Item
-	Annotations  []Item
-	Instructions string
+	Slug                  string
+	Pragmas               []Item
+	Annotations           []Item
+	Instructions          string
+	BeforeMemo, AfterMemo string
 }
 
 // StoreEdit is the store sections set_store sets; a nil section is left
@@ -582,36 +585,85 @@ func (s Service) SetStore(arg, hash string, e StoreEdit) (string, error) {
 
 // WriteMemo creates or replaces the memo m.Slug in the store file arg
 // names. A new memo's entries go at the end of the file, so it is last
-// in memo order; an existing memo keeps its place.
+// in memo order; an existing memo's entries stay where they are. Either
+// moves to m.BeforeMemo or m.AfterMemo when one is given.
 func (s Service) WriteMemo(arg, hash string, m MemoEdit) (string, error) {
 	if err := CheckSlug(m.Slug); err != nil {
 		return "", err
 	}
+	target := m.BeforeMemo + m.AfterMemo
+	switch {
+	case m.BeforeMemo != "" && m.AfterMemo != "":
+		return "", errors.New("A memo goes before another or after another, not both")
+	case target == m.Slug:
+		return "", errors.New("A memo can't be placed next to itself")
+	case target != "":
+		if err := CheckSlug(target); err != nil {
+			return "", err
+		}
+	}
 	return s.edit(arg, hash, func(root *parse.Node) (*parse.Node, error) {
-		var err error
-		name := m.Slug + "/instructions"
-		if lastEntry(root, name) < 0 {
-			var at *parse.Node
-			if es := memoEntries(root, m.Slug); len(es) > 0 && es[len(es)-1]+1 < len(root.Kids) {
-				at = root.Kids[es[len(es)-1]+1]
-			}
-			if root, err = txtar.InsertEntry(root, at, name); err != nil {
-				return nil, err
-			}
+		root, err := writeMemo(root, m)
+		if err != nil || target == "" {
+			return root, err
 		}
-		if root, err = txtar.SetContent(root, root.Kids[lastEntry(root, name)], trimBlank(m.Instructions)); err != nil {
-			return nil, fmt.Errorf("instructions: %w", err)
-		}
-		first := func(root *parse.Node) int { return memoEntries(root, m.Slug)[0] }
-		if root, err = setSection(root, m.Slug+"/pragmas", pairs(m.Pragmas), nil, first); err != nil {
-			return nil, fmt.Errorf("pragmas: %w", err)
-		}
-		instr := func(root *parse.Node) int { return lastEntry(root, name) }
-		if root, err = setSection(root, m.Slug+"/annotations", pairs(m.Annotations), nil, instr); err != nil {
-			return nil, fmt.Errorf("annotations: %w", err)
-		}
-		return root, nil
+		return placeMemo(root, m.Slug, target, m.AfterMemo != "")
 	})
+}
+
+// placeMemo moves the entries of the memo slug, in their order, right
+// before or right after the instructions entry of the memo target, which
+// is its place in memo order (txtar.md, Memo order); a memo without one
+// has no place to be next to.
+func placeMemo(root *parse.Node, slug, target string, after bool) (*parse.Node, error) {
+	at := lastEntry(root, target+"/instructions")
+	if at < 0 {
+		return nil, fmt.Errorf("The store has no memo %s with instructions to place %s next to", target, slug)
+	}
+	own := memoEntries(root, slug)
+	var moving []*parse.Node
+	for _, i := range own {
+		moving = append(moving, root.Kids[i])
+	}
+	var before *parse.Node
+	if !after {
+		before = root.Kids[at]
+	} else {
+		for k := at + 1; k < len(root.Kids); k++ {
+			if !slices.Contains(own, k) {
+				before = root.Kids[k]
+				break
+			}
+		}
+	}
+	return txtar.MoveEntries(root, moving, before)
+}
+
+// writeMemo writes the content of m in place.
+func writeMemo(root *parse.Node, m MemoEdit) (*parse.Node, error) {
+	var err error
+	name := m.Slug + "/instructions"
+	if lastEntry(root, name) < 0 {
+		var at *parse.Node
+		if es := memoEntries(root, m.Slug); len(es) > 0 && es[len(es)-1]+1 < len(root.Kids) {
+			at = root.Kids[es[len(es)-1]+1]
+		}
+		if root, err = txtar.InsertEntry(root, at, name); err != nil {
+			return nil, err
+		}
+	}
+	if root, err = txtar.SetContent(root, root.Kids[lastEntry(root, name)], trimBlank(m.Instructions)); err != nil {
+		return nil, fmt.Errorf("instructions: %w", err)
+	}
+	first := func(root *parse.Node) int { return memoEntries(root, m.Slug)[0] }
+	if root, err = setSection(root, m.Slug+"/pragmas", pairs(m.Pragmas), nil, first); err != nil {
+		return nil, fmt.Errorf("pragmas: %w", err)
+	}
+	instr := func(root *parse.Node) int { return lastEntry(root, name) }
+	if root, err = setSection(root, m.Slug+"/annotations", pairs(m.Annotations), nil, instr); err != nil {
+		return nil, fmt.Errorf("annotations: %w", err)
+	}
+	return root, nil
 }
 
 // DeleteMemo removes every entry of the memo slug from the store file

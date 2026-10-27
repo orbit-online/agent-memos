@@ -27,6 +27,8 @@ type writeMemoInput struct {
 	Pragmas      []Item `json:"pragmas,omitempty" jsonschema:"the pragmas lines in order: keys filter, before, after, state, and @ extension properties; leave it out for none"`
 	Annotations  []Item `json:"annotations,omitempty" jsonschema:"the annotations lines in order: keys rationale and @ extension properties; leave it out for none"`
 	Instructions string `json:"instructions" jsonschema:"the instructions; leading and trailing blank lines are dropped"`
+	BeforeMemo   string `json:"before_memo,omitempty" jsonschema:"the slug of a memo of the store to move this one right before in memo order (not the pragma before)"`
+	AfterMemo    string `json:"after_memo,omitempty" jsonschema:"the slug of a memo of the store to move this one right after in memo order (not the pragma after)"`
 	Hash         string `json:"hash,omitempty" jsonschema:"the hash show gave; the edit is refused when the file changed since"`
 }
 
@@ -105,9 +107,10 @@ func NewMCP(svc Service) *mcp.Server {
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "write_memo",
-		Description: "Creates or replaces a memo of a store file: its pragmas, annotations and instructions, as show gives them. A new memo goes last. Lines that stay keep their bytes. " + edits,
+		Description: "Creates or replaces a memo of a store file: its pragmas, annotations and instructions, as show gives them. Memo order decides the order of answers where pragmas don't: a new memo goes last, a replaced one keeps its place, and before_memo or after_memo moves either next to another memo. Lines that stay keep their bytes. " + edits,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in writeMemoInput) (*mcp.CallToolResult, written, error) {
-		h, err := svc.WriteMemo(in.Store, in.Hash, MemoEdit{Slug: in.Memo, Pragmas: in.Pragmas, Annotations: in.Annotations, Instructions: in.Instructions})
+		h, err := svc.WriteMemo(in.Store, in.Hash, MemoEdit{Slug: in.Memo, Pragmas: in.Pragmas, Annotations: in.Annotations, Instructions: in.Instructions,
+			BeforeMemo: in.BeforeMemo, AfterMemo: in.AfterMemo})
 		return nil, written{h}, err
 	})
 	mcp.AddTool(s, &mcp.Tool{

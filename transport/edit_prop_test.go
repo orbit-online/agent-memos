@@ -54,6 +54,27 @@ var genEditStore = rapid.Custom(func(r *rapid.T) string {
 
 var genSlug = rapid.SampledFrom([]string{"m1", "m2", "new", "a b", "ü", "m1 "})
 
+// genPlace is a memo to place another next to, or text that names none.
+var genPlace = rapid.SampledFrom([]string{"m1", "m2", "new", "ü", "a b", "nope", "store", ""})
+
+// memoOrder is the store's memo order as show lists it, which is the
+// order the decoded store has its memos in.
+func memoOrder(r *rapid.T, svc Service, path string) []string {
+	sh, err := svc.Show(path, "")
+	if err != nil {
+		r.Fatal(err)
+	}
+	st, _ := txtar.Decode([]byte(readFile(r, path)), path)
+	var decoded []string
+	for _, m := range st.Memos {
+		decoded = append(decoded, m.Slug)
+	}
+	if !slices.Equal(decoded, slices.DeleteFunc(slices.Clone(sh.Memos), func(s string) bool { return !slices.Contains(decoded, s) })) {
+		r.Fatalf("show lists the memos %q, the store has them as %q", sh.Memos, decoded)
+	}
+	return sh.Memos
+}
+
 var genPragma = rapid.OneOf(rapid.SampledFrom([]Item{
 	{"filter", "topic=go"}, {"filter", "topic=rust"}, {"filter", "topic==bad"}, {"before", "m1"}, {"after", "m2"},
 	{"state", "disabled"}, {"state", "bogus"}, {"bogus", "x"},
@@ -103,6 +124,7 @@ func TestEditsKeepLockedAndRest(t *testing.T) {
 		for range rapid.IntRange(1, 6).Draw(r, "edits") {
 			before := readFile(t, path)
 			problems := svc.Analyze(nil).Problems
+			order := memoOrder(r, svc, path)
 			var err error
 			var check func()
 			var touched func(string) bool
@@ -115,12 +137,26 @@ func TestEditsKeepLockedAndRest(t *testing.T) {
 					Annotations:  rapid.SliceOfN(genAnnotation, 0, 3).Draw(r, "annotations"),
 					Instructions: genEditHostile.Draw(r, "instructions"),
 				}
+				switch place := genPlace.Draw(r, "place"); rapid.IntRange(0, 3).Draw(r, "where") {
+				case 1:
+					m.BeforeMemo = place
+				case 2:
+					m.AfterMemo = place
+				case 3:
+					m.BeforeMemo, m.AfterMemo = place, place
+				}
 				_, err = svc.WriteMemo(path, "", m)
 				touched = func(n string) bool { s, _, _ := strings.Cut(n, "/"); return s == m.Slug }
 				check = func() {
 					sh, err := svc.Show(path, m.Slug)
 					if err != nil || !slices.Equal(sh.Pragmas, m.Pragmas) || !slices.Equal(sh.Annotations, m.Annotations) || sh.Instructions != trimBlank(m.Instructions) {
 						r.Fatalf("%+v reads back as %+v %v", m, sh, err)
+					}
+					// Placed right next to the memo named.
+					memos := memoOrder(r, svc, path)
+					at, to := slices.Index(memos, m.Slug), slices.Index(memos, m.BeforeMemo+m.AfterMemo)
+					if m.BeforeMemo != "" && at+1 != to || m.AfterMemo != "" && at != to+1 {
+						r.Fatalf("%+v placed in %q", m, memos)
 					}
 				}
 			case 1:
@@ -192,6 +228,13 @@ func TestEditsKeepLockedAndRest(t *testing.T) {
 			}
 			if added := newProblems(problems, svc.Analyze(nil).Problems); len(added) > 0 {
 				r.Fatalf("new problems %+v:\n%s", added, after)
+			}
+			// The other memos keep their order.
+			others := func(memos []string) []string {
+				return slices.DeleteFunc(memos, func(s string) bool { return touched(s + "/instructions") })
+			}
+			if a, b := others(memoOrder(r, svc, path)), others(order); !slices.Equal(a, b) {
+				r.Fatalf("the other memos were %q, are %q:\n%s", b, a, after)
 			}
 			check()
 		}

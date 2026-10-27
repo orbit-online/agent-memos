@@ -28,7 +28,10 @@ func writeStore(t *testing.T, src string) string {
 	return path
 }
 
-func readFile(t *testing.T, path string) string {
+func readFile(t interface {
+	Helper()
+	Fatal(...any)
+}, path string) string {
 	t.Helper()
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -203,5 +206,62 @@ func TestEditAtomic(t *testing.T) {
 		if fi, _ := os.Lstat(link); fi.Mode()&os.ModeSymlink == 0 || !strings.HasSuffix(readFile(t, path), "-- n/instructions --\nN.\n") {
 			t.Errorf("symlink replaced, or its target not written:\n%s", readFile(t, path))
 		}
+	}
+}
+
+// Memo order is the order of the instructions entries: a new memo goes
+// last or next to the memo named, a replaced one keeps its place and
+// its entries theirs, and a position moves an existing one.
+func TestWriteMemoPosition(t *testing.T) {
+	const src = "-- store/properties --\nversion=1.0\nname=a.memo\n" +
+		"-- a/instructions --\nA.\n-- b/pragmas --\nfilter=topic=b\n-- b/instructions --\nB.\n" +
+		"-- p/pragmas --\nfilter=topic=p\n-- c/instructions --\nC.\n-- a/pragmas --\nfilter=topic=a"
+	for _, c := range []struct {
+		why           string
+		m             MemoEdit
+		order, errHas string
+	}{
+		{"new, no position", MemoEdit{Slug: "n", Instructions: "N."}, "a b c n p", ""},
+		{"new before the first", MemoEdit{Slug: "n", Instructions: "N.", BeforeMemo: "a"}, "n a b c p", ""},
+		{"new before one", MemoEdit{Slug: "n", Instructions: "N.", BeforeMemo: "b"}, "a n b c p", ""},
+		{"new after one", MemoEdit{Slug: "n", Instructions: "N.", AfterMemo: "b"}, "a b n c p", ""},
+		{"new after the last", MemoEdit{Slug: "n", Instructions: "N.", AfterMemo: "c"}, "a b c n p", ""},
+		{"replaced in place", MemoEdit{Slug: "b", Instructions: "B2.", Pragmas: []Item{{"filter", "topic=b"}}}, "a b c p", ""},
+		{"moved before", MemoEdit{Slug: "c", Instructions: "C.", BeforeMemo: "a"}, "c a b p", ""},
+		{"moved after", MemoEdit{Slug: "a", Instructions: "A.", AfterMemo: "c"}, "b c a p", ""},
+		{"moved with its pragmas", MemoEdit{Slug: "b", Instructions: "B.", Pragmas: []Item{{"filter", "topic=b"}}, AfterMemo: "c"}, "a c b p", ""},
+		{"after one whose pragmas come later", MemoEdit{Slug: "n", Instructions: "N.", AfterMemo: "a"}, "a n b c p", ""},
+		{"before one whose pragmas come later", MemoEdit{Slug: "n", Instructions: "N.", BeforeMemo: "b"}, "a n b c p", ""},
+		{"given instructions, a memo gets a place", MemoEdit{Slug: "p", Instructions: "P.", Pragmas: []Item{{"filter", "topic=p"}}, BeforeMemo: "a"}, "p a b c", ""},
+		{"both positions", MemoEdit{Slug: "n", Instructions: "N.", BeforeMemo: "a", AfterMemo: "b"}, "", "not both"},
+		{"next to itself", MemoEdit{Slug: "a", Instructions: "A.", AfterMemo: "a"}, "", "itself"},
+		{"no such memo", MemoEdit{Slug: "n", Instructions: "N.", AfterMemo: "z"}, "", "no memo z"},
+		{"a memo without instructions", MemoEdit{Slug: "n", Instructions: "N.", AfterMemo: "p"}, "", "no memo p with instructions"},
+		{"not a slug", MemoEdit{Slug: "n", Instructions: "N.", AfterMemo: "store"}, "", "store's own sections"},
+	} {
+		path := writeStore(t, src)
+		svc := New([]string{path}, nil)
+		_, err := svc.WriteMemo(path, "", c.m)
+		if c.errHas != "" {
+			if err == nil || !strings.Contains(err.Error(), c.errHas) || readFile(t, path) != src {
+				t.Errorf("%s: %v, want an error with %q and the file unchanged", c.why, err, c.errHas)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", c.why, err)
+		}
+		sh, _ := svc.Show(path, "")
+		if got := strings.Join(sh.Memos, " "); got != c.order {
+			t.Errorf("%s: memos %s, want %s:\n%s", c.why, got, c.order, readFile(t, path))
+		}
+	}
+	// Replacing a memo leaves every entry where it was.
+	path := writeStore(t, src)
+	if _, err := New([]string{path}, nil).WriteMemo(path, "", MemoEdit{Slug: "b", Instructions: "B2.", Pragmas: []Item{{"filter", "topic=b"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := readFile(t, path), strings.Replace(src, "B.", "B2.", 1); got != want {
+		t.Errorf("replaced in place:\n%s\nwant\n%s", got, want)
 	}
 }
