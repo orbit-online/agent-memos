@@ -28,6 +28,12 @@ jobs:
       run: |
         unformatted=$(gofmt -l .)
         [[ -z $unformatted ]] || { echo "gofmt wants to change:"; echo "$unformatted"; exit 1; }
+    # stores/docs.memo and lsp/docs_gen.go come from docs/ and spec/,
+    # through nix/docs/generate.py (python3 is on the runner).
+    - name: Check the generated files
+      run: |
+        go generate ./...
+        git diff --exit-code
     - name: Vet
       run: go vet ./...
     - name: Staticcheck
