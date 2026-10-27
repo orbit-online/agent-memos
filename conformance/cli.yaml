@@ -162,6 +162,13 @@
     BROKEN: read: nope.memo: no such file or directory
   exit: 0
 
+- name: an unreadable store annotates its file
+  files: {}
+  args: [check, --format=github, --store=nope.memo]
+  stdout: |
+    ::error file=nope.memo,title=memo read::nope.memo: no such file or directory
+  exit: 1
+
 - name: a store that is a directory is reported without its path twice
   files:
     d/a.memo: ""

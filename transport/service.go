@@ -106,7 +106,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			src, err = os.ReadFile(path)
 		}
 		if err != nil {
-			problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: cause(err)})
+			problems = append(problems, store.Problem{Name: PRead, Store: path, Source: path, Msg: cause(err)})
 			continue
 		}
 		decode(src, path)

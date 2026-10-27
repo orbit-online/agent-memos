@@ -142,13 +142,13 @@ var probNotification = rapid.SampledFrom([]string{
 
 // specProblems are the problem names the spec defines (memo.md, Store
 // problems, Types `home`, Notifications 3 `injected`; txtar.md,
-// Problems), the name the implementation gives Transport 3, and the names
-// `overlaps` and `config` memo adds.
+// Problems), and the names the implementation adds:
+// `transport` for Transport 3, `overlaps`, `config` and `read`.
 var specProblems = []string{
 	"store", "duplicate-store", "pragmas", "property", "import", "mistyped", "untyped", "retyped",
 	"redocumented", "injector", "refused", "cycle", "version", "home", "injected",
 	"utf-8", "entry", "duplicate-entry", "duplicate-property",
-	"transport", "overlaps", "config",
+	"transport", "overlaps", "config", "read",
 }
 
 var brokenLine = regexp.MustCompile(`^BROKEN: ([^:]+): `)
@@ -196,10 +196,8 @@ func TestProblemNamesAreDefined(t *testing.T) {
 	})
 }
 
-// A store file that can't be read is reported as a problem whose name
-// the spec doesn't define and the implementation doesn't record.
+// A store file that can't be read is reported under a recorded name.
 func TestUnreadableStoreProblemName(t *testing.T) {
-	t.Skip("an unreadable store file is the problem `read`, which the spec doesn't name")
 	svc := Service{Stores: []string{filepath.Join(t.TempDir(), "missing.memo")}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
 	for _, l := range lines(svc.Get(nil)) {
 		if m := brokenLine.FindStringSubmatch(l); m != nil && !knownName(m[1]) {
