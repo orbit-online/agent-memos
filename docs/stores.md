@@ -1,7 +1,7 @@
 # Embedded stores
 
-`memo` ships five stores. A config names one as `embed:NAME`. Without a config
-file, `memo` loads all five ([Built-in default](config.md#built-in-default)).
+`memo` ships six stores. A config names one as `embed:NAME`. Without a config
+file, `memo` loads all six ([Built-in default](config.md#built-in-default)).
 `memo dump embed:NAME` prints the source of one.
 
 No edit changes an embedded store. To change one, dump it to a file, edit the
@@ -18,6 +18,7 @@ stores:
   - embed:facets
   - embed:interface
   - memos.memo
+  - embed:docs
 ```
 
 ## `embed:core`
@@ -77,7 +78,8 @@ and to look up the memos for the values that fit its work.
 The store `memo/interface` tells an agent how to use `memo`. Its memos load
 for `topic=memo`:
 
-- `reading`: how to read an answer: scope lines, report lines and listings.
+- `reading`: how to read an answer: scope lines, report lines and listings,
+  and how to look up `memo`'s documentation in [`embed:docs`](#embeddocs).
 - `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
 - `mcp`: for `transport=mcp`, how to run a lookup as an MCP tool call and how to
   edit stores with the [MCP tools](mcp.md).
@@ -100,3 +102,20 @@ memos load for `topic=memos`:
 ```console
 $ memo get -- 'topic=memos activity=authoring'
 ```
+
+## `embed:docs`
+
+The store `memo/docs` holds this documentation and the specifications, one memo
+per heading. It types and documents the attribute name `doc`. A memo loads for
+`doc=PAGE/ANCHOR`: the page on this site without `.md` and `encodings/`, and
+the heading's anchor. `doc=cli/memo-lint` is [`memo lint`](cli.md#memo-lint),
+`doc=spec/txtar/storedocs` is [`store/docs`](spec/encodings/txtar.md#storedocs).
+Its instructions are the text up to the next heading. The values of `doc` are
+the table of contents:
+
+```console
+$ memo list -- doc
+$ memo get -- 'doc=config/stores'
+```
+
+`go generate` builds the store from `docs/` and `spec/`.

@@ -4,6 +4,8 @@ package agentmemos
 
 import "embed"
 
+//go:generate go run ./internal/docgen
+
 //go:embed spec/core.memo stores/*.memo
 var files embed.FS
 

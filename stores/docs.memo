@@ -1,0 +1,3257 @@
+-- store/properties --
+version=1.0
+name=memo/docs
+description=The documentation of memo: a memo per section of its docs and specs.
+-- store/types --
+doc=string
+-- store/docs --
+doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
+doc=index/agent-memos # agent-memos
+doc=index/memos-and-stores # agent-memos > Memos and stores
+doc=index/lookups # agent-memos > Lookups
+doc=index/starting-an-agent # agent-memos > Starting an agent
+doc=index/where-to-go-next # agent-memos > Where to go next
+doc=cli/command-line # Command line
+doc=cli/memo-get # Command line > memo get
+doc=cli/memo-list # Command line > memo list
+doc=cli/memo-check # Command line > memo check
+doc=cli/memo-lint # Command line > memo lint
+doc=cli/memo-mcp # Command line > memo mcp
+doc=cli/memo-lsp # Command line > memo lsp
+doc=cli/memo-dump # Command line > memo dump
+doc=cli/-format # Command line > --format
+doc=cli/exit-codes # Command line > Exit codes
+doc=config/config # Config
+doc=config/location # Config > Location
+doc=config/built-in-default # Config > Built-in default
+doc=config/store-order # Config > Store order
+doc=config/-store # Config > --store
+doc=config/keys # Config > Keys
+doc=config/schema # Config > Keys > $schema
+doc=config/stores # Config > Keys > stores
+doc=config/embedded-stores # Config > Keys > stores > Embedded stores
+doc=config/store-files # Config > Keys > stores > Store files
+doc=config/problems-with-the-config # Config > Problems with the config
+doc=editors/editors # Editors
+doc=editors/vs-code # Editors > VS Code
+doc=editors/agent-memospath # Editors > VS Code > agent-memos.path
+doc=editors/agent-memosconfig # Editors > VS Code > agent-memos.config
+doc=editors/agent-memosargs # Editors > VS Code > agent-memos.args
+doc=editors/neovim # Editors > Neovim
+doc=editors/helix # Editors > Helix
+doc=editors/zed # Editors > Zed
+doc=install/installing # Installing
+doc=install/nix # Installing > Nix
+doc=install/go # Installing > Go
+doc=install/checking-the-install # Installing > Checking the install
+doc=mcp/mcp # MCP
+doc=mcp/connecting-a-client # MCP > Connecting a client
+doc=mcp/lookups # MCP > Lookups
+doc=mcp/get # MCP > Lookups > get
+doc=mcp/list # MCP > Lookups > list
+doc=mcp/editing-stores # MCP > Editing stores
+doc=mcp/show # MCP > Editing stores > show
+doc=mcp/write_memo # MCP > Editing stores > write_memo
+doc=mcp/delete_memo # MCP > Editing stores > delete_memo
+doc=mcp/set_store # MCP > Editing stores > set_store
+doc=mcp/injectors-over-mcp # MCP > Injectors over MCP
+doc=problems/problems # Problems
+doc=problems/store-problems # Problems > Store problems
+doc=problems/store # Problems > Store problems > store
+doc=problems/duplicate-store # Problems > Store problems > duplicate-store
+doc=problems/pragmas # Problems > Store problems > pragmas
+doc=problems/property # Problems > Store problems > property
+doc=problems/import # Problems > Store problems > import
+doc=problems/unknown-type # Problems > Store problems > unknown-type
+doc=problems/untyped # Problems > Store problems > untyped
+doc=problems/retyped # Problems > Store problems > retyped
+doc=problems/redocumented # Problems > Store problems > redocumented
+doc=problems/injector # Problems > Store problems > injector
+doc=problems/refused # Problems > Store problems > refused
+doc=problems/cycle # Problems > Store problems > cycle
+doc=problems/version # Problems > Store problems > version
+doc=problems/utf-8 # Problems > Store problems > utf-8
+doc=problems/entry # Problems > Store problems > entry
+doc=problems/duplicate-entry # Problems > Store problems > duplicate-entry
+doc=problems/duplicate-property # Problems > Store problems > duplicate-property
+doc=problems/problems-of-a-call # Problems > Problems of a call
+doc=problems/home # Problems > Problems of a call > home
+doc=problems/injected # Problems > Problems of a call > injected
+doc=problems/overlaps # Problems > Problems of a call > overlaps
+doc=problems/problems-of-the-config # Problems > Problems of the config
+doc=problems/config # Problems > Problems of the config > config
+doc=problems/read # Problems > Problems of the config > read
+doc=problems/problems-from-injectors # Problems > Problems from injectors
+doc=stores/embedded-stores # Embedded stores
+doc=stores/embedcore # Embedded stores > embed:core
+doc=stores/embedagent # Embedded stores > embed:agent
+doc=stores/embedfacets # Embedded stores > embed:facets
+doc=stores/embedinterface # Embedded stores > embed:interface
+doc=stores/embedmemos # Embedded stores > embed:memos
+doc=stores/embeddocs # Embedded stores > embed:docs
+doc=writing-stores/writing-a-store # Writing a store
+doc=writing-stores/create-the-file # Writing a store > Create the file
+doc=writing-stores/add-a-memo # Writing a store > Add a memo
+doc=writing-stores/document-the-values # Writing a store > Document the values
+doc=writing-stores/order-memos # Writing a store > Order memos
+doc=writing-stores/inject-an-attribute # Writing a store > Inject an attribute
+doc=writing-stores/the-whole-store # Writing a store > The whole store
+doc=writing-stores/check-before-committing # Writing a store > Check before committing
+doc=spec/memo/memo-specification # memo specification
+doc=spec/memo/query-language # memo specification > Query language
+doc=spec/memo/query-terminology # memo specification > Query language > Query terminology
+doc=spec/memo/deviations-from-the-literature # memo specification > Query language > Deviations from the literature
+doc=spec/memo/query-requirements # memo specification > Query language > Query requirements
+doc=spec/memo/filters # memo specification > Query language > Filters
+doc=spec/memo/types # memo specification > Query language > Types
+doc=spec/memo/string # memo specification > Query language > Types > string
+doc=spec/memo/path # memo specification > Query language > Types > path
+doc=spec/memo/boolean # memo specification > Query language > Types > boolean
+doc=spec/memo/number # memo specification > Query language > Types > number
+doc=spec/memo/version # memo specification > Query language > Types > version
+doc=spec/memo/date-and-time-types # memo specification > Query language > Types > Date and time types
+doc=spec/memo/notifications # memo specification > Query language > Notifications
+doc=spec/memo/matching # memo specification > Query language > Matching
+doc=spec/memo/covers # memo specification > Query language > Matching > Covers
+doc=spec/memo/overlaps # memo specification > Query language > Matching > Overlaps
+doc=spec/memo/lookups # memo specification > Query language > Lookups
+doc=spec/memo/extensions # memo specification > Query language > Extensions
+doc=spec/memo/store-model # memo specification > Store model
+doc=spec/memo/store-terminology # memo specification > Store model > Store terminology
+doc=spec/memo/encodings # memo specification > Store model > Encodings
+doc=spec/memo/principle # memo specification > Store model > Principle
+doc=spec/memo/store-properties # memo specification > Store model > Store properties
+doc=spec/memo/name # memo specification > Store model > Store properties > Name
+doc=spec/memo/imports # memo specification > Store model > Store properties > Imports
+doc=spec/memo/typing # memo specification > Store model > Store properties > Typing
+doc=spec/memo/documentation # memo specification > Store model > Store properties > Documentation
+doc=spec/memo/value-sources # memo specification > Store model > Store properties > Value sources
+doc=spec/memo/injectors # memo specification > Store model > Store properties > Injectors
+doc=spec/memo/memo-properties # memo specification > Store model > Memo properties
+doc=spec/memo/slug # memo specification > Store model > Memo properties > Slug
+doc=spec/memo/pragmas # memo specification > Store model > Memo properties > Pragmas
+doc=spec/memo/annotations # memo specification > Store model > Memo properties > Annotations
+doc=spec/memo/instructions # memo specification > Store model > Memo properties > Instructions
+doc=spec/memo/absent-memos # memo specification > Store model > Memo properties > Absent memos
+doc=spec/memo/extension-properties # memo specification > Store model > Extension properties
+doc=spec/memo/memo-references # memo specification > Store model > Memo references
+doc=spec/memo/memo-order # memo specification > Store model > Memo order
+doc=spec/memo/merging-stores # memo specification > Store model > Merging stores
+doc=spec/memo/store-problems # memo specification > Store model > Store problems
+doc=spec/memo/linting # memo specification > Store model > Linting
+doc=spec/memo/output # memo specification > Output
+doc=spec/memo/output-terminology # memo specification > Output > Output terminology
+doc=spec/memo/output-requirements # memo specification > Output > Output requirements
+doc=spec/memo/scope # memo specification > Output > Scope
+doc=spec/memo/order # memo specification > Output > Order
+doc=spec/memo/order-procedure # memo specification > Output > Order procedure
+doc=spec/memo/layout # memo specification > Output > Layout
+doc=spec/memo/reports # memo specification > Output > Reports
+doc=spec/memo/listings # memo specification > Output > Listings
+doc=spec/memo/transport # memo specification > Output > Transport
+doc=spec/memo/reading-instruction # memo specification > Output > Reading instruction
+doc=spec/memo/versions # memo specification > Versions
+doc=spec/txtar/memo-txtar-encoding # memo txtar encoding
+doc=spec/txtar/model # memo txtar encoding > Model
+doc=spec/txtar/design-goal # memo txtar encoding > Design goal
+doc=spec/txtar/versions # memo txtar encoding > Versions
+doc=spec/txtar/layout # memo txtar encoding > Layout
+doc=spec/txtar/entry-names # memo txtar encoding > Layout > Entry names
+doc=spec/txtar/syntaxes # memo txtar encoding > Syntaxes
+doc=spec/txtar/key-value # memo txtar encoding > Syntaxes > Key-value
+doc=spec/txtar/free-form # memo txtar encoding > Syntaxes > Free-form
+doc=spec/txtar/store-sections # memo txtar encoding > Store sections
+doc=spec/txtar/storeproperties # memo txtar encoding > Store sections > store/properties
+doc=spec/txtar/storeimports # memo txtar encoding > Store sections > store/imports
+doc=spec/txtar/storetypes # memo txtar encoding > Store sections > store/types
+doc=spec/txtar/storedocs # memo txtar encoding > Store sections > store/docs
+doc=spec/txtar/storevaluesstatic # memo txtar encoding > Store sections > store/values/static
+doc=spec/txtar/storevaluesdynamic # memo txtar encoding > Store sections > store/values/dynamic
+doc=spec/txtar/storebinname # memo txtar encoding > Store sections > store/bin/NAME
+doc=spec/txtar/memo-sections # memo txtar encoding > Memo sections
+doc=spec/txtar/pragmas # memo txtar encoding > Memo sections > pragmas
+doc=spec/txtar/annotations # memo txtar encoding > Memo sections > annotations
+doc=spec/txtar/instructions # memo txtar encoding > Memo sections > instructions
+doc=spec/txtar/memo-references # memo txtar encoding > Memo references
+doc=spec/txtar/memo-order # memo txtar encoding > Memo order
+doc=spec/txtar/problems # memo txtar encoding > Problems
+doc=spec/txtar/linting # memo txtar encoding > Linting
+doc=spec/txtar/example # memo txtar encoding > Example
+-- index.agent-memos/pragmas --
+filter=doc=index/agent-memos
+-- index.agent-memos/instructions --
+An AI agent reads its whole instruction file at the start of every session.
+Every correction adds a line to that file. After a few months most of it is
+about work other than the work at hand, and the agent spends context on all
+of it.
+
+agent-memos splits the instructions into memos. Each memo has filters that
+name the work it is for. The agent names the work in front of it, and the
+`memo` command prints the memos for that work.
+
+`memo` is one static binary. Memos live in text files that you write and keep
+in git. No service or database runs beside it.
+-- index.memos-and-stores/pragmas --
+filter=doc=index/memos-and-stores
+-- index.memos-and-stores/instructions --
+A **memo** is a piece of instructions with the filters that select it. A
+**store** is a file of memos. This memo of the store `example/go` loads when
+the work is coding or reviewing in Go:
+
+```
+\-- errors/pragmas --
+filter=topic=go activity={coding,reviewing}
+\-- errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+```
+
+[Writing a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md) builds this store step by step.
+-- index.lookups/pragmas --
+filter=doc=index/lookups
+-- index.lookups/instructions --
+A **lookup** is the request an agent makes for memos. The agent passes the
+attributes of its work, and `memo` prints the memos whose filters cover them:
+
+```console
+$ memo get -- 'topic=go activity=coding'
+OK
+
+SCOPE: topic=go activity={coding,reviewing}
+Wrap errors with fmt.Errorf("...: %w", err).
+
+SCOPE: topic=go activity=coding
+Write table-driven tests with t.Run.
+```
+
+The [embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) add attributes to every lookup, such as the
+date and the working directory. Filters select on them too: a memo with
+`filter=topic=go path=~/src/api/**` loads only in that checkout.
+-- index.starting-an-agent/pragmas --
+filter=doc=index/starting-an-agent
+-- index.starting-an-agent/instructions --
+The instruction file of the agent then needs one line, such as this one in
+`CLAUDE.md` or `AGENTS.md`:
+
+```
+Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
+```
+
+The memos of the embedded stores answer this lookup. They tell the agent how to
+read answers and how to look up the memos for its work.
+-- index.where-to-go-next/pragmas --
+filter=doc=index/where-to-go-next
+-- index.where-to-go-next/instructions --
+1. [Install](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md) `memo`.
+2. [Configure](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md) the stores it loads.
+3. [Write a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md).
+4. Connect an agent through the [command line](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md) or [MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md).
+5. Edit stores with [editor support](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md).
+
+The [memo specification](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md) and the
+[txtar encoding](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md) define every rule these pages use.
+-- cli.command-line/pragmas --
+filter=doc=cli/command-line
+-- cli.command-line/instructions --
+`memo` answers lookups, checks stores and serves the MCP and language server
+protocols. The examples on this page use the config of [Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md) and
+the store `example/go` of [Writing a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md).
+
+```
+memo get [options] [--store=PATH]... [--] [NOTIFICATION]
+memo list [options] [--store=PATH]... [--] [NAME]
+memo check [options] [--store=PATH]... [--format=FMT]
+memo lint [options] [--store=PATH]... [--format=FMT]
+memo mcp [options] [--store=PATH]...
+memo lsp [options] [--store=PATH]...
+memo dump STORE
+memo -h | --help
+```
+
+Every command but `dump` loads the stores of the config file. The options
+[`--store`](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#-store) and `--config` select other stores
+([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).
+-- cli.memo-get/pragmas --
+filter=doc=cli/memo-get
+-- cli.memo-get/instructions --
+`memo get` prints the memos that cover a notification: the lookup
+`memo:get:N`, with N as one argument. Put `--` before it, since a notification
+can start with `-`.
+
+```console
+$ memo get -- 'topic=go activity=coding'
+OK
+
+SCOPE: topic=go activity={coding,reviewing}
+Wrap errors with fmt.Errorf("...: %w", err).
+
+SCOPE: topic=go activity=coding
+Write table-driven tests with t.Run.
+```
+
+The answer opens with its report lines, or `OK` when there are none. Each
+`SCOPE:` line applies to the blocks below it.
+[Output](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#output) in the specification defines the answer.
+
+A malformed attribute is omitted and reported in a `MALFORMED:` line:
+
+```console
+$ memo get -- 'topic=go activity==coding'
+MALFORMED: syntax: activity==coding
+```
+-- cli.memo-list/pragmas --
+filter=doc=cli/memo-list
+-- cli.memo-list/instructions --
+`memo list` prints the attribute names a caller can pass, with their
+documentation: the lookup memo:list.
+
+```console
+$ memo list
+OK
+
+topic # A system, a tool or a kind of artifact the work is about
+activity # The kind of work done within a topic, named so it fits any topic
+```
+
+With NAME it prints the values that filters name for NAME: the lookup
+memo:list:N.
+
+```console
+$ memo list -- activity
+OK
+
+activity # The kind of work done within a topic, named so it fits any topic
+activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
+activity=auditing # Checking existing work against its rules, without changing it unasked
+activity=coding # Writing or changing code
+activity=reviewing # Reviewing someone else's change
+```
+
+Injected attribute names, such as `date` and `path`, aren't listed.
+[Listings](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#listings) defines the lines and their comments.
+-- cli.memo-check/pragmas --
+filter=doc=cli/memo-check
+-- cli.memo-check/instructions --
+`memo check` prints every problem of the config, the stores and their injected
+values, one per line. It exits 1 when there is one. Here
+`go.memo` imports the store `example/team`, which the config doesn't load:
+
+```console
+$ memo check
+error: import: example/go store/imports:6: imports example/team, which isn't loaded
+```
+
+Each line is `error: PROBLEM: DETAIL`. [Problems](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) lists every
+problem name.
+-- cli.memo-lint/pragmas --
+filter=doc=cli/memo-lint
+-- cli.memo-lint/instructions --
+`memo lint` prints the likely mistakes in the stores, one per line. It exits 1
+when there is one. A likely mistake is valid but probably unintended.
+
+```console
+$ memo lint --store=embed:facets --store=go.memo
+warning: undocumented: memo/facets facets:12: no loaded store documents topic=memo
+```
+
+Each line is `warning: NAME: DETAIL`. [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and
+[txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting) list the cases.
+-- cli.memo-mcp/pragmas --
+filter=doc=cli/memo-mcp
+-- cli.memo-mcp/instructions --
+`memo mcp` serves lookups and store editing over the Model Context Protocol on
+standard input and output. [MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) describes its tools.
+
+```console
+$ memo mcp
+```
+-- cli.memo-lsp/pragmas --
+filter=doc=cli/memo-lsp
+-- cli.memo-lsp/instructions --
+`memo lsp` serves a language server for store files on standard input and
+output. [Editors](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md) sets it up in an editor.
+
+```console
+$ memo lsp
+```
+-- cli.memo-dump/pragmas --
+filter=doc=cli/memo-dump
+-- cli.memo-dump/instructions --
+`memo dump embed:NAME` prints the source of an embedded store. Use it to start
+a store file that replaces an embedded store:
+
+```console
+$ memo dump embed:facets > ~/.config/agent-memos/facets.memo
+```
+-- cli.-format/pragmas --
+filter=doc=cli/-format
+-- cli.-format/instructions --
+`--format=FMT` sets the report format of `check` and `lint`. `text`, the
+default, prints `LEVEL: NAME: DETAIL`. `github` prints a GitHub Actions
+workflow command per line, which annotates the store file in a pull request.
+For the problem above:
+
+```console
+$ memo check --format=github
+::error file=/home/u/.config/agent-memos/go.memo,line=6,col=6,endColumn=18,title=memo import::example/go store/imports:6: imports example/team, which isn't loaded
+```
+-- cli.exit-codes/pragmas --
+filter=doc=cli/exit-codes
+-- cli.exit-codes/instructions --
+`memo` exits with the codes of `sysexits.h`:
+
+| Code | Meaning |
+|---|---|
+| 0 | Success. `check` and `lint` found nothing. |
+| 1 | `check` found a problem, or `lint` a likely mistake. |
+| 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME that isn't an attribute name, or a `dump` of a store `memo` doesn't ship. |
+| 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
+
+`get` and `list` exit 0 also when their answer has report lines.
+-- config.config/pragmas --
+filter=doc=config/config
+-- config.config/instructions --
+The config file lists the stores that every `memo` call loads, in store order.
+It is YAML.
+
+```yaml
+$schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
+stores:
+  - embed:core
+  - embed:agent
+  - embed:facets
+  - embed:interface
+  - embed:memos
+  - embed:docs
+  - go.memo
+```
+-- config.location/pragmas --
+filter=doc=config/location
+-- config.location/instructions --
+`memo` reads `config.yaml` in the `agent-memos` directory of the user config
+directory:
+
+| OS | Path |
+|---|---|
+| Linux | `$XDG_CONFIG_HOME/agent-memos/config.yaml`, by default `~/.config/agent-memos/config.yaml` |
+| macOS | `~/Library/Application Support/agent-memos/config.yaml` |
+| Windows | `%AppData%\agent-memos\config.yaml` |
+
+`memo --help` prints the path on the current machine. The option
+`--config=PATH` names another config file, which has to exist.
+-- config.built-in-default/pragmas --
+filter=doc=config/built-in-default
+-- config.built-in-default/instructions --
+Without a file at the default path, `memo` loads the six
+[embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) in this order: `embed:core`, `embed:agent`,
+`embed:facets`, `embed:interface`, `embed:memos`, `embed:docs`. A config file
+replaces this list, so list the embedded stores you want to keep. The example
+above keeps all six and adds `go.memo`.
+-- config.store-order/pragmas --
+filter=doc=config/store-order
+-- config.store-order/instructions --
+Store order is the order of the `stores` list. An answer prints memos in store
+order where scopes and pragmas leave them unordered ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order)).
+Store order also selects the type, documentation and injected values of an
+attribute name that several stores type ([`stores`](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#stores)).
+-- config.-store/pragmas --
+filter=doc=config/-store
+-- config.-store/instructions --
+The option `--store=PATH`, given once or more, replaces the whole `stores` list
+for one call. It takes a store file or `embed:NAME`. A relative path is relative
+to the working directory. `memo` expands neither `~` nor globs in it:
+
+```console
+$ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
+```
+-- config.keys/pragmas --
+filter=doc=config/keys
+-- config.keys/instructions --
+- `$schema`: memo:get:doc=config/schema
+- `stores`: memo:get:doc=config/stores
+-- config.schema/pragmas --
+filter=doc=config/schema
+-- config.schema/instructions --
+The JSON Schema of this file, for editors: this schema's URL or a path to a copy. memo ignores it.
+
+VS Code with the YAML extension checks the file against this schema
+([VS Code](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md#vs-code)).
+
+```yaml
+$schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
+```
+-- config.stores/pragmas --
+filter=doc=config/stores
+-- config.stores/instructions --
+The stores every call loads, in store order. A name a later store types is that store's: its type, documentation and injected values replace an earlier store's. --store replaces the whole list.
+
+Each entry is an embedded store or a store file:
+
+```yaml
+stores:
+  - embed:core
+  - go.memo
+```
+-- config.embedded-stores/pragmas --
+filter=doc=config/embedded-stores
+-- config.embedded-stores/instructions --
+A store memo ships. core types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; facets types and documents topic and activity; interface tells an agent how to use memo; memos is about writing and cleaning up memos; docs holds the documentation of memo, a memo per section. memo dump embed:NAME prints one, to start a copy that replaces it.
+
+```yaml
+stores:
+  - embed:facets
+```
+-- config.store-files/pragmas --
+filter=doc=config/store-files
+-- config.store-files/instructions --
+A store file, or a glob of them in file name order. A relative path is relative to the config file's directory; a leading ~ is the home directory.
+
+```yaml
+stores:
+  - go.memo              # next to config.yaml
+  - ~/src/team/team.memo # in the home directory
+  - stores/*.memo        # every match, in file name order
+```
+
+A glob that matches nothing adds no store. A file that doesn't exist is the
+problem [`read`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#read).
+-- config.problems-with-the-config/pragmas --
+filter=doc=config/problems-with-the-config
+-- config.problems-with-the-config/instructions --
+A config file that `memo` can't read or parse is the problem
+[`config`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#config). So is a config file with an unknown key. Here the key `stores` is misspelt:
+
+```console
+$ memo check
+error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
+```
+-- editors.editors/pragmas --
+filter=doc=editors/editors
+-- editors.editors/instructions --
+Every editor integration runs [`memo lsp`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lsp), so `memo` has to
+be on `PATH`. The language server loads the stores of the config file, so memo
+references and imports resolve across stores. For open store files, it
+provides:
+
+- a diagnostic for every [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) and likely mistake, as you
+  type;
+- completion of sections, keys, attribute names, values and memo references;
+- an outline of the store's sections and its memos, with their entries;
+- hover with the merged documentation of attribute names and values, and
+  the answers of lookups;
+- go to definition from a memo reference (`before`, `after`, `alias/slug`)
+  to its memo, from an import to its store, from an attribute name to where
+  the stores type it, from a value to where they document it, and from a
+  `memo:get:` lookup to the memos it covers;
+- references of an attribute name: every filter in the loaded stores that
+  constrains it.
+
+To load other stores, pass `--config=PATH` or `--store=PATH` after `lsp`.
+
+The integrations are in `editors/` in the repository.
+
+| Editor | Highlighting |
+|---|---|
+| VS Code | semantic tokens, with a TextMate grammar as fallback |
+| Neovim 0.11 or later | semantic tokens |
+| Helix | the txtar tree-sitter grammar |
+| Zed | the txtar tree-sitter grammar, with semantic tokens when enabled |
+
+Every editor highlights the content of `…/instructions` entries as
+Markdown: VS Code through its TextMate grammar, the others through the
+`injections.scm` of their tree-sitter setup. The language server's semantic
+tokens cover only the lookups there.
+-- editors.vs-code/pragmas --
+filter=doc=editors/vs-code
+-- editors.vs-code/instructions --
+The extension `agent-memos` in `editors/vscode` adds the language `memo` for
+`*.memo` files. Build and install it:
+
+```console
+$ cd editors/vscode
+$ npm ci
+$ npm run package
+```
+
+Then install the `.vsix` file that this writes with **Extensions: Install from
+VSIX...**.
+
+With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
+`agent-memos/config.yaml` against the [config schema](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#schema).
+-- editors.agent-memospath/pragmas --
+filter=doc=editors/agent-memospath
+-- editors.agent-memospath/instructions --
+`agent-memos.path` sets the `memo` binary that the VS Code extension runs, by
+name on `PATH` or as a path. It defaults to `memo`.
+
+```json
+"agent-memos.path": "/home/u/.local/bin/memo"
+```
+-- editors.agent-memosconfig/pragmas --
+filter=doc=editors/agent-memosconfig
+-- editors.agent-memosconfig/instructions --
+`agent-memos.config` sets the config file whose stores the language server in
+VS Code loads. Empty, the default, selects the default config of `memo`. A
+leading `~` is the home directory. A relative path is relative to the first
+workspace folder.
+
+```json
+"agent-memos.config": "~/.config/agent-memos/config.yaml"
+```
+-- editors.agent-memosargs/pragmas --
+filter=doc=editors/agent-memosargs
+-- editors.agent-memosargs/instructions --
+`agent-memos.args` adds arguments after `memo lsp` in VS Code. It defaults to
+none.
+
+```json
+"agent-memos.args": ["--store=/home/u/.config/agent-memos/go.memo"]
+```
+
+A change to any of the three settings restarts the language server.
+-- editors.neovim/pragmas --
+filter=doc=editors/neovim
+-- editors.neovim/instructions --
+Copy `editors/neovim/memo.lua` into your config as `plugin/memo.lua`. It adds
+the file type `memo` for `*.memo` files and enables `memo lsp` for it, with
+`.git` as the root marker. For Markdown in instructions, also copy
+`editors/neovim/queries/` into your config and put a txtar parser on
+`runtimepath` as `parser/txtar.so` (`tree-sitter build -o txtar.so` in a
+checkout of
+[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar)). To select stores, add arguments to its `cmd`:
+
+```lua
+cmd = { 'memo', 'lsp', '--config=/home/u/.config/agent-memos/config.yaml' },
+```
+-- editors.helix/pragmas --
+filter=doc=editors/helix
+-- editors.helix/instructions --
+1. Merge `editors/helix/languages.toml` into `~/.config/helix/languages.toml`.
+2. Copy `editors/helix/runtime/` to `~/.config/helix/runtime/`.
+3. Fetch and build the grammar:
+
+   ```console
+   $ hx --grammar fetch
+   $ hx --grammar build
+   ```
+-- editors.zed/pragmas --
+filter=doc=editors/zed
+-- editors.zed/instructions --
+In Zed, open **Extensions**, choose **Install Dev Extension** and pick
+`editors/zed`. For semantic tokens on top of the grammar, add this to the
+settings:
+
+```json
+"languages": { "memo": { "semantic_tokens": "combined" } }
+```
+-- install.installing/pragmas --
+filter=doc=install/installing
+-- install.installing/instructions --
+`memo` is a single binary with the embedded stores built in. Put it on `PATH`,
+since agents and editors run it by name.
+-- install.nix/pragmas --
+filter=doc=install/nix
+-- install.nix/instructions --
+The flake of the repository has `memo` as its default package. Add it to your
+profile:
+
+```console
+$ nix profile add github:orbit-online/agent-memos
+```
+
+Or run it once without installing it:
+
+```console
+$ nix run github:orbit-online/agent-memos -- get -- 'topic=memo'
+```
+
+In a NixOS or Home Manager config, add the flake as an input and its package
+to your packages:
+
+```nix
+inputs.agent-memos.url = "github:orbit-online/agent-memos";
+```
+
+```nix
+home.packages = [ inputs.agent-memos.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+```
+-- install.go/pragmas --
+filter=doc=install/go
+-- install.go/instructions --
+Build a static binary from a checkout with Go 1.26.8 or later:
+
+```console
+$ git clone https://github.com/orbit-online/agent-memos
+$ cd agent-memos
+$ CGO_ENABLED=0 go build ./cmd/memo
+```
+
+This writes `memo` to the checkout. Move it to a directory on `PATH`, such as
+`~/.local/bin`.
+-- install.checking-the-install/pragmas --
+filter=doc=install/checking-the-install
+-- install.checking-the-install/instructions --
+`memo check` loads the configured stores and prints their problems. Without a
+config file it loads the [embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md), which have none:
+
+```console
+$ memo check
+$ echo $?
+0
+```
+-- mcp.mcp/pragmas --
+filter=doc=mcp/mcp
+-- mcp.mcp/instructions --
+`memo mcp` serves lookups and store editing over the Model Context Protocol, on
+standard input and output. It loads the stores again on every tool call, so an
+edit takes effect without a restart. The examples on this page use the store
+`example/go` of [Writing a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md).
+-- mcp.connecting-a-client/pragmas --
+filter=doc=mcp/connecting-a-client
+-- mcp.connecting-a-client/instructions --
+Register `memo` with the argument `mcp` as a stdio server. This entry is in the
+`mcpServers` format of a `.mcp.json` file for Claude Code:
+
+```json
+{
+  "mcpServers": {
+    "memo": { "command": "memo", "args": ["mcp", "--config=/home/u/.config/agent-memos/config.yaml"] }
+  }
+}
+```
+
+The `--config` argument is optional. Through MCP, `embed:core` injects no
+`path`. `embed:agent` injects `transport=mcp`.
+-- mcp.lookups/pragmas --
+filter=doc=mcp/lookups
+-- mcp.lookups/instructions --
+- `get`: memo:get:doc=mcp/get
+- `list`: memo:get:doc=mcp/list
+-- mcp.get/pragmas --
+filter=doc=mcp/get
+-- mcp.get/instructions --
+The tool `get` carries out the lookup `memo:get:N`, with N as `notification`.
+It returns the answer that [`memo get`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-get) prints.
+
+```json
+{ "notification": "topic=go activity=coding" }
+```
+-- mcp.list/pragmas --
+filter=doc=mcp/list
+-- mcp.list/instructions --
+The tool `list` carries out the lookup memo:list, or memo:list:N with N as
+`name`. It returns the answer that [`memo list`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-list) prints.
+
+```json
+{ "name": "activity" }
+```
+-- mcp.editing-stores/pragmas --
+filter=doc=mcp/editing-stores
+-- mcp.editing-stores/instructions --
+Four tools edit the store files of the call, under these rules:
+
+1. An edit changes only a store file that the call loads. It creates no file,
+   so a new store needs a file and a config entry first.
+2. No edit changes an embedded store. [`memo dump`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-dump) writes a
+   copy to name in the config instead.
+3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
+   agent can't make `memo` run another program.
+4. An edit is refused when it adds a [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) to the stores.
+5. An edit with a `hash` is refused when the file changed since the `show` that
+   returned the hash.
+6. An edit keeps every other byte of the file, comments and broken lines
+   included.
+
+A tool names its store by the store name, such as `example/go`, or by the path
+that `show` returns as `store`.
+
+An edit that would add a problem returns the problem and writes nothing:
+
+```
+The edit would add problems, so it isn't written:
+pragmas: example/go tests/pragmas:24: filter: unknown operator == at byte 18
+```
+-- mcp.show/pragmas --
+filter=doc=mcp/show
+-- mcp.show/instructions --
+The tool `show` returns the sections of a store that an edit may change, the
+slugs of its memos and the hash of the file. With the argument `memo`, it
+returns that memo instead:
+
+```json
+{ "store": "example/go", "memo": "tests" }
+```
+
+```json
+{
+  "store": "/home/u/.config/agent-memos/go.memo",
+  "name": "example/go",
+  "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a",
+  "memo": "tests",
+  "pragmas": [
+    { "key": "filter", "value": "topic=go activity=coding" },
+    { "key": "after", "value": "errors" }
+  ],
+  "instructions": "Write table-driven tests with t.Run."
+}
+```
+
+Without `memo`, the result has the store sections `properties`, `imports`,
+`types`, `docs` and `static`, the list `memos`, and `locked`: the injector and
+script entries that no edit changes.
+-- mcp.write_memo/pragmas --
+filter=doc=mcp/write_memo
+-- mcp.write_memo/instructions --
+The tool `write_memo` creates or replaces a memo with the given `pragmas`,
+`annotations` and `instructions`. A new memo is placed last in the store. A replaced
+memo keeps its place. `before_memo` or `after_memo` moves the memo next to
+another memo of the store.
+
+```json
+{
+  "store": "example/go",
+  "memo": "naming",
+  "pragmas": [{ "key": "filter", "value": "topic=go activity=coding" }],
+  "instructions": "Name packages in lower case, without underscores.",
+  "before_memo": "tests",
+  "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a"
+}
+```
+
+The result is the hash of the file as written, for the next edit:
+
+```json
+{ "hash": "2b824f7f5727719c884e1c7eb94e1c95bef67cd07debbf53210d610f6b48ec3d" }
+```
+
+`before_memo` and `after_memo` set the place in the file. The pragmas `before`
+and `after` order the memo in answers ([Order memos](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md#order-memos)).
+-- mcp.delete_memo/pragmas --
+filter=doc=mcp/delete_memo
+-- mcp.delete_memo/instructions --
+The tool `delete_memo` removes every entry of a memo.
+
+```json
+{ "store": "example/go", "memo": "naming", "hash": "2b824f7f5727719c884e1c7eb94e1c95bef67cd07debbf53210d610f6b48ec3d" }
+```
+-- mcp.set_store/pragmas --
+filter=doc=mcp/set_store
+-- mcp.set_store/instructions --
+The tool `set_store` replaces store sections with the given items: `properties`,
+`imports`, `types`, `docs` and `static`. A section omitted from the call stays
+as it is. An empty list removes the section. This call changes the
+documentation of `module=github.com/example/api` and keeps the other lines:
+
+```json
+{
+  "store": "example/go",
+  "docs": [
+    { "subject": "topic=go", "text": "Go code and its tooling" },
+    { "subject": "activity=coding", "text": "Writing or changing code" },
+    { "subject": "activity=reviewing", "text": "Reviewing someone else's change" },
+    { "subject": "module", "text": "The Go module of the working directory" },
+    { "subject": "module=github.com/example/api", "text": "The public API server" }
+  ]
+}
+```
+-- mcp.injectors-over-mcp/pragmas --
+filter=doc=mcp/injectors-over-mcp
+-- mcp.injectors-over-mcp/instructions --
+An injector of a call through MCP runs with `MEMO_TRANSPORT=mcp`. From protocol
+version 2026-07-28 on, it also receives the `_meta` object of the tool call as JSON
+in `MEMO_MCP_META`. [Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors) defines both.
+-- problems.problems/pragmas --
+filter=doc=problems/problems
+-- problems.problems/instructions --
+A problem is a fault that `memo` finds in the stores, the config or a call.
+`memo` omits the faulty part and answers from the rest. It reports the problem
+by its name. [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) prints each problem as
+`error: NAME: DETAIL`. An answer prints it as `BROKEN: NAME: DETAIL`, above the
+memos:
+
+```console
+$ memo check --store=go.memo
+error: import: example/go store/imports:5: imports example/team, which isn't loaded
+$ memo get --store=go.memo -- 'topic=go'
+BROKEN: import: example/go store/imports:5: imports example/team, which isn't loaded
+```
+
+The detail names the store, the entry and the line of the fault. The examples
+below show a store file `go.memo` and the output of `memo check`. Under each
+store problem, the first paragraph is the rule from the problem tables of the
+specification.
+-- problems.store-problems/pragmas --
+filter=doc=problems/store-problems
+-- problems.store-problems/instructions --
+These problems are defined by [Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems)
+and, for txtar files, [Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems).
+-- problems.store/pragmas --
+filter=doc=problems/store
+-- problems.store/instructions --
+A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extension-properties)).
+
+**Omitted**: The property. For a missing or broken name, the store as a whole. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+colour=blue
+```
+
+```
+error: store: example/go store/properties:4: unknown key colour
+```
+-- problems.duplicate-store/pragmas --
+filter=doc=problems/duplicate-store
+-- problems.duplicate-store/instructions --
+A store has the same name as one after it in store order ([Memo order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-order)).
+
+**Omitted**: The earlier store. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+With `go-old.memo` and `go.memo` both named `example/go`:
+
+```console
+$ memo check --store=go-old.memo --store=go.memo
+error: duplicate-store: go-old.memo store/properties:1: store example/go is loaded again later
+```
+-- problems.pragmas/pragmas --
+filter=doc=problems/pragmas
+-- problems.pragmas/instructions --
+A broken pragma, including a filter with a problem under the query language ([Query terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)), or a memo property this part doesn't define, other than an extension property.
+
+**Omitted**: The memo. For a broken filter, only that filter is omitted, since the filters of a memo are alternatives. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- errors/pragmas --
+filter=topic=go activity==coding
+\-- errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+```
+
+```
+error: pragmas: example/go errors/pragmas:5: filter: unknown operator == at byte 18
+```
+-- problems.property/pragmas --
+filter=doc=problems/property
+-- problems.property/instructions --
+A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name.
+
+**Omitted**: The property. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- errors/annotations --
+reason=Callers need the context.
+\-- errors/pragmas --
+filter=topic=go activity=coding
+\-- errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+```
+
+```
+error: property: example/go errors/annotations:5: unknown annotation reason
+```
+-- problems.import/pragmas --
+filter=doc=problems/import
+-- problems.import/instructions --
+An import of a name no store has ([Imports](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#imports)).
+
+**Omitted**: Nothing. A qualified memo reference to a store of that name resolves to nothing. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- store/imports --
+team=example/team
+```
+
+```
+error: import: example/go store/imports:5: imports example/team, which isn't loaded
+```
+-- problems.unknown-type/pragmas --
+filter=doc=problems/unknown-type
+-- problems.unknown-type/instructions --
+A type that isn't one of the types of the query language ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)).
+
+**Omitted**: When the store is the last claimant of the attribute name ([Merging stores 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- store/types --
+module=strin
+```
+
+```
+error: unknown-type: example/go store/types:5 module: strin isn't a type
+```
+-- problems.untyped/pragmas --
+filter=doc=problems/untyped
+-- problems.untyped/instructions --
+An attribute from the value sources of a store whose attribute name the store doesn't type ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)).
+
+**Omitted**: The attribute. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- store/values/static --
+module=github.com/example/api
+```
+
+```
+error: untyped: example/go store/values/static:5: a static value of module, which the store doesn't type
+```
+-- problems.retyped/pragmas --
+filter=doc=problems/retyped
+-- problems.retyped/instructions --
+A store types an attribute name differently from the previous store that claims it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).
+
+**Omitted**: Nothing. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+With `go.memo` typing `priority=number` and `team.memo` after it:
+
+```
+\-- store/properties --
+version=1.0
+name=example/team
+\-- store/types --
+priority=string
+```
+
+```console
+$ memo check --store=go.memo --store=team.memo
+error: retyped: example/team store/types:5: priority is string, but number in example/go
+```
+-- problems.redocumented/pragmas --
+filter=doc=problems/redocumented
+-- problems.redocumented/instructions --
+Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).
+
+**Omitted**: Nothing. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+With `go.memo` documenting `topic=go # Go code and its tooling` and
+`team.memo` after it:
+
+```
+\-- store/properties --
+version=1.0
+name=example/team
+\-- store/docs --
+topic=go # The Go language
+```
+
+```console
+$ memo check --store=go.memo --store=team.memo
+error: redocumented: example/team store/docs:5: documents topic=go differently from example/go
+```
+-- problems.injector/pragmas --
+filter=doc=problems/injector
+-- problems.injector/instructions --
+An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).
+
+**Omitted**: For a failure, the attributes of the injector. For a line on standard output, the line. Otherwise nothing. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+The script writes a line without `=`:
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- store/types --
+module=string
+\-- store/values/dynamic --
+unix=go-module
+\-- store/bin/go-module --
+#!/bin/sh
+echo module
+```
+
+```
+error: injector: example/go store/values/dynamic:7 unix: module
+```
+-- problems.refused/pragmas --
+filter=doc=problems/refused
+-- problems.refused/instructions --
+The implementation refuses to run an injector ([Injectors 7](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).
+
+**Omitted**: The attributes of the injector. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+`memo` runs every injector, so it reports no `refused` problem.
+-- problems.cycle/pragmas --
+filter=doc=problems/cycle
+-- problems.cycle/instructions --
+A cycle ([Pragmas 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)).
+
+**Omitted**: Nothing. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- errors/pragmas --
+filter=topic=go
+before=tests
+\-- errors/instructions --
+Wrap errors.
+\-- tests/pragmas --
+filter=topic=go
+before=errors
+\-- tests/instructions --
+Write table-driven tests.
+```
+
+```
+error: cycle: example/go errors/pragmas:4: example/go errors, example/go tests
+```
+-- problems.version/pragmas --
+filter=doc=problems/version
+-- problems.version/instructions --
+The version of the store is missing, isn't of the form `MAJOR.MINOR`, or is one the implementation doesn't support ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)).
+
+**Omitted**: The store. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
+
+The `store/properties` section is missing.
+
+**Omitted**: The store. ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems))
+
+```
+\-- store/properties --
+version=2
+name=example/go
+```
+
+```
+error: version: example/go store/properties:2: malformed version 2
+```
+
+A file without `store/properties`:
+
+```
+\-- errors/instructions --
+Wrap errors.
+```
+
+```
+error: version: go.memo: no store/properties section
+```
+-- problems.utf-8/pragmas --
+filter=doc=problems/utf-8
+-- problems.utf-8/instructions --
+The file isn't UTF-8 ([Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout)).
+
+**Omitted**: The store. ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems))
+
+```
+error: utf-8: go.memo: not UTF-8
+```
+-- problems.entry/pragmas --
+filter=doc=problems/entry
+-- problems.entry/instructions --
+An entry name names neither a section nor a script ([`store/bin/NAME`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storebinname)), or breaks [Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout) other than by appearing more than once.
+
+**Omitted**: The entry. ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- errors/filters --
+topic=go
+```
+
+```
+error: entry: example/go errors/filters:4: names no section
+```
+-- problems.duplicate-entry/pragmas --
+filter=doc=problems/duplicate-entry
+-- problems.duplicate-entry/instructions --
+An entry name appears more than once.
+
+**Omitted**: Nothing. ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- errors/instructions --
+Wrap errors.
+\-- errors/instructions --
+Wrap errors with %w.
+```
+
+```
+error: duplicate-entry: example/go errors/instructions:6: entry appears more than once
+```
+-- problems.duplicate-property/pragmas --
+filter=doc=problems/duplicate-property
+-- problems.duplicate-property/instructions --
+A key that doesn't repeat appears on more than one line ([Key-value 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs)).
+
+**Omitted**: Nothing. ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems))
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+name=example/golang
+```
+
+```
+error: duplicate-property: example/golang store/properties:3: name is stated more than once
+```
+-- problems.problems-of-a-call/pragmas --
+filter=doc=problems/problems-of-a-call
+-- problems.problems-of-a-call/instructions --
+These problems depend on the call as well as the stores.
+-- problems.home/pragmas --
+filter=doc=problems/home
+-- problems.home/instructions --
+A `~` in a `path` value can't be expanded because the home directory is missing
+or isn't an absolute path. Filters with such a value cover no notification
+([`path`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#path)). With this memo in `go.memo`:
+
+```
+\-- errors/pragmas --
+filter=topic=go path=~/src/api/**
+```
+
+```console
+$ HOME= memo check
+error: home: the home directory  can't expand ~
+```
+-- problems.injected/pragmas --
+filter=doc=problems/injected
+-- problems.injected/instructions --
+An injected or static attribute is malformed: it doesn't fit the type of its
+attribute name. `memo` omits the attribute
+([Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)).
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- store/types --
+priority=number
+\-- store/values/static --
+priority=high
+```
+
+```
+error: injected: example/go priority=high
+```
+-- problems.overlaps/pragmas --
+filter=doc=problems/overlaps
+-- problems.overlaps/instructions --
+The check whether a filter overlaps the injected attributes of a call exceeded
+its limit. A `list` answer omits the values of that filter
+([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)). The detail names the memo and the filter:
+
+```
+BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
+```
+-- problems.problems-of-the-config/pragmas --
+filter=doc=problems/problems-of-the-config
+-- problems.problems-of-the-config/instructions --
+- `config`: memo:get:doc=problems/config
+- `read`: memo:get:doc=problems/read
+-- problems.config/pragmas --
+filter=doc=problems/config
+-- problems.config/instructions --
+The config file can't be read or parsed, or has an unknown key. `memo` loads no
+store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).
+
+```console
+$ memo check
+error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
+```
+-- problems.read/pragmas --
+filter=doc=problems/read
+-- problems.read/instructions --
+A store file can't be read, or an `embed:NAME` names no store that `memo`
+ships. `memo` omits the store.
+
+```console
+$ memo check --store=missing.memo
+error: read: missing.memo: no such file or directory
+```
+-- problems.problems-from-injectors/pragmas --
+filter=doc=problems/problems-from-injectors
+-- problems.problems-from-injectors/instructions --
+An injector can report a problem of its own by writing `NAME=PROBLEM DETAIL`
+to standard error. The problem is named PROBLEM
+([Injectors 5](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). This script reports `offline`:
+
+```
+\-- store/values/dynamic --
+unix=go-module
+\-- store/bin/go-module --
+#!/bin/sh
+echo 'module=offline reason' >&2
+```
+
+```
+error: offline: example/go module: reason
+```
+-- stores.embedded-stores/pragmas --
+filter=doc=stores/embedded-stores
+-- stores.embedded-stores/instructions --
+`memo` ships six stores. A config names one as `embed:NAME`. Without a config
+file, `memo` loads all six ([Built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default)).
+`memo dump embed:NAME` prints the source of one.
+
+No edit changes an embedded store. To change one, dump it to a file, edit the
+file, and name the file in the config in its place:
+
+```console
+$ memo dump embed:memos > ~/.config/agent-memos/memos.memo
+```
+
+```yaml
+stores:
+  - embed:core
+  - embed:agent
+  - embed:facets
+  - embed:interface
+  - memos.memo
+  - embed:docs
+```
+-- stores.embedcore/pragmas --
+filter=doc=stores/embedcore
+-- stores.embedcore/instructions --
+The store `memo/core` injects the date, time, working directory and operating
+system of every call. It types and documents these attribute names:
+
+| Name | Type | Example |
+|---|---|---|
+| `date` | `full-date` | `date=2026-10-27` |
+| `time` | `partial-time` | `time=14:05:09` |
+| `datetime` | `date-time`, in UTC | `datetime=2026-10-27T13:05:09Z` |
+| `path` | `path` | `path=/home/u/src/api` |
+| `os` | `string` | `os=linux`, `os=darwin`, `os=windows`, and `os=unix` on every OS but Windows |
+
+A call through MCP has no `path`. A filter on these names selects by time or
+place:
+
+```
+filter=topic=go path=~/src/api/**
+filter=activity=coding date>=2026-11-01
+```
+-- stores.embedagent/pragmas --
+filter=doc=stores/embedagent
+-- stores.embedagent/instructions --
+The store `memo/agent` injects the AI agent that makes the call, its model and
+the transport the call comes through. It types and documents these attribute
+names:
+
+| Name | Type | Example |
+|---|---|---|
+| `agent` | `string` | `agent=claude-code`, `codex`, `gemini-cli`, `opencode`, `crush`, `cline`, `roo-code`, `goose` |
+| `model` | `string` | `model=claude-opus-5-5`, when the agent makes it known |
+| `transport` | `string` | `transport=cli` or `transport=mcp` |
+| `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line |
+
+The injector recognises an agent by the environment variables it sets. It finds
+the model for Claude Code only, on Linux, from the `--model=` option of its
+command line. The injector runs on Linux and macOS, so on Windows the store
+injects nothing.
+-- stores.embedfacets/pragmas --
+filter=doc=stores/embedfacets
+-- stores.embedfacets/instructions --
+The store `memo/facets` types and documents the two attribute names that a
+caller passes to describe its work:
+
+- `topic`: the system, tool or kind of artifact the work is about, such as
+  `topic=go`.
+- `activity`: the kind of work within a topic, named to fit any topic, such as
+  `activity=coding`.
+
+Its memo `facets` loads for `topic=memo`. It tells the agent to list both names
+and to look up the memos for the values that fit its work.
+-- stores.embedinterface/pragmas --
+filter=doc=stores/embedinterface
+-- stores.embedinterface/instructions --
+The store `memo/interface` tells an agent how to use `memo`. Its memos load
+for `topic=memo`:
+
+- `reading`: how to read an answer: scope lines, report lines and listings,
+  and how to look up `memo`'s documentation in [`embed:docs`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embeddocs).
+- `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
+- `mcp`: for `transport=mcp`, how to run a lookup as an MCP tool call and how to
+  edit stores with the [MCP tools](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md).
+
+```console
+$ memo get -- 'topic=memo'
+```
+-- stores.embedmemos/pragmas --
+filter=doc=stores/embedmemos
+-- stores.embedmemos/instructions --
+The store `memo/memos` holds instructions for writing and maintaining memos.
+It documents `topic=memos` and the activities `authoring` and `auditing`. Its
+memos load for `topic=memos`:
+
+- `writing`: rules for writing a memo, for `activity=authoring` or
+  `activity=auditing`.
+- `changing`: how to change existing instructions, for `activity=authoring`.
+- `cleanup`: a procedure to clean up stale memos, for `activity=auditing`.
+
+```console
+$ memo get -- 'topic=memos activity=authoring'
+```
+-- stores.embeddocs/pragmas --
+filter=doc=stores/embeddocs
+-- stores.embeddocs/instructions --
+The store `memo/docs` holds this documentation and the specifications, one memo
+per heading. It types and documents the attribute name `doc`. A memo loads for
+`doc=PAGE/ANCHOR`: the page on this site without `.md` and `encodings/`, and
+the heading's anchor. `doc=cli/memo-lint` is [`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint),
+`doc=spec/txtar/storedocs` is [`store/docs`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs).
+Its instructions are the text up to the next heading. The values of `doc` are
+the table of contents:
+
+```console
+$ memo list -- doc
+$ memo get -- 'doc=config/stores'
+```
+
+`go generate` builds the store from `docs/` and `spec/`.
+-- writing-stores.writing-a-store/pragmas --
+filter=doc=writing-stores/writing-a-store
+-- writing-stores.writing-a-store/instructions --
+This page builds the store `example/go` in the file
+`~/.config/agent-memos/go.memo`. The file is in the txtar encoding. A line
+`-- NAME --` starts the entry NAME, such as `store/properties` or
+`errors/instructions`. The [txtar encoding](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md) defines
+every entry and key.
+-- writing-stores.create-the-file/pragmas --
+filter=doc=writing-stores/create-the-file
+-- writing-stores.create-the-file/instructions --
+Every store has a `store/properties` section with the version of the
+specification and the name of the store:
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+description=Conventions for Go code.
+```
+
+Add the file to the `stores` list of the [config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md), after the
+embedded stores:
+
+```yaml
+stores:
+  - embed:core
+  - embed:agent
+  - embed:facets
+  - embed:interface
+  - embed:memos
+  - embed:docs
+  - go.memo
+```
+
+`memo check` prints nothing while the store has no problems.
+-- writing-stores.add-a-memo/pragmas --
+filter=doc=writing-stores/add-a-memo
+-- writing-stores.add-a-memo/instructions --
+A memo is the entries `SLUG/pragmas` and `SLUG/instructions`. The pragmas hold
+the filters. A memo loads when any one of its filters covers the lookup.
+
+```
+\-- errors/pragmas --
+filter=topic=go activity={coding,reviewing}
+\-- errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+```
+
+`activity={coding,reviewing}` is satisfied by either value. Every constraint of
+a filter has to be satisfied. [Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters) defines the
+notation. [`pragmas`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#pragmas) defines the keys of the
+section.
+
+```console
+$ memo get -- 'topic=go activity=reviewing'
+OK
+
+SCOPE: topic=go activity={coding,reviewing}
+Wrap errors with fmt.Errorf("...: %w", err).
+```
+-- writing-stores.document-the-values/pragmas --
+filter=doc=writing-stores/document-the-values
+-- writing-stores.document-the-values/instructions --
+An agent picks values from `memo list`, so document every attribute name and
+value that a filter of the store uses. `store/docs` has one line per name or
+value, with its documentation after ` # `:
+
+```
+\-- store/docs --
+topic=go           # Go code and its tooling
+activity=coding    # Writing or changing code
+activity=reviewing # Reviewing someone else's change
+```
+
+```console
+$ memo list -- activity
+OK
+
+activity # The kind of work done within a topic, named so it fits any topic
+activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
+activity=auditing # Checking existing work against its rules, without changing it unasked
+activity=coding # Writing or changing code
+activity=reviewing # Reviewing someone else's change
+```
+
+`topic` and `activity` themselves are documented by `embed:facets`.
+-- writing-stores.order-memos/pragmas --
+filter=doc=writing-stores/order-memos
+-- writing-stores.order-memos/instructions --
+An answer orders memos by scope, broader scopes first, then in store order.
+Within a store, memos are ordered by the position of their `instructions`
+entries. The pragmas `before` and `after` place one memo relative to another:
+
+```
+\-- tests/pragmas --
+filter=topic=go activity=coding
+after=errors
+\-- tests/instructions --
+Write table-driven tests with t.Run.
+```
+
+`after=team/errors` names the memo `errors` of the store imported as `team` in
+`store/imports`. [Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order) defines the order of an answer.
+-- writing-stores.inject-an-attribute/pragmas --
+filter=doc=writing-stores/inject-an-attribute
+-- writing-stores.inject-an-attribute/instructions --
+A store can add attributes to every lookup through an injector: a program whose
+output lines are attributes. This one injects the Go module of the working
+directory:
+
+```
+\-- store/types --
+module=string
+\-- store/docs --
+module                        # The Go module of the working directory
+module=github.com/example/api # The API server
+\-- store/values/dynamic --
+unix=go-module
+\-- store/bin/go-module --
+#!/bin/sh
+go list -m 2>/dev/null | sed 's/^/module=/'
+exit 0
+\-- api/pragmas --
+filter=topic=go module=github.com/example/api
+\-- api/instructions --
+Run `make generate` after changing the OpenAPI spec.
+```
+
+`store/types` types `module`. A store has to type every attribute name it
+injects ([`untyped`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#untyped)). `store/values/dynamic` names the
+program per operating system. The injector `unix` runs on Linux and macOS.
+`store/bin/go-module` is a script that the injector runs. `memo` gives an
+injector 5 seconds and 1 MiB of output per stream. An injector that exceeds
+either fails with the problem [`injector`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#injector).
+
+In a checkout of the module, the `api` memo loads without the agent naming the
+module:
+
+```console
+$ cd ~/src/api
+$ memo get -- 'topic=go activity=coding'
+OK
+
+SCOPE: topic=go
+Run `make generate` after changing the OpenAPI spec.
+
+SCOPE: topic=go activity={coding,reviewing}
+Wrap errors with fmt.Errorf("...: %w", err).
+
+SCOPE: topic=go activity=coding
+Write table-driven tests with t.Run.
+```
+
+Scopes show only the attributes the caller passes.
+[Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors) defines the environment and the output of
+an injector.
+-- writing-stores.the-whole-store/pragmas --
+filter=doc=writing-stores/the-whole-store
+-- writing-stores.the-whole-store/instructions --
+```
+\-- store/properties --
+version=1.0
+name=example/go
+description=Conventions for Go code.
+\-- store/types --
+module=string
+\-- store/docs --
+topic=go                      # Go code and its tooling
+activity=coding               # Writing or changing code
+activity=reviewing            # Reviewing someone else's change
+module                        # The Go module of the working directory
+module=github.com/example/api # The API server
+\-- store/values/dynamic --
+unix=go-module
+\-- store/bin/go-module --
+#!/bin/sh
+go list -m 2>/dev/null | sed 's/^/module=/'
+exit 0
+\-- errors/pragmas --
+filter=topic=go activity={coding,reviewing}
+\-- errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+\-- tests/pragmas --
+filter=topic=go activity=coding
+after=errors
+\-- tests/instructions --
+Write table-driven tests with t.Run.
+\-- api/pragmas --
+filter=topic=go module=github.com/example/api
+\-- api/instructions --
+Run `make generate` after changing the OpenAPI spec.
+```
+-- writing-stores.check-before-committing/pragmas --
+filter=doc=writing-stores/check-before-committing
+-- writing-stores.check-before-committing/instructions --
+Run `memo check` and `memo lint` before you commit a store. `memo check` prints
+the [problems](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md). `memo lint` prints the likely mistakes, those of
+the embedded stores included, so filter its output by the store name:
+
+```console
+$ memo check
+$ memo lint | grep example/go
+```
+
+In CI, `--format=github` annotates the store file in the pull request
+([`--format`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#-format)).
+-- spec.memo.memo-specification/pragmas --
+filter=doc=spec/memo/memo-specification
+-- spec.memo.memo-specification/instructions --
+Status: draft. This spec is normative: an implementation that disagrees with it
+is wrong. A rule is stated in the indicative. The word "may" grants a
+permission. Text labelled Informative states no requirement. A word set in bold
+is defined there and has that meaning throughout this spec.
+-- spec.memo.query-language/pragmas --
+filter=doc=spec/memo/query-language
+-- spec.memo.query-language/instructions --
+- Query terminology: memo:get:doc=spec/memo/query-terminology
+- Deviations from the literature: memo:get:doc=spec/memo/deviations-from-the-literature
+- Query requirements: memo:get:doc=spec/memo/query-requirements
+- Filters: memo:get:doc=spec/memo/filters
+- Types: memo:get:doc=spec/memo/types
+- Notifications: memo:get:doc=spec/memo/notifications
+- Matching: memo:get:doc=spec/memo/matching
+- Lookups: memo:get:doc=spec/memo/lookups
+- Extensions: memo:get:doc=spec/memo/extensions
+-- spec.memo.query-terminology/pragmas --
+filter=doc=spec/memo/query-terminology
+-- spec.memo.query-terminology/instructions --
+Each memo has filters. A memo applies to a call when it covers the notification
+of the call ([Covers](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers)).
+
+- **Attribute**: an attribute name and a value, written `NAME=VALUE`.
+- **Attribute name**: what an attribute is called (`topic`, `date`). A
+  notification may have several attributes with the same attribute name.
+- **Call**: a request to an implementation, made by a **caller**.
+- **Transport**: the means by which a call reaches the implementation and its
+  answer reaches the caller (a command line, a tool call). A transport transmits
+  bytes. Some transports can't transmit every byte.
+- **Notification**: a set of attributes with concrete values that filters are
+  matched against.
+- **Memo**: instructions together with the filters that select them.
+- **Filter**: a list of constraints.
+- **Constraint**: an attribute name, an operator and a value (`topic=memos`,
+  `topic!=finance`, `date>=2026-10-01`).
+- **Covers**: a filter covers a notification when the notification satisfies it
+  ([Covers](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers)).
+- **Overlaps**: a filter overlaps a notification when it covers some completion
+  of the notification ([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)).
+- **Lookup**: a request written in an instruction, of two kinds
+  ([Lookups](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups)): listing possible attribute names or values, and
+  requesting the memos that cover a notification.
+- **Alternatives**: things of which one is enough: the values of an `=` set
+  constraint, the filters of a memo, or the attributes in a notification with
+  the same attribute name ([Covers](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers)).
+- **Problem**: a fault the implementation finds while answering a call. A
+  problem has a name and a detail that locates the fault. A problem in a filter
+  is the problem `pragmas` ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems)).
+
+There are two kinds of attributes, which differ in what they describe.
+
+- **Classification**: what an instruction is about. The attribute name of a
+  classification attribute is a **facet**, its value a **term**, the attribute a
+  **focus** (plural **foci**): `topic=memos`, `activity=coding`. Facets are
+  open: a memo may introduce one without a registry.
+- **Situation**: where and when an instruction is delivered, independent of what
+  it is about,[^dey] such as `arch`, `path` or `date`.
+
+Nothing in the query language depends on the line between the two.
+
+Attributes also differ in their source:
+
+- **Explicit**: passed by the caller (`topic=memos`, `hook=startup`,
+  `path=~/src/app`).
+- **Injected**: added by the implementation, without the caller naming them
+  (`date=2026-10-25`, `model=claude-opus-5-5`).
+
+The store model specifies which attributes are injected into a call and how they
+combine with its explicit attributes ([Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).
+
+The two distinctions are independent: an attribute of either kind may be
+explicit or injected.
+-- spec.memo.deviations-from-the-literature/pragmas --
+filter=doc=spec/memo/deviations-from-the-literature
+-- spec.memo.deviations-from-the-literature/instructions --
+Informative. The matching model is borrowed from content-based filtering in the
+Siena event notification service.[^siena] The words facet and focus are borrowed
+from [faceted
+classification](https://en.wikipedia.org/wiki/Faceted_classification).[^ranganathan]
+
+1. A focus is `NAME=VALUE`. In Ranganathan's facet analysis a focus is the
+   value, one division within a facet. His foci are drawn from schedules that
+   belong to one facet, so the facet is implied. Values here repeat across
+   facets, so the attribute name is written.[^raghavan] The value alone is a
+   term. In the facet analysis of the Classification Research Group, a term is
+   what is sorted into facets.[^isko]
+2. Facets are open, so they are not collectively exhaustive.
+-- spec.memo.query-requirements/pragmas --
+filter=doc=spec/memo/query-requirements
+-- spec.memo.query-requirements/instructions --
+Informative. Why the language is shaped the way it is. Each requirement names
+the rules that follow from it.
+
+1. **Familiar notation.** Filters and notifications use notation that people and
+   agents already know. Instructions on the notation only confirm existing
+   expectations. ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters), [Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types).)
+2. **Portability.** Instructions written for one implementation work in another,
+   whatever format it stores them in. ([Lookups](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups),
+   [Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions).)
+3. **Locality.** A memo states only the conditions that are relevant to its
+   instruction. ([Covers 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers): attributes a filter doesn't constrain are
+   ignored.)
+4. **Open vocabulary.** Facets and injected attributes can be added without a
+   registry. A new attribute never stops memos written before it from matching.
+   ([Query terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology), [Covers 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers).)
+5. **Gating on demand.** A filter that constrains a facet can only cover
+   notifications containing that facet. ([Covers 4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers).)
+6. **No combinatorial writing.** Neither a memo nor a call spells out
+   combinations. Alternatives within an attribute name are written as a set
+   constraint. Alternatives across attribute names are written as separate
+   filters. A notification lists each attribute once. ([Covers 1, 3 and
+   4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers).)
+7. **Monotonicity.** Adding an attribute to a notification never removes a memo
+   that would otherwise be covered. No operator tests for the absence of a
+   value. ([Covers 3 and 4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers).) Overlaps is not monotone, by design: a
+   notification with more attributes has fewer completions.
+8. **Union.** The memos that cover a notification are the union of the memos
+   that cover each of its single-valued notifications, so results for each
+   attribute can be computed independently and combined. ([Covers 3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers).)
+9. **Could apply as well as applies.** The language answers whether a memo
+   overlaps a notification, as well as whether it covers it.
+   ([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps).)
+10. **Versions.** Every filter, notification and lookup is read at a known
+    version, so a change to the language has a source and a target version.
+    ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions).)
+-- spec.memo.filters/pragmas --
+filter=doc=spec/memo/filters
+-- spec.memo.filters/instructions --
+The grammar below, in [ABNF](https://www.rfc-editor.org/rfc/rfc5234), defines a
+filter. The terminal values of the grammar are bytes.
+
+```abnf
+filter     = constraint *( 1*WSP constraint )
+constraint = name operator value
+name       = 1*namechar
+namechar   = %x00-08 / %x0B-1F / %x22-29 / %x2B / %x2D-3B
+           / %x40-5A / %x5E-5F / %x61-7A / %x7C / %x7E-FF
+           ; any byte but HTAB LF SP ! * , < = > ? [ \ ] ` { }
+operator   = "!=" / "<=" / ">=" / "=" / "<" / ">"
+value      = set / ( first *( char / escape / glob ) )
+first      = namechar / %x60 / escape / glob
+set        = "{" [ item *( "," item ) ] "}"
+item       = 1*( char / escape / glob )
+char       = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
+           / %x5E-7A / %x7C / %x7E-FF
+           ; any byte but HTAB LF SP * , ? [ \ ] { }
+escape     = "\" ( %x00-09 / %x0B-FF )
+glob       = "*" / "?"
+```
+
+A value that the `value` rule matches is in **filter notation**.
+
+- Notation is never ambiguous: a byte is escaped wherever it would otherwise be
+  read with its meaning.
+- The reserved bytes are line feed, `[`, `]` and the bytes the notation uses:
+  - space and tab separate constraints;
+  - a line feed is never part of a filter;
+  - `=`, `!`, `<` and `>` form operators;
+  - `\`, `,`, `{`, `}`, `*` and `?` have a meaning in values;
+  - `[` and `]` have no meaning yet, so a value escapes them.
+
+  Every other byte, control characters included, is literal.
+- An attribute name has no escapes, so it contains none of the reserved bytes
+  and no backtick ([Lookups 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups)).
+- The operator is the longest sequence of `!`, `=`, `<` and `>` bytes right
+  after the attribute name. An operator other than the six is a problem
+  (`a<>b`). A value that starts with one of those bytes escapes it (`a<\=b`).
+  After its first byte, a value may contain them.
+- In a value, a backslash makes the next byte literal. There is no quoting.
+- Reading a value consumes its escapes and set syntax (`\`, `{`, `,` and `}`).
+  Each remaining byte is **literal** or **special**: an unescaped byte with a
+  meaning in values is special, and every other byte is literal. Two values that
+  aren't sets **read the same** when, after reading, their bytes are the same
+  and the same bytes are special in both. For example, `rel\ease` and `release`
+  read the same, and so do `rel\ease*` and `release*`. `a\*` and `a*` don't read
+  the same.
+- To compare a set with a value that isn't a set, the value is read as a set
+  whose only member is that value. Two sets read the same when each member of
+  either set reads the same as some member of the other. For example, `{a}`,
+  `{a,a}` and `a` read the same.
+- Braces only ever form a set, and only as the whole value. A brace anywhere
+  else must be escaped. A value is never empty: `NAME=` is a problem. A set may
+  be empty: an `=` constraint with the empty set (`NAME={}`) can't be satisfied.
+- A special `*` or `?` makes a value a glob ([Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types)).
+-- spec.memo.types/pragmas --
+filter=doc=spec/memo/types
+-- spec.memo.types/instructions --
+Values are typed: `string`, `path`, `boolean`, `number`, `version`, and the
+**date and time types** `full-date`, `partial-time` and `date-time`. The section
+of each type defines its form, when two of its values are equal, and, where the
+type has them, its order and its globs.
+
+In a call, every attribute name has exactly one type. The store model specifies
+how types are assigned ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing), [Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).
+
+A value **fits** a type when, as read ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)), it has the form the
+section of the type defines. A value in a filter that doesn't fit the type of
+its attribute name is a problem. In a set, each member is checked separately. In
+a notification, such a value makes its attribute malformed ([Notifications
+3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)).
+
+A constraint with the operator `<`, `<=`, `>` or `>=` is an **ordering
+constraint**. The **ordered** types are `number`, `version` and the date and
+time types. An ordering constraint is a problem when its attribute name has a
+type that isn't ordered or its value is a set.
+
+When a constraint is checked ([Covers](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#covers)), each value is first read
+([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)). The values are then compared by the equality of their
+type, or, in an ordering constraint, by the order of their type.
+
+A value that contains a special `*` or `?` is a **glob**. A glob always matches
+the whole value: `go*` doesn't match `ago`. `string` and `path` allow globs, and
+their sections define how a glob matches. A value of any other type that is a
+glob, and a glob in an ordering constraint, are problems.
+-- spec.memo.string/pragmas --
+filter=doc=spec/memo/string
+-- spec.memo.string/instructions --
+Every value fits `string`. Two `string` values are equal when their bytes are.
+
+A special `*` matches any sequence of bytes, the empty one included, and a
+special `?` matches one byte.
+-- spec.memo.path/pragmas --
+filter=doc=spec/memo/path
+-- spec.memo.path/instructions --
+A `path` value is absolute: it starts with `/`, or is `~` or starts with `~/`.
+It has no trailing `/` (except `/` itself) and no empty, `.` or `..` elements.
+Symlinks aren't resolved. Special bytes count as literal bytes when a filter
+value is checked against this form: `~/src/**` fits `path`, `src/*` doesn't.
+
+A leading `~` denotes the home directory of the environment the implementation
+runs in. The home directory is used as found, with every trailing `/` removed.
+Before matching, the implementation replaces the leading `~` of every `path`
+value in a filter or notification, as read ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)), with the home
+directory: `~/src` becomes `/home/u/src`, and `~` becomes `/home/u`. When the
+implementation finds no home directory, or one that doesn't start with `/` or
+doesn't have the form of the `path` type, a call with a `path` value starting
+with `~` has the problem `home`. In such a call, a filter with a `path` value
+starting with `~` covers and overlaps no notification, and a single-valued
+notification with such an attribute satisfies no constraint on its attribute
+name.
+
+Two `path` values are equal when their bytes are.
+
+A special `*` or `?` matches as in a `string` value but never matches `/`. A
+trailing `/**` matches the directory itself (`/` for `/**`) and everything
+inside it, at any depth. `/**/` matches zero or more directories. Any other `**`
+is two `*`. A leading `.` is matched like any other byte.
+-- spec.memo.boolean/pragmas --
+filter=doc=spec/memo/boolean
+-- spec.memo.boolean/instructions --
+The values that fit `boolean` are `true` and `false`. Two `boolean` values are
+equal when their bytes are.
+-- spec.memo.number/pragmas --
+filter=doc=spec/memo/number
+-- spec.memo.number/instructions --
+A value fits `number` when it matches this ABNF over bytes, as in
+[Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters):
+
+```abnf
+number     = [ "-" ] int [ frac ]
+int        = "0" / ( %x31-39 *DIGIT )
+frac       = "." 1*DIGIT
+```
+
+`number` values are equal and ordered as the decimals they denote, without
+rounding: `0.1` equals `0.10`, and `-0` equals `0`.
+-- spec.memo.version/pragmas --
+filter=doc=spec/memo/version
+-- spec.memo.version/instructions --
+Every value fits `version`. Two `version` values are ordered in parts:
+
+1. The **build metadata** of a value starts at the first `+` of the value and is
+   ignored. Before it, the first `-` ends the **release** and starts the
+   **pre-release**. A value without a `-` there has no pre-release.
+2. The release and the pre-release are each split at every `.` into
+   **components**.
+3. A component is a sequence of **runs**, each a longest sequence of digits (`0`
+   to `9`) or of other bytes. Two components are compared run by run, from the
+   start:
+   - two digit runs are compared as integers, leading zeros ignored;
+   - two other runs are compared byte by byte, and a run that is a prefix of the
+     other sorts first;
+   - a digit run sorts before any other run (`5` before `latest`).
+
+   When every pair of runs is equal, the component with fewer runs sorts first
+   (`5` before `5a`).
+4. Two releases are compared component by component. A missing component counts
+   as `0`, so `5.5` equals `5.5.0`.
+5. When two values have equal releases, one with a pre-release sorts first. Two
+   pre-releases are compared component by component as in 3. In a pre-release, a
+   missing component sorts first (`rc` before `rc.1`).
+
+Two `version` values are equal when neither sorts before the other.
+-- spec.memo.date-and-time-types/pragmas --
+filter=doc=spec/memo/date-and-time-types
+-- spec.memo.date-and-time-types/instructions --
+The date and time types are written as the rules of the same names in [RFC
+3339](https://www.rfc-editor.org/rfc/rfc3339#section-5.6), with no extensions.
+A value fits only when it names a date or time that exists.
+
+| type | example |
+|---|---|
+| `full-date` | `2026-10-15` |
+| `partial-time` | `22:00:00` |
+| `date-time` | `2026-10-15T07:00:00Z`, `2026-10-15T09:00:00+02:00` |
+
+- `T` and `Z` are upper case. `T` is never replaced by a space.
+- A value with seconds of `60` or the offset `-00:00` doesn't fit its type.
+- A `full-date` or a `partial-time` is local, in a timezone the query language
+  doesn't specify.
+
+A `full-date` value is equal to another when their bytes are. A `partial-time`
+value is equal to another when they are the same time, so trailing zeros in
+fractional seconds don't count (`22:00:00` is `22:00:00.0`). A `date-time` value
+is equal to another when they name the same instant (`2026-10-15T07:00:00Z` is
+`2026-10-15T09:00:00+02:00`).
+
+The earlier value sorts first: a `full-date` by its date, a `partial-time` by
+its time of day, a `date-time` by its instant.
+
+With `date` of type `full-date`, a memo valid from one date until another has
+the filter `date>=2026-10-01 date<=2026-12-31`. With `time` of type
+`partial-time`, a memo valid from 22:00 until 06:00 has two filters:
+
+```
+time>=22:00:00
+time<06:00:00
+```
+-- spec.memo.notifications/pragmas --
+filter=doc=spec/memo/notifications
+-- spec.memo.notifications/instructions --
+A call passes a notification as a **written notification**, which the
+implementation reads. The grammar below, in ABNF over bytes as in
+[Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters), defines a written notification:
+
+```abnf
+written    = wattr *( 1*WSP wattr )
+wattr      = name "=" wfirst *( wchar / escape )
+wfirst     = namechar / escape
+wchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
+           / %x5E-5F / %x61-7A / %x7C / %x7E-FF
+           ; any byte but HTAB LF SP * , ? [ \ ] ` { }
+```
+
+The **written attributes** of a written notification are its longest sequences
+of bytes without an unescaped space or tab. In a value, a backslash makes the
+next byte literal. Reading a written attribute consumes its escapes and yields
+an attribute: the attribute name and the bytes of its value, every byte literal.
+
+The **raw form** of an attribute is its attribute name, `=`, and the bytes of
+its value, every byte literal.
+
+The implementation defines how a call passes the written notification through
+each transport. A transport that can't transmit a byte of a written attribute
+still passes the attribute on, as malformed (3).
+
+1. The attribute name of a written attribute is its longest leading sequence of
+   bytes that `namechar` matches. The operator is read as in a filter
+   ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)). In a notification, the operator is `=`.
+2. A notification is a set: an attribute listed twice counts once.
+3. An attribute is **malformed** when its written attribute doesn't match
+   `wattr` (`topic==a`, `topic!=a`, `topic=`), its value doesn't fit the type of
+   its attribute name, or its written attribute contains a byte the transport
+   can't transmit. The implementation omits a malformed attribute. It reports a
+   malformed explicit attribute ([Reports 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#reports)). It reports every
+   malformed injected attribute as the problem `injected`, whether or not the
+   attribute would have been part of the notification ([Merging stores 2 and
+   4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). The detail names the store that injected the attribute,
+   then the attribute in raw form.
+-- spec.memo.matching/pragmas --
+filter=doc=spec/memo/matching
+-- spec.memo.matching/instructions --
+- Covers: memo:get:doc=spec/memo/covers
+- Overlaps: memo:get:doc=spec/memo/overlaps
+-- spec.memo.covers/pragmas --
+filter=doc=spec/memo/covers
+-- spec.memo.covers/instructions --
+1. A memo covers a notification when any of its filters does.
+2. A filter covers a notification when the notification satisfies every
+   constraint in it.
+3. The **single-valued notifications** of a notification are the notifications
+   that keep exactly one of its attributes for each attribute name. A filter
+   covers a notification when it covers one of them.
+4. A single-valued notification satisfies a constraint when:
+   - `NAME=VALUE`: its attribute NAME has VALUE.
+   - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
+   - `NAME={A,B}`: its attribute NAME has one of the values in the set.
+   - `NAME!={A,B}`: it has an attribute NAME, and its value is none of the
+     values in the set.
+   - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for ordered
+     types: its attribute NAME compares so with VALUE.
+
+   `NAME={A,B}` and `NAME!={A,B}` are **set constraints**.
+-- spec.memo.overlaps/pragmas --
+filter=doc=spec/memo/overlaps
+-- spec.memo.overlaps/instructions --
+1. A **completion** of a single-valued notification is the notification with
+   zero or more attributes added. Each added attribute has an attribute name the
+   notification has none of, and a value a notification can have for that
+   attribute name.
+2. A filter overlaps a notification when it covers some completion of one of the
+   single-valued notifications of the notification. A memo overlaps a
+   notification when any of its filters does.
+3. The implementation may limit the work of checking whether a filter overlaps a
+   notification. A filter whose check exceeds that limit isn't listed, and the
+   answer has the problem `overlaps`.
+
+For example, the filter `topic=memos activity=coding` overlaps the notification
+`topic=memos`, and the filter `topic=nix activity=coding` doesn't.
+-- spec.memo.lookups/pragmas --
+filter=doc=spec/memo/lookups
+-- spec.memo.lookups/instructions --
+A lookup is written in an instruction, which is free-form text in any format.
+The grammar below, in ABNF over bytes as in [Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters), defines a
+lookup. In it, `%s"..."` denotes a case-sensitive string ([RFC
+7405](https://www.rfc-editor.org/rfc/rfc7405)):
+
+```abnf
+lookup     = %s"`memo:" ( list / get ) "`"
+list       = %s"list" [ ":" name ]
+get        = %s"get:" written
+```
+
+`name` is the rule of [Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters), and `written` the rule of
+[Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications).
+
+Only text in an instruction that matches `lookup` is a lookup.
+
+1. The backticks delimit the lookup. A backtick (0x60) appears inside a lookup
+   only escaped, in a value: attribute names contain none.
+2. `` `memo:get:N` `` requests the memos that cover the notification of a call
+   whose explicit attributes are N. N is a written notification
+   ([Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)), read as the notification of a call is
+   read.
+3. `` memo:list `` requests the attribute names a caller passes to find memos,
+   each with its type: every attribute name any listed filter (4) constrains,
+   except the attribute names of the call's injected attributes.
+
+   `` memo:list:N `` requests the type of N and the values any listed filter
+   names for N.
+4. The **listed filters** are the filters that overlap the notification whose
+   attributes are the injected attributes of the call.
+5. The values a filter names for N are the values of its constraints on N,
+   whatever their operator. A set constraint names its members. A glob is listed
+   as a pattern: any value it matches can be passed.
+-- spec.memo.extensions/pragmas --
+filter=doc=spec/memo/extensions
+-- spec.memo.extensions/instructions --
+An attribute name that starts with `@` (0x40) is reserved for extensions. An
+extension may define its type, its values and how it matches. The query language
+defines none.
+
+1. When the implementation has no extension for an `@` attribute name, a filter
+   that constrains that attribute name never overlaps a notification.
+2. A notification attribute with such an attribute name is valid.
+-- spec.memo.store-model/pragmas --
+filter=doc=spec/memo/store-model
+-- spec.memo.store-model/instructions --
+- Store terminology: memo:get:doc=spec/memo/store-terminology
+- Encodings: memo:get:doc=spec/memo/encodings
+- Principle: memo:get:doc=spec/memo/principle
+- Store properties: memo:get:doc=spec/memo/store-properties
+- Memo properties: memo:get:doc=spec/memo/memo-properties
+- Extension properties: memo:get:doc=spec/memo/extension-properties
+- Memo references: memo:get:doc=spec/memo/memo-references
+- Memo order: memo:get:doc=spec/memo/memo-order
+- Merging stores: memo:get:doc=spec/memo/merging-stores
+- Store problems: memo:get:doc=spec/memo/store-problems
+- Linting: memo:get:doc=spec/memo/linting
+-- spec.memo.store-terminology/pragmas --
+filter=doc=spec/memo/store-terminology
+-- spec.memo.store-terminology/instructions --
+- **Store**: zero or more memos and the properties of the store ([Store
+  properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-properties)).
+- **Slug**: the name of a memo, unique within its store.
+- **Pragma**: a property of a memo that an implementation acts on: its filters,
+  its place relative to other memos, whether it is enabled.
+- **Annotation**: a property of a memo for the people and tools maintaining it.
+- **Memo reference**: how a memo or a store names a memo ([Memo
+  references](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-references)).
+- **Encoding**: a form stores are stored in, such as txtar
+  ([encodings/txtar.md](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md)).
+- **Blank line**: a line that is empty or contains only spaces (0x20) and tabs
+  (0x09).
+- **Line ending**: a line feed (0x0A), together with one carriage return (0x0D)
+  right before it, if there is one.
+-- spec.memo.encodings/pragmas --
+filter=doc=spec/memo/encodings
+-- spec.memo.encodings/instructions --
+An encoding maps every part of this model to its own form. It conforms to every
+rule of this part. It may add rules of its own.
+
+A store that is valid in one encoding has the same meaning in every other
+encoding that can store it.
+-- spec.memo.principle/pragmas --
+filter=doc=spec/memo/principle
+-- spec.memo.principle/instructions --
+The rules of this part reject a store, or a part of one, only for what is
+ambiguous or harmful. What is merely pointless, such as a memo with no filters,
+is valid. The rules of an encoding reject only on the same grounds.
+-- spec.memo.store-properties/pragmas --
+filter=doc=spec/memo/store-properties
+-- spec.memo.store-properties/instructions --
+| Property | Required | Value |
+|---|---|---|
+| version | yes | The version the store is written for ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)). |
+| name | yes | The name of the store. |
+| description | no | What the store contains, as prose. |
+| imports | no | Zero or more imports ([Imports](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#imports)). |
+| types | no | Zero or more types of attribute names ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)). |
+| documentation | no | Documentation of attribute names and values ([Documentation](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#documentation)). |
+| static values | no | Zero or more attributes ([Value sources](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#value-sources)). |
+| injectors | no | Zero or more of the injectors `linux`, `darwin`, `windows`, `unix` and `default` ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). |
+| scripts | no | Zero or more named files an injector can run ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). |
+-- spec.memo.name/pragmas --
+filter=doc=spec/memo/name
+-- spec.memo.name/instructions --
+The name identifies the store. Nothing resolves it to a location. Two stores
+with the same name are a problem ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems),
+`duplicate-store`): the later one replaces the earlier one.
+
+A name is one or more bytes other than line feed (0x0A) and carriage return
+(0x0D). Two names are the same when their bytes are.
+-- spec.memo.imports/pragmas --
+filter=doc=spec/memo/imports
+-- spec.memo.imports/instructions --
+An import names another store by its name. An import of a name no store has is a
+problem ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems), `import`).
+-- spec.memo.typing/pragmas --
+filter=doc=spec/memo/typing
+-- spec.memo.typing/instructions --
+A type assigns an attribute name one of the types of the query language
+([Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types)). A type that isn't one of them is a problem ([Store
+problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems), `unknown-type`). A store types an attribute name at
+most once. A store that types an attribute name claims it ([Merging
+stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)): its injected attributes replace those of earlier
+stores, also when it has none.
+
+When the value sources of a store ([Value sources](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#value-sources)) yield an
+attribute with an attribute name the store doesn't type, that attribute is a
+problem ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems), `untyped`).
+
+An attribute name that starts with `@` has no type in a store: an extension that
+defines it may assign one ([Extensions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extensions)). An attribute with such an
+attribute name is never `untyped`.
+-- spec.memo.documentation/pragmas --
+filter=doc=spec/memo/documentation
+-- spec.memo.documentation/instructions --
+A store documents an attribute name or a value of one with one line of prose.
+
+1. A store may document an attribute name that starts with `@`
+   ([Extensions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extensions)), or its values, like any other.
+2. Documentation contains no line feed (0x0A) or carriage return (0x0D).
+3. A store documents an attribute name at most once, and values that read the
+   same ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)) at most once.
+4. A value is in filter notation ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)), so it may be a glob or a
+   set. The documentation of a set documents each of its members separately.
+5. The documentation of a value documents the value it is written as
+   ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)): the documentation of `repo=example/*` documents the
+   glob, not the repos it matches.
+-- spec.memo.value-sources/pragmas --
+filter=doc=spec/memo/value-sources
+-- spec.memo.value-sources/instructions --
+A store has two value sources: its static values and its injectors
+([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). The injected attributes of a store are every
+attribute from either of them.
+
+- A **static value** is an attribute written in the store.
+- An **injector** is a program and its arguments, which the implementation runs
+  to obtain attributes ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).
+-- spec.memo.injectors/pragmas --
+filter=doc=spec/memo/injectors
+-- spec.memo.injectors/instructions --
+A store may have an injector for each of these names, from most to least
+specific: `linux`, `darwin` (macOS) or `windows`, then `unix` (every operating
+system but Windows), then `default` (any operating system). The implementation
+runs the most specific injector the store has that applies to its operating
+system.
+
+1. An injector names its program. When the store has a script with that program
+   name, the program is the script. Otherwise it is the program the operating
+   system finds for that name as a command. A store has zero or more scripts,
+   each a named file.
+
+   The implementation runs the program without a shell. It runs in the working
+   directory of the implementation, with standard input empty.
+2. The injector inherits the environment of the implementation, with these
+   variables added:
+   - `MEMO_TRANSPORT`: the transport the call came through ([Query
+     terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)), `cli` for a command line and `mcp` for
+     the Model Context Protocol. The implementation names any other transport.
+   - `MEMO_MCP_META`: for a call through the Model Context Protocol at protocol
+     version 2026-07-28 or later, the `_meta` object of the call as JSON, when
+     the call has one. Otherwise the environment of the injector has no
+     `MEMO_MCP_META`.
+   - `MEMO_BIN`: the directory that holds the scripts of the store, each as an
+     executable file named by the name of the script.
+3. The injector writes its attributes to standard output, one line each, in raw
+   form ([Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)). A line ending ([Store
+   terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-terminology)) is not part of the attribute. A blank line
+   ([Store terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-terminology)) is skipped.
+4. A line without `=`, or with an attribute name the query language can't read
+   ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters), `name`), is the problem `injector`, with the line as
+   its detail. Without an extension that defines its attribute name, a line
+   whose attribute name starts with `@` is ignored and not reported.
+5. A line on standard error is a **problem line** when it is `NAME=PROBLEM`,
+   optionally followed by a space and DETAIL. NAME is an attribute name
+   ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters), `name`). PROBLEM is one or more bytes other than space
+   (0x20). A problem line is the problem PROBLEM, with a detail that names the
+   store, NAME and DETAIL. Any other text on standard error is one `injector`
+   problem with that text as its detail, also when the injector succeeds.
+6. An injector **fails** when it exits with a status other than zero, when it
+   can't start, when it runs past the time limit of the implementation, or when
+   it writes more than the output limit of the implementation. The
+   implementation defines the time limit and the output limit. A failed injector
+   injects no attributes, not even those it wrote. Its failure is the problem
+   `injector`, with a detail that says why.
+7. The implementation may refuse to run an injector of a store. A refused
+   injector injects no attributes. Each refusal is the problem `refused`. A
+   refusal never depends on the name of a store, since any store can have any
+   name.
+-- spec.memo.memo-properties/pragmas --
+filter=doc=spec/memo/memo-properties
+-- spec.memo.memo-properties/instructions --
+A memo has a slug, pragmas, annotations and instructions. Its filters are its
+`filter` pragmas ([Pragmas](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)).
+-- spec.memo.slug/pragmas --
+filter=doc=spec/memo/slug
+-- spec.memo.slug/instructions --
+A slug is one or more bytes other than `/` (0x2F), line feed (0x0A) and carriage
+return (0x0D). Two slugs are the same when their bytes are. An encoding may
+restrict slugs further.
+-- spec.memo.pragmas/pragmas --
+filter=doc=spec/memo/pragmas
+-- spec.memo.pragmas/instructions --
+| Pragma | Repeats | Value |
+|---|---|---|
+| `filter` | yes | A query-language filter. |
+| `before` | yes | A memo reference: the memo to order this memo before ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order)). |
+| `after` | yes | A memo reference: the memo to order this memo after ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order)). |
+| `state` | no | `enabled` or `disabled`. A memo without a `state` pragma is enabled. |
+
+1. The filters of a memo are ordered as in the store.
+2. Memos that are neither absent ([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)) nor omitted
+   ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems)) are ordered by their pragmas. A memo is
+   **placed before** another when it has a `before` pragma referring to the
+   other, or the other has an `after` pragma referring to it. A memo is
+   **ordered before** another when it is placed before the other, directly or
+   through other memos, and the other isn't placed before it in the same way.
+   Memos placed before each other in that way form a **cycle**.
+-- spec.memo.annotations/pragmas --
+filter=doc=spec/memo/annotations
+-- spec.memo.annotations/instructions --
+| Annotation | Repeats | Value |
+|---|---|---|
+| `rationale` | yes | Why the instructions exist, as prose. |
+-- spec.memo.instructions/pragmas --
+filter=doc=spec/memo/instructions
+-- spec.memo.instructions/instructions --
+The text of the memo, in any form: prose, Markdown, YAML or anything else.
+Missing instructions are empty.
+-- spec.memo.absent-memos/pragmas --
+filter=doc=spec/memo/absent-memos
+-- spec.memo.absent-memos/instructions --
+A memo is **absent** from answers when:
+
+- it is disabled ([Pragmas](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas));
+- its instructions are empty or contain only spaces (0x20), tabs (0x09), line
+  feeds (0x0A) and carriage returns (0x0D); or
+- a rule of an extension makes it absent.
+
+An absent memo is in no answer to a lookup and has no listed filter ([Lookups
+4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups)). A memo reference to it resolves as if the memo didn't exist.
+
+In every other way it is part of its store. It is checked for problems like any
+other memo. Its slug counts toward uniqueness within its store.
+-- spec.memo.extension-properties/pragmas --
+filter=doc=spec/memo/extension-properties
+-- spec.memo.extension-properties/instructions --
+A store or a memo may have properties whose names start with `@`. They are
+reserved for extensions. An implementation without an extension that defines
+them ignores them. An extension that defines them specifies whether one repeats.
+The value of an extension property may be a memo reference. It resolves as any
+other memo reference does.
+-- spec.memo.memo-references/pragmas --
+filter=doc=spec/memo/memo-references
+-- spec.memo.memo-references/instructions --
+A memo reference is **qualified** when it names the store the memo is in, and
+**unqualified** when it names only a slug. An unqualified memo reference refers
+to a memo in the store that contains it.
+
+A memo reference that resolves to no memo is valid.
+-- spec.memo.memo-order/pragmas --
+filter=doc=spec/memo/memo-order
+-- spec.memo.memo-order/instructions --
+Each encoding specifies how a store orders its memos. The implementation orders
+its stores. The **store order** is the order of the memos across stores: stores
+in that order, and the memos of one store as the store orders them. It is never
+derived from slugs or store names.
+-- spec.memo.merging-stores/pragmas --
+filter=doc=spec/memo/merging-stores
+-- spec.memo.merging-stores/instructions --
+The stores determine the injected attributes of a call ([Query
+terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)) and the types of its attribute names. The
+implementation assigns no type and injects no attribute of its own, except
+through an extension ([Extensions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extensions)).
+
+Stores are merged per attribute name: in a notification, the attributes with one
+attribute name are either all injected by exactly one store or all explicit.
+
+1. A store **claims** each attribute name it types ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)), whether
+   or not its value sources have an attribute with it. A store with an
+   `unknown-type` type ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems)) still claims the
+   attribute name.
+2. The **last claimant** of an attribute name is the last store that claims it,
+   in store order ([Memo order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-order)). The type of the attribute name
+   and its injected attributes are those of the last claimant. When the last
+   claimant has no attribute with that attribute name, the notification has
+   none from any store, also when the injector of the last claimant failed or
+   was refused.
+3. An attribute name that no store claims has the type `string`.
+4. For each attribute name the call passes, the explicit attributes with that
+   attribute name replace the injected attributes of the last claimant. A
+   malformed explicit attribute whose written attribute starts with an attribute
+   name ([Notifications 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)) and then `=` replaces them too.
+5. Documenting doesn't make a store claim the attribute name. The documentation
+   of an attribute name, and of each value of it, is that of the last store that
+   documents it; values that read the same ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)) are one value.
+   When a store claims an attribute name with a type other than that of the
+   previous store that claims it, the documentation of the name and its values
+   in the earlier stores is ignored.
+6. A store that claims an attribute name with a type other than that of the
+   previous store that claims it is a problem (`retyped`). Documentation that
+   replaces documentation in an earlier store (5) and differs from it in any
+   byte is a problem (`redocumented`).
+-- spec.memo.store-problems/pragmas --
+filter=doc=spec/memo/store-problems
+-- spec.memo.store-problems/instructions --
+An implementation that finds a problem in a store omits the part the table
+names, reports the problem by its name, and builds its answer from the rest.
+This section applies to every rule this part calls a problem. Omitting a memo, a
+filter, an attribute or a type only ever removes instructions from what the
+implementation prints: it never adds one or changes the text of one. An encoding
+names the problems its own rules add. This section applies to them.
+
+A store omitted as a whole participates in neither `duplicate-store` nor
+imports.
+
+A **broken property** is one with a value its rules reject, or a property this
+part doesn't define, other than an extension property ([Extension
+properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extension-properties)).
+
+| Problem | Rule | Omitted |
+|---|---|---|
+| `store` | A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
+| `duplicate-store` | A store has the same name as one after it in store order ([Memo order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-order)). | The earlier store. |
+| `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since the filters of a memo are alternatives. |
+| `property` | A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name. | The property. |
+| `import` | An import of a name no store has ([Imports](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
+| `unknown-type` | A type that isn't one of the types of the query language ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)). | When the store is the last claimant of the attribute name ([Merging stores 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
+| `untyped` | An attribute from the value sources of a store whose attribute name the store doesn't type ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)). | The attribute. |
+| `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). | Nothing. |
+| `redocumented` | Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). | Nothing. |
+| `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). | For a failure, the attributes of the injector. For a line on standard output, the line. Otherwise nothing. |
+| `refused` | The implementation refuses to run an injector ([Injectors 7](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). | The attributes of the injector. |
+| `cycle` | A cycle ([Pragmas 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)). | Nothing. |
+| `version` | The version of the store is missing, isn't of the form `MAJOR.MINOR`, or is one the implementation doesn't support ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)). | The store. |
+
+The detail of a problem names the store, then the memo or property. For a
+`cycle` problem, it names every memo of the cycle by its store and slug, in
+store order. For a `retyped` or `redocumented` problem, it names both stores. A
+detail names a store by its name, or, for a store with a missing or broken name,
+by where the implementation found it.
+-- spec.memo.linting/pragmas --
+filter=doc=spec/memo/linting
+-- spec.memo.linting/instructions --
+Linters may check for the following cases, which are valid but likely
+unintended:
+
+1. A memo with no filter, which covers no notification.
+2. A memo whose instructions make it absent ([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)).
+3. A memo reference that resolves to no memo.
+4. An attribute name or value with empty documentation.
+5. Documentation of an attribute name or value no filter uses, unless the store
+   that documents it types the attribute name ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)), and an
+   attribute name or value used by a filter that no store documents.
+6. A store whose version is older than that of a store it imports.
+7. An injector that runs on no operating system ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).
+8. A `version` value in a store, in a filter, documentation or a static value,
+   whose release components don't all start with a digit
+   ([`version`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#version)).
+9. A memo whose `before` or `after` pragma refers to itself.
+10. Documentation of a value that would be a problem as the value of an `=`
+    constraint on its attribute name ([Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types)).
+-- spec.memo.output/pragmas --
+filter=doc=spec/memo/output
+-- spec.memo.output/instructions --
+Stores are portable between implementations, so the instructions in a store can
+tell a reader only what this part specifies about the answer. The implementation
+defines these: how a lookup is carried out, how its answer reaches the reader
+([Transport](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#transport)), flags, diagnostics outside the answer, other
+commands, and files that deliver answers ahead of time to a reader that can't
+carry out a lookup.
+-- spec.memo.output-terminology/pragmas --
+filter=doc=spec/memo/output-terminology
+-- spec.memo.output-terminology/instructions --
+- **Reader**: the agent or person that acts on the output.
+- **User**: the person who maintains the stores and the setup of the
+  implementation.
+- **Result**: the memos a lookup returns: for `` `memo:get:N` ``, the memos it
+  requests ([Lookups 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups)); for `` memo:list `` and
+  `` memo:list:N ``, the memos with a listed filter ([Lookups 4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups)).
+- **Block**: the instructions of one memo in the output.
+- **Scope**: what a block applies to, as the reader is told.
+- **Scope line**: the line a scope is printed on ([Layout 3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#layout)).
+- **Report line**: a line of an answer that describes a malformed explicit
+  attribute ([Notifications 3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)) or a problem ([Query
+  terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)).
+-- spec.memo.output-requirements/pragmas --
+filter=doc=spec/memo/output-requirements
+-- spec.memo.output-requirements/instructions --
+Informative. Each requirement names the rules that follow from it.
+
+1. **Attribution.** The reader can tell what each block applies to, since one
+   call can return memos from several fields. ([Scope](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#scope).)
+2. **Context economy.** A `get` answer contains only blocks, scope lines and
+   report lines or `OK`. A `list` answer contains only its lines and report
+   lines or `OK`. Neither contains slugs, store names, delimiters or attributes
+   the reader can't act on. ([Layout 4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#layout), [Scope 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#scope), [Reports
+   4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#reports), [Listings](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#listings).)
+3. **Determinism.** The same call over the same stores in the same store order
+   prints the same bytes. ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order).)
+4. **Document shape.** Blocks that share a scope are grouped under one scope
+   line. The scopes form a tree of broader and narrower ones. Unless pragmas
+   order them otherwise, the output is ordered by that tree, the way subsections
+   follow their section. Apart from that, memos are printed in store order
+   ([Memo order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-order)). The output then has the shape of a document.
+   ([Order 2 and 3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order).)
+5. **Degradation.** A malformed attribute, or a problem in one memo or store,
+   never empties the answer: the implementation omits what is malformed, broken
+   or can't be transmitted, reports it, and answers with the rest.
+   ([Notifications 3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications), [Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems),
+   [Reports](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#reports), [Transport](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#transport).)
+-- spec.memo.scope/pragmas --
+filter=doc=spec/memo/scope
+-- spec.memo.scope/instructions --
+A scope informs the reader of what a block applies to.
+
+1. The scope of a memo is built from its filters that cover the notification of
+   the call. Each becomes a **clause**: the constraints of the filter, written
+   as in the filter, without those on attribute names whose attributes in the
+   notification are all injected.
+2. A scope is **narrower** than another, and the other **broader**, when it
+   applies only where the other applies too. The formal name is
+   subsumption.[^subsumption] The words narrower and broader are those of a
+   thesaurus.[^skos] Narrower is checked on the constraints, not on what they
+   match. First, each `=` set constraint `NAME={A,B}` is expanded into one
+   clause per member. Then the check finds a scope narrower than another when
+   each of its clauses has all the constraints of some clause of the other. Two
+   constraints are the same when they have the same attribute name and the same
+   operator, and their values read the same ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)).
+   `activity=coding language=go` is narrower than `activity=coding`,
+   `topic=memos` than `topic={memos,nix}`, and every scope than `general`.
+3. Two scopes are the same when each is narrower than the other.
+4. A clause is dropped when, taken as a scope of its own, it is narrower than
+   another clause of the same scope. When two clauses are each narrower than the
+   other, the clause of the later filter is dropped.
+5. A scope with one empty clause is written `general`. Otherwise its clauses are
+   joined by ` | `, in the order of the filters of the memo ([Pragmas
+   1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)). The constraints in each clause are joined by a space, as in a
+   filter.
+6. Within a clause, constraints that more blocks of the answer share are ordered
+   first. Constraints that equally many blocks share keep their order in the
+   filter.
+-- spec.memo.order/pragmas --
+filter=doc=spec/memo/order
+-- spec.memo.order/instructions --
+The memos in the result are ordered as follows.
+
+1. When a memo is ordered before another ([Pragmas 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)) and both are in
+   the result, the memo is printed before the other.
+2. The scopes in the answer form a tree. `general` is the root. The place of a
+   scope in store order is that of its earliest memo ([Memo
+   order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-order)). The candidate parents of a scope are the other scopes
+   in the answer that it is narrower than ([Scope 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#scope)). Its parent is a
+   candidate that no other candidate is narrower than. When several candidates
+   qualify, the parent is the one earliest in store order. Siblings are ordered
+   by store order. The tree is read in
+   [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR): a
+   scope, then everything below it, then its next sibling.
+3. A block **waits on** another block that is ordered before it and not yet
+   printed. A block is **available** when it waits on no block. The **current
+   scope** is the scope of the block printed last. Before the first block there
+   is no current scope. The next block is the earliest available block, in store
+   order, of the current scope. When the current scope has none, the next block
+   is the earliest available block of the first scope in pre-order that has an
+   available block and no block that waits on a block of another scope. When no
+   scope qualifies, it is the earliest available block of the first scope in
+   pre-order that has an available block.
+-- spec.memo.order-procedure/pragmas --
+filter=doc=spec/memo/order-procedure
+-- spec.memo.order-procedure/instructions --
+Informative. The procedure below is one way to compute [Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order) 1 to 3.
+`memos` are the memos of the stores, without absent ones ([Absent
+memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)) and omitted ones ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems)). The
+scope rank of a block is the place of its scope in the pre-order of [Order
+2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order). The store rank of a block is the place of its memo in store order.
+
+```
+edges  = {(a, b) in memos × memos : a has a before pragma referring to b,
+                                    or b has an after pragma referring to a}
+comp   = the strongly connected components of (memos, edges)
+cycles = the components with more than one memo
+before = {(a, b) in result × result : comp[a] ≠ comp[b],
+                                      comp[b] is reachable from comp[a]}
+
+for each block b:
+    waits[b] = |{a : (a, b) in before}|
+    away[b]  = |{a : (a, b) in before, scope[a] ≠ scope[b]}|
+
+current = none
+while some block is unprinted:
+    blocked = {scope[b] : b unprinted, away[b] > 0}
+    next    = the unprinted block b with waits[b] = 0 that is least by
+              (scope[b] ≠ current, scope[b] in blocked,
+               scope rank of b, store rank of b), with false < true
+    print next
+    current = scope[next]
+    for each b with (next, b) in before:
+        waits[b] -= 1
+        if scope[b] ≠ scope[next]:
+            away[b] -= 1
+```
+
+Every component in `cycles` is a `cycle` problem. `before` is the ordering of
+[Order 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order). `comp` drops the ordering among the memos of a cycle.
+Reachability extends the ordering through memos outside the result.
+-- spec.memo.layout/pragmas --
+filter=doc=spec/memo/layout
+-- spec.memo.layout/instructions --
+Every line an answer prints ends in a line feed (0x0A).
+
+1. A `get` answer starts as [Reports 4](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#reports) specifies. The blocks of the
+   result follow in order. One empty line separates each block from the next.
+2. A block is the instructions of the memo ([Instructions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#instructions)) with
+   each line ending ([Store terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-terminology)) replaced by a line
+   feed, then leading and trailing blank lines ([Store
+   terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-terminology)) removed, then a final line feed removed.
+3. Right before the first block, and right before every block whose scope isn't
+   the same ([Scope 3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#scope)) as the scope of the previous block, a scope line
+   is printed: `SCOPE: ` followed by the scope of that block as [Scope 5 and
+   6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#scope) write it.
+4. Nothing else is printed in a `get` answer: no slug, store name or delimiter.
+
+```
+OK
+
+SCOPE: general
+Answer in English.
+
+SCOPE: activity=coding
+Run the formatter before committing.
+
+SCOPE: activity=coding language=go
+Wrap errors with fmt.Errorf("...: %w", err).
+
+Start error messages lower-case.
+
+SCOPE: topic=memos | activity=authoring
+State each rule in general terms.
+```
+-- spec.memo.reports/pragmas --
+filter=doc=spec/memo/reports
+-- spec.memo.reports/instructions --
+`MALFORMED:` report lines are about the call, which the caller can fix.
+`BROKEN:` report lines are about anything else, which the user has to fix.
+
+1. An answer has one report line, `MALFORMED: REASON: ATTRIBUTE`, per written
+   attribute of a malformed explicit attribute ([Notifications
+   3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)). Written attributes with the same bytes are counted once,
+   however often they are passed. ATTRIBUTE is the written attribute
+   ([Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)) as the call passed it, escapes included,
+   except for line feeds (4). The implementation defines how ATTRIBUTE shows a
+   byte the transport of the answer can't transmit ([Transport](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#transport)).
+2. REASON is the first of these that applies:
+   - `transport`: the attribute contains a byte the transport of the call can't
+     transmit ([Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications));
+   - `syntax`: it doesn't match the `wattr` rule
+     ([Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications));
+   - `type TYPE`: its value doesn't fit the type of its attribute name, TYPE
+     ([Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types)).
+3. The answer to a call has a report line, `BROKEN: PROBLEM: DETAIL`, for every
+   problem ([Query terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)) present in the call.
+   PROBLEM is the name of the problem. DETAIL is printed last and names where
+   the problem is. The implementation defines the form of DETAIL, beyond what
+   the definition of the problem requires it to name.
+4. Report lines are always printed first, before any scope line: `MALFORMED:`
+   lines in the order their written attributes were first passed, then `BROKEN:`
+   lines in byte order. `BROKEN:` lines are compared as printed, without the
+   line feed that ends them. An answer with no report lines starts with the line
+   `OK` instead. One empty line follows the report lines, or `OK`, when blocks
+   or listing lines follow. A line feed in the ATTRIBUTE or DETAIL of a report
+   line is printed as `\n`, so every report line is one line.
+
+```
+MALFORMED: syntax: topic==memos
+MALFORMED: type full-date: date=2026-10-16T12:00:00Z
+BROKEN: import: github.com/example/notes/go.memo imports github.com/example/team/conventions.memo
+
+SCOPE: general
+Answer in English.
+```
+-- spec.memo.listings/pragmas --
+filter=doc=spec/memo/listings
+-- spec.memo.listings/instructions --
+A `list` answer ([Lookups 3 to 5](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups)) prints a line for each attribute
+name or attribute, followed by a comment when it has a tag or documentation (4).
+Only the listed filters of the memos in the result count.
+
+1. `` memo:list `` prints each attribute name on a line of its own.
+2. `` memo:list:N `` prints the line of N as `` memo:list `` would, even
+   when `` memo:list `` doesn't list N. Then it prints one line per value the
+   listed filters name for N, as an attribute: `N=VALUE`. Values that read the
+   same ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)) are one value, printed on one line. VALUE is the
+   value as read. Every reserved byte ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)) in it that is
+   literal is escaped, at any position. A backtick is escaped too ([Lookups
+   1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups)), and so is `#` (4). Nothing else is escaped. When N is omitted
+   ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems), `unknown-type`), the answer has only its
+   report lines, or `OK`.
+3. Lines are ordered by the first listed filter that names them: by the store
+   order of its memo ([Memo order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-order)), then by its place among the
+   filters of that memo ([Pragmas 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)). Lines first named by the same
+   filter are ordered by its constraints, then by the order of the members of a
+   set.
+4. A comment starts with exactly ` # ` after the line, with no alignment across
+   lines. It may open with **tags**: `KEY=VALUE` pairs in brackets, separated by
+   spaces (`[KEY=VALUE ...]`). The line of an attribute name has the tag
+   `type=TYPE` when its type isn't `string` (TYPE as in [Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types)). The
+   line of an attribute has the tag `matching=glob` when its value is a glob. A
+   space follows the brackets when documentation follows. The rest of the
+   comment is documentation. Documentation that starts with `[` is printed with
+   a `\` before it.
+5. An attribute name is listed with its documentation. An attribute is listed
+   with the documentation of its value. Both are the documentation that remains
+   after merging stores ([Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). The documentation
+   of a value applies to every value that reads the same ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)).
+   The documentation of an attribute name that starts with `@`, and of its
+   values, is listed only through an extension that defines it
+   ([Extensions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extensions)). Empty documentation isn't listed.
+
+```
+OK
+
+topic # A system, tool or kind of artifact the work is about
+activity
+path # [type=path] The directory the work happens in
+```
+
+```
+OK
+
+activity
+activity=writing # Prose about concepts and ideas that stands on its own
+activity=authoring # Text that tells its reader what to do
+```
+
+```
+OK
+
+path # [type=path]
+path=~/infra/clusters/prod
+path=~/src/** # [matching=glob]
+```
+-- spec.memo.transport/pragmas --
+filter=doc=spec/memo/transport
+-- spec.memo.transport/instructions --
+The reader receives the bytes of the answer as this part specifies them. The
+implementation never changes a byte so that the transport can transmit the
+answer, except in a report line ([Reports 1 and 3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#reports)). It omits only
+what 1 and 2 specify.
+
+1. When the transport can't transmit a byte of the block of a memo, or of the
+   scope of that memo as [Scope 5 and 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#scope) write it, the implementation
+   answers as if the memo weren't in the result.
+2. When the transport can't transmit a byte of documentation in a `list` answer,
+   the implementation omits that documentation. When the transport can't
+   transmit a byte of an attribute name or attribute, the implementation omits
+   that line and its documentation.
+3. Whatever 1 and 2 omit is reported in a `BROKEN:` report line ([Reports
+   3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#reports)). The implementation names the problem.
+-- spec.memo.reading-instruction/pragmas --
+filter=doc=spec/memo/reading-instruction
+-- spec.memo.reading-instruction/instructions --
+An implementation that delivers answers other than through a lookup provides the
+instruction for reading them. The instruction conveys:
+
+1. A scope line applies to the blocks below it, up to the next one.
+2. `general` applies to all work.
+3. Constraints are written as in query language filters: `=` for that value,
+   `!=` for any other value, `{a,b}` for any of them, globs, and `<`, `<=`, `>`,
+   `>=` for ordered values.
+4. A space joins constraints that must all be satisfied. ` | ` joins clauses of
+   which one must be satisfied.
+5. Values the implementation injects, and the caller doesn't pass, never appear
+   in a scope.
+6. Scopes form a tree of broader and narrower ones. The output is ordered by
+   that tree, like sections and subsections, except where memos set their own
+   order. Apart from that, blocks follow the order of their stores, and of their
+   memos within each store.
+7. `MALFORMED:` lines appear only at the start of an answer. Each reports that
+   the call had a malformed attribute, which was omitted. The answer may
+   therefore lack memos. The reason names what to fix.
+8. `BROKEN:` lines appear right after those. Each reports that the setup has a
+   problem the user needs to fix. The answer may lack instructions because of
+   it.
+9. `OK` as the first line signals that there is nothing to report.
+10. In a `list` answer, ` # ` starts the comment of a line: tags in brackets,
+    then documentation. A `\` before the leading `[` of documentation is not
+    part of it. A line marked `matching=glob` represents any value it matches.
+    Every other line, without its comment, can be copied unchanged into a
+    lookup. An attribute name without a `type=` has the type `string`.
+-- spec.memo.versions/pragmas --
+filter=doc=spec/memo/versions
+-- spec.memo.versions/instructions --
+This specification has a version, `MAJOR.MINOR`: two decimal numbers without
+leading zeros. Corrections to the text that change no meaning don't change the
+version number.
+
+Within a major version, a new minor version may widen what is valid. It may also
+make invalid what had no single meaning under the version before it. What was
+valid keeps its meaning. Any other change needs a new major version.
+
+Two versions give the same meaning to:
+
+- a filter, when the notifications it covers and the notifications it overlaps
+  are the same;
+- a notification, when it reads as the same attributes, with the same ones
+  malformed;
+- a lookup, when it has the same answer over the same memos;
+- a store, when it contains the same memos with the same properties and has the
+  same problems;
+- an answer, when instructions written for the older version stay correct.
+
+An encoding defines the same meaning for what it specifies.
+
+1. An implementation supports one or more versions. It rejects a store whose
+   version it doesn't support ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems), `version`).
+2. An implementation reads a store, its filters included, at the version of the
+   store. It reads notifications and lookups, and prints answers, at the newest
+   version it supports. An answer contains no version. The implementation
+   defines how it reads a lookup written for an older version. The
+   implementation defines how a filter is checked against a notification read at
+   another version.
+
+[^siena]: A. Carzaniga, D. S. Rosenblum, A. L. Wolf, "Design and Evaluation of a
+    Wide-Area Event Notification Service", *ACM Transactions on Computer
+    Systems* 19(3), 2001, sections 3.1-3.4.
+    <https://www.cs.cornell.edu/people/egs/cs6460-spring10/siena-tocs.pdf>
+
+[^dey]: The literature calls this context: "any information that can be used to
+    characterize the situation of an entity" (A. K. Dey, "Understanding and
+    Using Context", *Personal and Ubiquitous Computing* 5(1), 2001), as in
+    context-aware recommender systems (G. Adomavicius, A. Tuzhilin,
+    "Context-Aware Recommender Systems", *Recommender Systems Handbook*,
+    Springer, 2011). This spec uses the word situation, since context here
+    denotes the context window of the model. Ranganathan's Space and Time facets
+    are the place and time of the subject, not of the reader.
+
+[^ranganathan]: S. R. Ranganathan, *Prolegomena to Library Classification* (3rd
+    ed., 1967).
+
+[^raghavan]: K. S. Raghavan, "Facet, Facet Analysis and Facet-Analytic Theory",
+    *Annals of Library and Information Studies*, 2024: the terms have no
+    universally accepted standard use.
+    <https://or.niscpr.res.in/index.php/ALIS/article/view/8995>
+
+[^isko]: ISKO Encyclopedia of Knowledge Organization, "Facet analysis", quoting
+    B. C. Vickery: facet analysis sorts the terms of a field into homogeneous,
+    mutually exclusive facets. <https://isko.org/cyclo/facet_analysis>
+
+[^subsumption]: As in description logics, where concept C is subsumed by D when
+    every instance of C is an instance of D.
+    <https://en.wikipedia.org/wiki/Description_logic>
+
+[^skos]: Broader and narrower as in thesauri and SKOS: W3C, "SKOS Simple
+    Knowledge Organization System Reference", Recommendation, 18 August 2009,
+    section 8, Semantic Relations. <https://www.w3.org/TR/skos-reference/#L1930>
+-- spec.txtar.memo-txtar-encoding/pragmas --
+filter=doc=spec/txtar/memo-txtar-encoding
+-- spec.txtar.memo-txtar-encoding/instructions --
+Status: draft. This spec is normative: an implementation that disagrees with it
+is wrong. A rule is stated in the indicative. The word "may" grants a
+permission. Text labelled Informative states no requirement. A word set in bold
+is defined there and has that meaning throughout this spec.
+
+This spec is an encoding of the store model ([Store
+model](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-model)): it specifies how a store is stored in a txtar
+file. Words the memo specification ([memo.md](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md)) defines have the same
+meaning in this spec.
+-- spec.txtar.model/pragmas --
+filter=doc=spec/txtar/model
+-- spec.txtar.model/instructions --
+- **File**: one store. A file name has no meaning, its extension included.
+- **Entry**: a named part of a file ([Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout)).
+- **Section**: an entry that contains one group of the properties of the store
+  or of a memo ([Store sections](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#store-sections), [Memo
+  sections](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#memo-sections)). A script is an entry, not a section
+  ([`store/bin/NAME`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storebinname)). Every section but `store/properties` is
+  optional.
+
+| Store model | File format |
+|---|---|
+| version | `store/properties` section, `version` |
+| name, description | `store/properties` section, `name`, `description` |
+| imports | `store/imports` section |
+| types | `store/types` section |
+| documentation | `store/docs` section |
+| static values | `store/values/static` section |
+| injectors | `store/values/dynamic` section |
+| scripts | `store/bin/NAME` entries |
+| a memo | the entries `SLUG/SECTION` |
+| pragmas | `SLUG/pragmas` |
+| annotations | `SLUG/annotations` |
+| instructions | `SLUG/instructions` |
+| extension properties | `@` keys in any key-value section |
+| memo order | the order of `instructions` entries ([Memo order](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#memo-order)) |
+-- spec.txtar.design-goal/pragmas --
+filter=doc=spec/txtar/design-goal
+-- spec.txtar.design-goal/instructions --
+This format is for people and AI models to read and edit stores, and for git to
+track them. Every choice in it puts as little syntax as possible around the text
+that matters.
+-- spec.txtar.versions/pragmas --
+filter=doc=spec/txtar/versions
+-- spec.txtar.versions/instructions --
+This encoding changes only with a version of the memo specification
+([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)). Two versions give a file the same meaning
+when it encodes the same store, with the same problems.
+-- spec.txtar.layout/pragmas --
+filter=doc=spec/txtar/layout
+-- spec.txtar.layout/instructions --
+A file is UTF-8. A file that isn't valid UTF-8 is a `utf-8` problem
+([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems)). Everywhere in a file, lines end in a line ending
+([store model, Store terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-terminology)), read as a line
+feed.
+
+A file is a txtar archive. The rules below conform to the
+[`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package at
+v0.52.0.
+
+1. A **marker line** starts with `-- `, ends with ` --`, and has text between
+   the two. That text, with leading and trailing white space (characters with
+   Unicode's White_Space property) removed, is the name of the entry. If nothing
+   remains, the line is not a marker line.
+2. An entry starts at its marker line and runs to the next marker line or the
+   end of the file. The lines in between are its content.
+3. Text before the first marker line is the comment of the file. An
+   implementation ignores it.
+4. A file that doesn't end in a line feed is read as if it did.
+-- spec.txtar.entry-names/pragmas --
+filter=doc=spec/txtar/entry-names
+-- spec.txtar.entry-names/instructions --
+1. An entry name is a sequence of elements separated by `/`. No element is
+   empty, `.` or `..`, so an entry name never starts or ends with `/`.
+2. An entry name appears at most once in a file. Two entry names are the same
+   when their bytes are. When an entry name appears more than once, the
+   implementation uses the last entry. Earlier entries with that name are not
+   checked.
+3. An entry with any element that starts with `@` (0x40) is reserved for
+   extensions. An implementation ignores it beyond [Entry names 1 and
+   2](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#entry-names), unless an extension it supports defines it.
+4. An entry whose first element is `store` contains properties of the store.
+   Every other entry named `SLUG/SECTION` contains properties of the memo SLUG.
+5. Every other entry is a problem unless this spec defines it.
+6. Beyond the rules of [store model, Slug](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#slug), a slug doesn't end
+   in a space (0x20) or tab (0x09).
+
+Entries may appear in any order.
+-- spec.txtar.syntaxes/pragmas --
+filter=doc=spec/txtar/syntaxes
+-- spec.txtar.syntaxes/instructions --
+Every section but [`store/docs`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs) uses one of two syntaxes:
+**key-value** or **free-form**.
+-- spec.txtar.key-value/pragmas --
+filter=doc=spec/txtar/key-value
+-- spec.txtar.key-value/instructions --
+A key-value section has one `KEY=VALUE` per line. Outside a here-document, a
+line that is blank ([store model, Store
+terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-terminology)) or starts with `#` is dropped when
+parsing. Every other line has an `=`. The first `=` ends the key. A key written
+with `\` as its first byte has that byte removed: `\#x` is the key `#x`, `\\x`
+is `\x`. Every later rule on keys applies to the key after that removal. A key
+is one or more bytes other than carriage return (0x0D).
+
+1. In `description` in `store/properties`, `rationale` in `annotations` and
+   every key that starts with `@`, a value that is exactly `<<WORD` opens a
+   **here-document**. The value of a here-document is the lines that follow, up
+   to the first line that is exactly `WORD`. WORD is one or more bytes other
+   than space (0x20), tab (0x09) and line feed (0x0A). The line feed before that
+   line is not part of the value. In a here-document, a line made of one or more
+   `\` and then a marker line loses one `\`. Nothing else in it is expanded or
+   escaped.
+2. A here-document whose entry ends before its WORD line is a broken property.
+3. A key that starts with `@` is an extension property ([store model, Extension
+   properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extension-properties)). Any other key is a problem
+   unless the section defines it.
+4. A section defines, for each of its keys, whether the key repeats. When a key
+   that doesn't repeat appears on several lines, the implementation uses the
+   last line ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems), `duplicate-property`). Earlier lines are
+   not checked.
+-- spec.txtar.free-form/pragmas --
+filter=doc=spec/txtar/free-form
+-- spec.txtar.free-form/instructions --
+Leading and trailing blank lines ([store model, Store
+terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-terminology)) are trimmed. A line made of one or
+more `\` and then a marker line loses one `\`. Every other line is kept as
+written. The line feed ending the last line is not part of the text.
+-- spec.txtar.store-sections/pragmas --
+filter=doc=spec/txtar/store-sections
+-- spec.txtar.store-sections/instructions --
+- `store/properties`: memo:get:doc=spec/txtar/storeproperties
+- `store/imports`: memo:get:doc=spec/txtar/storeimports
+- `store/types`: memo:get:doc=spec/txtar/storetypes
+- `store/docs`: memo:get:doc=spec/txtar/storedocs
+- `store/values/static`: memo:get:doc=spec/txtar/storevaluesstatic
+- `store/values/dynamic`: memo:get:doc=spec/txtar/storevaluesdynamic
+- `store/bin/NAME`: memo:get:doc=spec/txtar/storebinname
+-- spec.txtar.storeproperties/pragmas --
+filter=doc=spec/txtar/storeproperties
+-- spec.txtar.storeproperties/instructions --
+[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value): the version, name and description of the store ([store
+model, Store properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-properties)). The section and its keys
+`version` and `name` are required. Every byte of a value is literal ([query
+language, Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)).
+
+| Key | Repeats | Value |
+|---|---|---|
+| `version` | no | The version the store is written for ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)). |
+| `name` | no | The name of the store ([store model, Name](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#name)). |
+| `description` | no | The description of the store. |
+
+```
+\-- store/properties --
+version=1.0
+name=github.com/example/handbook/best-practices.memo
+description=Engineering practices shared across the team's repos.
+```
+-- spec.txtar.storeimports/pragmas --
+filter=doc=spec/txtar/storeimports
+-- spec.txtar.storeimports/instructions --
+[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per import ([store model,
+Imports](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#imports)). Every byte of a value is literal ([query
+language, Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)).
+
+| Key | Repeats | Value |
+|---|---|---|
+| `import` | yes | A store name ([store model, Name](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#name)), imported under its deduced alias. |
+| any other key not starting with `@` | no | A store name, imported under the key as its alias. |
+
+An extension that defines an `@` key specifies whether it is an import.
+
+```
+\-- store/imports --
+vendor=github.com/example/vendor-docs/product-details.memo
+team=github.com/example/handbook/team-details.memo
+import=github.com/example/handbook/best-practices.memo
+```
+
+1. A store name splits at each `/` into elements. The **deduced alias** is the
+   last element of the store name, up to the first dot in the element, or the
+   whole element if it has no dot: `best-practices` for
+   `github.com/example/handbook/best-practices.memo`, `foo` for
+   `foo.bar.memo`.
+2. An `import` line whose deduced alias would be empty or would start with `@`
+   (0x40) is broken. A broken import has no alias.
+3. The rule on shared aliases (4) and the `import` problem ([store model,
+   Imports](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#imports)) don't apply to an import whose alias starts
+   with `@`.
+4. An alias names one import. When several imports have the same alias, explicit
+   or deduced, the implementation uses the last of them ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems),
+   `duplicate-property`). Earlier imports with that alias are not checked.
+-- spec.txtar.storetypes/pragmas --
+filter=doc=spec/txtar/storetypes
+-- spec.txtar.storetypes/instructions --
+[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per type ([store model,
+Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)).
+
+| Key | Repeats | Value |
+|---|---|---|
+| an attribute name | no | A type, written as in [query language, Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types). |
+
+```
+\-- store/types --
+topic=string
+priority=number
+```
+-- spec.txtar.storedocs/pragmas --
+filter=doc=spec/txtar/storedocs
+-- spec.txtar.storedocs/instructions --
+The documentation of the store ([store model,
+Documentation](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#documentation)).
+
+```
+\-- store/docs --
+topic                # A system, tool or kind of artifact the work is about
+activity             # The kind of work done within a topic
+activity=writing     # Prose about concepts and ideas that stands on its own
+topic=release\ notes # Notes shipped with a release
+repo=example/*       # The team's open-source repos
+```
+
+1. A line that is blank ([store model, Store
+   terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-terminology)) or starts with `#` is dropped
+   when parsing. A line written with `\` as its first byte has that byte
+   removed: `\#x # ...` documents the attribute name `#x`.
+2. Every other line starts with an attribute name, or with an attribute whose
+   value is in filter notation ([query language, Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)).
+   The attribute name or attribute ends at the first space or tab that isn't
+   escaped, so a space in a value is `\ `.
+3. One or more spaces or tabs, `#`, and one or more spaces or tabs may follow.
+   The documentation starts at the first byte after the `#` that is neither a
+   space nor a tab, and every byte of it is literal. A line without them, or one
+   that ends after the `#`, has empty documentation.
+4. A store documents an attribute name, and values that read the same, on one
+   line. When it does so on several lines, the implementation uses the last of
+   them ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems), `duplicate-property`). Earlier lines are not
+   checked.
+-- spec.txtar.storevaluesstatic/pragmas --
+filter=doc=spec/txtar/storevaluesstatic
+-- spec.txtar.storevaluesstatic/instructions --
+[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per static value ([store model, Value
+sources](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#value-sources)).
+
+| Key | Repeats | Value |
+|---|---|---|
+| an attribute name | yes | The value of the attribute. |
+
+Each line is a static value in raw form ([query language,
+Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)), its key written as
+[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value) specifies.
+
+```
+\-- store/values/static --
+arch=arm64
+os=linux
+os=unix
+```
+-- spec.txtar.storevaluesdynamic/pragmas --
+filter=doc=spec/txtar/storevaluesdynamic
+-- spec.txtar.storevaluesdynamic/instructions --
+[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value): the injectors of the store ([store model,
+Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).
+
+| Key | Repeats | Value |
+|---|---|---|
+| `linux` | no | The `linux` injector. |
+| `darwin` | no | The `darwin` injector. |
+| `windows` | no | The `windows` injector. |
+| `unix` | no | The `unix` injector. |
+| `default` | no | The `default` injector. |
+
+A value is a command line: the injector's program and its arguments, as words.
+
+1. The words are the longest sequences of bytes without an unescaped space
+   (0x20) or tab (0x09).
+2. A `\` before a space, a tab or another `\` makes that byte literal and is
+   removed. Every other `\` is literal, and so is every other byte:
+   `C:\ProgramData\x` is one word with its backslashes.
+3. A value with no word is broken.
+4. The first word names the program: the script `store/bin/WORD` when the store
+   has one ([`store/bin/NAME`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storebinname)), otherwise what the operating
+   system finds for WORD as a command. The other words are its arguments.
+
+```
+\-- store/values/dynamic --
+linux=detect-model
+windows=json-injector C:\ProgramData\memo\machine\ name.json machine=.name
+```
+-- spec.txtar.storebinname/pragmas --
+filter=doc=spec/txtar/storebinname
+-- spec.txtar.storebinname/instructions --
+[Free-form](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#free-form): a script an injector can run ([store model, Injectors
+1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). NAME is one element ([Entry names 1](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#entry-names)).
+The script is the text of the entry, followed by a line feed.
+
+```
+\-- store/bin/detect-model --
+#!/bin/sh
+tr '\0' '\n' </proc/"$CLAUDE_PID"/cmdline | sed -n 's/^--model=/model=/p'
+```
+-- spec.txtar.memo-sections/pragmas --
+filter=doc=spec/txtar/memo-sections
+-- spec.txtar.memo-sections/instructions --
+- `pragmas`: memo:get:doc=spec/txtar/pragmas
+- `annotations`: memo:get:doc=spec/txtar/annotations
+- `instructions`: memo:get:doc=spec/txtar/instructions
+-- spec.txtar.pragmas/pragmas --
+filter=doc=spec/txtar/pragmas
+-- spec.txtar.pragmas/instructions --
+[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per pragma ([store model,
+Pragmas](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)), keyed `filter`, `before`, `after` and `state`.
+The filters of a memo are in the order of their `filter` lines.
+
+The value after `filter=` is the filter exactly as written in the query
+language.
+
+```
+\-- go-errors/pragmas --
+filter=activity=coding language=go
+filter=activity=reviewing language=go
+after=go-style
+before=best-practices/errors
+```
+-- spec.txtar.annotations/pragmas --
+filter=doc=spec/txtar/annotations
+-- spec.txtar.annotations/instructions --
+[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per annotation ([store model,
+Annotations](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#annotations)), keyed `rationale`. Every byte of a value
+is literal ([query language, Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)).
+
+```
+\-- go-errors/annotations --
+@owner=platform
+@since=1.4
+rationale=<<EOF
+The call site's context ends up in the message, so a failure deep in a
+call chain still says where it started.
+EOF
+```
+-- spec.txtar.instructions/pragmas --
+filter=doc=spec/txtar/instructions
+-- spec.txtar.instructions/instructions --
+[Free-form](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#free-form): the instructions of the memo ([store model,
+Instructions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#instructions)).
+
+Instructions that differ from the block an implementation prints for them
+([output, Layout 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#layout)) can't be stored in this encoding.
+-- spec.txtar.memo-references/pragmas --
+filter=doc=spec/txtar/memo-references
+-- spec.txtar.memo-references/instructions --
+An unqualified memo reference ([store model, Memo
+references](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-references)) is written as its slug. A qualified
+memo reference is written `ALIAS/SLUG`, where the last `/` ends the alias
+(`company/team/errors`: alias `company/team`, slug `errors`). `ALIAS/SLUG`
+refers to the memo SLUG in the store imported as ALIAS
+([`store/imports`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storeimports)).
+-- spec.txtar.memo-order/pragmas --
+filter=doc=spec/txtar/memo-order
+-- spec.txtar.memo-order/instructions --
+A store orders its memos by the position of their `instructions` entries.
+-- spec.txtar.problems/pragmas --
+filter=doc=spec/txtar/problems
+-- spec.txtar.problems/instructions --
+The rules of [store model, Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems) apply,
+with these additions.
+
+| Problem | Rule | Omitted |
+|---|---|---|
+| `utf-8` | The file isn't UTF-8 ([Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout)). | The store. |
+| `version` | The `store/properties` section is missing. | The store. |
+| `entry` | An entry name names neither a section nor a script ([`store/bin/NAME`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storebinname)), or breaks [Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout) other than by appearing more than once. | The entry. |
+| `duplicate-entry` | An entry name appears more than once. | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs)). | Nothing. |
+
+A line that breaks [Syntaxes](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#syntaxes) or [`store/docs`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs) is a
+broken property. The problem is `store` in `store/properties`, `pragmas` in
+`pragmas`, and `property` in `store/imports`, `store/types`, `store/docs`,
+`store/values/static`, `store/values/dynamic` or `annotations`. A key that
+doesn't repeat but appears on more than one line isn't a broken property: it is
+the problem `duplicate-property` ([Key-value 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value)).
+
+The detail of a problem also names the entry the problem is in, if there is one.
+When no store has the name imported on line 7 of [Example](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#example), the report
+line of the problem reads:
+
+```
+BROKEN: import: github.com/example/notes/go.memo store/imports:7 imports github.com/example/team/conventions.memo
+```
+-- spec.txtar.linting/pragmas --
+filter=doc=spec/txtar/linting
+-- spec.txtar.linting/instructions --
+Besides the cases in [store model, Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting), linters may
+check for the following cases, which are valid but likely unintended:
+
+1. A blank line in a key-value section.
+2. A memo whose entries are not adjacent.
+3. A file that starts with a byte order mark (0xEF 0xBB 0xBF).
+-- spec.txtar.example/pragmas --
+filter=doc=spec/txtar/example
+-- spec.txtar.example/instructions --
+```
+Notes for whoever maintains this store.
+\-- store/properties --
+version=1.0
+name=github.com/example/notes/go.memo
+description=Go conventions, and the model the work is done with.
+\-- store/imports --
+team=github.com/example/team/conventions.memo
+\-- store/types --
+language=string
+model=string
+priority=number
+\-- store/docs --
+language    # The programming language the work is in
+model       # The model answering, as its API id
+priority    # How urgent the work is, 1 to 5, passed by the caller
+language=go # Go, the language at go.dev
+\-- store/values/dynamic --
+linux=detect-model
+\-- store/bin/detect-model --
+#!/bin/sh
+tr '\0' '\n' </proc/"$CLAUDE_PID"/cmdline | sed -n 's/^--model=/model=/p'
+\-- go-errors/pragmas --
+# Reviews get it too.
+filter=activity=coding language=go priority>=3
+filter=activity=reviewing language=go
+after=team/go-style
+\-- go-errors/annotations --
+rationale=The call site's context ends up in the message.
+\-- go-errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+```

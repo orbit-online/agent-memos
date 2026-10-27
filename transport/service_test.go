@@ -30,6 +30,25 @@ func TestEmbed(t *testing.T) {
 	}
 }
 
+// The stores memo ships load and lint clean together, and embed:docs
+// answers a section of the docs by doc=PAGE/ANCHOR.
+func TestBuiltin(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("core's windows injector needs PowerShell")
+	}
+	s := New(Builtin, nil)
+	if out, ok := s.Check(Text); !ok {
+		t.Errorf("check:\n%s", out)
+	}
+	if out, ok := s.Lint(Text); !ok {
+		t.Errorf("lint:\n%s", out)
+	}
+	want := "OK\n\nSCOPE: doc=cli/memo-lint\n`memo lint` prints the likely mistakes"
+	if got := string(s.Get([]byte("doc=cli/memo-lint"))); !strings.HasPrefix(got, want) {
+		t.Errorf("get doc=cli/memo-lint %q, want it to start with %q", got, want)
+	}
+}
+
 // injectorStore is a store whose injector reports the call's transport
 // and whether its _meta holds k=v.
 func injectorStore(t *testing.T) string {

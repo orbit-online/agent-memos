@@ -83,7 +83,7 @@ func LoadConfig(path string) ([]string, error) {
 
 // Builtin is the config's stores when there is no config file at the
 // default path: every store memo ships.
-var Builtin = []string{Embed + "core", Embed + "agent", Embed + "facets", Embed + "interface", Embed + "memos"}
+var Builtin = []string{Embed + "core", Embed + "agent", Embed + "facets", Embed + "interface", Embed + "memos", Embed + "docs"}
 
 // Stores resolves the stores of a call: the given ones when there are
 // any, otherwise those of the config file at config, or of the default

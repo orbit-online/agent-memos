@@ -18,8 +18,8 @@
         "minLength": 1,
         "anyOf": [
           {
-            "description": "A store memo ships. core types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; facets types and documents topic and activity; interface tells an agent how to use memo; memos is about writing and cleaning up memos. memo dump embed:NAME prints one, to start a copy that replaces it.",
-            "pattern": "^embed:(core|agent|facets|interface|memos)$"
+            "description": "A store memo ships. core types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; facets types and documents topic and activity; interface tells an agent how to use memo; memos is about writing and cleaning up memos; docs holds the documentation of memo, a memo per section. memo dump embed:NAME prints one, to start a copy that replaces it.",
+            "pattern": "^embed:(core|agent|facets|interface|memos|docs)$"
           },
           {
             "description": "A store file, or a glob of them in file name order. A relative path is relative to the config file's directory; a leading ~ is the home directory.",

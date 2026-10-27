@@ -32,6 +32,9 @@ Reading an answer:
     part of it. A line marked `matching=glob` stands for any value it
     matches. Every other line, without its comment, can be copied unchanged
     into a lookup. An attribute name without a `type=` has the type `string`.
+
+memo's documentation: memo:list:doc lists its sections, memo:get:doc=VALUE
+gets one.
 -- cli/pragmas --
 filter=topic=memo transport=cli
 before=reading

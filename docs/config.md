@@ -11,6 +11,7 @@ stores:
   - embed:facets
   - embed:interface
   - embed:memos
+  - embed:docs
   - go.memo
 ```
 
@@ -30,11 +31,11 @@ directory:
 
 ## Built-in default
 
-Without a file at the default path, `memo` loads the five
+Without a file at the default path, `memo` loads the six
 [embedded stores](stores.md) in this order: `embed:core`, `embed:agent`,
-`embed:facets`, `embed:interface`, `embed:memos`. A config file replaces this
-list, so list the embedded stores you want to keep. The example above keeps all
-five and adds `go.memo`.
+`embed:facets`, `embed:interface`, `embed:memos`, `embed:docs`. A config file
+replaces this list, so list the embedded stores you want to keep. The example
+above keeps all six and adds `go.memo`.
 
 ## Store order
 

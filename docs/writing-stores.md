@@ -28,6 +28,7 @@ stores:
   - embed:facets
   - embed:interface
   - embed:memos
+  - embed:docs
   - go.memo
 ```
 

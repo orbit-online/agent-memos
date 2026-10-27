@@ -23,6 +23,8 @@ buildGo126Module {
       ../conformance
     ];
   };
+  # go generate's tool, run from a checkout.
+  excludedPackages = [ "internal/docgen" ];
   vendorHash = "sha256-X0ymX8IHUC3ZbZfzQltjY10te99hoYhS/V4y3v/7oPM=";
   env.CGO_ENABLED = 0;
   ldflags = [ "-s" "-w" ];
