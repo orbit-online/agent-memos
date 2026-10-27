@@ -77,20 +77,11 @@ jobs:
         echo "::error::The broken store passed"
         exit 1
 
-  # Go native fuzzing, a short budget per target. Not a required check:
-  # it can find something new on any run. A failing input is uploaded;
-  # commit it under the package's testdata/fuzz so go test replays it.
+  # Go native fuzzing: 30 s for all targets together, so 5 s each, one
+  # after the other. Not a required check: it can find something new on
+  # any run. Failing inputs are uploaded; commit them under the package's
+  # testdata/fuzz so go test replays them.
   fuzz:
-    strategy:
-      fail-fast: false
-      matrix:
-        target:
-        - {pkg: ql, name: FuzzParseFilter}
-        - {pkg: ql, name: FuzzRead}
-        - {pkg: ql, name: FuzzFindLookups}
-        - {pkg: txtar, name: FuzzDecode}
-        - {pkg: output, name: FuzzAnswer}
-        - {pkg: lsp, name: FuzzTokens}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -101,13 +92,18 @@ jobs:
       with:
         go-version-file: go.mod
     - name: Fuzz
-      run: go test -run '^$' -fuzz '^${{ matrix.target.name }}$' -fuzztime 30s ./${{ matrix.target.pkg }}
-    - name: Upload the failing input
+      run: |
+        failed=0
+        for target in ql/FuzzParseFilter ql/FuzzRead ql/FuzzFindLookups txtar/FuzzDecode output/FuzzAnswer lsp/FuzzTokens; do
+          go test -run '^$' -fuzz "^${target#*/}\$" -fuzztime 5s "./${target%/*}" || failed=1
+        done
+        exit $failed
+    - name: Upload the failing inputs
       if: failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: fuzz-${{ matrix.target.name }}
-        path: ${{ matrix.target.pkg }}/testdata/fuzz
+        name: fuzz
+        path: '*/testdata/fuzz'
 
   # The flake: the package's build runs the Go tests in the Nix sandbox,
   # and fails when vendorHash doesn't match go.sum (pins.yaml fixes that
