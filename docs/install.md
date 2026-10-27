@@ -28,7 +28,10 @@ inputs.agent-memos.url = "github:orbit-online/agent-memos";
 imports = [ inputs.agent-memos.homeModules.default ];
 programs.agent-memos = {
   enable = true;
-  settings.stores = [ "embed:core" "embed:agent" "~/.config/agent-memos/go.memo" ];
+  settings.stores = [
+    "embed:core" "embed:agent" "embed:facets" "embed:interface" "embed:memos" "embed:docs"
+    "go.memo"
+  ];
 };
 ```
 

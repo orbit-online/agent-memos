@@ -99,8 +99,14 @@ after=errors
 Write table-driven tests with t.Run.
 ```
 
-`after=team/errors` names the memo `errors` of the store imported as `team` in
-`store/imports`. [Order](spec/memo.md#order) defines the order of an answer.
+`after=team/errors` names the memo `errors` of the store imported as `team`:
+
+```
+-- store/imports --
+team=example/team
+```
+
+[Order](spec/memo.md#order) defines the order of an answer.
 
 ## Inject an attribute
 

@@ -83,8 +83,17 @@ Injected attribute names, such as `date` and `path`, aren't listed.
 ## `memo check`
 
 `memo check` prints every problem of the config, the stores and their injected
-values, one per line. It exits 1 when there is one. Here
-`go.memo` imports the store `example/team`, which the config doesn't load:
+values, one per line. It exits 1 when there is one. Here `go.memo` imports the
+store `example/team`, which the config doesn't load. The file starts:
+
+```
+-- store/properties --
+version=1.0
+name=example/go
+description=Conventions for Go code.
+-- store/imports --
+team=example/team
+```
 
 ```console
 $ memo check
@@ -97,11 +106,13 @@ problem name.
 ## `memo lint`
 
 `memo lint` prints the likely mistakes in the stores, one per line. It exits 1
-when there is one. A likely mistake is valid but probably unintended.
+when there is one. A likely mistake is valid but probably unintended. Here the
+filter of `tests` is `topic=go activity=testing`, and no loaded store documents
+`activity=testing`:
 
 ```console
-$ memo lint --store=embed:facets --store=go.memo
-warning: undocumented: memo/facets facets:12: no loaded store documents topic=memo
+$ memo lint
+warning: undocumented: example/go tests:24: no loaded store documents activity=testing
 ```
 
 Each line is `warning: NAME: DETAIL`. [Linting](spec/memo.md#linting) and
@@ -110,12 +121,12 @@ Each line is `warning: NAME: DETAIL`. [Linting](spec/memo.md#linting) and
 A comment in the store ignores a warning you mean, by its NAME:
 
 ```
-# lint-ignore-file bom
+# lint-ignore-file blank-line
 -- store/docs --
 # lint-ignore unused-documentation
-topic # What the work is about
--- go-errors/pragmas --
-# lint-ignore-memo undocumented,no-filter
+activity=testing # Writing or running tests
+-- errors/pragmas --
+# lint-ignore-memo undocumented
 ```
 
 - `# lint-ignore NAME` in a key-value section or `store/docs` ignores NAME
@@ -125,9 +136,10 @@ topic # What the work is about
 - `# lint-ignore-file NAME` before the first entry ignores NAME in the whole
   file.
 
-Separate several names with commas. Problems can't be ignored. A name that
-ignores no warning, or that names none, is the warning `unused-ignore`, which
-only `lint-ignore-file` ignores.
+Separate several names with commas, as in
+`# lint-ignore-memo undocumented,unknown-lookup`. Problems can't be ignored. A
+name that ignores no warning, or that names none, is the warning
+`unused-ignore`, which only `lint-ignore-file` ignores.
 
 ## `memo mcp`
 

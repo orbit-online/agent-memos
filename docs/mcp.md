@@ -13,12 +13,12 @@ Register `memo` with the argument `mcp` as a stdio server. This entry is in the
 ```json
 {
   "mcpServers": {
-    "memo": { "command": "memo", "args": ["mcp", "--config=/home/u/.config/agent-memos/config.yaml"] }
+    "memo": { "command": "memo", "args": ["mcp"] }
   }
 }
 ```
 
-The `--config` argument is optional.
+To load another config, add `--config=PATH` to `args`.
 
 The server's instructions tell the agent to start with the lookup
 `memo:get:topic=memo`, and where to find [Setting up memo](setup.md).
@@ -62,7 +62,8 @@ Four tools edit the store files of the call, under these rules:
 A tool names its store by the store name, such as `example/go`, or by the path
 that `show` returns as `store`.
 
-An edit that would add a problem returns the problem and writes nothing:
+A `write_memo` call that gives `tests` the filter `topic=go activity==coding`
+returns the problem and writes nothing:
 
 ```
 The edit would add problems, so it isn't written:
@@ -72,12 +73,17 @@ pragmas: example/go tests/pragmas:24: filter: unknown operator == at byte 18
 ### `show`
 
 The tool `show` returns the sections of a store that an edit may change, the
-slugs of its memos and the hash of the file. With the argument `memo`, it
-returns that memo instead:
+slugs of its memos and the hash of the file:
 
-Without `memo`, the result has the store sections `properties`, `imports`,
-`types`, `docs` and `static`, the list `memos`, and `locked`: the injector and
-script entries that no edit changes.
+```json
+{ "store": "example/go" }
+```
+
+The result has the store sections `properties`, `imports`, `types`, `docs` and
+`static`, the list `memos`, and `locked`: the injector and script entries that
+no edit changes.
+
+With the argument `memo`, it returns that memo instead:
 
 ```json
 { "store": "example/go", "memo": "tests" }
@@ -155,4 +161,4 @@ documentation of `module=github.com/example/api` and keeps the other lines:
 Through MCP, `embed:core` injects no `path`, and `embed:agent` injects
 `transport=mcp`. An injector of a call through MCP runs with
 `MEMO_TRANSPORT=mcp`. From protocol version 2026-07-28 on, it also receives the
-`_meta` object of the tool call as JSON in `MEMO_MCP_META`. [Injectors](spec/memo.md#injectors) defines both.
+`_meta` object of the tool call as JSON in `MEMO_MCP_META`. [Injectors](spec/memo.md#injectors) defines `MEMO_TRANSPORT` and `MEMO_MCP_META`.

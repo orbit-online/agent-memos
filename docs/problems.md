@@ -411,23 +411,86 @@ is intended ([`memo lint`](cli.md#memo-lint)). Most warnings are cases of
 
 A memo has no filter, so it covers no notification and never loads.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/instructions --
+Write table-driven tests with t.Run.
+```
+
+```
+warning: no-filter: example/go tests/instructions:4 tests: the memo has no filter, so it never matches
+```
+
 ### `empty`
 
 A memo's instructions make it absent ([Absent memos](spec/memo.md#absent-memos)),
 so it never prints.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/instructions --
+```
+
+```
+warning: empty: example/go tests/instructions:4 tests: the memo's instructions are empty, so it is absent
+```
+
 ### `dangling-reference`
 
 A memo's `before` or `after` pragma names a memo that doesn't exist.
+
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/pragmas --
+after=errors
+-- tests/instructions --
+Write table-driven tests with t.Run.
+```
+
+```
+warning: dangling-reference: example/go tests:5: errors resolves to no memo
+```
 
 ### `self-reference`
 
 A memo's `before` or `after` pragma names the memo itself.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/pragmas --
+after=tests
+-- tests/instructions --
+Write table-driven tests with t.Run.
+```
+
+```
+warning: self-reference: example/go tests:5: tests refers to the memo itself
+```
+
 ### `empty-documentation`
 
 A `store/docs` line documents an attribute name or value with nothing after
 the `#`.
+
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- store/docs --
+topic=go #
+```
+
+```
+warning: empty-documentation: example/go store/docs:5 topic=go: the documentation is empty
+```
 
 ### `unused-documentation`
 
@@ -435,19 +498,71 @@ A store documents an attribute name or value that no loaded filter uses. A
 store that types the attribute name is exempt: its documentation is for the
 stores that filter on it.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- store/docs --
+activity=testing # Writing or running tests
+```
+
+```
+warning: unused-documentation: example/go store/docs:5 activity=testing: no loaded filter uses it
+```
+
 ### `undocumented`
 
 A filter uses an attribute name or value that no loaded store documents.
+
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/pragmas --
+filter=topic=go
+-- tests/instructions --
+Write table-driven tests with t.Run.
+```
+
+```
+warning: undocumented: example/go tests:5: no loaded store documents topic=go
+```
 
 ### `unfit-documentation`
 
 A store documents a value that would be a problem as the value of an `=`
 constraint on its attribute name, such as a glob for a `version` name.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- store/types --
+go=version
+-- store/docs --
+go=1.* # Go 1
+```
+
+```
+warning: unfit-documentation: example/go store/docs:7 go=1.*: as the value of an = constraint: glob in a version value
+```
+
 ### `unclaimed-documentation`
 
 A store documents an attribute name, or a value of it, that neither it nor a
 store before it types. Type the name in the store that documents it.
+
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- store/docs --
+module # The Go module of the working directory
+```
+
+```
+warning: unclaimed-documentation: example/go store/docs:5 module: no store up to this one types module
+```
 
 ### `older-than-import`
 
@@ -458,33 +573,139 @@ A store's version is older than the version of a store it imports.
 A store has a `default` injector beside `windows` and `unix` ones, which leave
 no operating system for it.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- store/types --
+module=string
+-- store/values/dynamic --
+unix=go-module
+windows=go-module
+default=go-module
+-- store/bin/go-module --
+#!/bin/sh
+go list -m 2>/dev/null | sed 's/^/module=/'
+exit 0
+```
+
+```
+warning: unused-injector: example/go store/values/dynamic:9 default: windows and unix leave no operating system to default
+```
+
 ### `version-release`
 
 A `version` value, in a filter, documentation or a static value, has a release
 component that doesn't start with a digit.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- store/types --
+go=version
+-- store/docs --
+go=v1.22 # Go 1.22
+```
+
+```
+warning: version-release: example/go store/docs:7 go=v1.22: a release component of version v1.22 doesn't start with a digit
+```
+
 ### `unsatisfiable`
 
 A filter can't be satisfied by any notification, such as `topic=x topic=y`.
+
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/pragmas --
+filter=topic=go topic=rust
+-- tests/instructions --
+Write table-driven tests with t.Run.
+```
+
+```
+warning: unsatisfiable: example/go tests:5: filter topic=go topic=rust can't be satisfied
+```
 
 ### `unknown-lookup`
 
 A lookup in a memo's instructions names an attribute name that no loaded
 filter constrains, so it can't find anything.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/instructions --
+See `memo:list:editor`.
+```
+
+```
+warning: unknown-lookup: example/go tests:5: no loaded filter constrains editor
+```
+
 ### `blank-line`
 
 A blank line in a key-value section.
+
+```
+-- store/properties --
+version=1.0
+
+name=example/go
+```
+
+```
+warning: blank-line: example/go store/properties:3: a blank line in a key-value section
+```
 
 ### `scattered-memo`
 
 The entries of a memo are not next to each other in the file.
 
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/pragmas --
+filter=topic=go activity=coding
+-- errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+-- tests/instructions --
+Write table-driven tests with t.Run.
+```
+
+```
+warning: scattered-memo: example/go tests/instructions:8: the entries of memo tests are not adjacent
+```
+
 ### `bom`
 
 The file starts with a byte order mark.
+
+```
+warning: bom: example/go:1: the file starts with a byte order mark
+```
 
 ### `unused-ignore`
 
 A `lint-ignore` comment names a warning that doesn't exist, or ignores nothing
 where it is.
+
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- tests/pragmas --
+# lint-ignore-memo no-filter
+filter=topic=go activity=coding
+-- tests/instructions --
+Write table-driven tests with t.Run.
+```
+
+```
+warning: unused-ignore: example/go tests/pragmas:5: lint-ignore-memo no-filter ignores no warning
+```

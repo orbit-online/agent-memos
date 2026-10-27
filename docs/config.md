@@ -29,6 +29,10 @@ directory:
 `memo --help` prints the path on the current machine. The option
 `--config=PATH` names another config file, which has to exist.
 
+```console
+$ memo check --config=/home/u/src/team/config.yaml
+```
+
 ## Built-in default
 
 Without a file at the default path, `memo` loads the six
