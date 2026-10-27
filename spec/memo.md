@@ -683,8 +683,9 @@ Stores are merged per attribute name: in a notification, the attributes with one
 attribute name are either all injected by exactly one store or all explicit.
 
 1. A store **claims** each attribute name it types ([Typing](#typing)), whether
-   or not its value sources have an attribute with it. A store with a `mistyped`
-   type ([Store problems](#store-problems)) still claims the attribute name.
+   or not its value sources have an attribute with it. A store with an
+   `unknown-type` type ([Store problems](#store-problems)) still claims the
+   attribute name.
 2. The **last claimant** of an attribute name is the last store that claims it,
    in store order ([Memo order](#memo-order)). The type of the attribute name
    and its injected attributes are those of the last claimant. When the last
@@ -730,7 +731,7 @@ properties](#extension-properties)).
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since the filters of a memo are alternatives. |
 | `property` | A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
-| `mistyped` | A type that isn't one of the types of the query language ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
+| `unknown-type` | A type that isn't one of the types of the query language ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
 | `untyped` | An attribute that [Typing](#typing) makes `untyped`. | The attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redocumented` | Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
@@ -997,7 +998,7 @@ Only the listed filters of the memos in the result count.
    value as read. Every reserved byte ([Filters](#filters)) in it that is
    literal is escaped, at any position. A backtick is escaped too ([Lookups
    1](#lookups)), and so is `#` (4). Nothing else is escaped. When N is omitted
-   ([Store problems](#store-problems), `mistyped`), the answer has only its
+   ([Store problems](#store-problems), `unknown-type`), the answer has only its
    report lines, or `OK`.
 3. Lines are ordered by the first listed filter that names them: by the store
    order of its memo ([Memo order](#memo-order)), then by its place among the
