@@ -1,0 +1,71 @@
+# agent-memos
+
+An AI agent reads its whole instruction file at the start of every session.
+Every correction adds a line to that file. After a few months most of it is
+about work other than the work at hand, and the agent spends context on all
+of it.
+
+agent-memos splits the instructions into memos. Each memo has filters that
+name the work it is for. The agent names the work in front of it, and the
+`memo` command prints the memos for that work.
+
+`memo` is one static binary. Memos live in text files that you write and keep
+in git. No service or database runs beside it.
+
+## Memos and stores
+
+A **memo** is a piece of instructions with the filters that select it. A
+**store** is a file of memos. This memo of the store `example/go` loads when
+the work is coding or reviewing in Go:
+
+```
+-- errors/pragmas --
+filter=topic=go activity={coding,reviewing}
+-- errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+```
+
+[Writing a store](writing-stores.md) builds this store step by step.
+
+## Lookups
+
+A **lookup** is the request an agent makes for memos. The agent passes the
+attributes of its work, and `memo` prints the memos whose filters cover them:
+
+```console
+$ memo get -- 'topic=go activity=coding'
+OK
+
+SCOPE: topic=go activity={coding,reviewing}
+Wrap errors with fmt.Errorf("...: %w", err).
+
+SCOPE: topic=go activity=coding
+Write table-driven tests with t.Run.
+```
+
+`memo` adds attributes of its own to every lookup, such as the date and the
+working directory. A filter can select on them too:
+`filter=topic=go path=~/src/api/**` loads only in that checkout.
+
+## Starting an agent
+
+The agent's own instruction file shrinks to one line, such as this one in
+`CLAUDE.md` or `AGENTS.md`:
+
+```
+Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
+```
+
+The answer comes from the [embedded stores](stores.md). It tells the agent how
+to read answers and how to look up the memos for its work.
+
+## Where to go next
+
+1. [Install](install.md) `memo`.
+2. [Configure](config.md) the stores it loads.
+3. [Write a store](writing-stores.md).
+4. Connect an agent through the [command line](cli.md) or [MCP](mcp.md).
+5. Edit stores with [editor support](editors.md).
+
+The [memo specification](spec/memo.md) and the
+[txtar encoding](spec/encodings/txtar.md) define every rule these pages use.

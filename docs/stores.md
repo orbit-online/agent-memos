@@ -1,0 +1,103 @@
+# Embedded stores
+
+`memo` ships five stores. A config names one as `embed:NAME`, and without a
+config file `memo` loads all five ([Built-in default](config.md#built-in-default)).
+`memo dump embed:NAME` prints the source of one.
+
+No edit changes an embedded store. To change one, dump it to a file, edit the
+file, and name the file in the config in its place:
+
+```console
+$ memo dump embed:memos > ~/.config/agent-memos/memos.memo
+```
+
+```yaml
+stores:
+  - embed:core
+  - embed:agent
+  - embed:facets
+  - embed:interface
+  - memos.memo
+```
+
+## `embed:core`
+
+The store `memo/core` injects the date and time of every call, its working
+directory and the operating system. It types and documents these attribute
+names:
+
+| Name | Type | Example |
+|---|---|---|
+| `date` | `full-date` | `date=2026-10-27` |
+| `time` | `partial-time` | `time=14:05:09` |
+| `datetime` | `date-time`, in UTC | `datetime=2026-10-27T13:05:09Z` |
+| `path` | `path` | `path=/home/u/src/api` |
+| `os` | `string` | `os=linux`, `os=darwin`, `os=windows`, and `os=unix` on every OS but Windows |
+
+A call through MCP has no `path`. A filter on these names selects by time or
+place:
+
+```
+filter=topic=go path=~/src/api/**
+filter=activity=coding date>=2026-11-01
+```
+
+## `embed:agent`
+
+The store `memo/agent` injects the AI agent that makes the call, its model and
+the transport the call comes through. It types and documents these attribute
+names:
+
+| Name | Type | Example |
+|---|---|---|
+| `agent` | `string` | `agent=claude-code`, `codex`, `gemini-cli`, `opencode`, `crush`, `cline`, `roo-code`, `goose` |
+| `model` | `string` | `model=claude-opus-5-5`, when the agent makes it known |
+| `transport` | `string` | `transport=cli` or `transport=mcp` |
+| `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line |
+
+The injector recognises an agent by the environment variables it sets. It finds
+the model for Claude Code only, on Linux, from the `--model=` option of its
+command line. The injector runs on Linux and macOS, so on Windows the store
+injects nothing.
+
+## `embed:facets`
+
+The store `memo/facets` types and documents the two attribute names that a
+caller passes to describe its work:
+
+- `topic`: the system, tool or kind of artifact the work is about, such as
+  `topic=go`.
+- `activity`: the kind of work within a topic, named to fit any topic, such as
+  `activity=coding`.
+
+Its memo, for `topic=memo`, tells the agent to list both and to look up the
+memos for the values that fit its work.
+
+## `embed:interface`
+
+The store `memo/interface` tells an agent how to use `memo`. Its memos load
+for `topic=memo`:
+
+- `reading`: how to read an answer: scope lines, report lines and listings.
+- `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
+- `mcp`: for `transport=mcp`, how to run a lookup as an MCP tool call and how to
+  edit stores with the [MCP tools](mcp.md).
+
+```console
+$ memo get -- 'topic=memo'
+```
+
+## `embed:memos`
+
+The store `memo/memos` holds instructions for writing and maintaining memos.
+It documents `topic=memos` and the activities `authoring` and `auditing`. Its
+memos:
+
+- `writing`: rules for writing a memo, for `topic=memos` with
+  `activity=authoring` or `activity=auditing`.
+- `changing`: how to change existing instructions, for `activity=authoring`.
+- `cleanup`: a procedure to clean up stale memos, for `activity=auditing`.
+
+```console
+$ memo get -- 'topic=memos activity=authoring'
+```

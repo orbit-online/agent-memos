@@ -1,0 +1,155 @@
+# MCP
+
+`memo mcp` serves lookups and store editing over the Model Context Protocol, on
+standard input and output. It loads the stores again on every tool call, so an
+edit takes effect without a restart. The examples on this page use the store
+`example/go` of [Writing a store](writing-stores.md).
+
+## Connecting a client
+
+Register `memo` with the argument `mcp` as a stdio server. In the
+`mcpServers` format of Claude Code's `.mcp.json` and Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "memo": { "command": "memo", "args": ["mcp", "--config=/home/u/.config/agent-memos/config.yaml"] }
+  }
+}
+```
+
+The `--config` argument is optional. Through MCP, `embed:core` injects no
+`path`, and `embed:agent` injects `transport=mcp`.
+
+## Lookups
+
+### `get`
+
+The tool `get` carries out the lookup `memo:get:N`, with N as `notification`.
+It returns the answer that [`memo get`](cli.md#memo-get) prints.
+
+```json
+{ "notification": "topic=go activity=coding" }
+```
+
+### `list`
+
+The tool `list` carries out the lookup `memo:list`, or `memo:list:N` with N as
+`name`. It returns the answer that [`memo list`](cli.md#memo-list) prints.
+
+```json
+{ "name": "activity" }
+```
+
+## Editing stores
+
+Four tools edit the store files of the call. Every edit follows these rules:
+
+1. An edit changes only a store file that the call loads. It creates no file,
+   so a new store needs a file and a config entry first.
+2. No edit changes an embedded store. [`memo dump`](cli.md#memo-dump) writes a
+   copy to name in the config instead.
+3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
+   agent can't make `memo` run another program.
+4. An edit is refused when it adds a [problem](problems.md) to the stores.
+5. An edit with a `hash` is refused when the file changed since the `show` that
+   returned the hash.
+6. An edit keeps every other byte of the file, comments and broken lines
+   included.
+
+A tool names its store by the store name, such as `example/go`, or by its path
+as the config or `--store` gives it.
+
+An edit that would add a problem returns the problem and writes nothing:
+
+```
+The edit would add problems, so it isn't written:
+pragmas: example/go tests/pragmas:24: filter: unknown operator == at byte 18
+```
+
+### `show`
+
+The tool `show` returns the sections of a store that an edit may change, the
+slugs of its memos and the hash of the file. With `memo` it returns one memo:
+
+```json
+{ "store": "example/go", "memo": "tests" }
+```
+
+```json
+{
+  "store": "/home/u/.config/agent-memos/go.memo",
+  "name": "example/go",
+  "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a",
+  "memo": "tests",
+  "pragmas": [
+    { "key": "filter", "value": "topic=go activity=coding" },
+    { "key": "after", "value": "errors" }
+  ],
+  "instructions": "Write table-driven tests with t.Run."
+}
+```
+
+Without `memo`, the result has the store sections `properties`, `imports`,
+`types`, `docs` and `static`, the list `memos`, and `locked`: the injector and
+script entries that no edit changes.
+
+### `write_memo`
+
+The tool `write_memo` creates or replaces a memo with the given `pragmas`,
+`annotations` and `instructions`. A new memo goes last in the store. A replaced
+memo keeps its place. `before_memo` or `after_memo` moves the memo next to
+another memo of the store.
+
+```json
+{
+  "store": "example/go",
+  "memo": "naming",
+  "pragmas": [{ "key": "filter", "value": "topic=go activity=coding" }],
+  "instructions": "Name packages in lower case, without underscores.",
+  "before_memo": "tests",
+  "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a"
+}
+```
+
+The result is the hash of the file as written, for the next edit:
+
+```json
+{ "hash": "2b824f7f5727719c884e1c7eb94e1c95bef67cd07debbf53210d610f6b48ec3d" }
+```
+
+`before_memo` and `after_memo` set the place in the file. The pragmas `before`
+and `after` order the memo in answers ([Order memos](writing-stores.md#order-memos)).
+
+### `delete_memo`
+
+The tool `delete_memo` removes every entry of a memo.
+
+```json
+{ "store": "example/go", "memo": "naming", "hash": "2b824f7f5727719c884e1c7eb94e1c95bef67cd07debbf53210d610f6b48ec3d" }
+```
+
+### `set_store`
+
+The tool `set_store` replaces store sections with the given items: `properties`,
+`imports`, `types`, `docs` and `static`. A section omitted from the call stays
+as it is. An empty list removes the section.
+
+```json
+{
+  "store": "example/go",
+  "docs": [
+    { "subject": "topic=go", "text": "Go code and its tooling" },
+    { "subject": "activity=coding", "text": "Writing or changing code" },
+    { "subject": "activity=reviewing", "text": "Reviewing someone else's change" },
+    { "subject": "module", "text": "The Go module of the working directory" },
+    { "subject": "module=github.com/example/api", "text": "The public API server" }
+  ]
+}
+```
+
+## Injectors over MCP
+
+An injector of a call through MCP runs with `MEMO_TRANSPORT=mcp`. From protocol
+version 2026-07-28 on, it also gets the `_meta` object of the tool call as JSON
+in `MEMO_MCP_META`. [Injectors](spec/memo.md#injectors) defines both.
