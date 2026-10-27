@@ -665,6 +665,30 @@
   docs: ["topic # Second", "topic=a # Only a", "topic=c # C", "topic=b # Only b"]
   problems: ["duplicate-property store/docs:5", "duplicate-property store/docs:7"]
 
+- rule: memo#documentation/4
+  name: a later line replaces only the set members it documents
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/docs --
+    topic={a,b,c} # All
+    topic=b # Only b
+  docs: ["topic={a,c} # All", "topic=b # Only b"]
+  problems: ["duplicate-property store/docs:5"]
+
+- rule: memo#documentation/4
+  name: the members a later line doesn't document are checked
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/docs --
+    topic={a,b} #A
+    topic=b # Only b
+  docs: ["topic=b # Only b"]
+  problems: ["duplicate-property store/docs:5", "property store/docs:5"]
+
 - rule: encodings/txtar#storevaluesstatic
   name: static values
   store: |

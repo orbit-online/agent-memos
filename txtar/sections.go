@@ -210,7 +210,8 @@ func words(v string) []string {
 }
 
 // docs reads store/docs. Lines are read from the last, so a line that
-// documents what a later one does is a duplicate and isn't checked.
+// documents only what later ones do is a duplicate and isn't checked; a
+// set keeps the members no later line documents.
 func (d *decoder) docs(e *Entry) {
 	var names []string
 	var items []ql.Constraint // one per documented value, single items
@@ -231,12 +232,23 @@ func (d *decoder) docs(e *Entry) {
 				continue
 			}
 			c := f.Constraints[0]
-			doc.Name, doc.Value = name, &c.Value
+			var keep, dups []ql.Item
+			var these []ql.Constraint
 			for _, it := range c.Value.Items {
 				one := ql.Constraint{Name: name, Value: ql.Value{Items: []ql.Item{it}}}
-				dup = dup || slices.ContainsFunc(items, one.Same)
-				items = append(items, one)
+				if slices.ContainsFunc(items, one.Same) {
+					dups = append(dups, it)
+				} else {
+					keep = append(keep, it)
+				}
+				these = append(these, one)
 			}
+			items = append(items, these...)
+			if len(dups) > 0 {
+				d.problem(PDuplicateProperty, e.Name, l.Num, name+"="+ql.Value{Items: dups, Set: len(dups) > 1}.String()+" is documented more than once")
+			}
+			dup = len(keep) == 0
+			doc.Name, doc.Value = name, &ql.Value{Items: keep, Set: c.Value.Set}
 		} else if !ql.IsName(token) {
 			bad("not an attribute name: " + token)
 			continue
@@ -245,7 +257,9 @@ func (d *decoder) docs(e *Entry) {
 			names = append(names, token)
 		}
 		if dup {
-			d.problem(PDuplicateProperty, e.Name, l.Num, token+" is documented more than once")
+			if doc.Value == nil {
+				d.problem(PDuplicateProperty, e.Name, l.Num, token+" is documented more than once")
+			}
 			continue
 		}
 		if rest != "" {
