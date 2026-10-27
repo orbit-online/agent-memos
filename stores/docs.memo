@@ -217,8 +217,9 @@ in git. No service or database runs beside `memo`.
 filter=doc=index/memos-and-stores
 -- index.memos-and-stores/instructions --
 A **memo** is a piece of instructions with the filters that select it. A
-**store** is a file of memos. This memo of the store `example/go` loads when
-the work is coding or reviewing in Go:
+**store** is a named set of memos, kept in a file or built into `memo`. This
+memo of the store `example/go` loads when the work is coding or reviewing in
+Go:
 
 ```
 \-- errors/pragmas --
@@ -1469,7 +1470,8 @@ warning: empty: example/go tests/instructions:4 tests: the memo's instructions a
 -- problems.dangling-reference/pragmas --
 filter=doc=problems/dangling-reference
 -- problems.dangling-reference/instructions --
-A memo's `before` or `after` pragma names a memo that doesn't exist.
+A memo's `before` or `after` pragma names a memo that doesn't exist or is
+[absent](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos).
 
 ```
 \-- store/properties --

@@ -15,8 +15,9 @@ in git. No service or database runs beside `memo`.
 ## Memos and stores
 
 A **memo** is a piece of instructions with the filters that select it. A
-**store** is a file of memos. This memo of the store `example/go` loads when
-the work is coding or reviewing in Go:
+**store** is a named set of memos, kept in a file or built into `memo`. This
+memo of the store `example/go` loads when the work is coding or reviewing in
+Go:
 
 ```
 -- errors/pragmas --

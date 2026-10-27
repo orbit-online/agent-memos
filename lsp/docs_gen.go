@@ -38,7 +38,7 @@ var (
 		"bom":                     "The file starts with a byte order mark.",
 		"config":                  "The config file can't be read or parsed, has an unknown key or a malformed glob,\nor has an entry `~` or one starting with `~/` while there is no home directory.\n`memo` loads no store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).",
 		"cycle":                   "A cycle ([Pragmas 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)).",
-		"dangling-reference":      "A memo's `before` or `after` pragma names a memo that doesn't exist.",
+		"dangling-reference":      "A memo's `before` or `after` pragma names a memo that doesn't exist or is\n[absent](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos).",
 		"duplicate-entry":         "An entry name appears more than once.",
 		"duplicate-property":      "A key that doesn't repeat appears on more than one line ([Key-value 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs)).",
 		"duplicate-store":         "A store has the same name as one after it in store order ([Memo order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#memo-order)).",
