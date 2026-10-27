@@ -729,3 +729,233 @@
     version=1.0
     name=x.memo
   problems: []
+
+- rule: encodings/txtar#layout/4
+  name: a file without a final line feed
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a/instructions --\nx"
+  memos: [a]
+  memo:
+    a:
+      instructions: x
+  problems: []
+
+- rule: encodings/txtar#layout/1
+  name: a marker line with only white space between the dashes is text
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a/instructions --\nx\n--   --\ny\n"
+  memos: [a]
+  memo:
+    a:
+      instructions: "x\n--   --\ny"
+  problems: []
+
+- rule: encodings/txtar#layout/1
+  name: the name is trimmed of Unicode white space
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n--  \u00a0a/instructions\u3000 --\nx\n"
+  memos: [a]
+  problems: []
+
+- rule: encodings/txtar#layout/1
+  name: a line without the closing dashes is text
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a/instructions --\nx\n-- b/instructions\n"
+  memos: [a]
+  memo:
+    a:
+      instructions: "x\n-- b/instructions"
+  problems: []
+
+- rule: encodings/txtar#entry-names/2
+  name: an earlier entry with the same name is not checked
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/pragmas --
+    sort=1
+    -- a/pragmas --
+    filter=topic=a
+    -- a/instructions --
+    x
+  memos: [a]
+  memo:
+    a:
+      filters: [topic=a]
+  problems: ["duplicate-entry a/pragmas:6"]
+
+- rule: encodings/txtar#key-value/4
+  name: an earlier line of a key that doesn't repeat is not checked
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/pragmas --
+    state=bogus
+    state=disabled
+    -- a/instructions --
+    x
+  memos: [a]
+  memo:
+    a:
+      disabled: true
+  problems: ["duplicate-property a/pragmas:5"]
+
+- rule: encodings/txtar#key-value
+  name: comments and blank lines are dropped, a line without = is broken
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a/pragmas --\n# a comment\n \t\nfilter=topic=a\n\n-- b/pragmas --\nfilter\n-- a/instructions --\nx\n-- b/instructions --\ny\n"
+  memos: [a]
+  memo:
+    a:
+      filters: [topic=a]
+  problems: ["pragmas b/pragmas:10"]
+
+- rule: encodings/txtar#key-value/1
+  name: the line that closes a here-document is exactly its word
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a/annotations --\nrationale=<<EOF\n EOF\nEOF \nEOFS\nEOF\n-- a/instructions --\nx\n"
+  memo:
+    a:
+      rationale: [" EOF\nEOF \nEOFS"]
+  problems: []
+
+- rule: encodings/txtar#key-value/1
+  name: an empty here-document
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/annotations --
+    rationale=<<EOF
+    EOF
+    -- a/instructions --
+    x
+  memo:
+    a:
+      rationale: [""]
+  problems: []
+
+- rule: encodings/txtar#pragmas
+  name: state enabled, and a state that is neither
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/pragmas --
+    state=enabled
+    -- a/instructions --
+    x
+    -- b/pragmas --
+    state=off
+    -- b/instructions --
+    y
+  memos: [a]
+  memo:
+    a:
+      disabled: false
+  problems: ["pragmas b/pragmas:9"]
+
+- rule: encodings/txtar#pragmas
+  name: before and after repeat, in order
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/pragmas --
+    before=b
+    after=d
+    before=t/c
+    after=e
+    -- a/instructions --
+    x
+  memo:
+    a:
+      before: [b, t/c]
+      after: [d, e]
+  problems: []
+
+- rule: encodings/txtar#annotations
+  name: rationale repeats, in order
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/annotations --
+    rationale=one
+    rationale=two
+    -- a/instructions --
+    x
+  memo:
+    a:
+      rationale: [one, two]
+  problems: []
+
+- rule: encodings/txtar#free-form
+  name: blank lines of spaces and tabs are trimmed, indentation is kept
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a/instructions --\n \t\n  x\n\n\ty\n \n\t\n"
+  memo:
+    a:
+      instructions: "  x\n\n\ty"
+  problems: []
+
+- rule: encodings/txtar#storeimports/1
+  name: a deduced alias without a dot is the whole element
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/imports --
+    import=github.com/x/team
+  imports: ["team=github.com/x/team"]
+  problems: []
+
+- rule: encodings/txtar#storeimports/3
+  name: imports with the same @ alias are no duplicate-property
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/imports --
+    @a=x.memo
+    @a=y.memo
+  ext: ["@a=x.memo", "@a=y.memo"]
+  imports: []
+  problems: []
+
+- rule: encodings/txtar#storedocs/1
+  name: a leading backslash is removed from a plain name
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/types --
+    topic=string
+    -- store/docs --
+    \topic # T
+  docs: ["topic # T"]
+  problems: []
+
+- rule: encodings/txtar#storevaluesdynamic/2
+  name: a backslash before other bytes is literal
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/values/dynamic --
+    default=a\x \\\ b c\
+  dynamic:
+    default: ['a\x', '\ b', 'c\']
+  problems: []
+
+- rule: encodings/txtar#memo-order
+  name: a memo's other entries don't move it
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- b/pragmas --
+    filter=topic=b
+    -- a/pragmas --
+    filter=topic=a
+    -- b/instructions --
+    b
+    -- a/instructions --
+    a
+  memos: [b, a]
+  problems: []
