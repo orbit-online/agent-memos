@@ -29,6 +29,7 @@ Usage:
   memo lsp [options] [--store=PATH]...
   memo dump STORE
   memo -h | --help
+  memo --version
 
 Commands:
   get    The memos that cover NOTIFICATION, as ` + "`memo:get:N`" + `
@@ -44,7 +45,11 @@ Options:
   --config=PATH    The config file, by default ` + "$CONFIG" + `
   --format=FMT     text, or github for GitHub Actions [default: text]
   -h --help        Show this help
+  --version        Show memo's version
 `
+
+// version is set at release builds (-X main.version=...).
+var version = "dev"
 
 // Exit codes from sysexits.h, beside 0 and 1 (check or lint found
 // something).
@@ -82,7 +87,7 @@ func main() {
 	if err != nil {
 		def = "none"
 	}
-	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", def), nil, "")
+	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", def), nil, version)
 	if err != nil {
 		panic(err) // the usage text is broken
 	}

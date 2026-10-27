@@ -13,9 +13,11 @@ memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
 memo dump STORE
 memo -h | --help
+memo --version
 ```
 
-Every command but `dump` loads the stores of the config file. The options
+`memo --version` prints the release memo was built from, or `dev` for a
+build from source. Every command but `dump` loads the stores of the config file. The options
 [`--store`](config.md#-store) and `--config` select other stores
 ([Config](config.md)).
 
