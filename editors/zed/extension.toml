@@ -1,6 +1,6 @@
 id = "agent-memos"
 name = "agent-memos"
-description = "memo stores: diagnostics, completion, hover, go-to-definition and highlighting from memo lsp."
+description = "memo stores: diagnostics, completion, hover, go-to-definition, references, an outline and highlighting from memo lsp, with Markdown in instructions."
 version = "0.1.0"
 schema_version = 1
 authors = ["Anders Ingemann"]

@@ -3,9 +3,11 @@
 # editors/test MEMO, with MEMO the memo binary. Needs nix.
 #
 # - Neovim: opens a broken store headless and waits for the diagnostics
-#   and semantic tokens memo lsp sends.
+#   and semantic tokens memo lsp sends, and checks that its instructions
+#   are Markdown.
 # - Helix: fetches and builds the txtar grammar, and checks hx --health.
-# - Zed: runs the highlight queries against the grammar, and cargo check.
+# - Zed: runs the highlight and injection queries against the grammar,
+#   and cargo check.
 #
 # VS Code has its own test (vscode/test/run.js).
 set -euo pipefail
@@ -18,6 +20,17 @@ export PATH=$tmp/bin:$PATH
 broken=$here/../actions/check/test/broken.memo
 rev=$(grep -oP 'rev = "\K[0-9a-f]{40}' "$here/zed/extension.toml")
 grep -q "rev = \"$rev\"" "$here/helix/languages.toml" || { echo "Helix and Zed pin different txtar grammars"; exit 1; }
+for q in "$here/helix/runtime/queries/memo/injections.scm" "$here/neovim/queries/memo/injections.scm"; do
+  cmp -s "$q" "$here/zed/languages/memo/injections.scm" || { echo "$q differs from Zed's"; exit 1; }
+done
+
+echo "== txtar grammar"
+timeout 120 git clone -q https://github.com/FollowTheProcess/tree-sitter-txtar "$tmp/txtar"
+git -C "$tmp/txtar" checkout -q "$rev"
+mkdir -p "$tmp/rtp/parser"
+(cd "$tmp/txtar" && timeout 300 nix shell nixpkgs#tree-sitter nixpkgs#gcc nixpkgs#nodejs --command bash -c \
+  "tree-sitter generate >/dev/null 2>&1 && tree-sitter build -o '$tmp/rtp/parser/txtar.so' >/dev/null")
+echo "built"
 
 echo "== Neovim"
 # Neovim quits whatever happens in the check: an error left uncaught
@@ -29,14 +42,21 @@ local ok, out = pcall(function()
   for _, d in ipairs(vim.diagnostic.get(0)) do codes[#codes + 1] = d.code end
   table.sort(codes)
   local tokens = vim.lsp.semantic_tokens.get_at_pos(0, 5, 0) or {}
-  return vim.bo.filetype .. ' ' .. table.concat(codes, ',') .. ' tokens=' .. #tokens
+  local tree = vim.treesitter.get_parser(0)
+  tree:parse(true)
+  -- The rows of the Markdown regions.
+  local md = {}
+  for _, region in ipairs(tree:children().markdown:included_regions()) do
+    md[#md + 1] = region[1][1] .. '-' .. region[#region][4]
+  end
+  return vim.bo.filetype .. ' ' .. table.concat(codes, ',') .. ' tokens=' .. #tokens .. ' markdown=' .. table.concat(md, ',')
 end)
 io.stdout:write((ok and '' or 'error: ') .. tostring(out) .. '\n')
 vim.cmd('qa!')
 LUA
-got=$(timeout 60 nix shell nixpkgs#neovim --command nvim --headless --clean -u "$here/neovim/memo.lua" "$broken" \
+got=$(timeout 60 nix shell nixpkgs#neovim --command nvim --headless --clean --cmd "set rtp^=$tmp/rtp,$here/neovim" -u "$here/neovim/memo.lua" "$broken" \
   -c 'sleep 2' -c "luafile $tmp/check.lua" </dev/null)
-[[ $got == "memo no-filter,pragmas tokens=1" ]] || { echo "Neovim: $got"; exit 1; }
+[[ $got == "memo no-filter,pragmas tokens=1 markdown=6-7" ]] || { echo "Neovim: $got"; exit 1; }
 echo "$got"
 
 echo "== Helix"
@@ -53,8 +73,6 @@ done
 echo "language server, parser and highlight queries found"
 
 echo "== Zed"
-timeout 120 git clone -q https://github.com/FollowTheProcess/tree-sitter-txtar "$tmp/txtar"
-git -C "$tmp/txtar" checkout -q "$rev"
 printf 'A comment\n' | cat - "$broken" >"$tmp/sample.memo"
 for q in "$here/zed/languages/memo/highlights.scm" "$here/helix/runtime/queries/memo/highlights.scm"; do
   captures=$(cd "$tmp/txtar" && timeout 300 nix shell nixpkgs#tree-sitter nixpkgs#gcc nixpkgs#nodejs --command bash -c \
@@ -62,5 +80,10 @@ for q in "$here/zed/languages/memo/highlights.scm" "$here/helix/runtime/queries/
   (( captures > 3 )) || { echo "$q: $captures captures"; exit 1; }
 done
 echo "both highlight queries capture"
+# Only the instructions' content, line 7 after the comment.
+injected=$(cd "$tmp/txtar" && timeout 300 nix shell nixpkgs#tree-sitter --command \
+  tree-sitter query "$here/zed/languages/memo/injections.scm" "$tmp/sample.memo" 2>/dev/null | grep -o 'injection.content, start: ([0-9]*, [0-9]*)')
+[[ $injected == "injection.content, start: (7, 0)" ]] || { echo "injections: $injected"; exit 1; }
+echo "the injection query captures the instructions"
 (cd "$here/zed" && timeout 600 nix shell nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc --command cargo check --quiet)
 echo "the extension compiles"

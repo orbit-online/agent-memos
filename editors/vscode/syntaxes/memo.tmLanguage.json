@@ -1,8 +1,23 @@
 {
-  "$comment": "Fallback colors until memo lsp sends semantic tokens: markers, key-value comments and keys.",
+  "$comment": "Fallback colors until memo lsp sends semantic tokens: markers and lookups. The content of instructions is Markdown; the semantic tokens there cover only lookups.",
   "scopeName": "source.memo",
   "patterns": [
     {
+      "begin": "^(--) (.*/instructions) (--)$",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.memo" },
+        "2": { "name": "entity.name.section.memo" },
+        "3": { "name": "punctuation.definition.tag.memo" }
+      },
+      "end": "^(?=-- .*\\S --$)",
+      "contentName": "meta.embedded.block.markdown",
+      "patterns": [{ "include": "#lookup" }, { "include": "text.html.markdown" }]
+    },
+    { "include": "#marker" },
+    { "include": "#lookup" }
+  ],
+  "repository": {
+    "marker": {
       "match": "^(--) (.*\\S) (--)$",
       "captures": {
         "1": { "name": "punctuation.definition.tag.memo" },
@@ -10,6 +25,6 @@
         "3": { "name": "punctuation.definition.tag.memo" }
       }
     },
-    { "match": "`memo:[^`]*`", "name": "markup.inline.raw.memo" }
-  ]
+    "lookup": { "match": "`memo:[^`]*`", "name": "markup.inline.raw.memo" }
+  }
 }

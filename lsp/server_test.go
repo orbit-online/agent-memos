@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -237,5 +238,20 @@ func TestExitTwice(t *testing.T) {
 		if err := s.Exit(context.Background()); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// In instructions, which editors highlight as Markdown, the semantic
+// tokens cover the lookups and nothing else.
+func TestInstructionTokensAreLookups(t *testing.T) {
+	text := "-- a/instructions --\n# Heading\n\n- **Bold** `code` and `memo:get:x=y`, [a](b)\n-- b/pragmas --\nfilter=x=y\n"
+	var got []token
+	for _, tk := range tokens(text) {
+		if tk.line >= 1 && tk.line <= 3 {
+			got = append(got, tk)
+		}
+	}
+	if want := []token{{3, 22, 36, tMacro}}; !slices.Equal(got, want) {
+		t.Errorf("tokens in instructions %+v, want %+v", got, want)
 	}
 }

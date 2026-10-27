@@ -3,8 +3,10 @@
 Language support for memo stores in the txtar encoding (`*.memo`), from
 `memo lsp`: diagnostics for every problem and likely mistake, semantic
 highlighting, completion of sections, keys, attribute names, values and
-memo references, hover with definitions and the answers of lookups, and
-go-to-definition for `before`/`after` and imports.
+memo references, hover with documentation, memos and the answers of
+lookups, go-to-definition for memo references, imports, attribute names,
+values and lookups, references to attribute names, an outline, and
+Markdown highlighting in instructions.
 
 The extension runs `memo lsp`, so `memo` has to be installed. The server
 loads the stores in memo's config file, so references and definitions

@@ -50,6 +50,14 @@ exports.run = async function () {
   const def = defs[0].uri ?? defs[0].targetUri
   assert.strictEqual(path.basename(def.fsPath), 'team.memo')
 
+  // The TextMate grammar (an internal command VS Code's own grammar tests
+  // use): instructions are Markdown, a lookup in them inline code.
+  const scopes = await vscode.commands.executeCommand('_workbench.captureSyntaxTokens', doc.uri)
+  const scope = (text) => (scopes.find((t) => t.c.includes(text)) || { t: '' }).t
+  assert.match(scope('Wrap errors'), /meta\.embedded\.block\.markdown/)
+  assert.match(scope('memo:get:'), /markup\.inline\.raw/)
+  assert.doesNotMatch(scope('filter=topic=go'), /markdown/)
+
   const tokens = await vscode.commands.executeCommand('vscode.provideDocumentSemanticTokens', doc.uri)
   assert.ok(tokens && tokens.data.length > 0 && tokens.data.length % 5 === 0, 'semantic tokens')
 }
