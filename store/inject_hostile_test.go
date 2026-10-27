@@ -22,7 +22,6 @@ import (
 // start. One that exits with status 0 in time injects what it wrote,
 // also when a child it leaves running still holds its standard output.
 func TestInjectorFailsOnlyAsInjectors6Says(t *testing.T) {
-	t.Skip(`an injector that exits 0 within its time limit but leaves a child holding stdout fails as "can't start: exec: WaitDelay expired before I/O complete"; minimal input script "sleep 4 & exit 0"`)
 	injectorFailures(t, true, false)
 }
 

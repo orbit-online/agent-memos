@@ -148,6 +148,10 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	err = cmd.Run()
 	var exit *exec.ExitError
 	switch {
+	case errors.Is(err, exec.ErrWaitDelay):
+		// It exited with status 0 in time, but something it started still
+		// holds its output (Injectors 6).
+		err = nil
 	case ctx.Err() != nil:
 		err = errors.New("ran past the time limit of " + InjectTimeout.String())
 	case errors.As(err, &exit):
