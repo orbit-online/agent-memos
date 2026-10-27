@@ -336,6 +336,7 @@ OK
 
 topic # A system, a tool or a kind of artifact the work is about
 activity # The kind of work done within a topic, named so it fits any topic
+doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
 ```
 
 With NAME it prints the values that filters name for NAME: the lookup
@@ -408,19 +409,11 @@ filter=doc=cli/memo-mcp
 -- cli.memo-mcp/instructions --
 `memo mcp` serves lookups and store editing over the Model Context Protocol on
 standard input and output. [MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) describes its tools.
-
-```console
-$ memo mcp
-```
 -- cli.memo-lsp/pragmas --
 filter=doc=cli/memo-lsp
 -- cli.memo-lsp/instructions --
 `memo lsp` serves a language server for store files on standard input and
 output. [Editors](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md) sets it up in an editor.
-
-```console
-$ memo lsp
-```
 -- cli.memo-dump/pragmas --
 filter=doc=cli/memo-dump
 -- cli.memo-dump/instructions --
@@ -570,13 +563,13 @@ A config file that `memo` can't read or parse is the problem
 
 ```console
 $ memo check
-error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
+error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 2: field store not found in type transport.Config
 ```
 -- editors.editors/pragmas --
 filter=doc=editors/editors
 -- editors.editors/instructions --
-Every editor integration runs [`memo lsp`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lsp), so `memo` has to
-be on `PATH`. The language server loads the stores of the config file, so memo
+Every editor integration runs [`memo lsp`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lsp), by default as
+`memo` on `PATH`. The language server loads the stores of the config file, so memo
 references and imports resolve across stores. For open store files, it
 provides:
 
@@ -863,7 +856,8 @@ filter=doc=mcp/write_memo
 The tool `write_memo` creates or replaces a memo with the given `pragmas`,
 `annotations` and `instructions`. A new memo is placed last in the store. A replaced
 memo keeps its place. `before_memo` or `after_memo` moves the memo next to
-another memo of the store.
+another memo of the store in the file. The pragmas `before` and `after` order it
+in answers ([Order memos](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md#order-memos)).
 
 ```json
 {
@@ -881,9 +875,6 @@ The result is the hash of the file as written, for the next edit:
 ```json
 { "hash": "2b824f7f5727719c884e1c7eb94e1c95bef67cd07debbf53210d610f6b48ec3d" }
 ```
-
-`before_memo` and `after_memo` set the place in the file. The pragmas `before`
-and `after` order the memo in answers ([Order memos](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md#order-memos)).
 -- mcp.delete_memo/pragmas --
 filter=doc=mcp/delete_memo
 -- mcp.delete_memo/instructions --
@@ -915,12 +906,10 @@ documentation of `module=github.com/example/api` and keeps the other lines:
 -- mcp.injectors-over-mcp/pragmas --
 filter=doc=mcp/injectors-over-mcp
 -- mcp.injectors-over-mcp/instructions --
-Through MCP, `embed:core` injects no `path`. `embed:agent` injects
-`transport=mcp`.
-
-An injector of a call through MCP runs with `MEMO_TRANSPORT=mcp`. From protocol
-version 2026-07-28 on, it also receives the `_meta` object of the tool call as JSON
-in `MEMO_MCP_META`. [Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors) defines both.
+Through MCP, `embed:core` injects no `path`, and `embed:agent` injects
+`transport=mcp`. An injector of a call through MCP runs with
+`MEMO_TRANSPORT=mcp`. From protocol version 2026-07-28 on, it also receives the
+`_meta` object of the tool call as JSON in `MEMO_MCP_META`. [Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors) defines both.
 -- problems.problems/pragmas --
 filter=doc=problems/problems
 -- problems.problems/instructions --
@@ -1333,7 +1322,7 @@ store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/confi
 
 ```console
 $ memo check
-error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
+error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 2: field store not found in type transport.Config
 ```
 -- problems.read/pragmas --
 filter=doc=problems/read
@@ -1412,8 +1401,7 @@ constraint on its attribute name, such as a glob for a `version` name.
 filter=doc=problems/unclaimed-documentation
 -- problems.unclaimed-documentation/instructions --
 A store documents an attribute name, or a value of it, that neither it nor a
-store before it types. A later store that types the name differently doesn't
-clear that documentation, so the store that documents a name types it too.
+store before it types. Type the name in the store that documents it.
 -- problems.older-than-import/pragmas --
 filter=doc=problems/older-than-import
 -- problems.older-than-import/instructions --
@@ -1459,8 +1447,8 @@ filter=doc=setup/setting-up-memo
 -- setup.setting-up-memo/instructions --
 This page is for an agent that helps a user set up memo for the first time.
 Take the user through the steps below one at a time and stop once the first
-memo works. memo has many options, and a first setup needs few of them: name
-the others only when the user asks for one or runs into what it solves.
+memo works. During these steps, name other options only when the user asks
+for one or runs into what it solves.
 
 1. Ask the user which instructions they want memo for: rules they keep
    repeating to agents, or the parts of their instruction file that are about
@@ -1624,8 +1612,6 @@ the table of contents:
 $ memo list -- doc
 $ memo get -- 'doc=config/stores'
 ```
-
-`go generate` builds the store from `docs/` and `spec/`.
 -- writing-stores.writing-a-store/pragmas --
 filter=doc=writing-stores/writing-a-store
 -- writing-stores.writing-a-store/instructions --

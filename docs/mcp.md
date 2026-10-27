@@ -102,7 +102,8 @@ script entries that no edit changes.
 The tool `write_memo` creates or replaces a memo with the given `pragmas`,
 `annotations` and `instructions`. A new memo is placed last in the store. A replaced
 memo keeps its place. `before_memo` or `after_memo` moves the memo next to
-another memo of the store.
+another memo of the store in the file. The pragmas `before` and `after` order it
+in answers ([Order memos](writing-stores.md#order-memos)).
 
 ```json
 {
@@ -120,9 +121,6 @@ The result is the hash of the file as written, for the next edit:
 ```json
 { "hash": "2b824f7f5727719c884e1c7eb94e1c95bef67cd07debbf53210d610f6b48ec3d" }
 ```
-
-`before_memo` and `after_memo` set the place in the file. The pragmas `before`
-and `after` order the memo in answers ([Order memos](writing-stores.md#order-memos)).
 
 ### `delete_memo`
 
@@ -154,9 +152,7 @@ documentation of `module=github.com/example/api` and keeps the other lines:
 
 ## Injectors over MCP
 
-Through MCP, `embed:core` injects no `path`. `embed:agent` injects
-`transport=mcp`.
-
-An injector of a call through MCP runs with `MEMO_TRANSPORT=mcp`. From protocol
-version 2026-07-28 on, it also receives the `_meta` object of the tool call as JSON
-in `MEMO_MCP_META`. [Injectors](spec/memo.md#injectors) defines both.
+Through MCP, `embed:core` injects no `path`, and `embed:agent` injects
+`transport=mcp`. An injector of a call through MCP runs with
+`MEMO_TRANSPORT=mcp`. From protocol version 2026-07-28 on, it also receives the
+`_meta` object of the tool call as JSON in `MEMO_MCP_META`. [Injectors](spec/memo.md#injectors) defines both.

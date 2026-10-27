@@ -1,7 +1,7 @@
 # Editors
 
-Every editor integration runs [`memo lsp`](cli.md#memo-lsp), so `memo` has to
-be on `PATH`. The language server loads the stores of the config file, so memo
+Every editor integration runs [`memo lsp`](cli.md#memo-lsp), by default as
+`memo` on `PATH`. The language server loads the stores of the config file, so memo
 references and imports resolve across stores. For open store files, it
 provides:
 

@@ -368,7 +368,7 @@ store ([Config](config.md)).
 
 ```console
 $ memo check
-error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
+error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 2: field store not found in type transport.Config
 ```
 
 ### `read`
@@ -447,8 +447,7 @@ constraint on its attribute name, such as a glob for a `version` name.
 ### `unclaimed-documentation`
 
 A store documents an attribute name, or a value of it, that neither it nor a
-store before it types. A later store that types the name differently doesn't
-clear that documentation, so the store that documents a name types it too.
+store before it types. Type the name in the store that documents it.
 
 ### `older-than-import`
 

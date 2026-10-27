@@ -117,5 +117,3 @@ the table of contents:
 $ memo list -- doc
 $ memo get -- 'doc=config/stores'
 ```
-
-`go generate` builds the store from `docs/` and `spec/`.

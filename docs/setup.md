@@ -2,8 +2,8 @@
 
 This page is for an agent that helps a user set up memo for the first time.
 Take the user through the steps below one at a time and stop once the first
-memo works. memo has many options, and a first setup needs few of them: name
-the others only when the user asks for one or runs into what it solves.
+memo works. During these steps, name other options only when the user asks
+for one or runs into what it solves.
 
 1. Ask the user which instructions they want memo for: rules they keep
    repeating to agents, or the parts of their instruction file that are about

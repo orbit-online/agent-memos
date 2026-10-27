@@ -60,6 +60,7 @@ OK
 
 topic # A system, a tool or a kind of artifact the work is about
 activity # The kind of work done within a topic, named so it fits any topic
+doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
 ```
 
 With NAME it prints the values that filters name for NAME: the lookup
@@ -133,18 +134,10 @@ only `lint-ignore-file` ignores.
 `memo mcp` serves lookups and store editing over the Model Context Protocol on
 standard input and output. [MCP](mcp.md) describes its tools.
 
-```console
-$ memo mcp
-```
-
 ## `memo lsp`
 
 `memo lsp` serves a language server for store files on standard input and
 output. [Editors](editors.md) sets it up in an editor.
-
-```console
-$ memo lsp
-```
 
 ## `memo dump`
 

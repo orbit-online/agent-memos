@@ -61,7 +61,7 @@ var (
 		"scattered-memo":          "The entries of a memo are not next to each other in the file.",
 		"self-reference":          "A memo's `before` or `after` pragma names the memo itself.",
 		"store":                   "A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extension-properties)).",
-		"unclaimed-documentation": "A store documents an attribute name, or a value of it, that neither it nor a\nstore before it types. A later store that types the name differently doesn't\nclear that documentation, so the store that documents a name types it too.",
+		"unclaimed-documentation": "A store documents an attribute name, or a value of it, that neither it nor a\nstore before it types. Type the name in the store that documents it.",
 		"undocumented":            "A filter uses an attribute name or value that no loaded store documents.",
 		"unfit-documentation":     "A store documents a value that would be a problem as the value of an `=`\nconstraint on its attribute name, such as a glob for a `version` name.",
 		"unknown-lookup":          "A lookup in a memo's instructions names an attribute name that no loaded\nfilter constrains, so it can't find anything.",
