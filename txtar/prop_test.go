@@ -521,3 +521,115 @@ func TestTreeRoundTrips(t *testing.T) {
 		}
 	})
 }
+
+// genHostile is text made to forge structure: marker lines, escaped
+// ones, here-document words, comments, key-value lines, with LF, CRLF
+// and lone CR line ends.
+var genHostile = rapid.Custom(func(r *rapid.T) string {
+	ls := rapid.SliceOfN(rapid.OneOf(genLine, rapid.SampledFrom([]string{
+		"-- a/pragmas --", "-- store/docs --", "-- a/instructions --", `\-- x --`, `\\-- y --`, "EOF", "EOF_", "E",
+		"#c", `\#c`, "k=v", "filter=a=b", "<<EOF", "<<E", "", " ", "\r", "a\rb"})), 1, 5).Draw(r, "lines")
+	return strings.Join(ls, rapid.SampledFrom([]string{"\n", "\r\n"}).Draw(r, "nl")) + genCR.Draw(r, "cr")
+})
+
+// lineTexts are the texts of an entry's lines.
+func lineTexts(e Entry) []string {
+	var out []string
+	for _, l := range e.Content {
+		out = append(out, l.Text)
+	}
+	return out
+}
+
+// Setting the text of a free-form entry or the value of a key-value
+// line, whatever the text, changes no other entry or line, and the
+// entry or value reads back as the text set. Only text with no form is
+// refused: a free-form text starting or ending with a blank line, a
+// value spanning lines where its key opens no here-document.
+func TestSetKeepsStructure(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		src := genAnyFile.Draw(r, "src")
+		root := Parse(src)
+		before := SplitTree(root, string(src))
+		if len(before.Entries) == 0 {
+			return
+		}
+		i := rapid.IntRange(0, len(before.Entries)-1).Draw(r, "entry")
+		e := before.Entries[i]
+		set := genHostile.Draw(r, "text")
+		var got *parse.Node
+		var err error
+		kvAt := -1
+		if SectionOf(e.Name) == KeyValueSection {
+			var targets []*parse.Node
+			for _, n := range e.Node.Kids[1:] {
+				if n.Kind == KKV || n.Kind == KHere {
+					targets = append(targets, n)
+				}
+			}
+			if len(targets) == 0 {
+				return
+			}
+			n := targets[rapid.IntRange(0, len(targets)-1).Draw(r, "kv")]
+			for j, x := range e.Node.Kids[1:] {
+				if x == n {
+					kvAt = j
+				}
+			}
+			got, err = SetValue(root, n, set)
+			kv := n
+			if n.Kind == KHere {
+				kv = n.Kids[0]
+			}
+			wantErr := kv.Diag != nil || strings.Contains(set, "\n") && !Here(e.Name, text(kv.Kid(KKey)))
+			if (err != nil) != wantErr {
+				r.Fatalf("SetValue %q: error %v, want one %v", set, err, wantErr)
+			}
+		} else {
+			got, err = SetContent(root, e.Node, set)
+			wantErr := SectionOf(e.Name) != FreeFormSection || !freeForm(set)
+			if (err != nil) != wantErr {
+				r.Fatalf("SetContent %q: error %v, want one %v", set, err, wantErr)
+			}
+		}
+		if err != nil {
+			return
+		}
+		out := got.String()
+		after := Split([]byte(out))
+		if len(after.Entries) != len(before.Entries) {
+			r.Fatalf("%q set in %s of %q: %d entries, were %d:\n%s", set, e.Name, src, len(after.Entries), len(before.Entries), out)
+		}
+		for j, b := range before.Entries {
+			a := after.Entries[j]
+			if a.Name != b.Name || j != i && !slices.Equal(lineTexts(a), lineTexts(b)) {
+				r.Fatalf("%q set in %s: entry %d changed from %s %q to %s %q:\n%s", set, e.Name, j, b.Name, lineTexts(b), a.Name, lineTexts(a), out)
+			}
+		}
+		a := after.Entries[i]
+		if kvAt < 0 {
+			if got := FreeForm(a.Content); got != set {
+				r.Fatalf("%q set in %s reads back as %q:\n%s", set, e.Name, got, out)
+			}
+			return
+		}
+		// The key-value lines around it read as before.
+		bk, ak := KeyValue(e), KeyValue(a)
+		if len(bk) != len(ak) {
+			r.Fatalf("%q set in %s: %d key-value lines, were %d:\n%s", set, e.Name, len(ak), len(bk), out)
+		}
+		at := 0
+		for _, x := range e.Node.Kids[1 : kvAt+2] {
+			if x.Kind == KKV || x.Kind == KHere || x.Kind == parse.Error {
+				at++
+			}
+		}
+		at-- // the edited node is one of them
+		for j := range bk {
+			b, g := bk[j], ak[j]
+			if j == at && (g.Key != b.Key || g.Value != set || g.Err != "") || j != at && (g.Key != b.Key || g.Value != b.Value || g.Err != b.Err) {
+				r.Fatalf("%q set in %s: key-value %d is %+v, was %+v:\n%s", set, e.Name, j, g, b, out)
+			}
+		}
+	})
+}

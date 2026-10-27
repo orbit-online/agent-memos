@@ -15,55 +15,11 @@ import (
 // (Writable) is written as well as it can be.
 func Encode(s *store.Store) []byte {
 	var b strings.Builder
-	// line ends a line whose text ends in a carriage return with CRLF, so
-	// reading keeps the text's own.
-	line := func(l string) {
-		b.WriteString(l)
-		if strings.HasSuffix(l, "\r") {
-			b.WriteString("\r\n")
-		} else {
-			b.WriteString("\n")
-		}
-	}
-	// escape prefixes a `\` to a line that would start a comment, an
-	// escape or a marker line.
-	escape := func(l string) string {
-		if _, marker := MarkerName(l); marker || strings.HasPrefix(l, `\`) || strings.HasPrefix(l, "#") {
-			return `\` + l
-		}
-		return l
-	}
-	entry := func(name string) { b.WriteString("-- " + name + " --\n") }
-	free := func(text string) {
-		if text != "" {
-			for _, l := range strings.Split(text, "\n") {
-				line(escapeMarker(l))
-			}
-		}
-	}
+	line := func(l string) { b.WriteString(lineOf(l)) }
+	free := func(text string) { b.WriteString(freeText(text)) }
 	section := ""
-	kv := func(key, value string) {
-		if !Here(section, key) || !strings.Contains(value, "\n") && !strings.HasPrefix(value, "<<") {
-			if escape(key+"="+value) != key+"="+value {
-				key = `\` + key
-			}
-			line(key + "=" + value)
-			return
-		}
-		if escape(key+"=") != key+"=" {
-			key = `\` + key
-		}
-		word := "EOF"
-		for strings.Contains("\n"+value+"\n", "\n"+word+"\n") {
-			word += "_"
-		}
-		line(key + "=<<" + word)
-		for _, l := range strings.Split(value, "\n") {
-			line(escapeMarker(l))
-		}
-		line(word)
-	}
-	open := func(name string) { entry(name); section = name }
+	kv := func(key, value string) { b.WriteString(kvText(section, key, value)) }
+	open := func(name string) { b.WriteString("-- " + name + " --\n"); section = name }
 	ext := func(ps []store.Property) {
 		for _, p := range ps {
 			kv(p.Key, p.Value)
@@ -156,6 +112,60 @@ func Encode(s *store.Store) []byte {
 		free(m.Instructions)
 	}
 	return []byte(b.String())
+}
+
+// lineOf ends a line with a line feed, and one whose text ends in a
+// carriage return with CRLF, so reading keeps the text's own.
+func lineOf(l string) string {
+	if strings.HasSuffix(l, "\r") {
+		return l + "\r\n"
+	}
+	return l + "\n"
+}
+
+// escape prefixes a `\` to a line that would start a comment, an escape
+// or a marker line.
+func escape(l string) string {
+	if _, marker := MarkerName(l); marker || strings.HasPrefix(l, `\`) || strings.HasPrefix(l, "#") {
+		return `\` + l
+	}
+	return l
+}
+
+// freeText writes the lines of a free-form entry that FreeForm reads as
+// text, when freeForm(text).
+func freeText(text string) string {
+	var b strings.Builder
+	if text != "" {
+		for _, l := range strings.Split(text, "\n") {
+			b.WriteString(lineOf(escapeMarker(l)))
+		}
+	}
+	return b.String()
+}
+
+// kvText writes the key-value line, or here-document, of the entry named
+// section that KeyValue reads as key and value: a here-document where
+// the key may open one and the value spans lines or starts with <<.
+func kvText(section, key, value string) string {
+	if !Here(section, key) || !strings.Contains(value, "\n") && !strings.HasPrefix(value, "<<") {
+		if escape(key+"="+value) != key+"="+value {
+			key = `\` + key
+		}
+		return lineOf(key + "=" + value)
+	}
+	if escape(key+"=") != key+"=" {
+		key = `\` + key
+	}
+	word := "EOF"
+	for strings.Contains("\n"+value+"\n", "\n"+word+"\n") {
+		word += "_"
+	}
+	b := lineOf(key + "=<<" + word)
+	for _, l := range strings.Split(value, "\n") {
+		b += lineOf(escapeMarker(l))
+	}
+	return b + lineOf(word)
 }
 
 // escapeWord writes an injector word (store/values/dynamic 2): a space
