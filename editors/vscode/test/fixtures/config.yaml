@@ -1,2 +1,3 @@
+$schema: ../../../../transport/config.schema.json
 stores:
 - team.memo
