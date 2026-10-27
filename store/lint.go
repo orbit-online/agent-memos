@@ -91,14 +91,19 @@ func (set *Set) Lint(env ql.Env) []Problem {
 			}
 		}
 	}
+	// A store documents the names it types and their values for whoever
+	// filters on them later (Linting 5).
+	types := func(s *Store, n string) bool {
+		return slices.ContainsFunc(s.Types, func(t Typing) bool { return t.Name == n })
+	}
 	for _, n := range slices.Sorted(maps.Keys(set.nameDocs)) {
-		if d := set.nameDocs[n]; !used[n] {
+		if d := set.nameDocs[n]; !used[n] && !types(set.docStore(d), n) {
 			warn("unused-documentation", set.docStore(d), n, d.Loc, "no loaded filter uses it")
 		}
 	}
 	for _, n := range slices.Sorted(maps.Keys(set.valDocs)) {
 		for _, v := range set.valDocs[n] {
-			if !slices.ContainsFunc(usedV, func(c ql.Constraint) bool {
+			if !types(v.store, n) && !slices.ContainsFunc(usedV, func(c ql.Constraint) bool {
 				return c.Name == n && slices.ContainsFunc(c.Value.Items, v.item.Same)
 			}) {
 				warn("unused-documentation", v.store, n+"="+v.item.String(), v.doc.Loc, "no loaded filter uses it")

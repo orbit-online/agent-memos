@@ -102,9 +102,7 @@ warning: undocumented: memo/facets facets:12: no loaded store documents topic=me
 ```
 
 Each line is `warning: NAME: DETAIL`. [Linting](spec/memo.md#linting) and
-[txtar Linting](spec/encodings/txtar.md#linting) list the cases. With the
-embedded stores loaded, `memo lint` reports `unused-documentation` for each
-injected attribute name that no filter uses.
+[txtar Linting](spec/encodings/txtar.md#linting) list the cases.
 
 ## `memo mcp`
 

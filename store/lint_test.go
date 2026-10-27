@@ -41,3 +41,25 @@ func TestLint(t *testing.T) {
 		t.Errorf("warnings\n%q\nwant\n%q", got, want)
 	}
 }
+
+// Linting 5: documentation of a name the documenting store types isn't
+// unused, nor is that of its values.
+func TestLintUnusedDocumentation(t *testing.T) {
+	a := typed("a", "t", "string")
+	a.NameDocs = []store.Documentation{{Name: "t", Text: "T"}}
+	a.ValueDocs = []store.Documentation{{Name: "t", Value: value(t, "t", "x"), Text: "X"}}
+	b := typed("b")
+	b.NameDocs = []store.Documentation{{Name: "u", Text: "U"}}
+	b.ValueDocs = []store.Documentation{{Name: "u", Value: value(t, "u", "y"), Text: "Y"}}
+	set := store.Load([]*store.Store{a, b}, nil)
+	var got []string
+	for _, w := range set.Lint(set.Env(ql.Env{})) {
+		if w.Name == "unused-documentation" {
+			got = append(got, w.Detail())
+		}
+	}
+	want := []string{"b u: no loaded filter uses it", "b u=y: no loaded filter uses it"}
+	if !slices.Equal(got, want) {
+		t.Errorf("warnings\n%q\nwant\n%q", got, want)
+	}
+}
