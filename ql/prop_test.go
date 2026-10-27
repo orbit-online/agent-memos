@@ -218,6 +218,43 @@ func TestOverlapsBounded(t *testing.T) {
 	}
 }
 
+// Overlaps stays fast on many = constraints on one name: ones another
+// implies take no part, and a choice among ε successors doesn't multiply
+// the product. Both used to take seconds and give up undecided.
+func TestOverlapsManyConstraints(t *testing.T) {
+	var sets []string
+	for i := range 11 {
+		sets = append(sets, "0={*0,"+strconv.Itoa(i+1)+"}")
+	}
+	for _, c := range []struct {
+		filter   string
+		overlaps bool
+	}{
+		// From FuzzParseFilter: 22 copies of 0=0 and one 0=00.
+		{strings.Repeat("0=0 ", 12) + "0=00" + strings.Repeat(" 0=0", 10), false},
+		{strings.Join(sets, " "), true},
+	} {
+		f, ds := ParseFilter([]byte(c.filter))
+		if len(ds) > 0 {
+			t.Fatal(ds)
+		}
+		type answer struct{ ok, decided bool }
+		done := make(chan answer, 1)
+		go func() {
+			ok, decided := testEnv.Compile(f).Overlaps(Notification{})
+			done <- answer{ok, decided}
+		}()
+		select {
+		case a := <-done:
+			if a.ok != c.overlaps || !a.decided {
+				t.Errorf("%s: overlaps %v, decided %v; want %v, true", c.filter, a.ok, a.decided, c.overlaps)
+			}
+		case <-time.After(500 * time.Millisecond):
+			t.Errorf("%s: no answer within 500ms", c.filter)
+		}
+	}
+}
+
 // The version order is a total preorder: comparing is antisymmetric and
 // transitive, and build metadata never counts.
 func TestVersionOrder(t *testing.T) {

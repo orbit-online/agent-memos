@@ -465,10 +465,13 @@ const searchLimit = 1 << 16
 // shortest value without a line feed that every = constraint matches, no
 // != constraint matches, and that has the form of its type. An = side
 // automaton takes part by single states, so their product stays
-// polynomial; a != side one by sets of states, its complement. exact is
-// false when the search hit searchLimit, and ok is then false too.
+// polynomial in the automata's sizes; a != side one by sets of states, its
+// complement. The product is exponential in the number of automata, so a
+// constraint that another one implies takes no part, and an = side
+// automaton is in a state a byte entered, not in each state the ε edges
+// lead on to from there. exact is false when the search hit searchLimit,
+// and ok is then false too.
 func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
-	var pos, neg []*nfa
 	// An = item that reads the same as a != item matches nothing the
 	// != item lets through.
 	ruledOut := func(it Item) bool {
@@ -476,8 +479,28 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 			return c.op == Ne && slices.ContainsFunc(c.items, it.Same)
 		})
 	}
+	type side struct {
+		op    Op
+		items []Item
+		nfas  []*nfa
+	}
+	// subset reports whether every item of x reads the same as one of y.
+	subset := func(x, y []Item) bool {
+		return !slices.ContainsFunc(x, func(it Item) bool { return !slices.ContainsFunc(y, it.Same) })
+	}
+	// implies reports whether a value a lets through b lets through too.
+	implies := func(a, b side) bool {
+		if a.op != b.op {
+			return false
+		}
+		if a.op == Eq {
+			return subset(a.items, b.items)
+		}
+		return subset(b.items, a.items)
+	}
+	var sides []side
 	for _, c := range cs {
-		var ns []*nfa
+		s := side{op: c.op}
 		for i, it := range c.items {
 			if c.op == Eq && ruledOut(it) {
 				continue
@@ -486,15 +509,25 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 			if n == nil {
 				n = compileGlob(it, t)
 			}
-			ns = append(ns, n)
+			s.items = append(s.items, it)
+			s.nfas = append(s.nfas, n)
 		}
-		if c.op == Eq {
-			if len(ns) == 0 {
-				return "", false, true
-			}
-			pos = append(pos, union(ns))
-		} else if len(ns) > 0 {
-			neg = append(neg, union(ns))
+		switch {
+		case len(s.items) == 0 && c.op == Eq:
+			return "", false, true
+		case len(s.items) == 0,
+			slices.ContainsFunc(sides, func(k side) bool { return implies(k, s) }):
+			continue
+		}
+		sides = slices.DeleteFunc(sides, func(k side) bool { return implies(s, k) })
+		sides = append(sides, s)
+	}
+	var pos, neg []*nfa
+	for _, s := range sides {
+		if s.op == Eq {
+			pos = append(pos, union(s.nfas))
+		} else {
+			neg = append(neg, union(s.nfas))
 		}
 	}
 	if t == Path {
@@ -529,20 +562,6 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 		}
 		return b.String()
 	}
-	// product lists every choice of one state per = side automaton.
-	product := func(choices [][]int) [][]int {
-		out := [][]int{nil}
-		for _, cs := range choices {
-			var next [][]int
-			for _, o := range out {
-				for _, c := range cs {
-					next = append(next, append(slices.Clone(o), c))
-				}
-			}
-			out = next
-		}
-		return out
-	}
 	accepts := func(n node) bool {
 		for i, s := range n.pos {
 			if !pos[i].closure(map[int]bool{s: true})[pos[i].accept] {
@@ -558,28 +577,47 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 	}
 	var queue []node
 	seen := map[string]bool{}
-	push := func(ps [][]int, ns []map[int]bool, word string) {
-		for _, p := range ps {
+	// push queues every choice of one state per = side automaton, and
+	// reports false when that would visit more than searchLimit nodes.
+	push := func(choices [][]int, ns []map[int]bool, word string) bool {
+		idx := make([]int, len(choices))
+		for {
+			p := make([]int, len(choices))
+			for i, c := range choices {
+				p[i] = c[idx[i]]
+			}
 			n := node{p, ns, word}
 			if k := key(n); !seen[k] {
+				if len(seen) == searchLimit {
+					return false
+				}
 				seen[k] = true
 				queue = append(queue, n)
+			}
+			i := len(idx) - 1
+			for ; i >= 0; i-- {
+				if idx[i]++; idx[i] < len(choices[i]) {
+					break
+				}
+				idx[i] = 0
+			}
+			if i < 0 {
+				return true
 			}
 		}
 	}
 	starts := make([][]int, len(pos))
-	for i, n := range pos {
-		starts[i] = sorted(n.start())
+	for i := range pos {
+		starts[i] = []int{0}
 	}
 	negStart := make([]map[int]bool, len(neg))
 	for i, n := range neg {
 		negStart[i] = n.start()
 	}
-	push(product(starts), negStart, "")
+	if !push(starts, negStart, "") {
+		return "", false, false
+	}
 	for len(queue) > 0 {
-		if len(seen) > searchLimit {
-			return "", false, false
-		}
 		n := queue[0]
 		queue = queue[1:]
 		if accepts(n) {
@@ -589,7 +627,7 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 		for _, b := range alpha {
 			succ := make([][]int, len(pos))
 			for i, s := range n.pos {
-				succ[i] = sorted(pos[i].step(map[int]bool{s: true}, b))
+				succ[i] = sorted(pos[i].moves(pos[i].closure(map[int]bool{s: true}), b))
 				if len(succ[i]) == 0 {
 					continue next // an = side automaton is dead
 				}
@@ -598,7 +636,9 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 			for i, set := range n.neg {
 				ns[i] = neg[i].step(set, b)
 			}
-			push(product(succ), ns, n.word+string([]byte{b}))
+			if !push(succ, ns, n.word+string([]byte{b})) {
+				return "", false, false
+			}
 		}
 	}
 	return "", false, true

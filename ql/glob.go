@@ -114,7 +114,8 @@ func (n *nfa) closure(set map[int]bool) map[int]bool {
 
 func (n *nfa) start() map[int]bool { return n.closure(map[int]bool{0: true}) }
 
-func (n *nfa) step(set map[int]bool, b byte) map[int]bool {
+// moves returns the states b edges lead to from set, before ε edges.
+func (n *nfa) moves(set map[int]bool, b byte) map[int]bool {
 	next := map[int]bool{}
 	for s := range set {
 		for _, e := range n.edges[s] {
@@ -123,8 +124,10 @@ func (n *nfa) step(set map[int]bool, b byte) map[int]bool {
 			}
 		}
 	}
-	return n.closure(next)
+	return next
 }
+
+func (n *nfa) step(set map[int]bool, b byte) map[int]bool { return n.closure(n.moves(set, b)) }
 
 func (n *nfa) match(s string) bool {
 	set := n.start()
