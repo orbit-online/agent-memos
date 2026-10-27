@@ -1,0 +1,131 @@
+package lsp
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"go.lsp.dev/protocol"
+	"go.lsp.dev/uri"
+
+	"github.com/orbit-online/agent-memos/ql"
+	"github.com/orbit-online/agent-memos/transport"
+)
+
+const navTeam = `-- store/properties --
+version=1.0
+name=team.memo
+-- store/types --
+topic=string
+-- store/docs --
+topic           # What the work is about
+topic={go,rust} # Languages
+-- style/pragmas --
+filter=topic=go
+-- style/instructions --
+Use gofmt.
+`
+
+const navDoc = `-- store/properties --
+version=1.0
+name=doc.memo
+-- store/imports --
+import=team.memo
+-- store/types --
+topic=string
+-- store/docs --
+topic=go # Go
+-- errors/pragmas --
+filter=topic=go
+after=team/style
+before=more
+-- errors/instructions --
+See ` + "`memo:get:topic=go`" + `.
+-- more/pragmas --
+filter=topic=*
+-- more/instructions --
+More.
+-- store/values/static --
+topic=go
+`
+
+// navServer serves navDoc, open, over navTeam, on disk before it, and
+// returns where the locations it gives are.
+func navServer(t *testing.T) (s *Server, u uri.URI, where func([]protocol.Location) string) {
+	dir := t.TempDir()
+	teamPath := filepath.Join(dir, "team.memo")
+	if err := os.WriteFile(teamPath, []byte(navTeam), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s = &Server{svc: transport.Service{Stores: []string{teamPath}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+	u = uri.File(filepath.Join(dir, "doc.memo"))
+	text := navDoc
+	s.set(u, &text)
+	return s, u, func(ls []protocol.Location) string {
+		var out []string
+		for _, l := range ls {
+			r := l.Range
+			out = append(out, fmt.Sprintf("%s:%d:%d-%d:%d", filepath.Base(l.URI.FsPath()), r.Start.Line, r.Start.Character, r.End.Line, r.End.Character))
+		}
+		return strings.Join(out, " ")
+	}
+}
+
+func tdp(u uri.URI, line, char uint32) protocol.TextDocumentPositionParams {
+	return protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}, Position: protocol.Position{Line: line, Character: char}}
+}
+
+func TestDefinition(t *testing.T) {
+	s, u, where := navServer(t)
+	types := "doc.memo:6:0-6:12 team.memo:4:0-4:12"
+	docs := "doc.memo:8:0-8:13 team.memo:7:0-7:27"
+	for _, c := range []struct {
+		what       string
+		line, char uint32
+		want       string
+	}{
+		{"a filter's attribute name", 10, 8, types},
+		{"a filter's value", 10, 14, docs},
+		{"a value past its end", 10, 15, docs},
+		{"an import", 4, 10, "team.memo:0:0-0:22"},
+		{"a reference's alias", 11, 7, "doc.memo:4:0-4:16"},
+		{"a reference's slug", 11, 12, "team.memo:8:0-8:19"},
+		{"an unqualified reference", 12, 8, "doc.memo:15:0-15:18"},
+		{"a lookup", 14, 6, "team.memo:8:0-8:19 doc.memo:9:0-9:20 doc.memo:15:0-15:18"},
+		{"a lookup's attribute name", 14, 16, types},
+		{"a lookup's value", 14, 21, docs},
+		{"a static value's name", 20, 2, types},
+		{"a static value", 20, 7, docs},
+		{"a documented name", 8, 1, types},
+		{"a documented value", 8, 7, docs},
+		{"a type", 6, 2, types},
+		{"documentation prose", 8, 11, ""},
+		{"a pragma's key", 10, 3, ""},
+	} {
+		res, err := s.Definition(context.Background(), &protocol.DefinitionParams{TextDocumentPositionParams: tdp(u, c.line, c.char)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		if res != nil {
+			got = where(res.(protocol.LocationSlice))
+		}
+		if got != c.want {
+			t.Errorf("%s (%d:%d): %q, want %q", c.what, c.line, c.char, got, c.want)
+		}
+	}
+}
+
+// A store memo ships has no file to go to.
+func TestNoDefinitionInEmbeddedStores(t *testing.T) {
+	u := uri.File("/doc.memo")
+	s := newServer(u, "-- store/properties --\nversion=1.0\nname=doc\n-- a/pragmas --\nfilter=date>=2026-01-01\n")
+	s.svc.Stores = []string{transport.Embed + "core"}
+	res, err := s.Definition(context.Background(), &protocol.DefinitionParams{TextDocumentPositionParams: tdp(u, 4, 8)})
+	if err != nil || res != nil {
+		t.Errorf("definition %v %v, want none", res, err)
+	}
+}

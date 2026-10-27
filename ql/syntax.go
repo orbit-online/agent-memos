@@ -222,6 +222,9 @@ func text(n *parse.Node) string {
 	return n.String()
 }
 
+// ItemOf reads an item, or a written attribute's value, from its node.
+func ItemOf(n *parse.Node) Item { return unescape(n) }
+
 // unescape returns the bytes of a value's tokens with escapes consumed,
 // and which of them are special glob bytes.
 func unescape(n *parse.Node) Item {

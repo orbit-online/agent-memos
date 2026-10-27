@@ -181,11 +181,11 @@ func TestFeatures(t *testing.T) {
 	if got := hover(10, 22); !strings.Contains(got, "SCOPE: topic=go") || !strings.Contains(got, "Use gofmt.") {
 		t.Errorf("hover on the lookup: %q", got)
 	}
-	def, err := server.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp(8, 8)})
+	def, err := server.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp(8, 12)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l := def.(*protocol.Location); l.URI != uri.File(teamPath) || l.Range.Start.Line != 9 {
+	if l := def.(protocol.LocationSlice); len(l) != 1 || l[0].URI != uri.File(teamPath) || l[0].Range.Start.Line != 9 {
 		t.Errorf("definition %+v, want %s line 9", l, teamPath)
 	}
 	toks, err := server.SemanticTokensFull(ctx, &protocol.SemanticTokensParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}})

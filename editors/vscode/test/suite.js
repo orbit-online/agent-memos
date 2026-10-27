@@ -45,7 +45,7 @@ exports.run = async function () {
   assert.match(await text(6, 8), /What the work is about/)
   assert.match(await text(10, 22), /SCOPE: topic=go/)
 
-  const defs = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', doc.uri, at(8, 8))
+  const defs = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', doc.uri, at(8, 12))
   assert.strictEqual(defs.length, 1)
   const def = defs[0].uri ?? defs[0].targetUri
   assert.strictEqual(path.basename(def.fsPath), 'team.memo')

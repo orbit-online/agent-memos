@@ -431,31 +431,3 @@ func (c at) hoverConstraint(off int) *protocol.Hover {
 	}
 	return markdown(strings.Join(text, "\n\n"))
 }
-
-func (s *Server) Definition(_ context.Context, p *protocol.DefinitionParams) (protocol.DefinitionResult, error) {
-	c, ok := s.at(p.TextDocument.URI, p.Position)
-	if !ok || c.a.self == nil {
-		return nil, nil
-	}
-	a, docs := s.analysis()
-	loc := func(st *store.Store, l store.Loc) protocol.DefinitionResult {
-		p := s.positions(string(a.Sources[st])).pos(max(l.Line-1, 0), 0)
-		return &protocol.Location{URI: uriOf(docs, st.Source), Range: protocol.Range{Start: p, End: p}}
-	}
-	if r, ok := c.ref(); ok {
-		if e := c.a.set.Resolve(c.a.self, r); e != nil {
-			return loc(e.Store, e.Memo.Loc), nil
-		}
-		return nil, nil
-	}
-	if c.l.kind == kKV && c.l.section == "store/imports" {
-		if _, name, ok := strings.Cut(c.l.text, "="); ok {
-			for _, st := range c.a.set.Stores {
-				if st.Name == name {
-					return loc(st, st.Loc), nil
-				}
-			}
-		}
-	}
-	return nil, nil
-}
