@@ -28,7 +28,6 @@ func TestInjectorFailsOnlyAsInjectors6Says(t *testing.T) {
 // The same for an injector killed by a signal: it has no exit status, so
 // its failure names the signal.
 func TestInjectorKilledBySignal(t *testing.T) {
-	t.Skip(`an injector killed by a signal is reported as "exited with status -1"; minimal input script "kill -TERM $$"`)
 	injectorFailures(t, false, true)
 }
 

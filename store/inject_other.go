@@ -9,3 +9,6 @@ import "os/exec"
 func group(cmd *exec.Cmd) (kill func() error) {
 	return func() error { return cmd.Process.Kill() }
 }
+
+// signal is "": only unix kills a process by a signal.
+func signal(*exec.ExitError) string { return "" }

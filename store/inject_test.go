@@ -76,6 +76,7 @@ func TestInjectFailure(t *testing.T) {
 	store.InjectTimeout = 200 * time.Millisecond
 	for _, c := range []struct{ sh, why string }{
 		{"echo a=1; exit 3", "exited with status 3"},
+		{"echo a=1; kill -TERM $$", "was killed by signal 15 (terminated)"},
 		{"echo a=1; sleep 5", "ran past the time limit of 200ms"},
 		{"echo a=1; head -c 1048577 /dev/zero", "exceeded the output limit of 1 MiB per stream"},
 	} {

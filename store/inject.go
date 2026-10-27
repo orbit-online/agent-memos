@@ -181,6 +181,8 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 		// It exited with status 0 in time, but something it started still
 		// held its output (Injectors 6).
 		err = nil
+	case errors.As(err, &exit) && signal(exit) != "":
+		err = errors.New("was killed by signal " + signal(exit))
 	case errors.As(err, &exit):
 		err = errors.New("exited with status " + strconv.Itoa(exit.ExitCode()))
 	case err != nil:
