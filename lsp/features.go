@@ -12,6 +12,7 @@ import (
 	"github.com/orbit-online/agent-memos/output"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
+	"github.com/orbit-online/agent-memos/txtar"
 )
 
 // at is a cursor in a document, with what the stores say about it.
@@ -452,4 +453,69 @@ func (s *Server) diagnosticDocs(u uri.URI, pos protocol.Position) []string {
 		}
 	}
 	return out
+}
+
+// CodeAction offers, for each lint warning among the diagnostics, to
+// ignore it on its line, in its memo or in the file, as each applies.
+func (s *Server) CodeAction(_ context.Context, p *protocol.CodeActionParams) ([]protocol.CommandOrCodeAction, error) {
+	a, docs := s.analysis()
+	out := []protocol.CommandOrCodeAction{}
+	text, ok := docs[p.TextDocument.URI]
+	if !ok {
+		return out, nil
+	}
+	m, source := s.positions(text), path(p.TextDocument.URI)
+	quickFix := protocol.CodeActionKindQuickFix
+	for _, d := range p.Context.Diagnostics {
+		code, _ := d.Code.(protocol.String)
+		i := slices.IndexFunc(a.Warnings, func(w store.Problem) bool {
+			return w.Source == source && w.Name == string(code) && m.rangeOf(w.Loc) == d.Range
+		})
+		if d.Severity != protocol.DiagnosticSeverityWarning || i < 0 {
+			continue
+		}
+		w := a.Warnings[i]
+		for _, sc := range []struct{ scope, where string }{
+			{txtar.IgnoreLine, "on this line"}, {txtar.IgnoreMemo, "in this memo"}, {txtar.IgnoreFile, "in this file"},
+		} {
+			if w.Name == txtar.PUnusedIgnore && sc.scope != txtar.IgnoreFile {
+				continue
+			}
+			to, err := txtar.AddIgnore([]byte(text), sc.scope, w.Name, w.Line)
+			if err != nil {
+				continue
+			}
+			out = append(out, &protocol.CodeAction{
+				Title:       "Ignore " + w.Name + " " + sc.where,
+				Kind:        &quickFix,
+				Diagnostics: []protocol.Diagnostic{d},
+				Edit:        &protocol.WorkspaceEdit{Changes: map[uri.URI][]protocol.TextEdit{p.TextDocument.URI: {m.edit(string(to))}}},
+			})
+		}
+	}
+	return out, nil
+}
+
+// edit is the edit that turns the document into to, replacing whole
+// txtar lines.
+func (m positions) edit(to string) protocol.TextEdit {
+	from, p, q := m.text, 0, 0
+	for p < len(from) && p < len(to) && from[p] == to[p] {
+		p++
+	}
+	p = strings.LastIndexByte(from[:p], '\n') + 1
+	for q < len(from)-p && q < len(to)-p && from[len(from)-1-q] == to[len(to)-1-q] {
+		q++
+	}
+	for q > 0 && q < len(from) && from[len(from)-q-1] != '\n' {
+		q--
+	}
+	// A client position, since a carriage return that ends the document
+	// ends a client line but no txtar line.
+	at := func(off int) protocol.Position {
+		l, c := m.client.Pos(off)
+		cs, ce := m.client.Line(l)
+		return protocol.Position{Line: uint32(l - 1), Character: m.s.char(m.text[cs:ce], c-1)}
+	}
+	return protocol.TextEdit{Range: protocol.Range{Start: at(p), End: at(len(from) - q)}, NewText: to[p : len(to)-q]}
 }
