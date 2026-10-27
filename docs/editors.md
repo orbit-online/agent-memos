@@ -53,6 +53,8 @@ Then run **Extensions: Install from VSIX...** on the `.vsix` file that
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
 `agent-memos/config.yaml` against the [config schema](config.md#schema).
 
+A change to any of the three settings restarts the language server.
+
 ### `agent-memos.path`
 
 `agent-memos.path` sets the `memo` binary that the VS Code extension runs, by
@@ -81,8 +83,6 @@ none.
 ```json
 "agent-memos.args": ["--store=/home/u/.config/agent-memos/go.memo"]
 ```
-
-A change to any of the three settings restarts the language server.
 
 ## Neovim
 

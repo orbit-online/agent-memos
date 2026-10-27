@@ -641,6 +641,8 @@ Then run **Extensions: Install from VSIX...** on the `.vsix` file that
 
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
 `agent-memos/config.yaml` against the [config schema](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#schema).
+
+A change to any of the three settings restarts the language server.
 -- editors.agent-memospath/pragmas --
 filter=doc=editors/agent-memospath
 -- editors.agent-memospath/instructions --
@@ -670,8 +672,6 @@ none.
 ```json
 "agent-memos.args": ["--store=/home/u/.config/agent-memos/go.memo"]
 ```
-
-A change to any of the three settings restarts the language server.
 -- editors.neovim/pragmas --
 filter=doc=editors/neovim
 -- editors.neovim/instructions --
