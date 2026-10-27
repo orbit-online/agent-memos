@@ -110,8 +110,8 @@ per heading. It types and documents the attribute name `doc`. A memo loads for
 `doc=PAGE/ANCHOR`: the page on this site without `.md` and `encodings/`, and
 the heading's anchor. `doc=cli/memo-lint` is [`memo lint`](cli.md#memo-lint).
 `doc=spec/txtar/storedocs` is [`store/docs`](spec/encodings/txtar.md#storedocs).
-Its instructions are the text up to the next heading. The values of `doc` are
-the table of contents:
+The instructions of each memo are the text up to the next heading. The values
+of `doc` are the table of contents:
 
 ```console
 $ memo list -- doc

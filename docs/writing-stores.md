@@ -103,7 +103,7 @@ Write table-driven tests with t.Run.
 keeps `tests` after `errors` also when their filters change.
 
 In a store that imports `example/team` as `team`, `after=team/errors` names
-the memo `errors` of that store:
+the memo `errors` of `example/team`:
 
 ```
 -- store/imports --

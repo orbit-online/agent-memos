@@ -31,7 +31,7 @@ Wrap errors with fmt.Errorf("...: %w", err).
 
 A **lookup** is a request an agent makes to `memo`: for the memos of its work,
 or for the attribute names and values it can pass. For memos, the agent passes
-the attributes of its work, a **notification**, and `memo` prints the memos
+the attributes of its work as a **notification**, and `memo` prints the memos
 whose filters cover the notification. An instruction writes the lookup as
 `memo:get:N`, with the notification as N, and `memo get` carries it out:
 
@@ -46,8 +46,8 @@ SCOPE: topic=go activity=coding
 Write table-driven tests with t.Run.
 ```
 
-The [embedded stores](stores.md) add attributes to every lookup, such as the
-date and the working directory. Filters select on them too: a memo with
+The [embedded stores](stores.md) inject attributes into every lookup, such as
+the date and the working directory. Filters select on them too: a memo with
 `filter=topic=go path=~/src/api/**` loads only in that checkout.
 
 ## Starting an agent

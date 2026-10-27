@@ -555,8 +555,9 @@ warning: unfit-documentation: example/go store/docs:7 go=1.*: as the value of an
 
 ### `unclaimed-documentation`
 
-A store documents an attribute name, or a value of one, that no store up to and
-including the documenting store types. Type the name in the store that documents it.
+A store documents an attribute name, or a value of it, and neither that store
+nor any store before it types the name. Type the name in the store that
+documents it.
 
 ```
 -- store/properties --
@@ -698,8 +699,8 @@ warning: bom: example/go:1: the file starts with a byte order mark
 
 ### `unused-ignore`
 
-A `lint-ignore` comment names a warning that doesn't exist, or ignores nothing
-where it is.
+A `lint-ignore` comment names a warning that doesn't exist, or a warning that
+doesn't occur where the comment applies.
 
 ```
 -- store/properties --

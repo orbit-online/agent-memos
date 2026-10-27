@@ -33,8 +33,8 @@ The integrations are in `editors/` in the repository.
 
 Every editor highlights the content of `…/instructions` entries as
 Markdown: VS Code through its TextMate grammar, the others through the
-`injections.scm` of their tree-sitter setup. The language server's semantic
-tokens cover only the lookups there.
+`injections.scm` of their tree-sitter setup. In `…/instructions` entries, the
+semantic tokens of the language server cover only the lookups.
 
 ## VS Code
 
@@ -89,10 +89,11 @@ none.
 Copy `editors/neovim/memo.lua` into your config as `plugin/memo.lua`. It adds
 the file type `memo` for `*.memo` files and enables `memo lsp` for it, with
 `.git` as the root marker. For Markdown in instructions, also copy
-`editors/neovim/queries/` into your config and put a txtar parser on
-`runtimepath` as `parser/txtar.so` (`tree-sitter build -o txtar.so` in a
-checkout of
-[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar)). To select stores, add arguments to `cmd` in `plugin/memo.lua`:
+`editors/neovim/queries/` into your config. Then build a txtar parser with
+`tree-sitter build -o txtar.so` in a checkout of
+[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar), and
+put it on `runtimepath` as `parser/txtar.so`. To select stores, add arguments to
+`cmd` in `plugin/memo.lua`:
 
 ```lua
 cmd = { 'memo', 'lsp', '--config=/home/u/.config/agent-memos/config.yaml' },
