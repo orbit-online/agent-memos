@@ -202,8 +202,7 @@ priority=number
 ### `store/docs`
 
 The documentation of the store ([store model,
-Documentation](../memo.md#documentation)), written as a `list` answer prints it
-([Listings](../memo.md#listings)), without tags.
+Documentation](../memo.md#documentation)).
 
 ```
 -- store/docs --
