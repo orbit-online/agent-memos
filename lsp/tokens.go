@@ -107,48 +107,42 @@ func contentKind(entry string) lineKind {
 type token struct{ line, start, end, typ int }
 
 // filterTokens tokenizes a filter's text, broken or not, starting at byte
-// off of its line.
+// off of its line: names, operators, and the strings and glob bytes of
+// values.
 func filterTokens(n int, v string, off int) []token {
 	var out []token
-	i := 0
-	for i < len(v) {
-		for i < len(v) && ql.IsWSP(v[i]) {
-			i++
+	str := -1 // where the string being read started
+	flush := func(end int) {
+		if str >= 0 && end > str {
+			out = append(out, token{n, off + str, off + end, tString})
 		}
-		start := i
-		for i < len(v) && ql.IsNameChar(v[i]) {
-			i++
-		}
-		if i > start {
-			out = append(out, token{n, off + start, off + i, tVariable})
-		}
-		start = i
-		for i < len(v) && ql.IsOpChar(v[i]) {
-			i++
-		}
-		if i > start {
-			out = append(out, token{n, off + start, off + i, tOperator})
-		}
-		start = i
-		for i < len(v) && !ql.IsWSP(v[i]) {
-			if v[i] == '\\' {
-				i += 2
-				continue
-			}
-			if v[i] == '*' || v[i] == '?' {
-				if i > start {
-					out = append(out, token{n, off + start, off + i, tString})
-				}
-				out = append(out, token{n, off + i, off + i + 1, tRegexp})
-				start = i + 1
-			}
-			i++
-		}
-		i = min(i, len(v))
-		if i > start {
-			out = append(out, token{n, off + start, off + i, tString})
-		}
+		str = -1
 	}
+	ql.FilterTree([]byte(v)).Walk(func(t *parse.Node) bool {
+		if len(t.Kids) > 0 {
+			if t.Kind == ql.KConstraint {
+				flush(t.Span.Start)
+			}
+			return true
+		}
+		switch t.Kind {
+		case ql.KName:
+			out = append(out, token{n, off + t.Span.Start, off + t.Span.End, tVariable})
+		case ql.KOp:
+			out = append(out, token{n, off + t.Span.Start, off + t.Span.End, tOperator})
+		case ql.KGlob:
+			flush(t.Span.Start)
+			out = append(out, token{n, off + t.Span.Start, off + t.Span.End, tRegexp})
+		case ql.KSpace, parse.Error:
+			flush(t.Span.Start)
+		default:
+			if str < 0 {
+				str = t.Span.Start
+			}
+		}
+		return false
+	})
+	flush(len(v))
 	return out
 }
 

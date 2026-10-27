@@ -3,6 +3,8 @@ package ql
 import (
 	"bytes"
 	"testing"
+
+	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
 // Go native fuzzing, seeded from conformance/query-language.yaml.
@@ -74,4 +76,27 @@ func FuzzFindLookups(f *testing.F) {
 			}
 		}
 	})
+}
+
+func roundTrips(t *testing.T, tree func([]byte) *parse.Node, src []byte) {
+	if n := tree(src); n.String() != string(src) || unread(n) {
+		t.Fatalf("%q prints as %q, unread bytes %v", src, n.String(), unread(n))
+	}
+}
+
+// The syntax trees of any filter, written notification or text print
+// back as their input.
+func FuzzFilterTree(f *testing.F) {
+	seedQL(f, func(c qlCase) *string { return c.Filter })
+	f.Fuzz(func(t *testing.T, src []byte) { roundTrips(t, FilterTree, src) })
+}
+
+func FuzzNotificationTree(f *testing.F) {
+	seedQL(f, func(c qlCase) *string { return c.Notification })
+	f.Fuzz(func(t *testing.T, src []byte) { roundTrips(t, NotificationTree, src) })
+}
+
+func FuzzTextTree(f *testing.F) {
+	seedQL(f, func(c qlCase) *string { return c.Text })
+	f.Fuzz(func(t *testing.T, src []byte) { roundTrips(t, TextTree, src) })
 }

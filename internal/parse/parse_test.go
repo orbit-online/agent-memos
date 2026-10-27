@@ -67,8 +67,8 @@ func TestRecoveringGrammarRoundTrips(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := genSrc.Draw(r, "src")
 		n := Parse(p, src)
-		if n.String() != src {
-			r.Fatalf("%q prints as %q", src, n.String())
+		if n.String() != src || n.Kind != "file" {
+			r.Fatalf("%q prints as %q, a %s", src, n.String(), n.Kind)
 		}
 		for _, d := range n.Diags() {
 			if b := src[d.Span.Start:d.Span.End]; d.Msg != "not a's" || b != "" && strings.Trim(b, "a") == "" {

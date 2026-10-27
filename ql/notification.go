@@ -117,20 +117,19 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 	var explicit []Attr
 	replaced := map[string]bool{}
 	seen := map[string]bool{}
-	for _, sp := range splitWSP(written) {
-		w := written[sp.Start:sp.End]
-		if len(w) == 0 {
+	for _, n := range NotificationTree(written).Kids {
+		if n.Kind != KAttr || n.Span.Start == n.Span.End {
 			continue
 		}
-		a, m, ok := e.readAttr(w, transmits, &call.Home)
+		a, m, ok := e.attr(n, transmits, &call.Home)
 		switch {
 		case ok && e.omitted(a.Name):
-			m = Malformed{Written: string(w), Name: a.Name, Reason: Mistyped}
+			m = Malformed{Written: m.Written, Name: a.Name, Reason: Mistyped}
 		case ok:
 			explicit = append(explicit, a)
 			replaced[a.Name] = true
 			continue
-		case m.Name != "" && len(w) > len(m.Name) && w[len(m.Name)] == '=':
+		case m.Name != "" && strings.HasPrefix(text(n.Kid(KOp)), "="):
 			replaced[m.Name] = true // Merging stores 4
 		}
 		if m.Reason == TypeMismatch && e.omitted(m.Name) {
@@ -174,43 +173,28 @@ func (e Env) typed(name, v string, home *bool) (string, bool) {
 	return v, Fits(t, v)
 }
 
+// readAttr reads a written attribute.
 func (e Env) readAttr(w []byte, transmits func(byte) bool, home *bool) (Attr, Malformed, bool) {
-	m := Malformed{Written: string(w)}
-	s := &parse.State{Src: string(w), End: len(w)}
-	name, ok := nameP(s)
-	if ok {
-		m.Name = name.Text
-	}
+	return e.attr(parse.Parse(attr, string(w)), transmits, home)
+}
+
+func (e Env) attr(n *parse.Node, transmits func(byte) bool, home *bool) (Attr, Malformed, bool) {
+	w := n.String()
+	m := Malformed{Written: w, Name: text(n.Kid(KName))}
 	if transmits != nil {
-		for _, b := range w {
-			if !transmits(b) {
+		for i := range len(w) {
+			if !transmits(w[i]) {
 				m.Reason = Transport
 				return Attr{}, m, false
 			}
 		}
 	}
 	m.Reason = Syntax
-	op, _ := opP(s)
-	if !ok || op == nil || op.Text != "=" || s.Pos == len(w) {
+	if len(n.Diags()) > 0 {
 		return Attr{}, m, false
 	}
-	var v strings.Builder
-	for i := s.Pos; i < len(w); i++ {
-		c := w[i]
-		switch {
-		case c == '\\':
-			if i+1 == len(w) || w[i+1] == '\n' {
-				return Attr{}, m, false
-			}
-			i++
-			c = w[i]
-		case i == s.Pos && !IsNameChar(c), !isWChar(c):
-			return Attr{}, m, false
-		}
-		v.WriteByte(c)
-	}
 	var noHome bool
-	val, ok := e.typed(m.Name, v.String(), &noHome)
+	val, ok := e.typed(m.Name, unescape(n.Kid(KValue)).Bytes, &noHome)
 	*home = *home || noHome
 	switch {
 	case noHome:

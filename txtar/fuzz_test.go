@@ -7,6 +7,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/orbit-online/agent-memos/internal/parse"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -74,8 +75,8 @@ func FuzzParse(f *testing.F) {
 		f.Add([]byte(c.Store))
 	}
 	f.Fuzz(func(t *testing.T, file []byte) {
-		if got := Parse(file).String(); got != string(file) {
-			t.Fatalf("%q prints as %q", file, got)
+		if n := Parse(file); n.String() != string(file) || len(n.Diags()) > 0 && n.Diags()[len(n.Diags())-1].Msg == parse.Unread {
+			t.Fatalf("%q prints as %q, diagnostics %v", file, n.String(), n.Diags())
 		}
 	})
 }

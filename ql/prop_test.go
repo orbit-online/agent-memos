@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"pgregory.net/rapid"
+
+	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
 // Properties ported from models/query_language.als,
@@ -19,9 +21,9 @@ var env = testEnv
 func TestItemRoundTrip(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		it := rapid.Custom(func(r *rapid.T) Item { return genValue(r, String, true) }).Draw(r, "item")
-		got, ds := parseItem([]byte(it.String()), 0, len(it.String()))
-		if len(ds) > 0 || !got.Same(it) {
-			r.Fatalf("%q read back as %q %v (%v)", it.String(), got.Bytes, got.Special, ds)
+		f, ds := ParseFilter([]byte("a=" + it.String()))
+		if len(ds) > 0 || f.Constraints[0].Value.Set || !f.Constraints[0].Value.Items[0].Same(it) {
+			r.Fatalf("%q read back as %v (%v)", it.String(), f, ds)
 		}
 	})
 }
@@ -456,6 +458,52 @@ func TestVersionEqualityIsPartwise(t *testing.T) {
 		}
 		if got := compareVersion(a, b) == 0; got != want {
 			r.Fatalf("%q and %q equal %v, partwise %v", a, b, got, want)
+		}
+	})
+}
+
+// genBroken is a generated filter, written notification or text with
+// lookups, often broken: bytes inserted from those the notation gives a
+// meaning, or removed.
+var genBroken = rapid.Custom(func(r *rapid.T) []byte {
+	var s string
+	switch rapid.IntRange(0, 2).Draw(r, "kind") {
+	case 0:
+		s = genFilter.Draw(r, "filter").String()
+	case 1:
+		var ws []string
+		for range rapid.IntRange(0, 3).Draw(r, "attrs") {
+			ws = append(ws, genAttr.Draw(r, "attr").String())
+		}
+		s = strings.Join(ws, " ")
+	default:
+		s = rapid.SampledFrom([]string{"a `memo:list` b", "`memo:list:a`", "`memo:get:a=b c=d`x", "`memo:`memo:list`"}).Draw(r, "text")
+	}
+	for range rapid.IntRange(0, 3).Draw(r, "edits") {
+		i := rapid.IntRange(0, len(s)).Draw(r, "at")
+		if rapid.Bool().Draw(r, "insert") || i == len(s) {
+			s = s[:i] + string(rapid.SampledFrom([]byte("\\ \t\n{},*?=!<>[]`:")).Draw(r, "byte")) + s[i:]
+		} else {
+			s = s[:i] + s[i+1:]
+		}
+	}
+	return []byte(s)
+})
+
+// unread reports whether a parse left bytes its grammar didn't read.
+func unread(n *parse.Node) bool {
+	return slices.ContainsFunc(n.Diags(), func(d parse.Diag) bool { return d.Msg == parse.Unread })
+}
+
+// The syntax trees of filters, written notifications and text print
+// back as their input, broken or not.
+func TestTreesRoundTrip(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		src := genBroken.Draw(r, "src")
+		for name, tree := range map[string]func([]byte) *parse.Node{"filter": FilterTree, "notification": NotificationTree, "text": TextTree} {
+			if n := tree(src); n.String() != string(src) || unread(n) {
+				r.Fatalf("%s %q prints as %q, unread bytes %v", name, src, n.String(), unread(n))
+			}
 		}
 	})
 }

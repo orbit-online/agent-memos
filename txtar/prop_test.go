@@ -10,6 +10,7 @@ import (
 	xtxtar "golang.org/x/tools/txtar"
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/internal/parse"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -505,8 +506,8 @@ var genAnyFile = rapid.OneOf(
 func TestTreeRoundTrips(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := genAnyFile.Draw(r, "src")
-		if got := Parse(src).String(); got != string(src) {
-			r.Fatalf("%q prints as %q", src, got)
+		if n := Parse(src); n.String() != string(src) || len(n.Diags()) > 0 && n.Diags()[len(n.Diags())-1].Msg == parse.Unread {
+			r.Fatalf("%q prints as %q, diagnostics %v", src, n.String(), n.Diags())
 		}
 		want := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
 		got := Lines(src)

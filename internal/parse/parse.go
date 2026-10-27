@@ -95,9 +95,12 @@ func (s *State) Rest() string { return s.Src[s.Pos:s.End] }
 // combinators splice its children into the node they build.
 type Parser func(s *State) (*Node, bool)
 
+// Unread is the diagnostic of the bytes a parse leaves.
+const Unread = "unexpected input"
+
 // Parse reads src with p, which should never fail. Bytes it leaves are
-// an error node at the end of the tree, so the tree prints as src
-// whatever p does.
+// an error node at the end of the tree with the diagnostic Unread, so
+// the tree prints as src whatever p does.
 func Parse(p Parser, src string) *Node {
 	s := &State{Src: src, End: len(src)}
 	n, ok := p(s)
@@ -106,7 +109,7 @@ func Parse(p Parser, src string) *Node {
 	}
 	if s.Pos < len(src) {
 		rest := &Node{Kind: Error, Span: Span{s.Pos, len(src)}, Text: src[s.Pos:]}
-		rest.Diag = &Diag{Span: rest.Span, Msg: "unexpected input"}
+		rest.Diag = &Diag{Span: rest.Span, Msg: Unread}
 		n.Kids = append(n.Kids, rest)
 		n.Span.End = len(src)
 	}
@@ -114,9 +117,12 @@ func Parse(p Parser, src string) *Node {
 }
 
 // Token reads the bytes scan accepts at the start of the input, at
-// least one, as a token of kind k.
+// least one, as a token of kind k. scan never sees an empty input.
 func Token(k Kind, scan func(rest string) int) Parser {
 	return func(s *State) (*Node, bool) {
+		if s.Pos == s.End {
+			return nil, false
+		}
 		n := min(scan(s.Rest()), s.End-s.Pos)
 		if n <= 0 {
 			return nil, false
@@ -260,11 +266,15 @@ func Then(p Parser, next func(*Node) Parser) Parser {
 }
 
 // Within applies p to the input up to the offset end returns, never past
-// the current end; p must read all of it.
+// the current end; p must read all of it. An end before the position
+// fails.
 func Within(end func(s *State) int, p Parser) Parser {
 	return func(s *State) (*Node, bool) {
-		start, outer := s.Pos, s.End
-		s.End = min(end(s), outer)
+		start, outer, e := s.Pos, s.End, end(s)
+		if e < s.Pos {
+			return nil, false
+		}
+		s.End = min(e, outer)
 		n, ok := p(s)
 		ok = ok && s.Pos == s.End
 		s.End = outer

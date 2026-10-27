@@ -85,6 +85,9 @@ jobs:
         - {pkg: ql, name: FuzzParseFilter}
         - {pkg: ql, name: FuzzRead}
         - {pkg: ql, name: FuzzFindLookups}
+        - {pkg: ql, name: FuzzFilterTree}
+        - {pkg: ql, name: FuzzNotificationTree}
+        - {pkg: ql, name: FuzzTextTree}
         - {pkg: txtar, name: FuzzDecode}
         - {pkg: txtar, name: FuzzParse}
         - {pkg: output, name: FuzzAnswer}
