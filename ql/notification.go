@@ -69,6 +69,9 @@ const (
 	Syntax
 	TypeMismatch
 	Mistyped // the type of the attribute name is omitted
+	// Home: a `path` value starting with `~` and no usable home
+	// directory.
+	Home
 )
 
 // Malformed is a malformed attribute.
@@ -88,6 +91,8 @@ func (m Malformed) ReasonText() string {
 		return "syntax"
 	case Mistyped:
 		return "mistyped"
+	case Home:
+		return "home"
 	}
 	return "type " + m.Type.String()
 }
@@ -204,8 +209,14 @@ func (e Env) readAttr(w []byte, transmits func(byte) bool, home *bool) (Attr, Ma
 		}
 		v.WriteByte(c)
 	}
-	val, ok := e.typed(m.Name, v.String(), home)
-	if !ok {
+	var noHome bool
+	val, ok := e.typed(m.Name, v.String(), &noHome)
+	*home = *home || noHome
+	switch {
+	case noHome:
+		m.Reason = Home
+		return Attr{}, m, false
+	case !ok:
 		m.Reason, m.Type = TypeMismatch, e.TypeOf(m.Name)
 		return Attr{}, m, false
 	}

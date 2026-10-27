@@ -252,7 +252,7 @@
   notification: "path=~/src topic=a"
   home: ""
   attrs: ["topic=a"]
-  malformed: ["type path: path=~/src"]
+  malformed: ["home: path=~/src"]
   home_problem: true
 - rule: memo#path
   name: tilde is literal in strings
@@ -276,7 +276,6 @@
   attrs: ["topic=a"]
   malformed: ["home: path=~"]
   home_problem: true
-  skip: "reports the reason type path"
 - rule: memo#path
   name: a home directory without the form of a path is the problem home
   types: {path: path}
