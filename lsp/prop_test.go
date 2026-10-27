@@ -126,5 +126,26 @@ func TestFeaturesAnywhere(t *testing.T) {
 		if _, err := s.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp}); err != nil {
 			r.Fatal(err)
 		}
+		syms, err := s.DocumentSymbol(ctx, &protocol.DocumentSymbolParams{TextDocument: tdp.TextDocument})
+		if err != nil {
+			r.Fatal(err)
+		}
+		checkSymbols(r, syms.(protocol.DocumentSymbolSlice), protocol.Range{End: protocol.Position{Line: uint32(len(lines))}})
 	})
+}
+
+// checkSymbols checks that each symbol has a name, lies in its parent's
+// range and selects a part of its own.
+func checkSymbols(r *rapid.T, syms []protocol.DocumentSymbol, parent protocol.Range) {
+	in := func(p protocol.Position, rg protocol.Range) bool {
+		return (p.Line > rg.Start.Line || p.Line == rg.Start.Line && p.Character >= rg.Start.Character) &&
+			(p.Line < rg.End.Line || p.Line == rg.End.Line && p.Character <= rg.End.Character)
+	}
+	for _, s := range syms {
+		if strings.TrimSpace(s.Name) == "" || !in(s.Range.Start, parent) || !in(s.Range.End, parent) ||
+			!in(s.SelectionRange.Start, s.Range) || !in(s.SelectionRange.End, s.Range) {
+			r.Fatalf("symbol %+v outside %+v", s, parent)
+		}
+		checkSymbols(r, s.Children, s.Range)
+	}
 }

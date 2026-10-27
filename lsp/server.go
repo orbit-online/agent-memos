@@ -1,6 +1,6 @@
 // Package lsp is a language server for txtar memo stores: diagnostics
 // from the problems and likely mistakes, semantic tokens, completion,
-// hover and go-to-definition.
+// hover, go-to-definition, references and an outline.
 package lsp
 
 import (
@@ -160,8 +160,9 @@ func (s *Server) Initialize(_ context.Context, p *protocol.InitializeParams) (*p
 			CompletionProvider: &protocol.CompletionOptions{
 				TriggerCharacters: []string{"=", " ", "-", "{", ","},
 			},
-			HoverProvider:      protocol.Boolean(true),
-			DefinitionProvider: protocol.Boolean(true),
+			HoverProvider:          protocol.Boolean(true),
+			DefinitionProvider:     protocol.Boolean(true),
+			DocumentSymbolProvider: protocol.Boolean(true),
 			SemanticTokensProvider: &protocol.SemanticTokensOptions{
 				Legend: protocol.SemanticTokensLegend{TokenTypes: tokenTypes, TokenModifiers: []string{}},
 				Full:   protocol.Boolean(true),
