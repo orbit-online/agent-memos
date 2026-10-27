@@ -33,8 +33,20 @@ func isReserved(b byte) bool {
 	return false
 }
 
-var nameP = parse.Bytes(parse.Many1(parse.Byte(IsNameChar)))
-var opP = parse.Bytes(parse.Many1(parse.Byte(IsOpChar)))
+var nameP = parse.Bytes(KName, IsNameChar)
+var opP = parse.Bytes(KOp, IsOpChar)
+
+// Syntax tree kinds of the query language.
+const (
+	KName parse.Kind = "name"
+	KOp   parse.Kind = "operator"
+)
+
+// IsName reports whether s is an attribute name.
+func IsName(s string) bool {
+	_, ok := parse.Within(func(s *parse.State) int { return s.End }, nameP)(&parse.State{Src: s, End: len(s)})
+	return ok
+}
 
 // Item is a value as read: its bytes, with escapes consumed, and which of
 // them are special glob bytes.

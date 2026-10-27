@@ -122,19 +122,19 @@ func parseConstraint(src []byte, sp parse.Span) (Constraint, []parse.Diag) {
 	if len(tok) == 0 {
 		return c, []parse.Diag{{Span: sp, Msg: "leading or trailing white space"}}
 	}
-	s := &parse.State{Src: tok}
+	s := &parse.State{Src: string(tok), End: len(tok)}
 	name, ok := nameP(s)
 	if !ok {
 		return c, []parse.Diag{{Span: sp, Msg: "missing attribute name"}}
 	}
-	c.Name = string(name)
+	c.Name = name.Text
 	opStart := s.Pos
 	op, ok := opP(s)
 	if !ok {
 		return c, []parse.Diag{{Span: at(sp, opStart, opStart+1), Msg: "missing operator"}}
 	}
-	if c.Op, ok = lookupOp(string(op)); !ok {
-		return c, []parse.Diag{{Span: at(sp, opStart, s.Pos), Msg: "unknown operator " + string(op)}}
+	if c.Op, ok = lookupOp(op.Text); !ok {
+		return c, []parse.Diag{{Span: at(sp, opStart, s.Pos), Msg: "unknown operator " + op.Text}}
 	}
 	v, ds := parseValue(tok[s.Pos:])
 	for i := range ds {

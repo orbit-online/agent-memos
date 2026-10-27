@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/orbit-online/agent-memos/internal/parse"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -128,11 +127,6 @@ func (d *decoder) imports(e *Entry) {
 	}
 }
 
-func isName(s string) bool {
-	_, end, ok := parse.Run(parse.Many1(parse.Byte(ql.IsNameChar)), []byte(s))
-	return ok && end == len(s)
-}
-
 // attrs reads a key-value section keyed by attribute names, each line
 // passed to add. `@` keys are extension properties.
 func (d *decoder) attrs(e *Entry, repeats func(string) bool, add func(KV)) {
@@ -142,7 +136,7 @@ func (d *decoder) attrs(e *Entry, repeats func(string) bool, add func(KV)) {
 			d.problem(store.PProperty, e.Name, kv.Line, kv.Err)
 		case ext(kv):
 			d.s.Ext = append(d.s.Ext, store.Property{Key: kv.Key, Value: kv.Value})
-		case !isName(kv.Key):
+		case !ql.IsName(kv.Key):
 			d.problem(store.PProperty, e.Name, kv.Line, "not an attribute name: "+kv.Key)
 		default:
 			add(kv)
@@ -252,7 +246,7 @@ func (d *decoder) docs(e *Entry) {
 				dup = dup || slices.ContainsFunc(items, one.Same)
 				items = append(items, one)
 			}
-		} else if !isName(token) {
+		} else if !ql.IsName(token) {
 			bad("not an attribute name: " + token)
 			continue
 		} else {

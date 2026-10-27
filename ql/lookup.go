@@ -60,7 +60,7 @@ func readLookup(body []byte) (Lookup, bool) {
 		return Lookup{Kind: List}, true
 	case bytes.HasPrefix(body, []byte("list:")):
 		n := body[5:]
-		if _, end, ok := parse.Run(nameP, n); ok && end == len(n) {
+		if IsName(string(n)) {
 			return Lookup{Kind: List, Arg: string(n)}, true
 		}
 	case bytes.HasPrefix(body, []byte("get:")):

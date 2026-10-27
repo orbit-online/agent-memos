@@ -176,10 +176,10 @@ func (e Env) typed(name, v string, home *bool) (string, bool) {
 
 func (e Env) readAttr(w []byte, transmits func(byte) bool, home *bool) (Attr, Malformed, bool) {
 	m := Malformed{Written: string(w)}
-	s := &parse.State{Src: w}
+	s := &parse.State{Src: string(w), End: len(w)}
 	name, ok := nameP(s)
 	if ok {
-		m.Name = string(name)
+		m.Name = name.Text
 	}
 	if transmits != nil {
 		for _, b := range w {
@@ -191,7 +191,7 @@ func (e Env) readAttr(w []byte, transmits func(byte) bool, home *bool) (Attr, Ma
 	}
 	m.Reason = Syntax
 	op, _ := opP(s)
-	if !ok || string(op) != "=" || s.Pos == len(w) {
+	if !ok || op == nil || op.Text != "=" || s.Pos == len(w) {
 		return Attr{}, m, false
 	}
 	var v strings.Builder

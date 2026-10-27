@@ -202,7 +202,7 @@ func Writable(s *store.Store) string {
 	// key reports why an attribute name can't be a key: `@` keys are
 	// extension properties, and a key holds no carriage return.
 	key := func(what, name string) string {
-		if !isName(name) || strings.HasPrefix(name, "@") || strings.Contains(name, "\r") {
+		if !ql.IsName(name) || strings.HasPrefix(name, "@") || strings.Contains(name, "\r") {
 			return what + " of " + name + " has no txtar form"
 		}
 		return ""
@@ -235,7 +235,7 @@ func Writable(s *store.Store) string {
 	var values []ql.Constraint
 	for _, d := range append(append([]store.Documentation(nil), s.NameDocs...), s.ValueDocs...) {
 		switch {
-		case !isName(d.Name):
+		case !ql.IsName(d.Name):
 			return "documentation of " + d.Name + " has no txtar form"
 		case strings.ContainsAny(d.Text, "\n\r") || strings.TrimLeft(d.Text, " \t") != d.Text:
 			return "documentation of " + d.Name + " starts with white space or spans lines"
