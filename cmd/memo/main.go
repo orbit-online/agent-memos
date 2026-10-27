@@ -23,52 +23,27 @@ const usage = `memo - instructions selected by what the work is about
 Usage:
   memo get [options] [--store=PATH]... [--] [NOTIFICATION]
   memo list [options] [--store=PATH]... [--] [NAME]
-  memo check [options] [--store=PATH]...
-  memo lint [options] [--store=PATH]...
+  memo check [options] [--store=PATH]... [--format=FMT]
+  memo lint [options] [--store=PATH]... [--format=FMT]
   memo mcp [options] [--store=PATH]...
   memo lsp [options] [--store=PATH]...
   memo dump STORE
   memo -h | --help
 
 Commands:
-  get    The memos that cover NOTIFICATION, written as N in ` + "`memo:get:N`" + `
+  get    The memos that cover NOTIFICATION, as ` + "`memo:get:N`" + `
   list   Attribute names, or the values of NAME, as ` + "`memo:list[:N]`" + `
-  check  Report the stores' problems; exit 1 when there are any
-  lint   Report likely mistakes in the stores; exit 1 when there are any
-  mcp    Serve get and list as MCP tools over stdio, with show, write_memo,
-         delete_memo and set_store, which edit the store files but never
-         their injectors or scripts
-  lsp    Serve a language server for txtar stores over stdio
-  dump   Print the embedded store STORE, written embed:NAME, as its txtar
-         file: the start of a copy that replaces it in the config
+  check  Report the stores' problems
+  lint   Report likely mistakes in the stores
+  mcp    Serve lookups and memo editing over MCP on stdio
+  lsp    Serve a language server for stores on stdio
+  dump   Print the embedded store STORE, written embed:NAME
 
 Options:
-  --store=PATH     A store to load instead of the config's stores; repeat
-                   it for several, in store order. embed:NAME is a store
-                   memo ships: core, agent, facets, interface or memos
-  --config=PATH    The config file. By default it is
-                   ` + "$CONFIG" + `
-                   and without a file there, the stores are those memo
-                   ships, in this order: embed:core, embed:agent,
-                   embed:facets, embed:interface and embed:memos
-  --format=FMT     How check and lint report: text, or github for GitHub
-                   Actions annotations [default: text]
+  --store=PATH     A store to load in place of the config's, in store order
+  --config=PATH    The config file, by default ` + "$CONFIG" + `
+  --format=FMT     text, or github for GitHub Actions [default: text]
   -h --help        Show this help
-
-Exit status:
-  0   Success
-  1   check or lint found something
-  64  A usage error, a NAME that isn't an attribute name, or a STORE memo
-      doesn't ship
-  74  The MCP or language server failed
-
-The config file is YAML. Its stores are files or globs, relative to the
-config file's directory, and stores memo ships, in store order:
-
-  stores:
-  - embed:core
-  - ~/memos/general.memo
-  - work/*.memo
 `
 
 // Exit codes from sysexits.h, beside 0 and 1 (check or lint found
