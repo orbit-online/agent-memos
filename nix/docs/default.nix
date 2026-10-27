@@ -50,7 +50,10 @@ writeText "mkdocs.yml" (
         ];
       }
     ];
-    markdown_extensions = [ { toc.permalink = true; } ];
+    markdown_extensions = [
+      { toc.permalink = true; }
+      "footnotes"
+    ];
     validation = {
       omitted_files = "warn";
       absolute_links = "warn";
