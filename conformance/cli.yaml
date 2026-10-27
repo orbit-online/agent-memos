@@ -268,8 +268,8 @@
       Never.
   args: [lint, --store=a.memo]
   stdout: |
-    warning: no-filter: a.memo b:13: the memo has no filter, so it never matches
-    warning: empty: a.memo b:13: the memo's instructions are empty, so it is absent
+    warning: no-filter: a.memo b/instructions:13 b: the memo has no filter, so it never matches
+    warning: empty: a.memo b/instructions:13 b: the memo's instructions are empty, so it is absent
     warning: unsatisfiable: a.memo c:17: filter topic=x topic=y can't be satisfied
     warning: unknown-lookup: a.memo a:12: no loaded filter constrains language
     warning: unknown-lookup: a.memo a:12: no loaded filter constrains repo
