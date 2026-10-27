@@ -62,11 +62,15 @@ func (d *decoder) decode(src []byte) *store.Store {
 		return nil
 	}
 	d.s.Loc = store.Loc{Line: st.Line}
-	if !d.properties(st) {
-		return nil
+	named, versioned := d.properties(st)
+	if versioned {
+		// Versions 1 applies whatever the name.
+		if p, ok := store.CheckVersion(d.s); !ok {
+			d.problems = append(d.problems, p)
+			versioned = false
+		}
 	}
-	if p, ok := store.CheckVersion(d.s); !ok {
-		d.problems = append(d.problems, p)
+	if !named || !versioned {
 		return nil
 	}
 	sections := []struct {

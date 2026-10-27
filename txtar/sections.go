@@ -40,11 +40,11 @@ func ext(kv KV) bool { return strings.HasPrefix(kv.Key, "@") }
 
 func oneLine(s string) bool { return !strings.ContainsAny(s, "\n\r") }
 
-// properties reads store/properties; false means a version or name
-// problem omits the store.
-func (d *decoder) properties(e *Entry) bool {
+// properties reads store/properties: named is false when the name is
+// missing or broken, versioned when the version is missing or
+// malformed. Either omits the store.
+func (d *decoder) properties(e *Entry) (named, versioned bool) {
 	var version *KV
-	named := false
 	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), noRepeat) {
 		switch {
 		case kv.Err != "":
@@ -65,20 +65,17 @@ func (d *decoder) properties(e *Entry) bool {
 			d.problem(store.PStore, e.Name, kv.Line, "unknown key "+kv.Key)
 		}
 	}
-	ok := named
 	if version == nil {
 		d.problem(store.PVersion, e.Name, e.Line, "no version")
-		ok = false
 	} else if v, vok := store.ParseVersion(version.Value); !vok {
 		d.problem(store.PVersion, e.Name, version.Line, "malformed version "+version.Value)
-		ok = false
 	} else {
-		d.s.Version = v
+		d.s.Version, versioned = v, true
 	}
 	if !named {
 		d.problem(store.PStore, e.Name, e.Line, "no name")
 	}
-	return ok
+	return named, versioned
 }
 
 // deducedAlias is the last element of a store name, up to its first dot.

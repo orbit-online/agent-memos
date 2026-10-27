@@ -179,6 +179,14 @@
   omitted: true
   problems: ["store store/properties:3", "store store/properties:1"]
 
+- rule: memo#versions/1
+  name: an unsupported version is reported when the name is missing
+  store: |
+    -- store/properties --
+    version=2.0
+  omitted: true
+  problems: ["store store/properties:1", "version"]
+
 - rule: encodings/txtar#key-value/4
   name: a key stated twice uses the last line
   store: |
