@@ -104,3 +104,23 @@ func TestListValueDocsMerged(t *testing.T) {
 		}
 	})
 }
+
+// memo#absent-memos, memo#path: a `~` filter of an absent memo raises
+// `home` like one of a present memo.
+func TestAbsentTildeFilterRaisesHome(t *testing.T) {
+	for _, disabled := range []bool{true, false} {
+		a := memoStore("a", mustFilter(t, "topic=a"))
+		a.Types = []store.Typing{{Name: "path", Type: "path"}}
+		m := &store.Memo{Slug: "n", Filters: []ql.Filter{mustFilter(t, "path=~/x")}, FilterLocs: make([]store.Loc, 1), Disabled: disabled}
+		if disabled {
+			m.Instructions = "x"
+		}
+		a.Memos = append(a.Memos, m)
+		set := store.Load([]*store.Store{a}, nil)
+		e := set.Env(ql.NewEnv(ql.DefaultTypes, ""))
+		got := string(Get(Call{Set: set, Env: e, Read: e.Read(nil, nil, nil)}))
+		if !strings.HasPrefix(got, "BROKEN: home: ") {
+			t.Errorf("disabled=%v: answer:\n%s", disabled, got)
+		}
+	}
+}

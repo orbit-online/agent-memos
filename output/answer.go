@@ -78,8 +78,12 @@ func newAnswer(c Call) *answer {
 	}
 	home := c.Read.Home
 	if !c.Env.HomeOK() {
-		for _, e := range c.Set.Memos {
-			home = home || slices.ContainsFunc(e.Memo.Filters, c.Env.UsesTilde)
+		// Absent memos are checked for problems too (memo.md, Absent
+		// memos), so every memo of a loaded store counts.
+		for _, s := range c.Set.Stores {
+			for _, m := range s.Memos {
+				home = home || slices.ContainsFunc(m.Filters, c.Env.UsesTilde)
+			}
 		}
 	}
 	if home {
