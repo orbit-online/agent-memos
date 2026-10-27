@@ -16,7 +16,7 @@
 # Windows, since their scripts are shell scripts.
 
 - rule: memo#name
-  name: a second store with the same name is omitted
+  name: the earlier of two stores with the same name is omitted
   stores:
   - |
     -- store/properties --
@@ -30,7 +30,31 @@
     name=x
     -- b/instructions --
     two
-  memos: ["x a"]
+  memos: ["x b"]
+  problems: [duplicate-store]
+
+- rule: memo#name
+  name: the later store of a name keeps its own place in store order
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=x
+    -- a/instructions --
+    one
+  - |
+    -- store/properties --
+    version=1.0
+    name=y
+    -- c/instructions --
+    three
+  - |
+    -- store/properties --
+    version=1.0
+    name=x
+    -- b/instructions --
+    two
+  memos: ["y c", "x b"]
   problems: [duplicate-store]
 
 - rule: memo#imports

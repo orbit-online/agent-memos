@@ -39,9 +39,13 @@ func CheckVersion(s *Store) (Problem, bool) {
 // the result. What a problem omits is removed from the stores.
 func Load(stores []*Store, problems []Problem) *Set {
 	set := &Set{Problems: problems, byName: map[string]*Store{}, bySlug: map[*Store]map[string]*Entry{}}
+	last := map[string]*Store{}
 	for _, s := range stores {
-		if _, dup := set.byName[s.Name]; dup {
-			set.problem(Problem{Name: PDuplicateStore, Source: s.Source, Store: s.Source, Loc: s.Loc, Msg: "store " + s.Name + " is loaded twice"})
+		last[s.Name] = s
+	}
+	for _, s := range stores {
+		if last[s.Name] != s { // the later store of a name replaces it
+			set.problem(Problem{Name: PDuplicateStore, Source: s.Source, Store: s.Source, Loc: s.Loc, Msg: "store " + s.Name + " is loaded again later"})
 			continue
 		}
 		set.byName[s.Name] = s
