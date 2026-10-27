@@ -185,7 +185,6 @@ func TestServerSurvivesAnyEdits(t *testing.T) {
 // and Requests) lets a server ignore a `$/` notification, and JSON-RPC
 // 2.0 answers no notification, so neither ends the connection.
 func TestServerSurvivesBrokenNotifications(t *testing.T) {
-	t.Skip(`a notification whose handler fails ends the connection; minimal input {"jsonrpc":"2.0","method":"$/unknown","params":{}}`)
 	rapid.Check(t, func(r *rapid.T) { survives(r, rapid.OneOf(genMessage, genBroken)) })
 }
 

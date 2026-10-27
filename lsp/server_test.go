@@ -206,3 +206,25 @@ func TestScriptHasNoLookups(t *testing.T) {
 		}
 	}
 }
+
+type logClient struct {
+	protocol.UnimplementedClient
+	logs []string
+}
+
+func (c *logClient) LogMessage(_ context.Context, p *protocol.LogMessageParams) error {
+	c.logs = append(c.logs, p.Message)
+	return nil
+}
+
+// A notification's error goes to window/logMessage, except an unknown
+// `$/` notification, which a server may ignore.
+func TestNotificationErrorsAreLogged(t *testing.T) {
+	c := &logClient{}
+	ctx := protocol.WithClient(context.Background(), c)
+	logError(ctx, "textDocument/didOpen", jsonrpc2.ErrParse)
+	logError(ctx, "$/unknown", jsonrpc2.NewError(jsonrpc2.MethodNotFound, "not implemented"))
+	if len(c.logs) != 1 || !strings.HasPrefix(c.logs[0], "textDocument/didOpen: ") {
+		t.Errorf("logged %q, want one textDocument/didOpen message", c.logs)
+	}
+}

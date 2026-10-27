@@ -6,7 +6,9 @@ package lsp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -54,8 +56,15 @@ func Serve(ctx context.Context, svc transport.Service, rwc io.ReadWriteCloser) e
 	conn.Go(ctx, protocol.CancelHandler(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if req.IsCall() {
 			jsonrpc2.Async(ctx)
+			return h(ctx, req)
 		}
-		return h(ctx, req)
+		// jsonrpc2 ends the connection on a notification's error; a bad
+		// notification is only logged (LSP 3.17 lets a server ignore a
+		// `$/` one, and JSON-RPC answers none).
+		if _, err := h(ctx, req); err != nil {
+			logError(ctx, req.Method(), err)
+		}
+		return nil, nil
 	}))
 	select {
 	case <-conn.Done():
@@ -93,6 +102,19 @@ func (codec) Unmarshal(data []byte, v any) error {
 		return nil
 	}
 	return protocol.Unmarshal(data, v)
+}
+
+// logError reports a notification's error to the client with
+// window/logMessage, or to stderr when that fails. An unknown `$/`
+// notification is ignored.
+func logError(ctx context.Context, method string, err error) {
+	if strings.HasPrefix(method, "$/") && errors.Is(err, jsonrpc2.ErrMethodNotFound) {
+		return
+	}
+	msg := method + ": " + err.Error()
+	if c := client(ctx); c == nil || c.LogMessage(ctx, &protocol.LogMessageParams{Type: protocol.MessageTypeError, Message: msg}) != nil {
+		fmt.Fprintln(os.Stderr, "memo lsp: "+msg)
+	}
 }
 
 // client is the client of the connection a handler's ctx belongs to.
