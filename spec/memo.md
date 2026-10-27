@@ -507,9 +507,11 @@ problem ([Store problems](#store-problems), `import`).
 #### Typing
 
 A type assigns an attribute name one of the types of the query language
-([Types](#types)). A store types an attribute name at most once. A store that
-types an attribute name claims it ([Merging stores](#merging-stores)): its
-injected attributes replace those of earlier stores, also when it has none.
+([Types](#types)). A type that isn't one of them is a problem ([Store
+problems](#store-problems), `unknown-type`). A store types an attribute name at
+most once. A store that types an attribute name claims it ([Merging
+stores](#merging-stores)): its injected attributes replace those of earlier
+stores, also when it has none.
 
 When the value sources of a store ([Value sources](#value-sources)) yield an
 attribute with an attribute name the store doesn't type, that attribute is a
@@ -732,8 +734,8 @@ properties](#extension-properties)).
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since the filters of a memo are alternatives. |
 | `property` | A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
-| `unknown-type` | A type that isn't one of the types of the query language ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
-| `untyped` | An attribute that [Typing](#typing) makes `untyped`. | The attribute. |
+| `unknown-type` | A type that isn't one of the types of the query language ([Typing](#typing)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
+| `untyped` | An attribute from the value sources of a store whose attribute name the store doesn't type ([Typing](#typing)). | The attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redocumented` | Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the attributes of the injector. For a line on standard output, the line. Otherwise nothing. |
