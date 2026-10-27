@@ -13,7 +13,7 @@ import (
 type Env struct {
 	Types Types
 	// Omitted reports the attribute names whose type is omitted
-	// (memo.md, Store problems, `mistyped`); nil means none.
+	// (memo.md, Store problems, `unknown-type`); nil means none.
 	Omitted func(name string) bool
 	// Home is the home directory with trailing slashes removed, or "" when
 	// it can't be determined.

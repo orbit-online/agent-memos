@@ -19,7 +19,7 @@ import (
 
 // Generated stores that go wrong in every way the spec names a problem
 // for: broken and duplicate store properties, entries and pragmas,
-// imports of stores that aren't loaded, mistyped, untyped, retyped and
+// imports of stores that aren't loaded, unknown-type, untyped, retyped and
 // redocumented names, failing and chatty injectors, malformed injected
 // values, `~` without a home directory, and cycles. The injectors are
 // scripts of the store, so they run anywhere sh does.
@@ -145,7 +145,7 @@ var probNotification = rapid.SampledFrom([]string{
 // Problems), and the names the implementation adds:
 // `transport` for Transport 3, `overlaps`, `config` and `read`.
 var specProblems = []string{
-	"store", "duplicate-store", "pragmas", "property", "import", "mistyped", "untyped", "retyped",
+	"store", "duplicate-store", "pragmas", "property", "import", "unknown-type", "untyped", "retyped",
 	"redocumented", "injector", "refused", "cycle", "version", "home", "injected",
 	"utf-8", "entry", "duplicate-entry", "duplicate-property",
 	"transport", "overlaps", "config", "read",

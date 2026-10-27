@@ -69,7 +69,7 @@ func TestLastClaimant(t *testing.T) {
 	}
 }
 
-func TestMistyped(t *testing.T) {
+func TestUnknownType(t *testing.T) {
 	a := typed("a", "p", "number")
 	a.NameDocs = []store.Documentation{{Name: "p", Text: "P"}}
 	a.ValueDocs = []store.Documentation{{Name: "p", Value: value(t, "p", "1"), Text: "one"}}
@@ -78,7 +78,7 @@ func TestMistyped(t *testing.T) {
 		Filters: []ql.Filter{filter(t, "p=1"), filter(t, "topic=x")}, FilterLocs: []store.Loc{{Line: 1}, {Line: 2}}}}
 	b := typed("b", "p", "numbr")
 	set := store.Load([]*store.Store{a, b}, nil)
-	wantProblems(t, set, store.PMistyped, store.PRetyped)
+	wantProblems(t, set, store.PUnknownType, store.PRetyped)
 	if !set.Omitted("p") || set.Omitted("topic") {
 		t.Error("only p is omitted")
 	}
@@ -93,9 +93,9 @@ func TestMistyped(t *testing.T) {
 		t.Errorf("injected %v", inj)
 	}
 
-	// A mistyped type that a later store replaces omits nothing.
+	// An unknown type that a later store replaces omits nothing.
 	set = store.Load([]*store.Store{typed("a", "p", "numbr"), typed("b", "p", "number")}, nil)
-	wantProblems(t, set, store.PMistyped, store.PRetyped)
+	wantProblems(t, set, store.PUnknownType, store.PRetyped)
 	if set.Omitted("p") || set.Types("p") != ql.Number {
 		t.Errorf("p is omitted or %v", set.Types("p"))
 	}
@@ -214,7 +214,7 @@ func TestMergeProperties(t *testing.T) {
 		var stores []*store.Store
 		last := map[string]string{}
 		retyped := 0
-		mistyped := 0
+		unknownType := 0
 		for i := range n {
 			s := typed(string(rune('a' + i)))
 			for _, name := range rapid.SliceOfDistinct(rapid.SampledFrom([]string{"p", "q"}), rapid.ID[string]).Draw(r, "names") {
@@ -223,7 +223,7 @@ func TestMergeProperties(t *testing.T) {
 					retyped++
 				}
 				if tt == "numbr" {
-					mistyped++
+					unknownType++
 				}
 				last[name] = tt
 				s.Types = append(s.Types, store.Typing{Name: name, Type: tt})
@@ -252,8 +252,8 @@ func TestMergeProperties(t *testing.T) {
 		if c := countOf(got, store.PRetyped); c != retyped {
 			r.Fatalf("%d retyped, want %d", c, retyped)
 		}
-		if c := countOf(got, store.PMistyped); c != mistyped {
-			r.Fatalf("%d mistyped, want %d", c, mistyped)
+		if c := countOf(got, store.PUnknownType); c != unknownType {
+			r.Fatalf("%d unknown-type, want %d", c, unknownType)
 		}
 	})
 }

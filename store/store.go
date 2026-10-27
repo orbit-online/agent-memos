@@ -81,7 +81,7 @@ type Import struct {
 }
 
 // Typing is a type a store assigns an attribute name. Type is the text
-// of the type as written, so a mistyped one still claims the name.
+// of the type as written, so an unknown type still claims the name.
 type Typing struct {
 	Name, Type string
 	Loc        Loc
@@ -160,7 +160,7 @@ const (
 	PPragmas        = "pragmas"
 	PProperty       = "property"
 	PImport         = "import"
-	PMistyped       = "mistyped"
+	PUnknownType    = "unknown-type"
 	PUntyped        = "untyped"
 	PRetyped        = "retyped"
 	PRedocumented   = "redocumented"

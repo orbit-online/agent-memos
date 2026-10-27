@@ -219,7 +219,7 @@
   problems: [retyped]
 
 - rule: memo#store-problems
-  name: a mistyped last claimant still claims the name
+  name: an unknown-type last claimant still claims the name
   stores:
   - |
     -- store/properties --
@@ -238,7 +238,7 @@
     -- a/instructions --
     one
   memos: ["store-2 a"]
-  problems: [mistyped, retyped]
+  problems: [unknown-type, retyped]
 
 - rule: memo#typing
   name: documenting a name the store doesn't type is untyped

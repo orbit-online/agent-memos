@@ -12,7 +12,7 @@
  * atoms.
  *
  * Types: `string`, `number`, and any number of types the query
- * language doesn't have (`mistyped`). Every value fits `string`; which
+ * language doesn't have (`unknown-type`). Every value fits `string`; which
  * fit `number` is open. A glob is a value only documentation has: a
  * notification has none, since every byte of its values is literal.
  *
@@ -101,7 +101,7 @@ fun lastClaimant[n: Name]: lone Store { so/max[claimants[n]] }
 fun typeOf[n: Name]: one Type {
   (some claimants[n]) implies lastClaimant[n].types[n] else Str
 }
-// `mistyped`, omitted: "When the store is the last claimant of the
+// `unknown-type`, omitted: "When the store is the last claimant of the
 // attribute name ...: the attribute name, that is, every filter that
 // constrains it, every attribute with it, and the documentation of it
 // and of its values."
@@ -157,7 +157,7 @@ assert ownershipWithoutAt {
 check ownershipWithoutAt for 3 but 2 Line
 
 // Types: "In a call, every attribute name has exactly one type." With
-// `mistyped` (1, "still claims the attribute name") the type is none
+// `unknown-type` (1, "still claims the attribute name") the type is none
 // of the query language's, and the attribute name is omitted: no
 // attribute of the notification has it.
 assert oneTypeEach {
@@ -166,7 +166,7 @@ assert oneTypeEach {
 }
 check oneTypeEach for 3 but 2 Line
 
-// 1: "A store with a `mistyped` type ... still claims the attribute
+// 1: "A store with an `unknown-type` type ... still claims the attribute
 // name", and 2: "When the last claimant has no attribute with that
 // attribute name, the notification has none from any store, also when
 // the injector of the last claimant failed or was refused." No earlier
@@ -231,7 +231,7 @@ fun keptAll: set Line { so/last.kept }
 // is broken (Store problems, `property`) when its value would be a
 // problem as the value of an `=` constraint on its attribute name
 // (Types)". Types: a value that doesn't fit, or a glob of a type other
-// than `string` and `path`. The `mistyped` row omits the documentation
+// than `string` and `path`. The `unknown-type` row omits the documentation
 // of the values of an omitted name. Listings 5: "The documentation of
 // an attribute name that starts with `@`, and of its values, is listed
 // only through an extension that defines it".

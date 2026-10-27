@@ -18,7 +18,7 @@ type located struct {
 	src     []byte
 }
 
-// genLocMemo is a memo with broken and mistyped filters and lookups in
+// genLocMemo is a memo with broken and ill-typed filters and lookups in
 // its instructions, which genFile seldom writes, or nothing.
 var genLocMemo = rapid.Custom(func(r *rapid.T) []byte {
 	if rapid.Bool().Draw(r, "no memo") {

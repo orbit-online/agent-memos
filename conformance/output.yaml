@@ -750,7 +750,7 @@
     x
   lookup: "memo:list:topic"
   answer: |
-    BROKEN: mistyped: store-1 store/types:5 topic: strnig isn't a type
+    BROKEN: unknown-type: store-1 store/types:5 topic: strnig isn't a type
 
 - rule: memo#listings/2
   name: a literal bracket and a literal set brace are escaped

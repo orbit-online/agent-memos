@@ -68,7 +68,7 @@ const (
 	Transport Reason = iota
 	Syntax
 	TypeMismatch
-	Mistyped // the type of the attribute name is omitted
+	UnknownType // the type of the attribute name is omitted
 	// Home: a `path` value starting with `~` and no usable home
 	// directory. Read omits such an attribute without reporting it: the
 	// problem `home` gives the cause.
@@ -90,8 +90,8 @@ func (m Malformed) ReasonText() string {
 		return "transport"
 	case Syntax:
 		return "syntax"
-	case Mistyped:
-		return "mistyped"
+	case UnknownType:
+		return "unknown-type"
 	}
 	return "type " + m.Type.String()
 }
@@ -125,7 +125,7 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		a, m, ok := e.attr(n, transmits, &call.Home)
 		switch {
 		case ok && e.omitted(a.Name):
-			m = Malformed{Written: m.Written, Name: a.Name, Reason: Mistyped}
+			m = Malformed{Written: m.Written, Name: a.Name, Reason: UnknownType}
 		case ok:
 			explicit = append(explicit, a)
 			replaced[a.Name] = true
@@ -137,7 +137,7 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 			replaced[m.Name] = true // Merging stores 4
 		}
 		if m.Reason == TypeMismatch && e.omitted(m.Name) {
-			m.Reason = Mistyped
+			m.Reason = UnknownType
 		}
 		if !seen[m.Written] {
 			seen[m.Written] = true

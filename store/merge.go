@@ -13,7 +13,7 @@ import (
 type claim struct {
 	store *Store
 	typ   ql.Type
-	ok    bool // false when the type is mistyped, which omits the name
+	ok    bool // false when the type is unknown-type, which omits the name
 }
 
 // valueDoc is the merged documentation of one value.
@@ -63,7 +63,7 @@ func (set *Set) merge() {
 			}
 			typ, ok := parseType(t.Type)
 			if !ok {
-				p(PMistyped, s, t.Name, t.Loc, t.Type+" isn't a type")
+				p(PUnknownType, s, t.Name, t.Loc, t.Type+" isn't a type")
 			}
 			if prev, claimed := set.claims[t.Name]; claimed && typeText[t.Name] != t.Type {
 				both(PRetyped, prev.store, s, "", t.Loc, t.Name+" is "+t.Type+", but "+typeText[t.Name]+" in ")
@@ -204,7 +204,7 @@ func (set *Set) Types(name string) ql.Type {
 }
 
 // Omitted reports whether the last claimant of an attribute name has a
-// mistyped type, which omits the name.
+// type that isn't one (unknown-type), which omits the name.
 func (set *Set) Omitted(name string) bool {
 	c, ok := set.claims[name]
 	return ok && !c.ok

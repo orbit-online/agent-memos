@@ -145,7 +145,7 @@ func (d *decoder) attrs(e *Entry, repeats func(string) bool, add func(KV)) {
 }
 
 // types reads store/types. A type that isn't one of the query language's
-// is the store's to report (mistyped), since it still claims the name.
+// is the store's to report (unknown-type), since it still claims the name.
 func (d *decoder) types(e *Entry) {
 	d.attrs(e, noRepeat, func(kv KV) {
 		d.s.Types = append(d.s.Types, store.Typing{Name: kv.Key, Type: kv.Value, Loc: entryLoc(e, kv)})

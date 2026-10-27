@@ -42,7 +42,7 @@ func TestListOmittedName(t *testing.T) {
 	b := memoStore("b")
 	b.Types = []store.Typing{{Name: "p", Type: "numbr"}}
 	got := listAnswer(store.Load([]*store.Store{a, b}, nil), "p")
-	if !strings.HasPrefix(got, "BROKEN: mistyped: ") || strings.Contains(got, "\n\n") {
+	if !strings.Contains(got, "BROKEN: unknown-type: ") || strings.Contains(got, "\n\n") {
 		t.Errorf("answer:\n%s", got)
 	}
 }

@@ -12,7 +12,7 @@
 #
 # Optional: `types`, the types of attribute names (no store claims the
 # rest, so they are strings); `omitted`, attribute names whose type is
-# omitted (`mistyped`); `injected`, written attributes the last claimant
+# omitted (`unknown-type`); `injected`, written attributes the last claimant
 # of their names injects, from the store `inj`; `shadowed`, written
 # attributes the store `early` injects, which isn't the last claimant;
 # `home`, the home directory (default /home/u, "" when unknown). With
@@ -687,7 +687,7 @@
   injected: ["lang=rust"]
   omitted: [lang]
   attrs: ["topic=a"]
-  malformed: ["mistyped: lang=go", "syntax: lang==x"]
+  malformed: ["unknown-type: lang=go", "syntax: lang==x"]
   injected_problems: []
 
 # Covers
