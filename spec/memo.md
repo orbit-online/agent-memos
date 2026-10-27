@@ -109,8 +109,8 @@ the rules that follow from it.
 8. **Union.** The memos that cover a notification are the union of the memos
    that cover each of its single-valued notifications, so results for each
    attribute can be computed independently and combined. ([Covers 3](#covers).)
-9. **Could apply as well as applies.** Besides whether a memo covers a
-   notification, the language answers whether the memo overlaps it.
+9. **Could apply as well as applies.** The language answers whether a memo
+   overlaps a notification, as well as whether it covers it.
    ([Overlaps](#overlaps).)
 10. **Versions.** Every filter, notification and lookup is read at a known
     version, so a change to the language has a source and a target version.
