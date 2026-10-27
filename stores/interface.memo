@@ -58,4 +58,6 @@ What memo can find out about you is added to every call, so pass only what
 the lookup names.
 
 To change a store's memos, `show` it, then `write_memo`, `delete_memo` or
-`set_store` with the hash `show` gave.
+`set_store` with the hash `show` gave. The tools edit only the stores memo
+loads; for a new store, ask the user to create its file and add it to
+memo's config.
