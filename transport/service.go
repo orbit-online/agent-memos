@@ -172,6 +172,13 @@ func (s Service) warnings(l loaded) []store.Problem {
 	for _, st := range l.set.Stores {
 		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label())...)
 	}
+	ignored := map[string]bool{} // sources, which two stores can share
+	for _, st := range l.set.Stores {
+		if !ignored[st.Source] {
+			ignored[st.Source] = true
+			ws = txtar.Ignore(l.sources[st], st.Source, st.Label(), ws)
+		}
+	}
 	return ws
 }
 

@@ -8,6 +8,11 @@ import (
 	"github.com/orbit-online/agent-memos/ql"
 )
 
+// LintNames are the names of the warnings Lint returns.
+var LintNames = []string{"no-filter", "empty", "dangling-reference", "empty-documentation", "unused-documentation",
+	"undocumented", "older-than-import", "unused-injector", "version-release", "self-reference", "unfit-documentation",
+	"unsatisfiable", "overlaps", "unknown-lookup"}
+
 // Lint returns likely mistakes in the loaded stores, as problems that
 // omit nothing: Linting 1 to 10, and three of memo's own, `unsatisfiable`
 // (a filter that overlaps no notification), `overlaps` (a filter for which

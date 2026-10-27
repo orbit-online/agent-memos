@@ -1,11 +1,15 @@
 package transport
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/orbit-online/agent-memos/ql"
 )
 
 // An embedded store takes its place in store order: core, named first,
@@ -46,6 +50,44 @@ func TestBuiltin(t *testing.T) {
 	want := "OK\n\nSCOPE: doc=cli/memo-lint\n`memo lint` prints the likely mistakes"
 	if got := string(s.Get([]byte("doc=cli/memo-lint"))); !strings.HasPrefix(got, want) {
 		t.Errorf("get doc=cli/memo-lint %q, want it to start with %q", got, want)
+	}
+}
+
+// Directives ignore the warnings of both linters, never a problem: a
+// problem's name names no warning.
+func TestLintIgnore(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.memo")
+	src := "\xef\xbb\xbf\n" +
+		"# lint-ignore-file bom,store\n" + // 2
+		"-- store/properties --\n" +
+		"version=1.0\n" +
+		"name=a.memo\n" +
+		"colour=blue\n" + // 6
+		"-- a/pragmas --\n" +
+		"# lint-ignore-memo undocumented,no-filter\n" + // 8
+		"filter=topic=x\n" +
+		"-- a/instructions --\n" +
+		"A.\n" +
+		"-- b/instructions --\n" + // 12
+		"B.\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	svc := Service{Stores: []string{path}, Env: ql.NewEnv(nil, "/home/u")}
+	if report, _ := svc.Check(Text); !strings.Contains(string(report), "error: store: a.memo store/properties:6: unknown key colour") {
+		t.Errorf("check %q, want the store problem", report)
+	}
+	var got []string
+	for _, w := range svc.Warnings() {
+		got = append(got, fmt.Sprintf("%s %d %s", w.Name, w.Line, w.Msg))
+	}
+	want := []string{
+		"no-filter 12 the memo has no filter, so it never matches",
+		"unused-ignore 2 store names no warning",
+		"unused-ignore 8 lint-ignore-memo no-filter ignores no warning",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("warnings\n%q\nwant\n%q", got, want)
 	}
 }
 

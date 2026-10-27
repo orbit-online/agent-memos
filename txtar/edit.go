@@ -139,6 +139,56 @@ func InsertDoc(root, entry, before *parse.Node, subject, doc string) (*parse.Nod
 	return insertLine(root, entry, before, lineOf(escape(l)))
 }
 
+// InsertComment inserts the comment line text before the line before
+// of a key-value or docs entry, or at the end of the entry when before
+// is nil. With a nil entry, it goes at the end of the file's comment.
+func InsertComment(root, entry, before *parse.Node, text string) (*parse.Node, error) {
+	if !commentText(text) {
+		return nil, errors.New("A comment line starts with # and has no line end: " + strconv.Quote(text))
+	}
+	if entry == nil {
+		i := slices.IndexFunc(root.Kids, func(n *parse.Node) bool { return n.Kind == KEntry })
+		if i < 0 {
+			return insert(root, nil, lineOf(text)), nil
+		}
+		return insert(root, root.Kids[i], lineOf(text)), nil
+	}
+	if entry.Kind != KEntry {
+		return nil, errors.New("Not an entry of the file")
+	}
+	name := entry.Kids[0].Kid(KName).Text
+	sec := SectionOf(name)
+	if sec == FreeFormSection {
+		return nil, errors.New("Entry " + name + " has no comment lines")
+	}
+	if _, err := lineEntry(root, entry, before, sec); err != nil {
+		return nil, err
+	}
+	return insertLine(root, entry, before, lineOf(text))
+}
+
+// SetComment sets the text of a comment line, a `#` line of an entry or
+// a line of the file's comment. The line keeps its line end.
+func SetComment(root, n *parse.Node, text string) (*parse.Node, error) {
+	inEntry := n.Kind == KHash && slices.ContainsFunc(root.Kids, func(e *parse.Node) bool {
+		return e.Kind == KEntry && slices.Contains(e.Kids[1:], n)
+	})
+	inComment := n.Kind == KText && len(root.Kids) > 0 && root.Kids[0].Kind == KComment && slices.Contains(root.Kids[0].Kids, n)
+	if !inEntry && !inComment {
+		return nil, errors.New("Not a comment line")
+	}
+	if !commentText(text) {
+		return nil, errors.New("A comment line starts with # and has no line end: " + strconv.Quote(text))
+	}
+	return replace(root, parse.Span{Start: n.Span.Start, End: n.Span.Start + len(LineText(n))}, text), nil
+}
+
+// commentText reports whether text reads back as a comment line in a
+// key-value or docs entry and in the file's comment.
+func commentText(text string) bool {
+	return strings.HasPrefix(text, "#") && !strings.ContainsAny(text, "\r\n")
+}
+
 // RemoveLine removes a line of an entry's content, a here-document
 // whole.
 func RemoveLine(root, n *parse.Node) (*parse.Node, error) {
