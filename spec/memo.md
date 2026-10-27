@@ -579,9 +579,10 @@ system.
    store, NAME and DETAIL. Any other text on standard error is one `injector`
    problem with that text as its detail, also when the injector succeeds.
 6. An injector **fails** when it exits with a status other than zero, when it
-   can't start, or when it runs past the time limit of the implementation. The
-   implementation defines the time limit. A failed injector injects no
-   attributes, not even those it wrote. Its failure is the problem `injector`,
+   can't start, when it runs past the time limit of the implementation, or when
+   it writes more than the output limit of the implementation. The
+   implementation defines the time limit and the output limit. A failed injector
+   injects no attributes, not even those it wrote. Its failure is the problem `injector`,
    with a detail that says why.
 7. The implementation may refuse to run an injector of a store. A refused
    injector injects no attributes. Each refusal is the problem `refused`. A
