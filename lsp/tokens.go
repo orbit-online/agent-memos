@@ -233,17 +233,25 @@ func docSplit(t string) (end, start int) {
 func (s *Server) SemanticTokensFull(_ context.Context, p *protocol.SemanticTokensParams) (*protocol.SemanticTokens, error) {
 	_, docs := s.analysis()
 	text := docs[p.TextDocument.URI]
-	lines := strings.Split(text, "\n")
+	m := s.positions(text)
 	var data []uint32
-	prevLine, prevStart := 0, uint32(0)
+	prevLine, prevStart := uint32(0), uint32(0)
 	for _, t := range tokens(text) {
-		l := strings.TrimSuffix(lines[t.line], "\r")
-		start, end := s.char(l, t.start), s.char(l, t.end)
-		if t.line != prevLine {
-			prevStart = 0
+		// A token is on one client line: split it where a lone carriage
+		// return ends one.
+		for b := t.start; b < t.end; {
+			_, _, segEnd, _ := m.segment(t.line, b)
+			start, end := m.pos(t.line, b), m.pos(t.line, min(segEnd, t.end))
+			b = segEnd + 1
+			if end.Character == start.Character {
+				continue
+			}
+			if start.Line != prevLine {
+				prevStart = 0
+			}
+			data = append(data, start.Line-prevLine, start.Character-prevStart, end.Character-start.Character, uint32(t.typ), 0)
+			prevLine, prevStart = start.Line, start.Character
 		}
-		data = append(data, uint32(t.line-prevLine), start-prevStart, end-start, uint32(t.typ), 0)
-		prevLine, prevStart = t.line, start
 	}
 	return &protocol.SemanticTokens{Data: data}, nil
 }

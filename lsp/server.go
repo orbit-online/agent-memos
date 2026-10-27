@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -237,7 +238,7 @@ func (s *Server) analysis() (*transport.Analysis, map[uri.URI]string) {
 func (s *Server) publish(ctx context.Context) error {
 	a, docs := s.analysis()
 	for u, text := range docs {
-		p := path(u)
+		p, m := path(u), s.positions(text)
 		ds := []protocol.Diagnostic{}
 		add := func(ps []store.Problem, sev protocol.DiagnosticSeverity) {
 			for _, pr := range ps {
@@ -245,7 +246,7 @@ func (s *Server) publish(ctx context.Context) error {
 					continue
 				}
 				ds = append(ds, protocol.Diagnostic{
-					Range:    s.rangeOf(text, pr.Loc),
+					Range:    m.rangeOf(pr.Loc),
 					Severity: sev,
 					Code:     protocol.String(pr.Name),
 					Source:   protocol.NewOptional("memo"),
@@ -262,19 +263,75 @@ func (s *Server) publish(ctx context.Context) error {
 	return nil
 }
 
-// lineOf returns line n (0-based) of text, without its line ending.
-func lineOf(text string, n int) string {
-	for range n {
-		i := strings.IndexByte(text, '\n')
-		if i < 0 {
-			return ""
-		}
-		text = text[i+1:]
+// positions maps between the txtar lines of a document, which end at a
+// line feed with one carriage return before it dropped (txtar.md,
+// Layout), and the client's lines, which a lone carriage return ends too
+// (LSP 3.17, Text Documents). The scanner reads txtar lines; only
+// positions sent to or taken from the client go through it.
+type positions struct {
+	s     *Server
+	lines []string // the txtar lines, without their endings
+	first []int    // the client line each txtar line starts on
+}
+
+func (s *Server) positions(text string) positions {
+	m := positions{s: s}
+	n := 0
+	for _, l := range strings.Split(text, "\n") {
+		l = strings.TrimSuffix(l, "\r")
+		m.lines, m.first = append(m.lines, l), append(m.first, n)
+		n += 1 + strings.Count(l, "\r")
 	}
-	if i := strings.IndexByte(text, '\n'); i >= 0 {
-		text = text[:i]
+	return m
+}
+
+// segment returns the client line that byte b of txtar line n is on, and
+// where in the txtar line that client line starts and ends. A b past the
+// line is at its end, an n past the document at the end of its last line.
+func (m positions) segment(n, b int) (line, start, end, at int) {
+	if n >= len(m.lines) {
+		n, b = len(m.lines)-1, len(m.lines[len(m.lines)-1])
 	}
-	return strings.TrimSuffix(text, "\r")
+	l := m.lines[n]
+	at = min(max(b, 0), len(l))
+	line = m.first[n]
+	for i := strings.IndexByte(l[:at], '\r'); i >= 0; i = strings.IndexByte(l[start:at], '\r') {
+		start += i + 1
+		line++
+	}
+	end = len(l)
+	if i := strings.IndexByte(l[start:], '\r'); i >= 0 {
+		end = start + i
+	}
+	return line, start, end, at
+}
+
+// pos is the client position of byte b of txtar line n (0-based).
+func (m positions) pos(n, b int) protocol.Position {
+	line, start, end, at := m.segment(n, b)
+	seg := m.lines[min(n, len(m.lines)-1)][start:end]
+	return protocol.Position{Line: uint32(line), Character: m.s.char(seg, at-start)}
+}
+
+// byteAt is the txtar line and byte of a client position; ok is false
+// past the document's last line.
+func (m positions) byteAt(p protocol.Position) (n, b int, ok bool) {
+	line := int(p.Line)
+	n = sort.Search(len(m.first), func(i int) bool { return m.first[i] > line }) - 1
+	l := m.lines[n]
+	k := line - m.first[n]
+	if k > strings.Count(l, "\r") {
+		return 0, 0, false
+	}
+	start := 0
+	for ; k > 0; k-- {
+		start += strings.IndexByte(l[start:], '\r') + 1
+	}
+	end := len(l)
+	if i := strings.IndexByte(l[start:], '\r'); i >= 0 {
+		end = start + i
+	}
+	return n, start + m.s.byteOf(l[start:end], p.Character), true
 }
 
 // char converts a byte offset in a line to the client's position unit.
@@ -310,15 +367,11 @@ func (s *Server) byteOf(line string, c uint32) int {
 }
 
 // rangeOf converts a store location: Col 0 is the whole line.
-func (s *Server) rangeOf(text string, l store.Loc) protocol.Range {
+func (m positions) rangeOf(l store.Loc) protocol.Range {
 	line := max(l.Line-1, 0)
-	t := lineOf(text, line)
-	start, end := 0, len(t)
+	start, end := 0, len(m.lines[min(line, len(m.lines)-1)])
 	if l.Col > 0 {
 		start, end = l.Col-1, max(l.EndCol-1, l.Col)
 	}
-	return protocol.Range{
-		Start: protocol.Position{Line: uint32(line), Character: s.char(t, start)},
-		End:   protocol.Position{Line: uint32(line), Character: s.char(t, end)},
-	}
+	return protocol.Range{Start: m.pos(line, start), End: m.pos(line, end)}
 }

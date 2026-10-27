@@ -20,9 +20,13 @@ type at struct {
 	a     *analysisView
 	lines []line
 	l     line
-	n     int    // line
+	n     int    // txtar line
 	b     int    // byte in the line
 	pre   string // the line up to the cursor
+	pos   positions
+	// The client line the cursor is on starts and ends at these bytes
+	// of the txtar line: a lone carriage return ends a client line.
+	segStart, segEnd int
 }
 
 type analysisView struct {
@@ -36,11 +40,12 @@ func (s *Server) at(u uri.URI, pos protocol.Position) (at, bool) {
 	if !ok {
 		return at{}, false
 	}
-	lines := scan(text)
-	n := int(pos.Line)
-	if n >= len(lines) {
+	m := s.positions(text)
+	n, b, ok := m.byteAt(pos)
+	if !ok {
 		return at{}, false
 	}
+	lines := scan(text)
 	v := &analysisView{set: a.Set}
 	for _, st := range a.Set.Stores {
 		if st.Source == path(u) {
@@ -48,8 +53,8 @@ func (s *Server) at(u uri.URI, pos protocol.Position) (at, bool) {
 		}
 	}
 	l := lines[n]
-	b := s.byteOf(l.text, pos.Character)
-	return at{s: s, a: v, lines: lines, l: l, n: n, b: b, pre: l.text[:b]}, true
+	_, segStart, segEnd, _ := m.segment(n, b)
+	return at{s: s, a: v, lines: lines, l: l, n: n, b: b, pre: l.text[:b], pos: m, segStart: segStart, segEnd: segEnd}, true
 }
 
 // names returns every attribute name a loaded filter constrains or a
@@ -166,10 +171,7 @@ func (c at) edit(start int, label string, kind protocol.CompletionItemKind, deta
 		Label: label,
 		Kind:  kind,
 		TextEdit: &protocol.TextEdit{
-			Range: protocol.Range{
-				Start: protocol.Position{Line: uint32(c.n), Character: c.s.char(c.l.text, start)},
-				End:   protocol.Position{Line: uint32(c.n), Character: c.s.char(c.l.text, c.b)},
-			},
+			Range:   protocol.Range{Start: c.pos.pos(c.n, max(start, c.segStart)), End: c.pos.pos(c.n, c.b)},
 			NewText: label,
 		},
 	}
@@ -216,7 +218,7 @@ func (c at) complete() []protocol.CompletionItem {
 		for _, n := range names {
 			if !have[n] {
 				item := c.edit(0, "-- "+n+" --", protocol.CompletionItemKindModule, "")
-				item.TextEdit.(*protocol.TextEdit).Range.End.Character = c.s.char(c.l.text, len(c.l.text))
+				item.TextEdit.(*protocol.TextEdit).Range.End = c.pos.pos(c.n, c.segEnd)
 				out = append(out, item)
 			}
 		}
@@ -435,12 +437,10 @@ func (s *Server) Definition(_ context.Context, p *protocol.DefinitionParams) (pr
 	if !ok || c.a.self == nil {
 		return nil, nil
 	}
-	_, docs := s.analysis()
+	a, docs := s.analysis()
 	loc := func(st *store.Store, l store.Loc) protocol.DefinitionResult {
-		line := uint32(max(l.Line-1, 0))
-		return &protocol.Location{URI: uriOf(docs, st.Source), Range: protocol.Range{
-			Start: protocol.Position{Line: line}, End: protocol.Position{Line: line},
-		}}
+		p := s.positions(string(a.Sources[st])).pos(max(l.Line-1, 0), 0)
+		return &protocol.Location{URI: uriOf(docs, st.Source), Range: protocol.Range{Start: p, End: p}}
 	}
 	if r, ok := c.ref(); ok {
 		if e := c.a.set.Resolve(c.a.self, r); e != nil {

@@ -173,10 +173,14 @@ func TestTransportsAgree(t *testing.T) {
 			}
 		}
 		text := srcs[len(srcs)-1]
-		line := slices.Index(strings.Split(text, "\n"), l.text)
-		if line < 0 {
+		n := slices.Index(strings.Split(text, "\n"), l.text)
+		if n < 0 {
 			r.Fatalf("no line %q in\n%s", l.text, text)
 		}
+		// The client's line: a lone carriage return, as in a filter's
+		// value, ends a line too (LSP 3.17, Text Documents).
+		before := strings.Join(strings.Split(text, "\n")[:n], "\n")
+		line := n + strings.Count(before, "\r") - strings.Count(before, "\r\n")
 
 		cliOut, err := command(l.args[0], l.args[1:]...).Output()
 		var exit *exec.ExitError

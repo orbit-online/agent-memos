@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -139,7 +140,6 @@ func TestDiagnosticsLandOnTheirLocation(t *testing.T) {
 
 // The same, with carriage returns inside lines.
 func TestDiagnosticsLandOnTheirLocationLoneCR(t *testing.T) {
-	t.Skip(`a carriage return inside a line ends the line for an LSP client; "a\rb\n-- store/properties --\n" puts version on client line 1, "b"`)
 	rapid.Check(t, func(r *rapid.T) { landsOnLocation(r, headed(genCRDoc).Draw(r, "doc")) })
 }
 
@@ -239,13 +239,19 @@ func TestDiagnosticsMatchCheckAndLint(t *testing.T) {
 			if d.Severity == protocol.DiagnosticSeverityWarning {
 				sev = "warning"
 			}
+			// The report's lines are txtar lines: read the range as the
+			// client does and find its bytes there.
+			start, _ := offsetOf(text, d.Range.Start, true)
+			end, _ := offsetOf(text, d.Range.End, true)
+			line := strings.Count(text[:start], "\n")
+			ls := strings.LastIndexByte(text[:start], '\n') + 1
 			col := 0
 			// A location with columns starts inside its line; one without
 			// spans the line from 0.
-			if l := int(d.Range.Start.Line); d.Range.Start.Character > 0 || l < len(lines) && d.Range.End.Character < uint32(len(strings.TrimSuffix(lines[l], "\r"))) {
-				col = int(d.Range.Start.Character) + 1
+			if start > ls || end < ls+len(strings.TrimSuffix(lines[line], "\r")) {
+				col = start - ls + 1
 			}
-			got = append(got, sev+" "+string(d.Code.(protocol.String))+" "+strconv.Itoa(int(d.Range.Start.Line))+" "+strconv.Itoa(col))
+			got = append(got, sev+" "+string(d.Code.(protocol.String))+" "+strconv.Itoa(line)+" "+strconv.Itoa(col))
 		}
 		// Column 1 and the whole line read alike from a range.
 		norm := func(xs []string) []string {
@@ -300,12 +306,14 @@ func TestDiagnosticsGoToOpenedURIs(t *testing.T) {
 }
 
 // Every diagnostic of any text, in either position encoding, lies inside
-// the document as the server splits it into lines, its start before its
-// end, and features answer at its start without an error.
+// the document as a client splits it into lines (a lone carriage return
+// ends one), its start before its end, and features answer at its start
+// without an error.
 func FuzzDiagnosticRanges(f *testing.F) {
 	f.Add(doc, false)
 	f.Add(team, true)
 	f.Add("-- store/properties --\nversion=1.0\nname=é😀\n-- a/pragmas --\nfilter=😀=\xff\n", false)
+	f.Add("a\rb\n-- store/properties --\nversion=9\rname=x\n-- a/pragmas --\nfilter=a\r=b\n", false)
 	f.Fuzz(func(t *testing.T, text string, enc bool) {
 		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(enc)
@@ -315,15 +323,16 @@ func FuzzDiagnosticRanges(f *testing.F) {
 		if err := s.DidOpen(ctx, &protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{URI: u, Text: text}}); err != nil {
 			t.Fatal(err)
 		}
-		lines := strings.Split(text, "\n")
+		_, lines := lspLines(text)
 		for _, d := range c.diags[u] {
 			st, en := d.Range.Start, d.Range.End
-			if int(st.Line) >= len(lines) || en.Line != st.Line || en.Character < st.Character {
+			if int(en.Line) >= len(lines) || en.Line < st.Line || en.Line == st.Line && en.Character < st.Character {
 				t.Fatalf("range %+v outside %d lines", d.Range, len(lines))
 			}
-			l := strings.TrimSuffix(lines[st.Line], "\r")
-			if en.Character > s.char(l, len(l)) {
-				t.Fatalf("range %+v past line %q", d.Range, l)
+			for _, p := range []protocol.Position{st, en} {
+				if l := lines[p.Line]; p.Character > s.char(l, len(l)) {
+					t.Fatalf("range %+v past line %q", d.Range, l)
+				}
 			}
 			tdp := protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}, Position: st}
 			if _, err := s.Hover(ctx, &protocol.HoverParams{TextDocumentPositionParams: tdp}); err != nil {
@@ -376,6 +385,77 @@ func TestScanAgreesWithDecoder(t *testing.T) {
 				if l := lines[kv.Line-1]; l.kind != kKV {
 					r.Fatalf("line %d %q: the decoder reads key %q, the scanner kind %d", kv.Line, l.text, kv.Key, l.kind)
 				}
+			}
+		}
+	})
+}
+
+// Semantic tokens, read the way a client reads positions, cover the
+// bytes the scanner's tokens cover but the carriage returns that end a
+// client line inside them, each token on one client line.
+func TestSemanticTokensLoneCR(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		text := headed(genCRDoc).Draw(r, "doc")
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+		s.utf8.Store(true)
+		u := uri.File("/doc.memo")
+		s.set(u, &text)
+		res, err := s.SemanticTokensFull(context.Background(), &protocol.SemanticTokensParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}})
+		if err != nil {
+			r.Fatal(err)
+		}
+		want := map[int]bool{}
+		for _, tk := range tokens(text) {
+			for b := tk.start; b < tk.end; b++ {
+				if off := txtarOffset(text, tk.line+1, b); text[off] != '\r' {
+					want[off] = true
+				}
+			}
+		}
+		_, lines := lspLines(text)
+		got := map[int]bool{}
+		line, char := uint32(0), uint32(0)
+		for i := 0; i+4 < len(res.Data)+1; i += 5 {
+			if res.Data[i] > 0 {
+				char = 0
+			}
+			line, char = line+res.Data[i], char+res.Data[i+1]
+			if int(line) >= len(lines) || int(char+res.Data[i+2]) > len(lines[line]) {
+				r.Fatalf("token %v at %d:%d past client line %q", res.Data[i:i+5], line, char, lines[min(int(line), len(lines)-1)])
+			}
+			start, _ := offsetOf(text, protocol.Position{Line: line, Character: char}, true)
+			for b := start; b < start+int(res.Data[i+2]); b++ {
+				got[b] = true
+			}
+		}
+		if !maps.Equal(got, want) {
+			r.Fatalf("tokens cover %v, want %v", slices.Sorted(maps.Keys(got)), slices.Sorted(maps.Keys(want)))
+		}
+	})
+}
+
+// Completion edits stay on the client line of the cursor, also after a
+// carriage return that ends one inside a txtar line.
+func TestCompletionLoneCR(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		text := headed(genCRDoc).Draw(r, "doc")
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+		s.utf8.Store(rapid.Bool().Draw(r, "utf8"))
+		u := uri.File("/doc.memo")
+		s.set(u, &text)
+		_, lines := lspLines(text)
+		n := rapid.IntRange(0, len(lines)-1).Draw(r, "line")
+		l := lines[n]
+		b := rapid.IntRange(0, len(l)).Draw(r, "byte")
+		pos := protocol.Position{Line: uint32(n), Character: s.char(l, b)}
+		res, err := s.Completion(context.Background(), &protocol.CompletionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}, Position: pos}})
+		if err != nil {
+			r.Fatal(err)
+		}
+		for _, it := range res.(*protocol.CompletionList).Items {
+			e := it.TextEdit.(*protocol.TextEdit).Range
+			if e.Start.Line != pos.Line || e.End.Line != pos.Line || e.Start.Character > pos.Character || e.End.Character < pos.Character || e.End.Character > s.char(l, len(l)) {
+				r.Fatalf("edit %+v for %q at %+v, client line %q", e, it.Label, pos, l)
 			}
 		}
 	})
