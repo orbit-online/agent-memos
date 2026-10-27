@@ -18,8 +18,7 @@ Register `memo` with the argument `mcp` as a stdio server. This entry is in the
 }
 ```
 
-The `--config` argument is optional. Through MCP, `embed:core` injects no
-`path`. `embed:agent` injects `transport=mcp`.
+The `--config` argument is optional.
 
 The server's instructions tell the agent to start with the lookup
 `memo:get:topic=memo`, and where to find [Setting up memo](setup.md).
@@ -154,6 +153,9 @@ documentation of `module=github.com/example/api` and keeps the other lines:
 ```
 
 ## Injectors over MCP
+
+Through MCP, `embed:core` injects no `path`. `embed:agent` injects
+`transport=mcp`.
 
 An injector of a call through MCP runs with `MEMO_TRANSPORT=mcp`. From protocol
 version 2026-07-28 on, it also receives the `_meta` object of the tool call as JSON
