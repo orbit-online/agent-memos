@@ -43,7 +43,7 @@ pred oneLine[p, q: Problem] { printAlike[p, q] }
 assert noReportLost {
   all p, q: Problem | oneLine[p, q] implies p.detail.text = q.detail.text
 }
-check noReportLost for 3 but 4 seq expect 1
+check noReportLost for 3 but 4 seq
 
 // Every printed report line is one line.
 assert printedHasNoLineFeed {

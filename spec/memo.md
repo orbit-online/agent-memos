@@ -969,11 +969,10 @@ State each rule in general terms.
 4. Report lines are always printed first, before any scope line: `MALFORMED:`
    lines in the order their written attributes were first passed, then `BROKEN:`
    lines in byte order. `BROKEN:` lines are compared as printed, without the
-   line feed that ends them. Identical `BROKEN:` lines are printed once. An
-   answer with no report lines starts with the line `OK` instead. One empty line
-   follows the report lines, or `OK`, when blocks or listing lines follow. A
-   line feed in the ATTRIBUTE or DETAIL of a report line is printed as `\n`, so
-   every report line is one line.
+   line feed that ends them. An answer with no report lines starts with the line
+   `OK` instead. One empty line follows the report lines, or `OK`, when blocks
+   or listing lines follow. A line feed in the ATTRIBUTE or DETAIL of a report
+   line is printed as `\n`, so every report line is one line.
 
 ```
 MALFORMED: syntax: topic==memos
