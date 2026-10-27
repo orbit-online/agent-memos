@@ -146,6 +146,13 @@ other checks hold. Each model was also run against planted false
 assertions or mutated rules, which Alloy caught, so its checks can
 fail.
 
+The two readings of `redocumented` in `merging` disagree for the
+documentation of attribute names exactly as for that of values
+(`redocumentedReadingsAgree`, `redocumentedNameReadingsAgree`): a name
+documented X, then Y, then Y. `redocumentedReadingsDifferAlike` checks
+that for both, the every-earlier reading only adds pairs of stores with
+a store between them that documents the same name or value.
+
 Some checks hold by construction: the model's encoding already says
 what they claim. They record the claim, but they can only fail if the
 encoding changes.

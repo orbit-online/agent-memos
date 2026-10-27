@@ -326,6 +326,49 @@ fun redocEvery: Store -> Store {
 assert redocumentedReadingsAgree { redocStepwise = redocEvery }
 check redocumentedReadingsAgree for 3 but 3 Line expect 1
 
+// The same two readings for the documentation of an attribute name.
+// Stepwise: the documentation of the name in effect before the store,
+// that of the last earlier store that documents it, unless a retype
+// since has made it ignored.
+fun nameDocBefore[s: Store, n: Name]: lone Store {
+  so/max[{ t: so/prevs[s] | some t.nameDoc[n]
+           and no r: so/nexts[t] & so/prevs[s] | resets[r, n] }]
+}
+fun redocNameStepwise: Store -> Store {
+  { p, s: Store | some n: Name | some s.nameDoc[n] and p = nameDocBefore[s, n]
+      and not resets[s, n] and p.nameDoc[n] != s.nameDoc[n] }
+}
+// Every earlier: every earlier store's documentation of the name that
+// no retype has made ignored.
+fun redocNameEvery: Store -> Store {
+  { p, s: Store | some n: Name | p in so/prevs[s] and some s.nameDoc[n]
+      and some p.nameDoc[n] and p.nameDoc[n] != s.nameDoc[n]
+      and no r: so/nexts[p] & (s + so/prevs[s]) | resets[r, n] }
+}
+// KNOWN: as redocumentedReadingsAgree: with the name documented as X,
+// then Y, then Y, the stepwise reading reports the first two stores,
+// and the other also the first and the last.
+assert redocumentedNameReadingsAgree { redocNameStepwise = redocNameEvery }
+check redocumentedNameReadingsAgree for 3 but 0 Line expect 1
+
+// Names disagree the way values do: the every-earlier reading reports
+// each pair the stepwise one does, and its other pairs are those with a
+// store between them that documents the same name or value, which the
+// stepwise reading takes as the one replaced instead.
+assert redocumentedReadingsDifferAlike {
+  redocStepwise in redocEvery
+  redocNameStepwise in redocNameEvery
+  all p, s: Store | p -> s in redocEvery - redocStepwise implies
+    some l, m: Line, q: so/nexts[p] & so/prevs[s] | l.st = p and m.st = s
+      and l.ln = m.ln and l.members = m.members and l.doc != m.doc
+      and some k: Line | k.st = q and k.ln = l.ln and k.members = l.members
+  all p, s: Store | p -> s in redocNameEvery - redocNameStepwise implies
+    some n: Name, q: so/nexts[p] & so/prevs[s] |
+      some p.nameDoc[n] and some s.nameDoc[n] and p.nameDoc[n] != s.nameDoc[n]
+      and some q.nameDoc[n]
+}
+check redocumentedReadingsDifferAlike for 3 but 3 Line
+
 // ---------------------------------------------------------------------
 // Documentation of attribute names. 5: the documentation of an
 // attribute name is that of the last store that documents it, unless a
