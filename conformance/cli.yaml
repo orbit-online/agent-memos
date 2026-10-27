@@ -2,7 +2,8 @@
 # implementation's own. Every case has `args`, `files` (path → content,
 # created under the working directory), the expected `stdout` and `exit`.
 # HOME is home/ in the working directory, and the default config file
-# home/.config/memo/config.yaml.
+# home/.config/memo/config.yaml. Exit codes are sysexits', as the usage
+# text lists them.
 # date and time are injected as the clock says, so cases only use dates
 # in the past.
 
@@ -96,7 +97,7 @@
   files: {}
   args: [get, topic=go, activity=coding]
   stdout: ""
-  exit: 1
+  exit: 64
 
 - name: no notification is a call with only injected attributes
   files:
@@ -142,7 +143,7 @@
   files: {}
   args: [dump, embed:nope]
   stdout: ""
-  exit: 1
+  exit: 64
 
 - name: a missing store is reported
   files: {}
@@ -408,4 +409,4 @@
   files: {}
   args: [check, --format=json, --store=a.memo]
   stdout: ""
-  exit: 2
+  exit: 64

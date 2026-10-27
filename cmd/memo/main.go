@@ -46,6 +46,13 @@ Options:
                    Actions annotations [default: text]
   -h --help        Show this help
 
+Exit status:
+  0   Success
+  1   check or lint found something
+  64  A usage error, a NAME that isn't an attribute name, or a STORE memo
+      doesn't ship
+  74  The MCP or language server failed
+
 The config file is YAML. Its stores are files or globs, relative to the
 config file's directory, and stores memo ships, in store order:
 
@@ -55,15 +62,32 @@ config file's directory, and stores memo ships, in store order:
   - work/*.memo
 `
 
+// Exit codes from sysexits.h, beside 0 and 1 (check or lint found
+// something).
+const (
+	exUsage = 64 // EX_USAGE
+	exIOErr = 74 // EX_IOERR
+)
+
+// parser is docopt's default parser, except that a usage error exits
+// exUsage instead of 1, which check and lint use.
+var parser = &docopt.Parser{HelpHandler: func(err error, usage string) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, usage)
+		os.Exit(exUsage)
+	}
+	fmt.Println(usage)
+	os.Exit(0)
+}}
+
 func main() {
 	def, err := transport.DefaultConfig()
 	if err != nil {
 		def = "none"
 	}
-	opts, err := docopt.ParseDoc(strings.ReplaceAll(usage, "$CONFIG", def))
+	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", def), nil, "")
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		panic(err) // the usage text is broken
 	}
 	if opts["dump"] == true {
 		store := opts["STORE"].(string)
@@ -71,7 +95,7 @@ func main() {
 		src, found := agentmemos.Store(name)
 		if !ok || !found {
 			fmt.Fprintln(os.Stderr, "memo ships no store "+store)
-			os.Exit(1)
+			os.Exit(exUsage)
 		}
 		os.Stdout.Write(src)
 		return
@@ -90,7 +114,7 @@ func main() {
 		format := transport.Format(opts["--format"].(string))
 		if format != transport.Text && format != transport.GitHub {
 			fmt.Fprintln(os.Stderr, "Unknown format "+string(format))
-			os.Exit(2)
+			os.Exit(exUsage)
 		}
 		check := svc.Check
 		if opts["lint"] == true {
@@ -104,12 +128,12 @@ func main() {
 	case opts["lsp"] == true:
 		if err := lsp.Serve(context.Background(), svc, stdio{os.Stdin, os.Stdout}); err != nil {
 			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
+			os.Exit(exIOErr)
 		}
 	case opts["mcp"] == true:
 		if err := transport.ServeMCP(context.Background(), svc); err != nil {
 			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
+			os.Exit(exIOErr)
 		}
 	}
 }
