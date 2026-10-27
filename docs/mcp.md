@@ -20,8 +20,9 @@ Register `memo` with the argument `mcp` as a stdio server. This entry is in the
 
 To load another config, add `--config=PATH` to `args`.
 
-The server's instructions tell the agent to start with the lookup
-`memo:get:topic=memo`, and where to find [Setting up memo](setup.md).
+The instructions of the server tell the agent to start with the lookup
+`memo:get:topic=memo`. They also name the lookup for
+[Setting up memo](setup.md).
 
 ## Lookups
 
@@ -49,8 +50,9 @@ Four tools edit the store files of the call, under these rules:
 
 1. An edit changes only a store file that the call loads. It creates no file,
    so a new store needs a file and a config entry first.
-2. No edit changes an embedded store. [`memo dump`](cli.md#memo-dump) writes a
-   copy to name in the config instead.
+2. No edit changes an embedded store. An edit changes a copy instead:
+   [`memo dump`](cli.md#memo-dump) writes the copy, and the config names it in
+   place of the embedded store.
 3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
    agent can't make `memo` run another program.
 4. An edit is refused when it adds a [problem](problems.md) to the stores.
@@ -107,8 +109,8 @@ With the argument `memo`, it returns that memo instead:
 
 The tool `write_memo` creates or replaces a memo with the given `pragmas`,
 `annotations` and `instructions`. A new memo is placed last in the store. A replaced
-memo keeps its place. `before_memo` or `after_memo` moves the memo next to
-another memo of the store in the file. The pragmas `before` and `after` order it
+memo keeps its place. `before_memo` or `after_memo` moves the memo in the file,
+next to another memo of the store. The pragmas `before` and `after` order it
 in answers ([Order memos](writing-stores.md#order-memos)).
 
 ```json
@@ -138,10 +140,11 @@ The tool `delete_memo` removes every entry of a memo.
 
 ### `set_store`
 
-The tool `set_store` replaces store sections with the given items: `properties`,
-`imports`, `types`, `docs` and `static`. A section omitted from the call stays
-as it is. An empty list removes the section. This call changes the
-documentation of `module=github.com/example/api` and keeps the other lines:
+The tool `set_store` replaces store sections with the given items. It takes the
+sections `properties`, `imports`, `types`, `docs` and `static`. A section
+omitted from the call stays as it is. An empty list removes the section. This
+call changes the documentation of `module=github.com/example/api`. It repeats
+the other lines, so they stay:
 
 ```json
 {

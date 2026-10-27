@@ -212,7 +212,7 @@ name the work it is for. The agent names the work in front of it, and the
 `memo` command prints the memos for that work.
 
 `memo` is one static binary. Memos live in text files that you write and keep
-in git. No service or database runs beside it.
+in git. No service or database runs beside `memo`.
 -- index.memos-and-stores/pragmas --
 filter=doc=index/memos-and-stores
 -- index.memos-and-stores/instructions --
@@ -299,9 +299,9 @@ build from source. Every command but `dump` loads the stores of the config file.
 -- cli.memo-get/pragmas --
 filter=doc=cli/memo-get
 -- cli.memo-get/instructions --
-`memo get` prints the memos that cover a notification: the lookup
-`memo:get:N`, with N as one argument. Put `--` before it, since a notification
-can start with `-`.
+`memo get` carries out the lookup `memo:get:N`, with N as one argument. It
+prints the memos that cover the notification N. Put `--` before it, since a
+notification can start with `-`.
 
 ```console
 $ memo get -- 'topic=go activity=coding'
@@ -327,8 +327,8 @@ MALFORMED: syntax: activity==coding
 -- cli.memo-list/pragmas --
 filter=doc=cli/memo-list
 -- cli.memo-list/instructions --
-`memo list` prints the attribute names a caller can pass, with their
-documentation: the lookup memo:list.
+`memo list` carries out the lookup memo:list. It prints the attribute names a
+caller can pass, with their documentation.
 
 ```console
 $ memo list
@@ -339,8 +339,8 @@ activity # The kind of work done within a topic, named so it fits any topic
 doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
 ```
 
-With NAME it prints the values that filters name for NAME: the lookup
-memo:list:N.
+With NAME it carries out the lookup memo:list:N and prints the values that
+filters name for NAME.
 
 ```console
 $ memo list -- activity
@@ -394,7 +394,7 @@ warning: undocumented: example/go tests:24: no loaded store documents activity=t
 Each line is `warning: NAME: DETAIL`. [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and
 [txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting) list the cases.
 
-A comment in the store ignores a warning you mean, by its NAME:
+A `lint-ignore` comment in the store ignores an intended warning by its NAME:
 
 ```
 # lint-ignore-file blank-line
@@ -414,8 +414,8 @@ activity=testing # Writing or running tests
 
 Separate several names with commas, as in
 `# lint-ignore-memo undocumented,unknown-lookup`. Problems can't be ignored. A
-name that ignores no warning, or that names none, is the warning
-`unused-ignore`, which only `lint-ignore-file` ignores.
+name that ignores no warning, or that isn't the name of a warning, is the
+warning `unused-ignore`. Only `lint-ignore-file` ignores `unused-ignore`.
 -- cli.memo-mcp/pragmas --
 filter=doc=cli/memo-mcp
 -- cli.memo-mcp/instructions --
@@ -589,9 +589,10 @@ Every editor integration runs [`memo lsp`](https://github.com/orbit-online/agent
 references and imports resolve across stores. For open store files, it
 provides:
 
-- a diagnostic for every [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) and likely mistake, as you
-  type, with quick fixes that ignore a likely mistake on its line, in its
-  memo or in the file ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint));
+- a diagnostic for every [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) and likely mistake, updated
+  while the file is edited;
+- quick fixes that ignore a likely mistake on its line, in its memo or in the
+  file ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint));
 - completion of sections, keys, attribute names, values and memo references;
 - an outline of the store's sections and its memos, with their entries;
 - hover with the merged documentation of attribute names and values, and
@@ -630,8 +631,8 @@ $ npm ci
 $ npm run package
 ```
 
-Then install the `.vsix` file that this writes with **Extensions: Install from
-VSIX...**.
+Then run **Extensions: Install from VSIX...** on the `.vsix` file that
+`npm run package` writes.
 
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
 `agent-memos/config.yaml` against the [config schema](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#schema).
@@ -647,8 +648,8 @@ name on `PATH` or as a path. It defaults to `memo`.
 -- editors.agent-memosconfig/pragmas --
 filter=doc=editors/agent-memosconfig
 -- editors.agent-memosconfig/instructions --
-`agent-memos.config` sets the config file whose stores the language server in
-VS Code loads. Empty, the default, selects the default config of `memo`. A
+`agent-memos.config` sets the config file that the language server loads in
+VS Code. An empty value, the default, selects the default config of `memo`. A
 leading `~` is the home directory. A relative path is relative to the first
 workspace folder.
 
@@ -675,7 +676,7 @@ the file type `memo` for `*.memo` files and enables `memo lsp` for it, with
 `editors/neovim/queries/` into your config and put a txtar parser on
 `runtimepath` as `parser/txtar.so` (`tree-sitter build -o txtar.so` in a
 checkout of
-[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar)). To select stores, add arguments to its `cmd`:
+[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar)). To select stores, add arguments to `cmd` in `plugin/memo.lua`:
 
 ```lua
 cmd = { 'memo', 'lsp', '--config=/home/u/.config/agent-memos/config.yaml' },
@@ -790,8 +791,9 @@ Register `memo` with the argument `mcp` as a stdio server. This entry is in the
 
 To load another config, add `--config=PATH` to `args`.
 
-The server's instructions tell the agent to start with the lookup
-memo:get:topic=memo, and where to find [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
+The instructions of the server tell the agent to start with the lookup
+memo:get:topic=memo. They also name the lookup for
+[Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
 -- mcp.lookups/pragmas --
 filter=doc=mcp/lookups
 -- mcp.lookups/instructions --
@@ -822,8 +824,9 @@ Four tools edit the store files of the call, under these rules:
 
 1. An edit changes only a store file that the call loads. It creates no file,
    so a new store needs a file and a config entry first.
-2. No edit changes an embedded store. [`memo dump`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-dump) writes a
-   copy to name in the config instead.
+2. No edit changes an embedded store. An edit changes a copy instead:
+   [`memo dump`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-dump) writes the copy, and the config names it in
+   place of the embedded store.
 3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
    agent can't make `memo` run another program.
 4. An edit is refused when it adds a [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) to the stores.
@@ -880,8 +883,8 @@ filter=doc=mcp/write_memo
 -- mcp.write_memo/instructions --
 The tool `write_memo` creates or replaces a memo with the given `pragmas`,
 `annotations` and `instructions`. A new memo is placed last in the store. A replaced
-memo keeps its place. `before_memo` or `after_memo` moves the memo next to
-another memo of the store in the file. The pragmas `before` and `after` order it
+memo keeps its place. `before_memo` or `after_memo` moves the memo in the file,
+next to another memo of the store. The pragmas `before` and `after` order it
 in answers ([Order memos](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md#order-memos)).
 
 ```json
@@ -911,10 +914,11 @@ The tool `delete_memo` removes every entry of a memo.
 -- mcp.set_store/pragmas --
 filter=doc=mcp/set_store
 -- mcp.set_store/instructions --
-The tool `set_store` replaces store sections with the given items: `properties`,
-`imports`, `types`, `docs` and `static`. A section omitted from the call stays
-as it is. An empty list removes the section. This call changes the
-documentation of `module=github.com/example/api` and keeps the other lines:
+The tool `set_store` replaces store sections with the given items. It takes the
+sections `properties`, `imports`, `types`, `docs` and `static`. A section
+omitted from the call stays as it is. An empty list removes the section. This
+call changes the documentation of `module=github.com/example/api`. It repeats
+the other lines, so they stay:
 
 ```json
 {
@@ -952,9 +956,9 @@ BROKEN: import: example/go store/imports:5: imports example/team, which isn't lo
 ```
 
 The detail names the store, the entry and the line of the fault. The examples
-below show a store file `go.memo` and the output of `memo check`. Under each
-store problem, the first paragraph is the rule from the problem tables of the
-specification.
+below show a store file `go.memo` and the output of `memo check`, or of
+`memo lint` for a warning. Under each store problem, the first paragraph is the
+rule from the problem tables of the specification.
 -- problems.store-problems/pragmas --
 filter=doc=problems/store-problems
 -- problems.store-problems/instructions --
@@ -1380,8 +1384,9 @@ error: offline: example/go module: reason
 -- problems.warnings/pragmas --
 filter=doc=problems/warnings
 -- problems.warnings/instructions --
-[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) prints warnings as `warning: NAME: DETAIL`: what
-is valid but likely unintended. A `lint-ignore` comment ignores a warning that
+A warning is something in the stores that is valid but likely unintended.
+[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) prints each as `warning: NAME: DETAIL`. A
+`lint-ignore` comment ignores a warning that
 is intended ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)). Most warnings are cases of
 [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and [txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting).
 [`overlaps`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#overlaps) is a warning too, for a filter in a store.
@@ -1404,8 +1409,8 @@ warning: no-filter: example/go tests/instructions:4 tests: the memo has no filte
 -- problems.empty/pragmas --
 filter=doc=problems/empty
 -- problems.empty/instructions --
-A memo's instructions make it absent ([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)),
-so it never prints.
+The instructions of a memo are empty or only whitespace, so the memo is absent
+([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)) and never prints.
 
 ```
 \-- store/properties --
@@ -1528,8 +1533,8 @@ warning: unfit-documentation: example/go store/docs:7 go=1.*: as the value of an
 -- problems.unclaimed-documentation/pragmas --
 filter=doc=problems/unclaimed-documentation
 -- problems.unclaimed-documentation/instructions --
-A store documents an attribute name, or a value of it, that neither it nor a
-store before it types. Type the name in the store that documents it.
+A store documents an attribute name, or a value of one, that no store up to and
+including the documenting store types. Type the name in the store that documents it.
 
 ```
 \-- store/properties --
@@ -1712,8 +1717,8 @@ for one or runs into what it solves.
 5. Check the store: `memo check` prints nothing, and `memo get` with the
    memo's attributes prints the memo.
 6. With the user's go, add the line of memo:get:doc=index/starting-an-agent
-   to the agent's instruction file, and move the lines the memo now holds out
-   of that file.
+   to the agent's instruction file, and remove from that file the lines that
+   the memo now replaces.
 
 Then tell the user in a sentence or two what else memo can do, without
 details: more stores, an agent without a shell, editor support, checks in CI,
@@ -1735,7 +1740,7 @@ Offer each of these when the user's work calls for it:
 -- setup.one-set-of-stores-on-every-machine/pragmas --
 filter=doc=setup/one-set-of-stores-on-every-machine
 -- setup.one-set-of-stores-on-every-machine/instructions --
-Stores are plain files, so a git repository holds them well, and a config that
+Stores are plain files, so a git repository holds them well. A config that
 lists them by glob (memo:get:doc=config/stores) picks up new stores without
 changes.
 -- stores.embedded-stores/pragmas --
@@ -1745,8 +1750,8 @@ filter=doc=stores/embedded-stores
 file, `memo` loads all six ([Built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default)).
 `memo dump embed:NAME` prints the source of one.
 
-No edit changes an embedded store. To change one, dump it to a file, edit the
-file, and name the file in the config in its place:
+An embedded store is built into `memo` and can't be edited. To change one, dump
+it to a file, edit the file, and name the file in the config in its place:
 
 ```console
 $ memo dump embed:memos > ~/.config/agent-memos/memos.memo
@@ -1796,10 +1801,10 @@ names:
 | `transport` | `string` | `transport=cli` or `transport=mcp` |
 | `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line |
 
-The injector recognises an agent by the environment variables it sets. It finds
-the model for Claude Code only, on Linux, from the `--model=` option of its
-command line. The injector runs on Linux and macOS, so on Windows the store
-injects nothing.
+The injector recognises an agent by the environment variables that the agent
+sets. It finds the model only for Claude Code on Linux, from the `--model=`
+option on the command line of Claude Code. The injector runs on Linux and macOS,
+so on Windows the store injects nothing.
 -- stores.embedfacets/pragmas --
 filter=doc=stores/embedfacets
 -- stores.embedfacets/instructions --
@@ -1819,8 +1824,8 @@ filter=doc=stores/embedinterface
 The store `memo/interface` tells an agent how to use `memo`. Its memos load
 for `topic=memo`:
 
-- `reading`: how to read an answer: scope lines, report lines and listings,
-  and how to look up `memo`'s documentation in [`embed:docs`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embeddocs).
+- `reading`: how to read an answer (scope lines, report lines and listings) and
+  how to look up the documentation of `memo` in [`embed:docs`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embeddocs).
 - `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
 - `mcp`: for `transport=mcp`, how to run a lookup as an MCP tool call and how to
   edit stores with the [MCP tools](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md).
@@ -1849,7 +1854,7 @@ filter=doc=stores/embeddocs
 The store `memo/docs` holds this documentation and the specifications, one memo
 per heading. It types and documents the attribute name `doc`. A memo loads for
 `doc=PAGE/ANCHOR`: the page on this site without `.md` and `encodings/`, and
-the heading's anchor. `doc=cli/memo-lint` is [`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint),
+the heading's anchor. `doc=cli/memo-lint` is [`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint).
 `doc=spec/txtar/storedocs` is [`store/docs`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs).
 Its instructions are the text up to the next heading. The values of `doc` are
 the table of contents:
@@ -1897,8 +1902,8 @@ stores:
 -- writing-stores.add-a-memo/pragmas --
 filter=doc=writing-stores/add-a-memo
 -- writing-stores.add-a-memo/instructions --
-A memo is the entries `SLUG/pragmas` and `SLUG/instructions`. The pragmas hold
-the filters. A memo loads when any one of its filters covers the lookup.
+A memo consists of the entries `SLUG/pragmas` and `SLUG/instructions`. The
+pragmas hold the filters. A memo loads when any one of its filters covers the lookup.
 
 ```
 \-- errors/pragmas --

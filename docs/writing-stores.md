@@ -36,8 +36,8 @@ stores:
 
 ## Add a memo
 
-A memo is the entries `SLUG/pragmas` and `SLUG/instructions`. The pragmas hold
-the filters. A memo loads when any one of its filters covers the lookup.
+A memo consists of the entries `SLUG/pragmas` and `SLUG/instructions`. The
+pragmas hold the filters. A memo loads when any one of its filters covers the lookup.
 
 ```
 -- errors/pragmas --

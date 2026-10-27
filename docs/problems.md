@@ -14,9 +14,9 @@ BROKEN: import: example/go store/imports:5: imports example/team, which isn't lo
 ```
 
 The detail names the store, the entry and the line of the fault. The examples
-below show a store file `go.memo` and the output of `memo check`. Under each
-store problem, the first paragraph is the rule from the problem tables of the
-specification.
+below show a store file `go.memo` and the output of `memo check`, or of
+`memo lint` for a warning. Under each store problem, the first paragraph is the
+rule from the problem tables of the specification.
 
 ## Store problems
 
@@ -401,8 +401,9 @@ error: offline: example/go module: reason
 
 ## Warnings
 
-[`memo lint`](cli.md#memo-lint) prints warnings as `warning: NAME: DETAIL`: what
-is valid but likely unintended. A `lint-ignore` comment ignores a warning that
+A warning is something in the stores that is valid but likely unintended.
+[`memo lint`](cli.md#memo-lint) prints each as `warning: NAME: DETAIL`. A
+`lint-ignore` comment ignores a warning that
 is intended ([`memo lint`](cli.md#memo-lint)). Most warnings are cases of
 [Linting](spec/memo.md#linting) and [txtar Linting](spec/encodings/txtar.md#linting).
 [`overlaps`](#overlaps) is a warning too, for a filter in a store.
@@ -425,8 +426,8 @@ warning: no-filter: example/go tests/instructions:4 tests: the memo has no filte
 
 ### `empty`
 
-A memo's instructions make it absent ([Absent memos](spec/memo.md#absent-memos)),
-so it never prints.
+The instructions of a memo are empty or only whitespace, so the memo is absent
+([Absent memos](spec/memo.md#absent-memos)) and never prints.
 
 ```
 -- store/properties --
@@ -549,8 +550,8 @@ warning: unfit-documentation: example/go store/docs:7 go=1.*: as the value of an
 
 ### `unclaimed-documentation`
 
-A store documents an attribute name, or a value of it, that neither it nor a
-store before it types. Type the name in the store that documents it.
+A store documents an attribute name, or a value of one, that no store up to and
+including the documenting store types. Type the name in the store that documents it.
 
 ```
 -- store/properties --

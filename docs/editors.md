@@ -5,9 +5,10 @@ Every editor integration runs [`memo lsp`](cli.md#memo-lsp), by default as
 references and imports resolve across stores. For open store files, it
 provides:
 
-- a diagnostic for every [problem](problems.md) and likely mistake, as you
-  type, with quick fixes that ignore a likely mistake on its line, in its
-  memo or in the file ([`memo lint`](cli.md#memo-lint));
+- a diagnostic for every [problem](problems.md) and likely mistake, updated
+  while the file is edited;
+- quick fixes that ignore a likely mistake on its line, in its memo or in the
+  file ([`memo lint`](cli.md#memo-lint));
 - completion of sections, keys, attribute names, values and memo references;
 - an outline of the store's sections and its memos, with their entries;
 - hover with the merged documentation of attribute names and values, and
@@ -46,8 +47,8 @@ $ npm ci
 $ npm run package
 ```
 
-Then install the `.vsix` file that this writes with **Extensions: Install from
-VSIX...**.
+Then run **Extensions: Install from VSIX...** on the `.vsix` file that
+`npm run package` writes.
 
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
 `agent-memos/config.yaml` against the [config schema](config.md#schema).
@@ -63,8 +64,8 @@ name on `PATH` or as a path. It defaults to `memo`.
 
 ### `agent-memos.config`
 
-`agent-memos.config` sets the config file whose stores the language server in
-VS Code loads. Empty, the default, selects the default config of `memo`. A
+`agent-memos.config` sets the config file that the language server loads in
+VS Code. An empty value, the default, selects the default config of `memo`. A
 leading `~` is the home directory. A relative path is relative to the first
 workspace folder.
 
@@ -91,7 +92,7 @@ the file type `memo` for `*.memo` files and enables `memo lsp` for it, with
 `editors/neovim/queries/` into your config and put a txtar parser on
 `runtimepath` as `parser/txtar.so` (`tree-sitter build -o txtar.so` in a
 checkout of
-[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar)). To select stores, add arguments to its `cmd`:
+[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar)). To select stores, add arguments to `cmd` in `plugin/memo.lua`:
 
 ```lua
 cmd = { 'memo', 'lsp', '--config=/home/u/.config/agent-memos/config.yaml' },

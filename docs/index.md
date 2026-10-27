@@ -10,7 +10,7 @@ name the work it is for. The agent names the work in front of it, and the
 `memo` command prints the memos for that work.
 
 `memo` is one static binary. Memos live in text files that you write and keep
-in git. No service or database runs beside it.
+in git. No service or database runs beside `memo`.
 
 ## Memos and stores
 

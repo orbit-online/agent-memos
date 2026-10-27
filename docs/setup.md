@@ -21,8 +21,8 @@ for one or runs into what it solves.
 5. Check the store: `memo check` prints nothing, and `memo get` with the
    memo's attributes prints the memo.
 6. With the user's go, add the line of `memo:get:doc=index/starting-an-agent`
-   to the agent's instruction file, and move the lines the memo now holds out
-   of that file.
+   to the agent's instruction file, and remove from that file the lines that
+   the memo now replaces.
 
 Then tell the user in a sentence or two what else memo can do, without
 details: more stores, an agent without a shell, editor support, checks in CI,
@@ -44,6 +44,6 @@ Offer each of these when the user's work calls for it:
 
 ## One set of stores on every machine
 
-Stores are plain files, so a git repository holds them well, and a config that
+Stores are plain files, so a git repository holds them well. A config that
 lists them by glob (`memo:get:doc=config/stores`) picks up new stores without
 changes.

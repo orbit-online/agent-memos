@@ -23,9 +23,9 @@ build from source. Every command but `dump` loads the stores of the config file.
 
 ## `memo get`
 
-`memo get` prints the memos that cover a notification: the lookup
-`memo:get:N`, with N as one argument. Put `--` before it, since a notification
-can start with `-`.
+`memo get` carries out the lookup `memo:get:N`, with N as one argument. It
+prints the memos that cover the notification N. Put `--` before it, since a
+notification can start with `-`.
 
 ```console
 $ memo get -- 'topic=go activity=coding'
@@ -51,8 +51,8 @@ MALFORMED: syntax: activity==coding
 
 ## `memo list`
 
-`memo list` prints the attribute names a caller can pass, with their
-documentation: the lookup `memo:list`.
+`memo list` carries out the lookup `memo:list`. It prints the attribute names a
+caller can pass, with their documentation.
 
 ```console
 $ memo list
@@ -63,8 +63,8 @@ activity # The kind of work done within a topic, named so it fits any topic
 doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
 ```
 
-With NAME it prints the values that filters name for NAME: the lookup
-`memo:list:N`.
+With NAME it carries out the lookup `memo:list:N` and prints the values that
+filters name for NAME.
 
 ```console
 $ memo list -- activity
@@ -118,7 +118,7 @@ warning: undocumented: example/go tests:24: no loaded store documents activity=t
 Each line is `warning: NAME: DETAIL`. [Linting](spec/memo.md#linting) and
 [txtar Linting](spec/encodings/txtar.md#linting) list the cases.
 
-A comment in the store ignores a warning you mean, by its NAME:
+A `lint-ignore` comment in the store ignores an intended warning by its NAME:
 
 ```
 # lint-ignore-file blank-line
@@ -138,8 +138,8 @@ activity=testing # Writing or running tests
 
 Separate several names with commas, as in
 `# lint-ignore-memo undocumented,unknown-lookup`. Problems can't be ignored. A
-name that ignores no warning, or that names none, is the warning
-`unused-ignore`, which only `lint-ignore-file` ignores.
+name that ignores no warning, or that isn't the name of a warning, is the
+warning `unused-ignore`. Only `lint-ignore-file` ignores `unused-ignore`.
 
 ## `memo mcp`
 
