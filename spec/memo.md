@@ -505,14 +505,13 @@ problem ([Store problems](#store-problems), `import`).
 A type assigns an attribute name one of the types of the query language
 ([Types](#types)). A store types an attribute name at most once.
 
-When a store documents an attribute name it doesn't type, or its value sources
-([Value sources](#value-sources)) yield an attribute with such a name, that
-documentation or attribute is a problem ([Store problems](#store-problems),
-`untyped`).
+When the value sources of a store ([Value sources](#value-sources)) yield an
+attribute with an attribute name the store doesn't type, that attribute is a
+problem ([Store problems](#store-problems), `untyped`).
 
 An attribute name that starts with `@` has no type in a store: an extension that
-defines it may assign one ([Extensions](#extensions)). The documentation of such
-an attribute name, or an attribute with it, is never `untyped`.
+defines it may assign one ([Extensions](#extensions)). An attribute with such an
+attribute name is never `untyped`.
 
 #### Documentation
 
@@ -525,11 +524,7 @@ A store documents an attribute name or a value of one with one line of prose.
    same ([Filters](#filters)) at most once.
 4. A value is in filter notation ([Filters](#filters)), so it may be a glob or a
    set. The documentation of a set documents each of its members separately.
-5. After merging stores, the documentation of a value is broken ([Store
-   problems](#store-problems), `property`) when its value would be a problem as
-   the value of an `=` constraint on its attribute name ([Types](#types)):
-   `priority=high` and `priority=*` are broken when `priority` is a `number`.
-6. The documentation of a value documents the value it is written as
+5. The documentation of a value documents the value it is written as
    ([Filters](#filters)): the documentation of `repo=example/*` documents the
    glob, not the repos it matches.
 
@@ -685,25 +680,25 @@ attribute name are either all injected by exactly one store or all explicit.
    or not its value sources have an attribute with it. A store with a `mistyped`
    type ([Store problems](#store-problems)) still claims the attribute name.
 2. The **last claimant** of an attribute name is the last store that claims it,
-   in store order ([Memo order](#memo-order)). The type of the attribute name,
-   its documentation and its injected attributes are those of the last claimant.
-   When the last claimant has no attribute with that attribute name, the
-   notification has none from any store, also when the injector of the last
-   claimant failed or was refused.
+   in store order ([Memo order](#memo-order)). The type of the attribute name
+   and its injected attributes are those of the last claimant. When the last
+   claimant has no attribute with that attribute name, the notification has
+   none from any store, also when the injector of the last claimant failed or
+   was refused.
 3. An attribute name that no store claims has the type `string`.
 4. For each attribute name the call passes, the explicit attributes with that
    attribute name replace the injected attributes of the last claimant. A
    malformed explicit attribute whose written attribute starts with an attribute
    name ([Notifications 1](#notifications)) and then `=` replaces them too.
-5. Documenting a value doesn't make a store claim the attribute name. The
-   documentation of values is merged per attribute name and value: a store's
-   documentation of a value replaces an earlier store's documentation of a value
-   that reads the same ([Filters](#filters)). When a store claims an attribute
-   name with a type other than that of the previous store that claims it, the
-   earlier stores' documentation of its values is ignored.
+5. Documenting doesn't make a store claim the attribute name. The documentation
+   of an attribute name, and of each value of it, is that of the last store that
+   documents it; values that read the same ([Filters](#filters)) are one value.
+   When a store claims an attribute name with a type other than that of the
+   previous store that claims it, the documentation of the name and its values
+   in the earlier stores is ignored.
 6. A store that claims an attribute name with a type other than that of the
    previous store that claims it is a problem (`retyped`). Documentation that
-   replaces documentation in an earlier store (2, 5) and differs from it in any
+   replaces documentation in an earlier store (5) and differs from it in any
    byte is a problem (`redocumented`).
 
 ### Store problems
@@ -730,7 +725,7 @@ properties](#extension-properties)).
 | `property` | A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `mistyped` | A type that isn't one of the types of the query language ([Types](#types)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
-| `untyped` | Documentation or an attribute that [Typing](#typing) makes `untyped`. | The documentation or the attribute. |
+| `untyped` | An attribute that [Typing](#typing) makes `untyped`. | The attribute. |
 | `retyped` | A store types an attribute name differently from the previous store that claims it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `redocumented` | Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](#merging-stores)). | Nothing. |
 | `injector` | An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](#injectors)). | For a failure, the attributes of the injector. For a line on standard output, the line. Otherwise nothing. |
@@ -761,6 +756,8 @@ unintended:
    whose release components don't all start with a digit
    ([`version`](#version)).
 9. A memo whose `before` or `after` pragma refers to itself.
+10. Documentation of a value that would be a problem as the value of an `=`
+    constraint on its attribute name ([Types](#types)).
 
 ## Output
 
