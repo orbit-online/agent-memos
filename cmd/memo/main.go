@@ -109,6 +109,10 @@ func main() {
 		os.Stdout.Write(svc.Get([]byte(n)))
 	case opts["list"] == true:
 		name, _ := opts["NAME"].(string)
+		if err := transport.CheckName(name); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(exUsage)
+		}
 		os.Stdout.Write(svc.List(name))
 	case opts["check"] == true, opts["lint"] == true:
 		format := transport.Format(opts["--format"].(string))

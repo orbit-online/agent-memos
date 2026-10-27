@@ -48,6 +48,29 @@ func TestMCP(t *testing.T) {
 	}
 }
 
+// The list tool's name is an attribute name; any other is a tool error.
+func TestMCPListName(t *testing.T) {
+	ctx := context.Background()
+	st, ct := mcp.NewInMemoryTransports()
+	if _, err := NewMCP(New([]string{filepath.Join(t.TempDir(), "a.memo")}, nil)).Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	for _, name := range []string{"a=b", "n x", "a*", "`a`"} {
+		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"name": name}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !res.IsError {
+			t.Errorf("list %q: %q, want a tool error", name, res.Content[0].(*mcp.TextContent).Text)
+		}
+	}
+}
+
 // An MCP call's injectors see the transport mcp and, from protocol
 // version 2026-07-28 on, the call's _meta.
 func TestMCPInjectorEnvironment(t *testing.T) {

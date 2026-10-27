@@ -53,6 +53,9 @@ func NewMCP(svc Service) *mcp.Server {
 		Name:        "list",
 		Description: "Carries out the lookup `memo:list` (no name) or `memo:list:N`: the attribute names to pass, or the values of N.",
 	}, func(_ context.Context, req *mcp.CallToolRequest, in listInput) (*mcp.CallToolResult, any, error) {
+		if err := CheckName(in.Name); err != nil {
+			return nil, nil, err
+		}
 		return text(mcpCall(svc, req).List(in.Name)), nil, nil
 	})
 	return s

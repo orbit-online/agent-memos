@@ -99,6 +99,16 @@
   stdout: ""
   exit: 64
 
+- name: a NAME that isn't an attribute name is a usage error
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+  args: [list, --store=a.memo, a=b]
+  stdout: ""
+  exit: 64
+
 - name: no notification is a call with only injected attributes
   files:
     a.memo: |

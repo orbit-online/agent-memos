@@ -130,8 +130,21 @@ func (s Service) call(written []byte) output.Call {
 // Get answers `memo:get:N` for the written notification N.
 func (s Service) Get(written []byte) []byte { return output.Get(s.call(written)) }
 
-// List answers `memo:list` (name "") and `memo:list:N`.
+// List answers `memo:list` (name "") and `memo:list:N`. Callers check
+// N with CheckName first.
 func (s Service) List(name string) []byte { return output.List(s.call(nil), name) }
+
+// CheckName returns an error when name, the N of `memo:list:N`, isn't an
+// attribute name (memo.md, Filters: `name`), so that `memo:list:N` isn't
+// a lookup. The empty name is `memo:list`.
+func CheckName(name string) error {
+	for i := 0; i < len(name); i++ {
+		if !ql.IsNameChar(name[i]) {
+			return fmt.Errorf("%q isn't an attribute name", name)
+		}
+	}
+	return nil
+}
 
 // Check returns the problems of the stores and their injectors, one per
 // line, and whether there are none.
