@@ -178,7 +178,8 @@ func TestHoverDocumentation(t *testing.T) {
 		{"a documented value", 8, 7, "`topic=go`: Go" + redoc},
 		{"a static value", 20, 7, "`topic=go`: Go"},
 		{"a lookup's value", 14, 21, "`topic=go`: Go"},
-		{"an undocumented value", 16, 13, ""},
+		// Only the docs of the warning on it.
+		{"an undocumented value", 16, 13, "**`undocumented`**\n\nA filter uses an attribute name or value that no loaded store documents."},
 		{"documentation prose", 8, 11, redoc[2:]},
 	} {
 		h, err := s.Hover(context.Background(), &protocol.HoverParams{TextDocumentPositionParams: tdp(u, c.line, c.char)})

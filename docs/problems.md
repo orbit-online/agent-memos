@@ -398,3 +398,94 @@ echo 'module=offline reason' >&2
 ```
 error: offline: example/go module: reason
 ```
+
+## Warnings
+
+[`memo lint`](cli.md#memo-lint) prints warnings as `warning: NAME: DETAIL`: what
+is valid but likely unintended. A `lint-ignore` comment ignores a warning that
+is intended ([`memo lint`](cli.md#memo-lint)). Most warnings are cases of
+[Linting](spec/memo.md#linting) and [txtar Linting](spec/encodings/txtar.md#linting).
+[`overlaps`](#overlaps) is a warning too, for a filter in a store.
+
+### `no-filter`
+
+A memo has no filter, so it covers no notification and never loads.
+
+### `empty`
+
+A memo's instructions make it absent ([Absent memos](spec/memo.md#absent-memos)),
+so it never prints.
+
+### `dangling-reference`
+
+A memo's `before` or `after` pragma names a memo that doesn't exist.
+
+### `self-reference`
+
+A memo's `before` or `after` pragma names the memo itself.
+
+### `empty-documentation`
+
+A `store/docs` line documents an attribute name or value with nothing after
+the `#`.
+
+### `unused-documentation`
+
+A store documents an attribute name or value that no loaded filter uses. A
+store that types the attribute name is exempt: its documentation is for the
+stores that filter on it.
+
+### `undocumented`
+
+A filter uses an attribute name or value that no loaded store documents.
+
+### `unfit-documentation`
+
+A store documents a value that would be a problem as the value of an `=`
+constraint on its attribute name, such as a glob for a `version` name.
+
+### `unclaimed-documentation`
+
+A store documents an attribute name, or a value of it, that neither it nor a
+store before it types. A later store that types the name differently doesn't
+clear that documentation, so the store that documents a name types it too.
+
+### `older-than-import`
+
+A store's version is older than the version of a store it imports.
+
+### `unused-injector`
+
+A store has a `default` injector beside `windows` and `unix` ones, which leave
+no operating system for it.
+
+### `version-release`
+
+A `version` value, in a filter, documentation or a static value, has a release
+component that doesn't start with a digit.
+
+### `unsatisfiable`
+
+A filter can't be satisfied by any notification, such as `topic=x topic=y`.
+
+### `unknown-lookup`
+
+A lookup in a memo's instructions names an attribute name that no loaded
+filter constrains, so it can't find anything.
+
+### `blank-line`
+
+A blank line in a key-value section.
+
+### `scattered-memo`
+
+The entries of a memo are not next to each other in the file.
+
+### `bom`
+
+The file starts with a byte order mark.
+
+### `unused-ignore`
+
+A `lint-ignore` comment names a warning that doesn't exist, or ignores nothing
+where it is.

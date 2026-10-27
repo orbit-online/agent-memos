@@ -82,6 +82,25 @@ doc=problems/problems-of-the-config # Problems > Problems of the config
 doc=problems/config # Problems > Problems of the config > config
 doc=problems/read # Problems > Problems of the config > read
 doc=problems/problems-from-injectors # Problems > Problems from injectors
+doc=problems/warnings # Problems > Warnings
+doc=problems/no-filter # Problems > Warnings > no-filter
+doc=problems/empty # Problems > Warnings > empty
+doc=problems/dangling-reference # Problems > Warnings > dangling-reference
+doc=problems/self-reference # Problems > Warnings > self-reference
+doc=problems/empty-documentation # Problems > Warnings > empty-documentation
+doc=problems/unused-documentation # Problems > Warnings > unused-documentation
+doc=problems/undocumented # Problems > Warnings > undocumented
+doc=problems/unfit-documentation # Problems > Warnings > unfit-documentation
+doc=problems/unclaimed-documentation # Problems > Warnings > unclaimed-documentation
+doc=problems/older-than-import # Problems > Warnings > older-than-import
+doc=problems/unused-injector # Problems > Warnings > unused-injector
+doc=problems/version-release # Problems > Warnings > version-release
+doc=problems/unsatisfiable # Problems > Warnings > unsatisfiable
+doc=problems/unknown-lookup # Problems > Warnings > unknown-lookup
+doc=problems/blank-line # Problems > Warnings > blank-line
+doc=problems/scattered-memo # Problems > Warnings > scattered-memo
+doc=problems/bom # Problems > Warnings > bom
+doc=problems/unused-ignore # Problems > Warnings > unused-ignore
 doc=setup/setting-up-memo # Setting up memo
 doc=setup/next-steps # Setting up memo > Next steps
 doc=setup/one-set-of-stores-on-every-machine # Setting up memo > One set of stores on every machine
@@ -1342,6 +1361,97 @@ echo 'module=offline reason' >&2
 ```
 error: offline: example/go module: reason
 ```
+-- problems.warnings/pragmas --
+filter=doc=problems/warnings
+-- problems.warnings/instructions --
+[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) prints warnings as `warning: NAME: DETAIL`: what
+is valid but likely unintended. A `lint-ignore` comment ignores a warning that
+is intended ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)). Most warnings are cases of
+[Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and [txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting).
+[`overlaps`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#overlaps) is a warning too, for a filter in a store.
+-- problems.no-filter/pragmas --
+filter=doc=problems/no-filter
+-- problems.no-filter/instructions --
+A memo has no filter, so it covers no notification and never loads.
+-- problems.empty/pragmas --
+filter=doc=problems/empty
+-- problems.empty/instructions --
+A memo's instructions make it absent ([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)),
+so it never prints.
+-- problems.dangling-reference/pragmas --
+filter=doc=problems/dangling-reference
+-- problems.dangling-reference/instructions --
+A memo's `before` or `after` pragma names a memo that doesn't exist.
+-- problems.self-reference/pragmas --
+filter=doc=problems/self-reference
+-- problems.self-reference/instructions --
+A memo's `before` or `after` pragma names the memo itself.
+-- problems.empty-documentation/pragmas --
+filter=doc=problems/empty-documentation
+-- problems.empty-documentation/instructions --
+A `store/docs` line documents an attribute name or value with nothing after
+the `#`.
+-- problems.unused-documentation/pragmas --
+filter=doc=problems/unused-documentation
+-- problems.unused-documentation/instructions --
+A store documents an attribute name or value that no loaded filter uses. A
+store that types the attribute name is exempt: its documentation is for the
+stores that filter on it.
+-- problems.undocumented/pragmas --
+filter=doc=problems/undocumented
+-- problems.undocumented/instructions --
+A filter uses an attribute name or value that no loaded store documents.
+-- problems.unfit-documentation/pragmas --
+filter=doc=problems/unfit-documentation
+-- problems.unfit-documentation/instructions --
+A store documents a value that would be a problem as the value of an `=`
+constraint on its attribute name, such as a glob for a `version` name.
+-- problems.unclaimed-documentation/pragmas --
+filter=doc=problems/unclaimed-documentation
+-- problems.unclaimed-documentation/instructions --
+A store documents an attribute name, or a value of it, that neither it nor a
+store before it types. A later store that types the name differently doesn't
+clear that documentation, so the store that documents a name types it too.
+-- problems.older-than-import/pragmas --
+filter=doc=problems/older-than-import
+-- problems.older-than-import/instructions --
+A store's version is older than the version of a store it imports.
+-- problems.unused-injector/pragmas --
+filter=doc=problems/unused-injector
+-- problems.unused-injector/instructions --
+A store has a `default` injector beside `windows` and `unix` ones, which leave
+no operating system for it.
+-- problems.version-release/pragmas --
+filter=doc=problems/version-release
+-- problems.version-release/instructions --
+A `version` value, in a filter, documentation or a static value, has a release
+component that doesn't start with a digit.
+-- problems.unsatisfiable/pragmas --
+filter=doc=problems/unsatisfiable
+-- problems.unsatisfiable/instructions --
+A filter can't be satisfied by any notification, such as `topic=x topic=y`.
+-- problems.unknown-lookup/pragmas --
+filter=doc=problems/unknown-lookup
+-- problems.unknown-lookup/instructions --
+A lookup in a memo's instructions names an attribute name that no loaded
+filter constrains, so it can't find anything.
+-- problems.blank-line/pragmas --
+filter=doc=problems/blank-line
+-- problems.blank-line/instructions --
+A blank line in a key-value section.
+-- problems.scattered-memo/pragmas --
+filter=doc=problems/scattered-memo
+-- problems.scattered-memo/instructions --
+The entries of a memo are not next to each other in the file.
+-- problems.bom/pragmas --
+filter=doc=problems/bom
+-- problems.bom/instructions --
+The file starts with a byte order mark.
+-- problems.unused-ignore/pragmas --
+filter=doc=problems/unused-ignore
+-- problems.unused-ignore/instructions --
+A `lint-ignore` comment names a warning that doesn't exist, or ignores nothing
+where it is.
 -- setup.setting-up-memo/pragmas --
 filter=doc=setup/setting-up-memo
 -- setup.setting-up-memo/instructions --
