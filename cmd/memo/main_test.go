@@ -54,7 +54,7 @@ func TestCLI(t *testing.T) {
 			}
 			cmd := exec.Command(bin, c.Args...)
 			cmd.Dir = dir
-			// The default config is home/.config/memo/config.yaml.
+			// The default config is home/.config/agent-memos/config.yaml.
 			cmd.Env = append(os.Environ(), "HOME="+filepath.Join(dir, "home"), "XDG_CONFIG_HOME="+filepath.Join(dir, "home/.config"))
 			out, err := cmd.Output()
 			code := 0

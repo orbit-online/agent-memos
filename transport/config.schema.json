@@ -2,10 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/orbit-online/agent-memos/main/transport/config.schema.json",
   "title": "memo config",
-  "description": "memo's config file: config.yaml in the memo directory of the user's config directory ($XDG_CONFIG_HOME/memo on Linux, ~/Library/Application Support/memo on macOS, %AppData%\\memo on Windows), or the file --config names.",
+  "description": "memo's config file: config.yaml in the agent-memos directory of the user's config directory ($XDG_CONFIG_HOME/agent-memos on Linux, ~/Library/Application Support/agent-memos on macOS, %AppData%\\agent-memos on Windows), or the file --config names.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "$schema": {
+      "description": "The JSON Schema of this file, for editors: this schema's URL or a path to a copy. memo ignores it.",
+      "type": "string"
+    },
     "stores": {
       "description": "The stores every call loads, in store order. A name a later store types is that store's: its type, documentation and injected values replace an earlier store's. --store replaces the whole list.",
       "type": "array",

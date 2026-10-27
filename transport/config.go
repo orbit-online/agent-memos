@@ -19,6 +19,8 @@ const PConfig = "config"
 
 // Config is memo's config file.
 type Config struct {
+	// Schema names the config's JSON Schema for editors; memo ignores it.
+	Schema string `yaml:"$schema"`
 	// Stores are store files, globs, and embedded stores (`embed:core`),
 	// in store order. A relative path is relative to the config file's
 	// directory; `~` is the home directory. A glob's matches are in file
@@ -26,15 +28,16 @@ type Config struct {
 	Stores []string `yaml:"stores"`
 }
 
-// DefaultConfig is config.yaml in memo's directory of the user's config
-// directory: $XDG_CONFIG_HOME/memo on Linux, ~/Library/Application
-// Support/memo on macOS, %AppData%\memo on Windows.
+// DefaultConfig is config.yaml in the agent-memos directory of the user's
+// config directory: $XDG_CONFIG_HOME/agent-memos on Linux,
+// ~/Library/Application Support/agent-memos on macOS, %AppData%\agent-memos
+// on Windows.
 func DefaultConfig() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("No config directory: %w", err)
 	}
-	return filepath.Join(dir, "memo", "config.yaml"), nil
+	return filepath.Join(dir, "agent-memos", "config.yaml"), nil
 }
 
 // LoadConfig reads a config file and returns its stores as paths.

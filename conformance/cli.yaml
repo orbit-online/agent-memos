@@ -2,7 +2,7 @@
 # implementation's own. Every case has `args`, `files` (path → content,
 # created under the working directory), the expected `stdout` and `exit`.
 # HOME is home/ in the working directory, and the default config file
-# home/.config/memo/config.yaml. Exit codes are sysexits', as the usage
+# home/.config/agent-memos/config.yaml. Exit codes are sysexits', as the usage
 # text lists them.
 # date and time are injected as the clock says, so cases only use dates
 # in the past.
@@ -129,11 +129,11 @@
 
 - name: a config names stores memo ships in store order
   files:
-    home/.config/memo/config.yaml: |
+    home/.config/agent-memos/config.yaml: |
       stores:
       - embed:core
       - a.memo
-    home/.config/memo/a.memo: |
+    home/.config/agent-memos/a.memo: |
       -- store/properties --
       version=1.0
       name=a.memo
@@ -320,14 +320,14 @@
 
 - name: the default config names the stores
   files:
-    home/.config/memo/config.yaml: |
+    home/.config/agent-memos/config.yaml: |
       stores:
       - ~/memos/b.memo
       - a.memo
-    home/.config/memo/a.memo: |
+    home/.config/agent-memos/a.memo: |
       -- store/properties --
       version=1.0
-      name=home/.config/memo/a.memo
+      name=home/.config/agent-memos/a.memo
       -- a/pragmas --
       filter=topic=x
       -- a/instructions --
@@ -352,21 +352,21 @@
 
 - name: a glob in the config, in file name order
   files:
-    home/.config/memo/config.yaml: |
+    home/.config/agent-memos/config.yaml: |
       stores:
       - stores/*.memo
-    home/.config/memo/stores/2.memo: |
+    home/.config/agent-memos/stores/2.memo: |
       -- store/properties --
       version=1.0
-      name=home/.config/memo/stores/2.memo
+      name=home/.config/agent-memos/stores/2.memo
       -- two/pragmas --
       filter=topic=x
       -- two/instructions --
       Two.
-    home/.config/memo/stores/1.memo: |
+    home/.config/agent-memos/stores/1.memo: |
       -- store/properties --
       version=1.0
-      name=home/.config/memo/stores/1.memo
+      name=home/.config/agent-memos/stores/1.memo
       -- one/pragmas --
       filter=topic=x
       -- one/instructions --
@@ -383,7 +383,7 @@
 
 - name: --store replaces the config's stores
   files:
-    home/.config/memo/config.yaml: |
+    home/.config/agent-memos/config.yaml: |
       stores:
       - nope.memo
     a.memo: |
@@ -440,11 +440,11 @@
 
 - name: an unknown config key is reported
   files:
-    home/.config/memo/config.yaml: |
+    home/.config/agent-memos/config.yaml: |
       store: [a.memo]
   args: [check]
   stdout: |
-    error: config: home/.config/memo/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
+    error: config: home/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
   exit: 1
 
 - name: check reports as GitHub annotations

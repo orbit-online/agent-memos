@@ -60,10 +60,11 @@ func TestConfigSchema(t *testing.T) {
 	}
 }
 
-// An embed: entry passes through as written, not as a path.
+// An embed: entry passes through as written, not as a path, and $schema
+// is read and ignored.
 func TestLoadConfigEmbed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	if err := os.WriteFile(path, []byte("stores:\n- embed:core\n- a.memo\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("$schema: https://example.com/config.schema.json\nstores:\n- embed:core\n- a.memo\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	got, err := LoadConfig(path)
