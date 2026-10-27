@@ -47,8 +47,9 @@ Write table-driven tests with t.Run.
 ```
 
 The [embedded stores](stores.md) inject attributes into every lookup, such as
-the date and the working directory. Filters select on them too: a memo with
-`filter=topic=go path=~/src/api/**` loads only in that checkout.
+the date and, for a lookup from a command line, the working directory. Filters
+select on them too: a memo with `filter=topic=go path=~/src/api/**` loads only
+for a lookup from that checkout.
 
 ## Starting an agent
 
@@ -73,4 +74,6 @@ read answers and how to look up the memos for its work.
 5. Edit stores with [editor support](editors.md).
 
 The [memo specification](spec/memo.md) and the
-[txtar encoding](spec/encodings/txtar.md) define every rule these pages use.
+[txtar encoding](spec/encodings/txtar.md) define the stores, filters, lookups
+and answers these pages use. The config, the options, `lint-ignore` comments
+and some warnings are memo's own.

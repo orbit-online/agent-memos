@@ -53,7 +53,7 @@ names:
 | `agent` | `string` | `agent=claude-code`, `codex`, `gemini-cli`, `opencode`, `crush`, `cline`, `roo-code`, `goose` |
 | `model` | `string` | `model=claude-opus-5-5`, when the agent makes it known |
 | `transport` | `string` | `transport=cli` or `transport=mcp` |
-| `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line |
+| `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line, and none through MCP |
 
 The injector recognises an agent by the environment variables that the agent
 sets. It finds the model only for Claude Code on Linux, from the `--model=`

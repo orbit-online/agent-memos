@@ -249,8 +249,9 @@ Write table-driven tests with t.Run.
 ```
 
 The [embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) inject attributes into every lookup, such as
-the date and the working directory. Filters select on them too: a memo with
-`filter=topic=go path=~/src/api/**` loads only in that checkout.
+the date and, for a lookup from a command line, the working directory. Filters
+select on them too: a memo with `filter=topic=go path=~/src/api/**` loads only
+for a lookup from that checkout.
 -- index.starting-an-agent/pragmas --
 filter=doc=index/starting-an-agent
 -- index.starting-an-agent/instructions --
@@ -275,7 +276,9 @@ filter=doc=index/where-to-go-next
 5. Edit stores with [editor support](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md).
 
 The [memo specification](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md) and the
-[txtar encoding](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md) define every rule these pages use.
+[txtar encoding](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md) define the stores, filters, lookups
+and answers these pages use. The config, the options, `lint-ignore` comments
+and some warnings are memo's own.
 -- cli.command-line/pragmas --
 filter=doc=cli/command-line
 -- cli.command-line/instructions --
@@ -398,8 +401,8 @@ $ memo lint
 warning: undocumented: example/go tests:24: no loaded store documents activity=testing
 ```
 
-Each line is `warning: NAME: DETAIL`. [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and
-[txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting) list the cases.
+Each line is `warning: NAME: DETAIL`. [Warnings](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#warnings) lists
+every warning by its NAME.
 
 A `lint-ignore` comment in the store ignores an intended warning by its NAME.
 This one ignores the warning above in the memo `tests`:
@@ -462,7 +465,7 @@ filter=doc=cli/exit-codes
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
 | 1 | `check` found a problem, or `lint` a warning. |
-| 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME that isn't an attribute name, or a `dump` of a store `memo` doesn't ship. |
+| 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
 | 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
 
 `get` and `list` exit 0 also when their answer has report lines.
@@ -516,7 +519,10 @@ order where scopes and pragmas leave them unordered ([Order](https://github.com/
 When several stores type an attribute name, the last of them in store order sets
 its type and its injected attributes. When several stores document a name or a value,
 the last of them sets its documentation, unless a later store types the name
-differently ([Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).
+differently ([Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). A store that types a
+name differently from the previous store that types it is the problem
+[`retyped`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#retyped), and documentation that differs from that of an
+earlier store is the problem [`redocumented`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#redocumented).
 -- config.-store/pragmas --
 filter=doc=config/-store
 -- config.-store/instructions --
@@ -581,8 +587,10 @@ problem [`read`](https://github.com/orbit-online/agent-memos/blob/main/docs/prob
 -- config.problems-with-the-config/pragmas --
 filter=doc=config/problems-with-the-config
 -- config.problems-with-the-config/instructions --
-A config file that `memo` can't read or parse, or that has an unknown key, is
-the problem [`config`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#config).
+A config file that `memo` can't read or parse, that has an unknown key or a
+malformed glob, or that has an entry starting with `~` while there is no home
+directory, is the problem [`config`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#config). `memo` then loads no
+store.
 -- editors.editors/pragmas --
 filter=doc=editors/editors
 -- editors.editors/instructions --
@@ -966,8 +974,8 @@ filter=doc=mcp/injectors-over-mcp
 -- mcp.injectors-over-mcp/instructions --
 Through MCP, `embed:core` injects no `path`, and `embed:agent` injects
 `transport=mcp`. An injector of a call through MCP runs with
-`MEMO_TRANSPORT=mcp`. From protocol version 2026-07-28 on, it also receives the
-`_meta` object of the tool call as JSON in `MEMO_MCP_META`. [Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors) defines `MEMO_TRANSPORT` and `MEMO_MCP_META`.
+`MEMO_TRANSPORT=mcp`. From protocol version 2026-07-28 on, a tool call with a
+`_meta` object also passes it to the injector as JSON in `MEMO_MCP_META`. [Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors) defines `MEMO_TRANSPORT` and `MEMO_MCP_META`.
 -- problems.problems/pragmas --
 filter=doc=problems/problems
 -- problems.problems/instructions --
@@ -1379,8 +1387,9 @@ filter=doc=problems/problems-of-the-config
 -- problems.config/pragmas --
 filter=doc=problems/config
 -- problems.config/instructions --
-The config file can't be read or parsed, or has an unknown key. `memo` loads no
-store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).
+The config file can't be read or parsed, has an unknown key or a malformed glob,
+or has an entry starting with `~` while there is no home directory. `memo` loads
+no store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).
 
 Here the key `stores` is misspelt:
 
@@ -1711,8 +1720,8 @@ warning: bom: example/go:1: the file starts with a byte order mark
 -- problems.unused-ignore/pragmas --
 filter=doc=problems/unused-ignore
 -- problems.unused-ignore/instructions --
-A `lint-ignore` comment names a warning that doesn't exist, or a warning that
-doesn't occur where the comment applies.
+A `lint-ignore` comment names no warning, a warning that doesn't exist, or a
+warning that doesn't occur where the comment applies.
 
 ```
 \-- store/properties --
@@ -1834,7 +1843,7 @@ names:
 | `agent` | `string` | `agent=claude-code`, `codex`, `gemini-cli`, `opencode`, `crush`, `cline`, `roo-code`, `goose` |
 | `model` | `string` | `model=claude-opus-5-5`, when the agent makes it known |
 | `transport` | `string` | `transport=cli` or `transport=mcp` |
-| `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line |
+| `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line, and none through MCP |
 
 The injector recognises an agent by the environment variables that the agent
 sets. It finds the model only for Claude Code on Linux, from the `--model=`

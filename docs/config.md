@@ -47,7 +47,10 @@ order where scopes and pragmas leave them unordered ([Order](spec/memo.md#order)
 When several stores type an attribute name, the last of them in store order sets
 its type and its injected attributes. When several stores document a name or a value,
 the last of them sets its documentation, unless a later store types the name
-differently ([Merging stores](spec/memo.md#merging-stores)).
+differently ([Merging stores](spec/memo.md#merging-stores)). A store that types a
+name differently from the previous store that types it is the problem
+[`retyped`](problems.md#retyped), and documentation that differs from that of an
+earlier store is the problem [`redocumented`](problems.md#redocumented).
 
 ## `--store`
 
@@ -109,5 +112,7 @@ problem [`read`](problems.md#read).
 
 ## Problems with the config
 
-A config file that `memo` can't read or parse, or that has an unknown key, is
-the problem [`config`](problems.md#config).
+A config file that `memo` can't read or parse, that has an unknown key or a
+malformed glob, or that has an entry starting with `~` while there is no home
+directory, is the problem [`config`](problems.md#config). `memo` then loads no
+store.

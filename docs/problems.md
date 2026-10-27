@@ -367,8 +367,9 @@ BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
 
 ### `config`
 
-The config file can't be read or parsed, or has an unknown key. `memo` loads no
-store ([Config](config.md)).
+The config file can't be read or parsed, has an unknown key or a malformed glob,
+or has an entry starting with `~` while there is no home directory. `memo` loads
+no store ([Config](config.md)).
 
 Here the key `stores` is misspelt:
 
@@ -699,8 +700,8 @@ warning: bom: example/go:1: the file starts with a byte order mark
 
 ### `unused-ignore`
 
-A `lint-ignore` comment names a warning that doesn't exist, or a warning that
-doesn't occur where the comment applies.
+A `lint-ignore` comment names no warning, a warning that doesn't exist, or a
+warning that doesn't occur where the comment applies.
 
 ```
 -- store/properties --

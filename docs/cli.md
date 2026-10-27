@@ -119,8 +119,8 @@ $ memo lint
 warning: undocumented: example/go tests:24: no loaded store documents activity=testing
 ```
 
-Each line is `warning: NAME: DETAIL`. [Linting](spec/memo.md#linting) and
-[txtar Linting](spec/encodings/txtar.md#linting) list the cases.
+Each line is `warning: NAME: DETAIL`. [Warnings](problems.md#warnings) lists
+every warning by its NAME.
 
 A `lint-ignore` comment in the store ignores an intended warning by its NAME.
 This one ignores the warning above in the memo `tests`:
@@ -183,7 +183,7 @@ $ memo check --format=github
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
 | 1 | `check` found a problem, or `lint` a warning. |
-| 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME that isn't an attribute name, or a `dump` of a store `memo` doesn't ship. |
+| 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
 | 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
 
 `get` and `list` exit 0 also when their answer has report lines.
