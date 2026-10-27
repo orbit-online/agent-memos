@@ -165,7 +165,6 @@ const (
 	PRetyped        = "retyped"
 	PRedocumented   = "redocumented"
 	PInjector       = "injector"
-	PRefused        = "refused"
 	PCycle          = "cycle"
 )
 
