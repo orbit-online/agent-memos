@@ -228,3 +228,14 @@ func TestNotificationErrorsAreLogged(t *testing.T) {
 		t.Errorf("logged %q, want one textDocument/didOpen message", c.logs)
 	}
 }
+
+// A second exit, which a client may send after Serve returned, doesn't
+// panic.
+func TestExitTwice(t *testing.T) {
+	s := &Server{exited: make(chan struct{})}
+	for range 2 {
+		if err := s.Exit(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

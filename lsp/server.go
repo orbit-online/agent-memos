@@ -31,6 +31,7 @@ type Server struct {
 	svc transport.Service
 
 	exited   chan struct{}
+	exit     sync.Once
 	shutdown atomic.Bool
 
 	mu    sync.Mutex
@@ -157,7 +158,7 @@ func (s *Server) Shutdown(context.Context) error {
 }
 
 func (s *Server) Exit(context.Context) error {
-	close(s.exited)
+	s.exit.Do(func() { close(s.exited) })
 	return nil
 }
 
