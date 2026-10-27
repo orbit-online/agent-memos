@@ -22,6 +22,7 @@ type memoCase struct {
 	Disabled     *bool
 	Rationale    []string
 	Instructions *string
+	Ext          []string
 }
 
 type txtarCase struct {
@@ -31,6 +32,7 @@ type txtarCase struct {
 	Base64    string `yaml:"store_base64"`
 	Omitted   bool
 	StoreName *string `yaml:"store_name"`
+	Desc      *string `yaml:"description"`
 	Ext       []string
 	Imports   []string
 	Types     []string
@@ -100,8 +102,12 @@ func TestConformance(t *testing.T) {
 			if c.StoreName != nil && s.Name != *c.StoreName {
 				t.Errorf("name %q, want %q", s.Name, *c.StoreName)
 			}
+			if c.Desc != nil && s.Description != *c.Desc {
+				t.Errorf("description %q, want %q", s.Description, *c.Desc)
+			}
 			check("imports", strs(s.Imports, func(i store.Import) string { return i.Alias + "=" + i.Name }), c.Imports)
-			check("ext", strs(s.Ext, func(p store.Property) string { return p.Key + "=" + p.Value }), c.Ext)
+			prop := func(p store.Property) string { return p.Key + "=" + p.Value }
+			check("ext", strs(s.Ext, prop), c.Ext)
 			check("types", strs(s.Types, func(t store.Typing) string { return t.Name + "=" + t.Type }), c.Types)
 			doc := func(d store.Documentation) string {
 				v := d.Name
@@ -139,6 +145,7 @@ func TestConformance(t *testing.T) {
 				check(slug+" before", strs(m.Before, store.Ref.String), want.Before)
 				check(slug+" after", strs(m.After, store.Ref.String), want.After)
 				check(slug+" rationale", m.Rationale, want.Rationale)
+				check(slug+" ext", strs(m.Ext, prop), want.Ext)
 				if want.Disabled != nil && m.Disabled != *want.Disabled {
 					t.Errorf("%s disabled %v", slug, m.Disabled)
 				}

@@ -5,6 +5,7 @@
 #
 #   omitted    true when the store is omitted as a whole
 #   store_name the store's name
+#   description the store's description
 #   ext        the store's extension properties, "KEY=VALUE", in order
 #   imports    "ALIAS=NAME", in order
 #   types      "NAME=TYPE", TYPE as written, in order
@@ -17,7 +18,7 @@
 #   scripts    per script name, its text
 #   memos      the slugs of the memos, in store order
 #   memo       per slug: filters, before, after, disabled, rationale,
-#              instructions
+#              instructions, ext (its extension properties, as ext)
 #   problems   "NAME WHERE:LINE", WHERE being the entry and LINE the
 #              line, either left out when the problem has none; in any
 #              order
@@ -240,10 +241,12 @@
     END
     -- a/instructions --
     x
+  description: "two\nlines"
   memos: [a]
   memo:
     a:
       filters: []
+      ext: ["@x=filter=topic=a"]
       rationale: ["-- not a marker --\n# not a comment"]
   problems: []
 
@@ -446,7 +449,7 @@
   problems: ["entry a/tests:4", "entry a/b/instructions:6", "entry a:8"]
 
 - rule: encodings/txtar#entry-names/5
-  name: a beside a/b is no problem
+  name: an entry a beside a/b is a problem, and the memo a stays
   store: |
     -- store/properties --
     version=1.0
@@ -620,7 +623,7 @@
   docs: [topic=a]
   problems: ["property store/docs:5"]
 
-- rule: encodings/txtar#storedocs/2
+- rule: memo#documentation/2
   name: documentation with a carriage return is broken
   store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- store/docs --\ntopic # a\rb\n"
   docs: []
