@@ -934,6 +934,10 @@
   name: escaped backtick inside a lookup
   text: 'See `memo:get:topic=a\`b`.'
   lookups: ['get:topic=a\`b']
+- rule: memo#notifications
+  name: a get may end in an escaped space
+  text: 'See `memo:get:topic=a\ `.'
+  lookups: ['get:topic=a\ ']
 - rule: memo#lookups
   name: a malformed get is no lookup
   text: "`memo:get:topic==a` and `memo:get:topic=*`"

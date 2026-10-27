@@ -54,7 +54,7 @@ var (
 	})))
 	lookupP = parse.Seq(KLookup, parse.Lit(KPunct, "`memo:"), parse.Within(lookupEnd, parse.Alt(
 		parse.Seq("", parse.Lit(KKeyword, "list"), parse.Opt(parse.Seq("", parse.Lit(KPunct, ":"), nameP)), parse.EOF),
-		parse.Seq("", parse.Lit(KKeyword, "get"), parse.Lit(KPunct, ":"), noFinalWSP, parse.Valid(notificationP)))),
+		parse.Seq("", parse.Lit(KKeyword, "get"), parse.Lit(KPunct, ":"), parse.Valid(notificationP)))),
 		parse.Lit(KPunct, "`"))
 
 	glob  = parse.Token(KGlob, func(r string) int { return b2i(r[0] == '*' || r[0] == '?') })
@@ -149,13 +149,6 @@ func lookupEnd(s *parse.State) int {
 		}
 	}
 	return -1
-}
-
-// noFinalWSP fails where the input ends in a space or tab, escaped or
-// not. The written rule allows an escaped one; lookups have never read
-// one, and keep not to.
-func noFinalWSP(s *parse.State) (*parse.Node, bool) {
-	return nil, s.End == s.Pos || !IsWSP(s.Src[s.End-1])
 }
 
 // head reads a constraint's or attribute's name and operator into kids;
