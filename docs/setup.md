@@ -44,6 +44,6 @@ Offer each of these when the user's work calls for it:
 
 ## One set of stores on every machine
 
-Stores are plain files, so a git repository holds them well. A config that
+Store files are plain text, so a git repository holds them well. A config that
 lists them by glob (`memo:get:doc=config/stores`) picks up new stores without
 changes.

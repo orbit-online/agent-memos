@@ -1786,7 +1786,7 @@ Offer each of these when the user's work calls for it:
 -- setup.one-set-of-stores-on-every-machine/pragmas --
 filter=doc=setup/one-set-of-stores-on-every-machine
 -- setup.one-set-of-stores-on-every-machine/instructions --
-Stores are plain files, so a git repository holds them well. A config that
+Store files are plain text, so a git repository holds them well. A config that
 lists them by glob (memo:get:doc=config/stores) picks up new stores without
 changes.
 -- stores.embedded-stores/pragmas --
