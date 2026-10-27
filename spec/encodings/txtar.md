@@ -371,6 +371,12 @@ doesn't repeat but appears on more than one line isn't a broken property: it is
 the problem `duplicate-property` ([Key-value 4](#key-value)).
 
 The detail of a problem also names the entry the problem is in, if there is one.
+When no store has the name imported on line 7 of [Example](#example), the report
+line of the problem reads:
+
+```
+BROKEN: import: github.com/example/notes/go.memo store/imports:7 imports github.com/example/team/conventions.memo
+```
 
 ## Linting
 
