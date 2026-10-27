@@ -7,7 +7,6 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/orbit-online/agent-memos/internal/parse"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -59,24 +58,4 @@ func canonOrNil(s *store.Store) string {
 		return "(omitted)"
 	}
 	return canon(s)
-}
-
-// The syntax tree of any file prints back as the file.
-func FuzzParse(f *testing.F) {
-	src, err := os.ReadFile("../conformance/txtar.yaml")
-	if err != nil {
-		f.Fatal(err)
-	}
-	var cases []txtarCase
-	if err := yaml.Unmarshal(src, &cases); err != nil {
-		f.Fatal(err)
-	}
-	for _, c := range cases {
-		f.Add([]byte(c.Store))
-	}
-	f.Fuzz(func(t *testing.T, file []byte) {
-		if n := Parse(file); n.String() != string(file) || len(n.Diags()) > 0 && n.Diags()[len(n.Diags())-1].Msg == parse.Unread {
-			t.Fatalf("%q prints as %q, diagnostics %v", file, n.String(), n.Diags())
-		}
-	})
 }

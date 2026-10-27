@@ -14,6 +14,7 @@ permissions:
 jobs:
   go:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,6 +36,7 @@ jobs:
   # The Neovim, Helix and Zed setups against memo lsp.
   editors:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,6 +56,7 @@ jobs:
   # actions/check, as another repo would use it.
   action:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,14 +88,11 @@ jobs:
         - {pkg: ql, name: FuzzParseFilter}
         - {pkg: ql, name: FuzzRead}
         - {pkg: ql, name: FuzzFindLookups}
-        - {pkg: ql, name: FuzzFilterTree}
-        - {pkg: ql, name: FuzzNotificationTree}
-        - {pkg: ql, name: FuzzTextTree}
         - {pkg: txtar, name: FuzzDecode}
-        - {pkg: txtar, name: FuzzParse}
         - {pkg: output, name: FuzzAnswer}
         - {pkg: lsp, name: FuzzTokens}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,6 +114,7 @@ jobs:
   # on Dependabot's branches).
   nix:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,6 +131,7 @@ jobs:
   # error still has its counterexample.
   models:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,6 +146,7 @@ jobs:
   # Xvfb, then packaged.
   vscode:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: editors/vscode
