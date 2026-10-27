@@ -83,6 +83,34 @@ its memos (`memos`) and the injector and script entries that no edit changes
 { "store": "example/go" }
 ```
 
+For `example/go` it returns:
+
+```json
+{
+  "store": "/home/u/.config/agent-memos/go.memo",
+  "name": "example/go",
+  "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a",
+  "properties": [
+    { "key": "version", "value": "1.0" },
+    { "key": "name", "value": "example/go" },
+    { "key": "description", "value": "Conventions for Go code." }
+  ],
+  "types": [{ "key": "module", "value": "string" }],
+  "docs": [
+    { "subject": "topic=go", "text": "Go code and its tooling" },
+    { "subject": "activity=coding", "text": "Writing or changing code" },
+    { "subject": "activity=reviewing", "text": "Reviewing someone else's change" },
+    { "subject": "module", "text": "The Go module of the working directory" },
+    { "subject": "module=github.com/example/api", "text": "The API server" }
+  ],
+  "memos": ["errors", "tests", "api"],
+  "locked": ["store/values/dynamic", "store/bin/go-module"]
+}
+```
+
+The store has no `store/imports` or `store/values/static`, so the result has
+no `imports` or `static`.
+
 With the argument `memo`, it returns that memo instead:
 
 ```json

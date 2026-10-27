@@ -121,15 +121,14 @@ warning: undocumented: example/go tests:24: no loaded store documents activity=t
 Each line is `warning: NAME: DETAIL`. [Linting](spec/memo.md#linting) and
 [txtar Linting](spec/encodings/txtar.md#linting) list the cases.
 
-A `lint-ignore` comment in the store ignores an intended warning by its NAME:
+A `lint-ignore` comment in the store ignores an intended warning by its NAME.
+This one ignores the warning above in the memo `tests`:
 
 ```
-# lint-ignore-file blank-line
--- store/docs --
-# lint-ignore unused-documentation
-activity=testing # Writing or running tests
--- errors/pragmas --
+-- tests/pragmas --
 # lint-ignore-memo undocumented
+filter=topic=go activity=testing
+after=errors
 ```
 
 - `# lint-ignore NAME` in a key-value section or `store/docs` ignores NAME

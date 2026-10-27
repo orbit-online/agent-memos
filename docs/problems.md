@@ -4,7 +4,7 @@ A problem is a fault that `memo` finds in the stores, the config or a call.
 `memo` omits the faulty part and answers from the rest. It reports the problem
 by its name. [`memo check`](cli.md#memo-check) prints each problem as
 `error: NAME: DETAIL`. An answer prints it as `BROKEN: NAME: DETAIL`, above the
-memos:
+memos. With the `go.memo` of [`import`](#import):
 
 ```console
 $ memo check --store=go.memo
@@ -317,7 +317,9 @@ These problems depend on the call as well as the stores.
 
 A `~` in a `path` value can't be expanded because the home directory is missing
 or isn't an absolute path. Filters with such a value cover no notification
-([`path`](spec/memo.md#path)). With this memo in `go.memo`:
+([`path`](spec/memo.md#path)).
+
+With this memo in `go.memo`:
 
 ```
 -- errors/pragmas --
@@ -353,7 +355,9 @@ error: injected: example/go priority=high
 
 The check whether a filter overlaps the injected attributes of a call exceeded
 its limit. A `list` answer omits the values of that filter
-([Overlaps](spec/memo.md#overlaps)). The detail names the memo and the filter:
+([Overlaps](spec/memo.md#overlaps)).
+
+The detail names the memo and the filter:
 
 ```
 BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
@@ -364,7 +368,9 @@ BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
 ### `config`
 
 The config file can't be read or parsed, or has an unknown key. `memo` loads no
-store ([Config](config.md)). Here the key `stores` is misspelt:
+store ([Config](config.md)).
+
+Here the key `stores` is misspelt:
 
 ```console
 $ memo check
@@ -402,10 +408,11 @@ error: offline: example/go module: reason
 ## Warnings
 
 A **warning** is something in the stores that is valid but likely unintended.
-[`memo lint`](cli.md#memo-lint) prints each as `warning: NAME: DETAIL` and
-describes the `lint-ignore` comment that ignores an intended one. Most warnings are cases of
-[Linting](spec/memo.md#linting) and [txtar Linting](spec/encodings/txtar.md#linting).
-[`overlaps`](#overlaps) is a warning too, for a filter in a store.
+`memo lint` prints each as `warning: NAME: DETAIL`, and a `lint-ignore`
+comment ignores an intended one ([`memo lint`](cli.md#memo-lint)). Most
+warnings are cases of [Linting](spec/memo.md#linting) and [txtar
+Linting](spec/encodings/txtar.md#linting). [`overlaps`](#overlaps) is a
+warning too, for a filter in a store.
 
 ### `no-filter`
 

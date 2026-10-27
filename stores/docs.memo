@@ -400,15 +400,14 @@ warning: undocumented: example/go tests:24: no loaded store documents activity=t
 Each line is `warning: NAME: DETAIL`. [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and
 [txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting) list the cases.
 
-A `lint-ignore` comment in the store ignores an intended warning by its NAME:
+A `lint-ignore` comment in the store ignores an intended warning by its NAME.
+This one ignores the warning above in the memo `tests`:
 
 ```
-# lint-ignore-file blank-line
-\-- store/docs --
-# lint-ignore unused-documentation
-activity=testing # Writing or running tests
-\-- errors/pragmas --
+\-- tests/pragmas --
 # lint-ignore-memo undocumented
+filter=topic=go activity=testing
+after=errors
 ```
 
 - `# lint-ignore NAME` in a key-value section or `store/docs` ignores NAME
@@ -859,6 +858,34 @@ its memos (`memos`) and the injector and script entries that no edit changes
 { "store": "example/go" }
 ```
 
+For `example/go` it returns:
+
+```json
+{
+  "store": "/home/u/.config/agent-memos/go.memo",
+  "name": "example/go",
+  "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a",
+  "properties": [
+    { "key": "version", "value": "1.0" },
+    { "key": "name", "value": "example/go" },
+    { "key": "description", "value": "Conventions for Go code." }
+  ],
+  "types": [{ "key": "module", "value": "string" }],
+  "docs": [
+    { "subject": "topic=go", "text": "Go code and its tooling" },
+    { "subject": "activity=coding", "text": "Writing or changing code" },
+    { "subject": "activity=reviewing", "text": "Reviewing someone else's change" },
+    { "subject": "module", "text": "The Go module of the working directory" },
+    { "subject": "module=github.com/example/api", "text": "The API server" }
+  ],
+  "memos": ["errors", "tests", "api"],
+  "locked": ["store/values/dynamic", "store/bin/go-module"]
+}
+```
+
+The store has no `store/imports` or `store/values/static`, so the result has
+no `imports` or `static`.
+
 With the argument `memo`, it returns that memo instead:
 
 ```json
@@ -946,7 +973,7 @@ A problem is a fault that `memo` finds in the stores, the config or a call.
 `memo` omits the faulty part and answers from the rest. It reports the problem
 by its name. [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) prints each problem as
 `error: NAME: DETAIL`. An answer prints it as `BROKEN: NAME: DETAIL`, above the
-memos:
+memos. With the `go.memo` of [`import`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#import):
 
 ```console
 $ memo check --store=go.memo
@@ -1297,7 +1324,9 @@ filter=doc=problems/home
 -- problems.home/instructions --
 A `~` in a `path` value can't be expanded because the home directory is missing
 or isn't an absolute path. Filters with such a value cover no notification
-([`path`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#path)). With this memo in `go.memo`:
+([`path`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#path)).
+
+With this memo in `go.memo`:
 
 ```
 \-- errors/pragmas --
@@ -1333,7 +1362,9 @@ filter=doc=problems/overlaps
 -- problems.overlaps/instructions --
 The check whether a filter overlaps the injected attributes of a call exceeded
 its limit. A `list` answer omits the values of that filter
-([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)). The detail names the memo and the filter:
+([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)).
+
+The detail names the memo and the filter:
 
 ```
 BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
@@ -1347,7 +1378,9 @@ filter=doc=problems/problems-of-the-config
 filter=doc=problems/config
 -- problems.config/instructions --
 The config file can't be read or parsed, or has an unknown key. `memo` loads no
-store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)). Here the key `stores` is misspelt:
+store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).
+
+Here the key `stores` is misspelt:
 
 ```console
 $ memo check
@@ -1385,10 +1418,11 @@ error: offline: example/go module: reason
 filter=doc=problems/warnings
 -- problems.warnings/instructions --
 A **warning** is something in the stores that is valid but likely unintended.
-[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) prints each as `warning: NAME: DETAIL` and
-describes the `lint-ignore` comment that ignores an intended one. Most warnings are cases of
-[Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and [txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting).
-[`overlaps`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#overlaps) is a warning too, for a filter in a store.
+`memo lint` prints each as `warning: NAME: DETAIL`, and a `lint-ignore`
+comment ignores an intended one ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)). Most
+warnings are cases of [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and [txtar
+Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting). [`overlaps`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#overlaps) is a
+warning too, for a filter in a store.
 -- problems.no-filter/pragmas --
 filter=doc=problems/no-filter
 -- problems.no-filter/instructions --
@@ -1963,7 +1997,11 @@ after=errors
 Write table-driven tests with t.Run.
 ```
 
-`after=team/errors` names the memo `errors` of the store imported as `team`:
+`errors` comes first here already, since its scope is broader. `after=errors`
+keeps `tests` after `errors` also when their filters change.
+
+In a store that imports `example/team` as `team`, `after=team/errors` names
+the memo `errors` of that store:
 
 ```
 \-- store/imports --

@@ -99,7 +99,11 @@ after=errors
 Write table-driven tests with t.Run.
 ```
 
-`after=team/errors` names the memo `errors` of the store imported as `team`:
+`errors` comes first here already, since its scope is broader. `after=errors`
+keeps `tests` after `errors` also when their filters change.
+
+In a store that imports `example/team` as `team`, `after=team/errors` names
+the memo `errors` of that store:
 
 ```
 -- store/imports --
