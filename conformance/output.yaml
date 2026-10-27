@@ -752,6 +752,23 @@
   answer: |
     BROKEN: unknown-type: store-1 store/types:5 topic: strnig isn't a type
 
+- rule: memo#store-problems
+  name: an explicit attribute of an unknown-type name is omitted without a MALFORMED line
+  stores:
+  - |
+    -- store/types --
+    topic=strnig
+    -- a/pragmas --
+    filter=activity=x
+    -- a/instructions --
+    x
+  lookup: "memo:get:topic=memos activity=x"
+  answer: |
+    BROKEN: unknown-type: store-1 store/types:5 topic: strnig isn't a type
+
+    SCOPE: activity=x
+    x
+
 - rule: memo#listings/2
   name: a literal bracket and a literal set brace are escaped
   stores:

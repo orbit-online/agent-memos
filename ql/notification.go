@@ -68,7 +68,6 @@ const (
 	Transport Reason = iota
 	Syntax
 	TypeMismatch
-	UnknownType // the type of the attribute name is omitted
 	// Home: a `path` value starting with `~` and no usable home
 	// directory. Read omits such an attribute without reporting it: the
 	// problem `home` gives the cause.
@@ -90,8 +89,6 @@ func (m Malformed) ReasonText() string {
 		return "transport"
 	case Syntax:
 		return "syntax"
-	case UnknownType:
-		return "unknown-type"
 	}
 	return "type " + m.Type.String()
 }
@@ -110,7 +107,8 @@ type Call struct {
 // Read reads the written notification of a call and merges the injected
 // attributes into it. transmits reports which bytes the call's transport
 // can transmit; nil means all. Attributes with an omitted name are left
-// out: injected ones silently, explicit ones as malformed. An explicit
+// out without a report, since the problem `unknown-type` gives the
+// cause; one that is malformed by transport or syntax still is. An explicit
 // `~` path without a home directory is left out silently, and still
 // replaces the injected attributes of its name.
 func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool) Call {
@@ -125,7 +123,7 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		a, m, ok := e.attr(n, transmits, &call.Home)
 		switch {
 		case ok && e.omitted(a.Name):
-			m = Malformed{Written: m.Written, Name: a.Name, Reason: UnknownType}
+			continue
 		case ok:
 			explicit = append(explicit, a)
 			replaced[a.Name] = true
@@ -137,7 +135,7 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 			replaced[m.Name] = true // Merging stores 4
 		}
 		if m.Reason == TypeMismatch && e.omitted(m.Name) {
-			m.Reason = UnknownType
+			continue
 		}
 		if !seen[m.Written] {
 			seen[m.Written] = true
