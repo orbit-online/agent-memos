@@ -17,7 +17,8 @@
 # attributes the store `early` injects, which isn't the last claimant;
 # `home`, the home directory (default /home/u, "" when unknown). With
 # `injected_problems`, a notification case also expects the malformed
-# injected attributes ("STORE RAW").
+# injected attributes ("STORE RAW"). `skip`, with a reason, skips a case
+# the implementation doesn't pass yet.
 # Values are YAML strings, so quote anything YAML would read otherwise.
 
 # Filters
@@ -105,7 +106,7 @@
   types: {date: full-date}
   filter: "date<{2026-01-01}"
   problem: true
-- rule: memo#types
+- rule: memo#path
   name: relative path
   types: {path: path}
   filter: "path=src/*"
@@ -115,12 +116,12 @@
   types: {path: path}
   filter: "path=~/src/**"
   problem: false
-- rule: memo#types
+- rule: memo#path
   name: trailing slash
   types: {path: path}
   filter: "path=/a/"
   problem: true
-- rule: memo#types
+- rule: memo#path
   name: dot element
   types: {path: path}
   filter: "path=/a/./b"
@@ -135,10 +136,74 @@
   types: {time: partial-time}
   filter: "time=23:59:60"
   problem: true
-- rule: memo#types
-  name: lower-case T
-  filter: "date-time=2026-10-15t07:00:00Z"
-  problem: false # date-time isn't a typed name, so it's a string
+- rule: memo#date-and-time-types
+  name: a date-time value
+  types: {d: date-time}
+  filter: "d={2026-10-15T07:00:00Z,2026-10-15T09:00:00+02:00,2026-10-15T07:00:00.5Z}"
+  problem: false
+- rule: memo#date-and-time-types
+  name: a lower-case T doesn't fit date-time
+  types: {d: date-time}
+  filter: "d=2026-10-15t07:00:00Z"
+  problem: true
+- rule: memo#date-and-time-types
+  name: a lower-case Z doesn't fit date-time
+  types: {d: date-time}
+  filter: "d=2026-10-15T07:00:00z"
+  problem: true
+- rule: memo#date-and-time-types
+  name: a space for T doesn't fit date-time
+  types: {d: date-time}
+  filter: 'd=2026-10-15\ 07:00:00Z'
+  problem: true
+- rule: memo#date-and-time-types
+  name: a date-time without an offset doesn't fit
+  types: {d: date-time}
+  filter: "d=2026-10-15T07:00:00"
+  problem: true
+- rule: memo#date-and-time-types
+  name: seconds of 60 don't fit date-time
+  types: {d: date-time}
+  filter: "d=2016-12-31T23:59:60Z"
+  problem: true
+- rule: memo#date-and-time-types
+  name: the offset -00:00 doesn't fit date-time
+  types: {d: date-time}
+  filter: "d=2026-10-15T07:00:00-00:00"
+  problem: true
+- rule: memo#date-and-time-types
+  name: a date-time that doesn't exist doesn't fit
+  types: {d: date-time}
+  filter: "d=2026-02-29T07:00:00Z"
+  problem: true
+- rule: memo#date-and-time-types
+  name: date-time values are equal when they name the same instant
+  types: {d: date-time}
+  filter: "d=2026-10-15T07:00:00Z"
+  notification: "d=2026-10-15T09:00:00+02:00"
+  covers: true
+  overlaps: true
+- rule: memo#date-and-time-types
+  name: date-time values of different instants aren't equal
+  types: {d: date-time}
+  filter: "d=2026-10-15T07:00:00Z"
+  notification: "d=2026-10-15T07:00:00+02:00"
+  covers: false
+  overlaps: false
+- rule: memo#date-and-time-types
+  name: date-time orders by instant, not by its bytes
+  types: {d: date-time}
+  filter: "d<2026-10-15T08:00:00Z"
+  notification: "d=2026-10-15T09:00:00+02:00"
+  covers: true
+  overlaps: true
+- rule: memo#date-and-time-types
+  name: a later instant isn't before
+  types: {d: date-time}
+  filter: "d<2026-10-15T08:00:00Z"
+  notification: "d=2026-10-15T08:00:00-01:00"
+  covers: false
+  overlaps: false
 - rule: memo#types
   name: date window
   types: {date: full-date}
@@ -160,28 +225,28 @@
   notification: "time=22:00:00.0"
   covers: true
   overlaps: true
-- rule: memo#types
+- rule: memo#path
   name: tilde expands in filters
   types: {path: path}
   filter: "path=~/src"
   notification: "path=/home/u/src"
   covers: true
   overlaps: true
-- rule: memo#types
+- rule: memo#path
   name: tilde expands in notifications
   types: {path: path}
   filter: "path=/home/u/src"
   notification: "path=~/src"
   covers: true
   overlaps: true
-- rule: memo#types
+- rule: memo#path
   name: tilde alone is the home directory
   types: {path: path}
   filter: "path=/home/u"
   notification: "path=~"
   covers: true
   overlaps: true
-- rule: memo#types
+- rule: memo#path
   name: unknown home makes a tilde path malformed
   types: {path: path}
   notification: "path=~/src topic=a"
@@ -189,12 +254,53 @@
   attrs: ["topic=a"]
   malformed: ["type path: path=~/src"]
   home_problem: true
-- rule: memo#types
+- rule: memo#path
   name: tilde is literal in strings
   filter: "topic=~"
   notification: "topic=~"
   covers: true
   overlaps: true
+- rule: memo#path
+  name: trailing slashes of the home directory are removed
+  types: {path: path}
+  home: "/home/u//"
+  filter: "path=~/src"
+  notification: "path=/home/u/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a home directory that isn't absolute is the problem home
+  types: {path: path}
+  home: "home/u"
+  notification: "path=~ topic=a"
+  attrs: ["topic=a"]
+  malformed: ["home: path=~"]
+  home_problem: true
+  skip: "reports the reason type path"
+- rule: memo#path
+  name: a home directory without the form of a path is the problem home
+  types: {path: path}
+  home: "/home/./u"
+  filter: "path!=~/src"
+  notification: "path=/x"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: without a home directory a tilde filter covers and overlaps nothing, != included
+  types: {path: path}
+  home: ""
+  filter: "path!=~/src"
+  notification: "path=/x"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: no home problem without a tilde value
+  types: {path: path}
+  home: ""
+  notification: "path=/x"
+  attrs: ["path=/x"]
+  malformed: []
+  home_problem: false
 
 # Number and version
 

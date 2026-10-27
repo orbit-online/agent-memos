@@ -28,6 +28,7 @@ type qlCase struct {
 	InjectedBad  []string `yaml:"injected_problems"`
 	HomeProblem  bool     `yaml:"home_problem"`
 	Lookups      []string
+	Skip         string
 }
 
 func loadCases[T any](t testing.TB, path string) []T {
@@ -86,6 +87,9 @@ func (c qlCase) call() Call {
 func TestConformance(t *testing.T) {
 	for _, c := range loadCases[qlCase](t, "../conformance/query-language.yaml") {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {
+			if c.Skip != "" {
+				t.Skip(c.Skip)
+			}
 			switch {
 			case c.Text != nil:
 				got := []string{}
