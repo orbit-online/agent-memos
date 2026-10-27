@@ -5,7 +5,9 @@
 package transport
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"slices"
@@ -104,7 +106,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			src, err = os.ReadFile(path)
 		}
 		if err != nil {
-			problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: strings.TrimPrefix(err.Error(), "open "+path+": ")})
+			problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: cause(err)})
 			continue
 		}
 		decode(src, path)
@@ -214,6 +216,15 @@ func ghData(s string) string {
 
 func ghProperty(s string) string {
 	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A", ":", "%3A", ",", "%2C").Replace(s)
+}
+
+// cause is why reading a file failed, without the operation and path an
+// *fs.PathError adds: the problem's detail names the file already.
+func cause(err error) string {
+	if pe := (*fs.PathError)(nil); errors.As(err, &pe) {
+		return pe.Err.Error()
+	}
+	return err.Error()
 }
 
 func oneLine(s string) string { return strings.ReplaceAll(s, "\n", `\n`) }

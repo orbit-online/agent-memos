@@ -94,7 +94,7 @@ func Stores(given []string, config string) ([]string, []store.Problem) {
 	}
 	stores, err := LoadConfig(path)
 	if err != nil {
-		return nil, []store.Problem{{Name: PConfig, Store: path, Msg: strings.TrimPrefix(err.Error(), "open "+path+": ")}}
+		return nil, []store.Problem{{Name: PConfig, Store: path, Msg: cause(err)}}
 	}
 	return stores, nil
 }

@@ -162,6 +162,22 @@
     BROKEN: read: nope.memo: no such file or directory
   exit: 0
 
+- name: a store that is a directory is reported without its path twice
+  files:
+    d/a.memo: ""
+  args: [check, --store=d]
+  stdout: |
+    error: read: d: is a directory
+  exit: 1
+
+- name: a config that is a directory is reported without its path twice
+  files:
+    d/a.memo: ""
+  args: [check, --config=d]
+  stdout: |
+    error: config: d: is a directory
+  exit: 1
+
 - name: list
   files:
     a.memo: |
