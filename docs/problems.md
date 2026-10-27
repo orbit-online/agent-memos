@@ -14,8 +14,8 @@ BROKEN: import: example/go store/imports:5: imports example/team, which isn't lo
 ```
 
 The detail names the store, the entry and the line of the fault. The examples
-below show a store file `go.memo` and the output of `memo check`, or of
-`memo lint` for a warning. Under each store problem, the first paragraph is the
+below show a store file `go.memo` and the output of `memo check`, or, for a
+warning, the line that `memo lint` prints for it. Under each store problem, the first paragraph is the
 rule from the problem tables of the specification.
 
 ## Store problems
@@ -325,7 +325,7 @@ filter=topic=go path=~/src/api/**
 ```
 
 ```console
-$ HOME= memo check
+$ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
 error: home: the home directory  can't expand ~
 ```
 
@@ -426,8 +426,8 @@ warning: no-filter: example/go tests/instructions:4 tests: the memo has no filte
 
 ### `empty`
 
-The instructions of a memo are empty or only whitespace, so the memo is absent
-([Absent memos](spec/memo.md#absent-memos)) and never prints.
+The instructions of a memo are empty or only spaces, tabs and line breaks, so
+the memo is absent ([Absent memos](spec/memo.md#absent-memos)) and never prints.
 
 ```
 -- store/properties --

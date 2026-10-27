@@ -77,7 +77,10 @@ activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
 
-Injected attribute names, such as `date` and `path`, aren't listed.
+Both forms count only the filters that overlap the injected attributes of the
+call ([Lookups](spec/memo.md#lookups)): outside `~/src/api`, a value that only a
+filter with `path=~/src/api/**` names isn't listed. Without NAME, `memo list`
+leaves out the names that the call injects, such as `date` and `path`.
 [Listings](spec/memo.md#listings) defines the lines and their comments.
 
 ## `memo check`

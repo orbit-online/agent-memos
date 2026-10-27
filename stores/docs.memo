@@ -353,7 +353,10 @@ activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
 
-Injected attribute names, such as `date` and `path`, aren't listed.
+Both forms count only the filters that overlap the injected attributes of the
+call ([Lookups](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#lookups)): outside `~/src/api`, a value that only a
+filter with `path=~/src/api/**` names isn't listed. Without NAME, `memo list`
+leaves out the names that the call injects, such as `date` and `path`.
 [Listings](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#listings) defines the lines and their comments.
 -- cli.memo-check/pragmas --
 filter=doc=cli/memo-check
@@ -508,8 +511,10 @@ filter=doc=config/store-order
 -- config.store-order/instructions --
 Store order is the order of the `stores` list. An answer prints memos in store
 order where scopes and pragmas leave them unordered ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order)).
-Store order also selects the type, documentation and injected values of an
-attribute name that several stores type ([`stores`](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#stores)).
+When several stores type an attribute name, the last of them in store order sets
+its type and injected values. When several stores document a name or a value,
+the last of them sets its documentation, unless a later store types the name
+differently ([Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).
 -- config.-store/pragmas --
 filter=doc=config/-store
 -- config.-store/instructions --
@@ -956,8 +961,8 @@ BROKEN: import: example/go store/imports:5: imports example/team, which isn't lo
 ```
 
 The detail names the store, the entry and the line of the fault. The examples
-below show a store file `go.memo` and the output of `memo check`, or of
-`memo lint` for a warning. Under each store problem, the first paragraph is the
+below show a store file `go.memo` and the output of `memo check`, or, for a
+warning, the line that `memo lint` prints for it. Under each store problem, the first paragraph is the
 rule from the problem tables of the specification.
 -- problems.store-problems/pragmas --
 filter=doc=problems/store-problems
@@ -1305,7 +1310,7 @@ filter=topic=go path=~/src/api/**
 ```
 
 ```console
-$ HOME= memo check
+$ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
 error: home: the home directory  can't expand ~
 ```
 -- problems.injected/pragmas --
@@ -1409,8 +1414,8 @@ warning: no-filter: example/go tests/instructions:4 tests: the memo has no filte
 -- problems.empty/pragmas --
 filter=doc=problems/empty
 -- problems.empty/instructions --
-The instructions of a memo are empty or only whitespace, so the memo is absent
-([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)) and never prints.
+The instructions of a memo are empty or only spaces, tabs and line breaks, so
+the memo is absent ([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)) and never prints.
 
 ```
 \-- store/properties --
@@ -1705,7 +1710,7 @@ for one or runs into what it solves.
    repeating to agents, or the parts of their instruction file that are about
    work other than the work at hand. The first memo comes from the answer.
 2. Check that memo runs: `memo --version`. When it doesn't, help the user
-   install it (memo:get:doc=install/installing).
+   install it as [Installing](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md) shows.
 3. Write one store with one memo from the answer to 1, as
    memo:get:doc=writing-stores/create-the-file and
    memo:get:doc=writing-stores/add-a-memo show. Pick one or two attributes
@@ -1780,8 +1785,8 @@ system of every call. It types and documents these attribute names:
 | `path` | `path` | `path=/home/u/src/api` |
 | `os` | `string` | `os=linux`, `os=darwin`, `os=windows`, and `os=unix` on every OS but Windows |
 
-A call through MCP has no `path`. A filter on these names selects by time or
-place:
+A call through MCP has no `path`, and neither has any call on Windows. A filter
+on these names selects by time or place:
 
 ```
 filter=topic=go path=~/src/api/**
@@ -2000,8 +2005,8 @@ Run `make generate` after changing the OpenAPI spec.
 
 `store/types` types `module`. A store has to type every attribute name it
 injects ([`untyped`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#untyped)). `store/values/dynamic` names the
-program per operating system. The injector `unix` runs on Linux and macOS.
-`store/bin/go-module` is a script that the injector runs. `memo` gives an
+program per operating system. The injector `unix` runs on every operating
+system but Windows. `store/bin/go-module` is a script that the injector runs. `memo` gives an
 injector 5 seconds and 1 MiB of output per stream. An injector that exceeds
 either fails with the problem [`injector`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#injector).
 

@@ -134,8 +134,8 @@ Run `make generate` after changing the OpenAPI spec.
 
 `store/types` types `module`. A store has to type every attribute name it
 injects ([`untyped`](problems.md#untyped)). `store/values/dynamic` names the
-program per operating system. The injector `unix` runs on Linux and macOS.
-`store/bin/go-module` is a script that the injector runs. `memo` gives an
+program per operating system. The injector `unix` runs on every operating
+system but Windows. `store/bin/go-module` is a script that the injector runs. `memo` gives an
 injector 5 seconds and 1 MiB of output per stream. An injector that exceeds
 either fails with the problem [`injector`](problems.md#injector).
 

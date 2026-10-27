@@ -9,7 +9,7 @@ for one or runs into what it solves.
    repeating to agents, or the parts of their instruction file that are about
    work other than the work at hand. The first memo comes from the answer.
 2. Check that memo runs: `memo --version`. When it doesn't, help the user
-   install it (`memo:get:doc=install/installing`).
+   install it as [Installing](install.md) shows.
 3. Write one store with one memo from the answer to 1, as
    `memo:get:doc=writing-stores/create-the-file` and
    `memo:get:doc=writing-stores/add-a-memo` show. Pick one or two attributes
