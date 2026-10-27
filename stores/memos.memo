@@ -26,6 +26,8 @@ Writing a memo:
 - Keep memos terse. To change a behaviour, reword the lines that already
   cover it, stale ones included; add a line only when none do.
 - Document every attribute name and value a store's filters use.
+- To switch a memo off without deleting it, give it the pragma
+  `state=disabled`.
 - `memo check` and `memo lint` pass before a store is saved for good.
 -- writing/annotations --
 rationale=<<EOF
@@ -39,6 +41,8 @@ after=writing
 Changing the instructions: find the memos that already cover the change and
 reword them, in their voice; write a new memo only when none do. Ask first
 only when the change is ambiguous or conflicts with an existing memo.
+Don't add or propose instructions the user didn't ask for, unless they
+have seen the agent get that behaviour wrong.
 -- cleanup/pragmas --
 filter=activity=auditing topic=memos
 after=writing
