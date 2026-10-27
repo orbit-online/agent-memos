@@ -115,7 +115,7 @@ func (s Scope) String() string {
 	for i, c := range s {
 		ks := make([]string, len(c))
 		for j, k := range c {
-			ks[j] = k.String()
+			ks[j] = k.Written() // Scope 1: as written in the filter
 		}
 		parts[i] = strings.Join(ks, " ")
 	}

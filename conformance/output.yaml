@@ -141,6 +141,21 @@
     SCOPE: topic={a}
     x
 
+- rule: memo#scope/1
+  name: a scope writes each constraint as the filter writes it
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=rel\ease x=a`b y={b,a}
+    -- a/instructions --
+    x
+  lookup: "memo:get:topic=release x=a\\`b y=a"
+  answer: |
+    OK
+
+    SCOPE: topic=rel\ease x=a`b y={b,a}
+    x
+
 - rule: memo#scope/2
   name: a set constraint is expanded per member
   stores:

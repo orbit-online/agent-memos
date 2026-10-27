@@ -40,9 +40,21 @@ type Constraint struct {
 	Op    Op
 	Value Value
 	Span  parse.Span
+	// Text is the constraint's bytes as written in the filter, "" for a
+	// constraint that wasn't read from one.
+	Text string
 }
 
 func (c Constraint) String() string { return c.Name + c.Op.String() + c.Value.String() }
+
+// Written is the constraint as written in its filter, or, for one that
+// wasn't read from a filter, as String writes it.
+func (c Constraint) Written() string {
+	if c.Text != "" {
+		return c.Text
+	}
+	return c.String()
+}
 
 // Same reports whether two constraints are the same: same attribute name,
 // same operator, values that read the same.
@@ -105,8 +117,8 @@ func ParseFilter(src []byte) (Filter, []parse.Diag) {
 }
 
 func parseConstraint(src []byte, sp parse.Span) (Constraint, []parse.Diag) {
-	c := Constraint{Span: sp}
 	tok := src[sp.Start:sp.End]
+	c := Constraint{Span: sp, Text: string(tok)}
 	if len(tok) == 0 {
 		return c, []parse.Diag{{Span: sp, Msg: "leading or trailing white space"}}
 	}
