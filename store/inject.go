@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/orbit-online/agent-memos/ql"
@@ -25,6 +26,19 @@ type Caller struct {
 
 // InjectTimeout is the time limit of an injector (Injectors 6).
 var InjectTimeout = 5 * time.Second
+
+// running holds the kill of every injector running now, for Interrupt.
+var running sync.Map // *exec.Cmd to its kill
+
+// Interrupt kills every running injector and what it started, for a
+// memo that is about to end on a signal: an injector runs in a process
+// group of its own, so a signal to memo's group doesn't reach it.
+func Interrupt() {
+	running.Range(func(_, kill any) bool {
+		kill.(func() error)()
+		return true
+	})
+}
 
 // maxOutput is the output limit of an injector, per stream: writing
 // more is a failure, like the time limit.
@@ -167,8 +181,10 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	kill := group(cmd)
 	late := false
 	cmd.Cancel = func() error { late = true; return kill() }
-	err = cmd.Run()
-	if cmd.Process != nil {
+	if err = cmd.Start(); err == nil {
+		running.Store(cmd, kill)
+		err = cmd.Wait()
+		running.Delete(cmd)
 		kill() // what it started ends with it
 	}
 	var exit *exec.ExitError

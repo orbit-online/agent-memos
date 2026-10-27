@@ -6,12 +6,15 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/docopt/docopt-go"
 
 	agentmemos "github.com/orbit-online/agent-memos"
 	"github.com/orbit-online/agent-memos/lsp"
+	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/transport"
 )
 
@@ -85,6 +88,19 @@ var parser = &docopt.Parser{HelpHandler: func(err error, usage string) {
 }}
 
 func main() {
+	// An injector runs in a process group of its own, so the signal that
+	// ends memo has to end the injectors it is running too.
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		s := <-sigs
+		store.Interrupt()
+		signal.Reset()
+		if p, err := os.FindProcess(os.Getpid()); err == nil && p.Signal(s) == nil {
+			return
+		}
+		os.Exit(130)
+	}()
 	def, err := transport.DefaultConfig()
 	if err != nil {
 		def = "none"
@@ -94,11 +110,11 @@ func main() {
 		panic(err) // the usage text is broken
 	}
 	if opts["dump"] == true {
-		store := opts["STORE"].(string)
-		name, ok := strings.CutPrefix(store, transport.Embed)
+		arg := opts["STORE"].(string)
+		name, ok := strings.CutPrefix(arg, transport.Embed)
 		src, found := agentmemos.Store(name)
 		if !ok || !found {
-			fmt.Fprintln(os.Stderr, "memo ships no store "+store)
+			fmt.Fprintln(os.Stderr, "memo ships no store "+arg)
 			os.Exit(exUsage)
 		}
 		os.Stdout.Write(src)
