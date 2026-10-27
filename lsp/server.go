@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -35,8 +36,8 @@ type Server struct {
 	shutdown atomic.Bool
 
 	mu    sync.Mutex
-	docs  map[string]string // open documents by path
-	utf8  atomic.Bool       // positions count bytes, not UTF-16 units
+	docs  map[uri.URI]string // open documents by the URI the client opened them with
+	utf8  atomic.Bool        // positions count bytes, not UTF-16 units
 	cache *transport.Analysis
 }
 
@@ -47,7 +48,7 @@ var ErrNoShutdown = errors.New("Exit without shutdown")
 // Serve runs a language server over rwc until the client exits or the
 // connection ends. A blocked read of rwc doesn't hold it up.
 func Serve(ctx context.Context, svc transport.Service, rwc io.ReadWriteCloser) error {
-	s := &Server{svc: svc, docs: map[string]string{}, exited: make(chan struct{})}
+	s := &Server{svc: svc, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	// protocol.NewServer, except that only requests run concurrently: a
 	// notification, such as a document's change, is handled before the
 	// next message is read, so the requests after it see it.
@@ -124,7 +125,24 @@ func client(ctx context.Context) protocol.Client {
 	return c
 }
 
-func path(u uri.URI) string { return filepath.Clean(u.FsPath()) }
+// path is the store path of a document: its file's path, or the URI
+// itself when it names no file, such as an unsaved `untitled:` one.
+func path(u uri.URI) string {
+	if len(u) < 5 || !strings.EqualFold(string(u[:5]), "file:") {
+		return string(u)
+	}
+	return filepath.Clean(u.FsPath())
+}
+
+// uriOf is the URI a store's source is open under, or its file's URI.
+func uriOf(docs map[uri.URI]string, source string) uri.URI {
+	for _, u := range slices.Sorted(maps.Keys(docs)) {
+		if path(u) == source {
+			return u
+		}
+	}
+	return uri.File(source)
+}
 
 func (s *Server) Initialize(_ context.Context, p *protocol.InitializeParams) (*protocol.InitializeResult, error) {
 	if g := p.Capabilities.General; g != nil && slices.Contains(g.PositionEncodings, protocol.PositionEncodingKindUTF8) {
@@ -163,21 +181,21 @@ func (s *Server) Exit(context.Context) error {
 }
 
 func (s *Server) DidOpen(ctx context.Context, p *protocol.DidOpenTextDocumentParams) error {
-	s.set(path(p.TextDocument.URI), &p.TextDocument.Text)
+	s.set(p.TextDocument.URI, &p.TextDocument.Text)
 	return s.publish(ctx)
 }
 
 func (s *Server) DidChange(ctx context.Context, p *protocol.DidChangeTextDocumentParams) error {
 	for _, c := range p.ContentChanges {
 		if w, ok := c.(*protocol.TextDocumentContentChangeWholeDocument); ok {
-			s.set(path(p.TextDocument.URI), &w.Text)
+			s.set(p.TextDocument.URI, &w.Text)
 		}
 	}
 	return s.publish(ctx)
 }
 
 func (s *Server) DidClose(ctx context.Context, p *protocol.DidCloseTextDocumentParams) error {
-	s.set(path(p.TextDocument.URI), nil)
+	s.set(p.TextDocument.URI, nil)
 	err := client(ctx).PublishDiagnostics(ctx, &protocol.PublishDiagnosticsParams{URI: p.TextDocument.URI, Diagnostics: []protocol.Diagnostic{}})
 	if err != nil {
 		return err
@@ -185,42 +203,41 @@ func (s *Server) DidClose(ctx context.Context, p *protocol.DidCloseTextDocumentP
 	return s.publish(ctx)
 }
 
-func (s *Server) set(p string, text *string) {
+func (s *Server) set(u uri.URI, text *string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if text == nil {
-		delete(s.docs, p)
+		delete(s.docs, u)
 	} else {
-		s.docs[p] = *text
+		s.docs[u] = *text
 	}
 	s.cache = nil
 }
 
 // analysis loads the stores with the open documents in place of their
-// files, and caches the result until a document changes.
-func (s *Server) analysis() (*transport.Analysis, map[string]string) {
+// files, and caches the result until a document changes. Of two
+// documents with one path, the later URI in byte order is loaded.
+func (s *Server) analysis() (*transport.Analysis, map[uri.URI]string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.cache == nil {
 		overlay := map[string][]byte{}
-		for p, t := range s.docs {
-			overlay[p] = []byte(t)
+		for _, u := range slices.Sorted(maps.Keys(s.docs)) {
+			overlay[path(u)] = []byte(s.docs[u])
 		}
 		a := s.svc.Analyze(overlay)
 		s.cache = &a
 	}
-	docs := make(map[string]string, len(s.docs))
-	for p, t := range s.docs {
-		docs[p] = t
-	}
-	return s.cache, docs
+	return s.cache, maps.Clone(s.docs)
 }
 
-// publish sends every open document its diagnostics: a change to one
-// store can change another's (imports, duplicate names, cycles).
+// publish sends every open document its diagnostics, to the URI it was
+// opened with: a change to one store can change another's (imports,
+// duplicate names, cycles).
 func (s *Server) publish(ctx context.Context) error {
 	a, docs := s.analysis()
-	for p, text := range docs {
+	for u, text := range docs {
+		p := path(u)
 		ds := []protocol.Diagnostic{}
 		add := func(ps []store.Problem, sev protocol.DiagnosticSeverity) {
 			for _, pr := range ps {
@@ -238,7 +255,7 @@ func (s *Server) publish(ctx context.Context) error {
 		}
 		add(a.Problems, protocol.DiagnosticSeverityError)
 		add(a.Warnings, protocol.DiagnosticSeverityWarning)
-		if err := client(ctx).PublishDiagnostics(ctx, &protocol.PublishDiagnosticsParams{URI: uri.File(p), Diagnostics: ds}); err != nil {
+		if err := client(ctx).PublishDiagnostics(ctx, &protocol.PublishDiagnosticsParams{URI: u, Diagnostics: ds}); err != nil {
 			return err
 		}
 	}

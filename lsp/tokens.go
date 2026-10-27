@@ -232,7 +232,7 @@ func docSplit(t string) (end, start int) {
 
 func (s *Server) SemanticTokensFull(_ context.Context, p *protocol.SemanticTokensParams) (*protocol.SemanticTokens, error) {
 	_, docs := s.analysis()
-	text := docs[path(p.TextDocument.URI)]
+	text := docs[p.TextDocument.URI]
 	lines := strings.Split(text, "\n")
 	var data []uint32
 	prevLine, prevStart := 0, uint32(0)

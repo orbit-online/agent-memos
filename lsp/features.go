@@ -32,7 +32,7 @@ type analysisView struct {
 
 func (s *Server) at(u uri.URI, pos protocol.Position) (at, bool) {
 	a, docs := s.analysis()
-	text, ok := docs[path(u)]
+	text, ok := docs[u]
 	if !ok {
 		return at{}, false
 	}
@@ -435,9 +435,10 @@ func (s *Server) Definition(_ context.Context, p *protocol.DefinitionParams) (pr
 	if !ok || c.a.self == nil {
 		return nil, nil
 	}
+	_, docs := s.analysis()
 	loc := func(st *store.Store, l store.Loc) protocol.DefinitionResult {
 		line := uint32(max(l.Line-1, 0))
-		return &protocol.Location{URI: uri.File(st.Source), Range: protocol.Range{
+		return &protocol.Location{URI: uriOf(docs, st.Source), Range: protocol.Range{
 			Start: protocol.Position{Line: line}, End: protocol.Position{Line: line},
 		}}
 	}

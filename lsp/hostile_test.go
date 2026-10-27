@@ -145,7 +145,7 @@ func TestDiagnosticsLandOnTheirLocationLoneCR(t *testing.T) {
 
 func landsOnLocation(r *rapid.T, text string) {
 	enc := rapid.Bool().Draw(r, "utf8")
-	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[string]string{}, exited: make(chan struct{})}
+	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	s.utf8.Store(enc)
 	c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 	ctx := protocol.WithClient(context.Background(), c)
@@ -216,7 +216,7 @@ func TestDiagnosticsMatchCheckAndLint(t *testing.T) {
 				want = append(want, m[1]+" "+m[6]+" "+strconv.Itoa(max(line-1, 0))+" "+strconv.Itoa(col))
 			}
 		}
-		s := &Server{svc: svc, docs: map[string]string{}, exited: make(chan struct{})}
+		s := &Server{svc: svc, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(true)
 		c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 		ctx := protocol.WithClient(context.Background(), c)
@@ -274,9 +274,8 @@ var genDocURI = rapid.SampledFrom([]uri.URI{"file:///a.memo", "file:///b%20c.mem
 // Diagnostics go to the URIs the client opened its documents under: the
 // client matches PublishDiagnosticsParams.uri against its documents.
 func TestDiagnosticsGoToOpenedURIs(t *testing.T) {
-	t.Skip(`diagnostics go to uri.File(path), not the document's URI; minimal input didOpen of "file:///d/../a.memo", published to "file:///a.memo"; an unsaved "untitled:Untitled-1" gets "file:///Untitled-1"`)
 	rapid.Check(t, func(r *rapid.T) {
-		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[string]string{}, exited: make(chan struct{})}
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 		ctx := protocol.WithClient(context.Background(), c)
 		opened := map[uri.URI]bool{}
@@ -292,6 +291,11 @@ func TestDiagnosticsGoToOpenedURIs(t *testing.T) {
 				r.Fatalf("diagnostics published to %s, opened %v", u, opened)
 			}
 		}
+		for u := range opened {
+			if _, ok := c.diags[u]; !ok {
+				r.Fatalf("no diagnostics published to %s", u)
+			}
+		}
 	})
 }
 
@@ -303,7 +307,7 @@ func FuzzDiagnosticRanges(f *testing.F) {
 	f.Add(team, true)
 	f.Add("-- store/properties --\nversion=1.0\nname=é😀\n-- a/pragmas --\nfilter=😀=\xff\n", false)
 	f.Fuzz(func(t *testing.T, text string, enc bool) {
-		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[string]string{}, exited: make(chan struct{})}
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(enc)
 		c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 		ctx := protocol.WithClient(context.Background(), c)
