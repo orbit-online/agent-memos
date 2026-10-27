@@ -12,17 +12,19 @@ import (
 
 // last tracks keys that don't repeat: the last line is used, earlier
 // ones are a duplicate-property problem and aren't checked. `@` keys
-// repeat, since no extension says otherwise.
+// repeat, since no extension says otherwise. A line counts once its key
+// reads, so a broken here-document still supersedes earlier lines.
 func (d *decoder) last(e *Entry, kvs []KV, repeats func(string) bool) []KV {
+	keyed := func(kv KV) bool { return kv.Err == "" || kv.Here }
 	lastAt := map[string]int{}
 	for i, kv := range kvs {
-		if kv.Err == "" && !ext(kv) && !repeats(kv.Key) {
+		if keyed(kv) && !ext(kv) && !repeats(kv.Key) {
 			lastAt[kv.Key] = i
 		}
 	}
 	var out []KV
 	for i, kv := range kvs {
-		if j, ok := lastAt[kv.Key]; ok && kv.Err == "" && j != i {
+		if j, ok := lastAt[kv.Key]; ok && keyed(kv) && j != i {
 			d.problem(PDuplicateProperty, e.Name, kv.Line, kv.Key+" is stated more than once")
 			continue
 		}

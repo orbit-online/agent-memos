@@ -189,6 +189,18 @@
   store_name: second
   problems: ["duplicate-property store/properties:3"]
 
+- rule: encodings/txtar#key-value/4
+  name: a broken later line still supersedes an earlier one
+  store: |
+    -- store/properties --
+    version=1.0
+    name=a
+    description=first
+    description=<<EOF
+  store_name: a
+  description: ""
+  problems: ["duplicate-property store/properties:4", "store store/properties:5"]
+
 - rule: encodings/txtar#storeproperties
   name: unknown store keys
   store: |
