@@ -45,7 +45,7 @@ replaces this list, so list the embedded stores you want to keep.
 Store order is the order of the `stores` list. An answer prints memos in store
 order where scopes and pragmas leave them unordered ([Order](spec/memo.md#order)).
 When several stores type an attribute name, the last of them in store order sets
-its type and injected values. When several stores document a name or a value,
+its type and its injected attributes. When several stores document a name or a value,
 the last of them sets its documentation, unless a later store types the name
 differently ([Merging stores](spec/memo.md#merging-stores)).
 

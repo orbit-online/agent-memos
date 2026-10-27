@@ -42,7 +42,7 @@ The answer opens with its report lines, or `OK` when there are none. Each
 `SCOPE:` line applies to the blocks below it.
 [Output](spec/memo.md#output) in the specification defines the answer.
 
-A malformed attribute is omitted and reported in a `MALFORMED:` line:
+A malformed attribute in N is omitted and reported in a `MALFORMED:` line:
 
 ```console
 $ memo get -- 'topic=go activity==coding'
@@ -63,8 +63,8 @@ activity # The kind of work done within a topic, named so it fits any topic
 doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
 ```
 
-With NAME it carries out the lookup `memo:list:N` and prints the values that
-filters name for NAME.
+With NAME it carries out the lookup `memo:list:N`, with N as NAME, and prints
+the values that filters name for NAME.
 
 ```console
 $ memo list -- activity
@@ -86,7 +86,7 @@ leaves out the names that the call injects, such as `date` and `path`.
 ## `memo check`
 
 `memo check` prints every problem of the config, the stores and their injected
-values, one per line. It exits 1 when there is one. Here `go.memo` imports the
+attributes, one per line. It exits 1 when there is one. Here `go.memo` imports the
 store `example/team`, which the config doesn't load. The file starts:
 
 ```
@@ -182,7 +182,7 @@ $ memo check --format=github
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
-| 1 | `check` found a problem, or `lint` a likely mistake. |
+| 1 | `check` found a problem, or `lint` a warning. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME that isn't an attribute name, or a `dump` of a store `memo` doesn't ship. |
 | 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
 

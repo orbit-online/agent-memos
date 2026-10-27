@@ -5,18 +5,18 @@ Every editor integration runs [`memo lsp`](cli.md#memo-lsp), by default as
 references and imports resolve across stores. For open store files, it
 provides:
 
-- a diagnostic for every [problem](problems.md) and likely mistake, updated
-  while the file is edited;
-- quick fixes that ignore a likely mistake on its line, in its memo or in the
-  file ([`memo lint`](cli.md#memo-lint));
+- a diagnostic for every [problem](problems.md) and warning, updated while the
+  file is edited;
+- quick fixes that ignore a warning on its line, in its memo or in the file
+  ([`memo lint`](cli.md#memo-lint));
 - completion of sections, keys, attribute names, values and memo references;
 - an outline of the store's sections and its memos, with their entries;
 - hover with the merged documentation of attribute names and values, and
   the answers of lookups;
-- go to definition from a memo reference (`before`, `after`, `alias/slug`)
+- go to definition from a memo reference (`before`, `after`, `ALIAS/SLUG`)
   to its memo, from an import to its store, from an attribute name to where
   the stores type it, from a value to where they document it, and from a
-  `memo:get:` lookup to the memos it covers;
+  `memo:get:` lookup to the memos that cover its notification;
 - references of an attribute name: every filter in the loaded stores that
   constrains it.
 

@@ -331,8 +331,8 @@ error: home: the home directory  can't expand ~
 
 ### `injected`
 
-An injected or static attribute is malformed: it doesn't fit the type of its
-attribute name. `memo` omits the attribute
+An injected attribute, from an injector or a static value, is malformed: it
+doesn't fit the type of its attribute name. `memo` omits the attribute
 ([Notifications](spec/memo.md#notifications)).
 
 ```
@@ -401,7 +401,7 @@ error: offline: example/go module: reason
 
 ## Warnings
 
-A warning is something in the stores that is valid but likely unintended.
+A **warning** is something in the stores that is valid but likely unintended.
 [`memo lint`](cli.md#memo-lint) prints each as `warning: NAME: DETAIL`. A
 `lint-ignore` comment ignores a warning that
 is intended ([`memo lint`](cli.md#memo-lint)). Most warnings are cases of

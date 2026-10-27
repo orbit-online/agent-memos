@@ -37,7 +37,7 @@ stores:
 ## Add a memo
 
 A memo consists of the entries `SLUG/pragmas` and `SLUG/instructions`. The
-pragmas hold the filters. A memo loads when any one of its filters covers the lookup.
+pragmas hold the filters. A memo loads when any one of its filters covers the notification of the lookup.
 
 ```
 -- errors/pragmas --
@@ -200,8 +200,8 @@ Run `make generate` after changing the OpenAPI spec.
 ## Check before committing
 
 Run `memo check` and `memo lint` before you commit a store. `memo check` prints
-the [problems](problems.md). `memo lint` prints the likely mistakes, those of
-the embedded stores included, so filter its output by the store name:
+the [problems](problems.md). `memo lint` prints the warnings, those of the
+embedded stores included, so filter its output by the store name:
 
 ```console
 $ memo check

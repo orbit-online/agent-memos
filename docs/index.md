@@ -29,10 +29,11 @@ Wrap errors with fmt.Errorf("...: %w", err).
 
 ## Lookups
 
-A **lookup** is the request an agent makes for memos. The agent passes the
-attributes of its work, a **notification**, and `memo` prints the memos whose
-filters cover them. An instruction writes the lookup as `memo:get:N`, with the
-notification as N, and `memo get` carries it out:
+A **lookup** is a request an agent makes to `memo`: for the memos of its work,
+or for the attribute names and values it can pass. For memos, the agent passes
+the attributes of its work, a **notification**, and `memo` prints the memos
+whose filters cover the notification. An instruction writes the lookup as
+`memo:get:N`, with the notification as N, and `memo get` carries it out:
 
 ```console
 $ memo get -- 'topic=go activity=coding'
