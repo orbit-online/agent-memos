@@ -3,11 +3,13 @@ package store_test
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"slices"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/txtar"
 )
@@ -19,6 +21,9 @@ type setCase struct {
 	Memos    []string
 	Edges    []string
 	Problems []string
+	Injected []string
+	Types    map[string]string
+	Skip     string
 }
 
 func TestConformance(t *testing.T) {
@@ -32,6 +37,9 @@ func TestConformance(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {
+			if c.Skip != "" {
+				t.Skip(c.Skip)
+			}
 			var stores []*store.Store
 			var problems []store.Problem
 			for i, file := range c.Stores {
@@ -39,9 +47,28 @@ func TestConformance(t *testing.T) {
 				problems = append(problems, ps...)
 				if s != nil {
 					stores = append(stores, s)
+					if len(s.Injectors) > 0 && runtime.GOOS == "windows" {
+						t.Skip("scripts are shell scripts")
+					}
 				}
 			}
 			set := store.Load(stores, problems)
+			if c.Injected != nil {
+				env := set.Env(ql.NewEnv(ql.DefaultTypes, "/home/u"))
+				call := env.Read(nil, set.Inject(store.Caller{Transport: "cli"}), nil)
+				got := []string{}
+				for _, a := range call.Notification.Attrs() {
+					got = append(got, a.String())
+				}
+				if !slices.Equal(got, c.Injected) {
+					t.Errorf("injected %q, want %q", got, c.Injected)
+				}
+			}
+			for name, want := range c.Types {
+				if got := set.Types(name).String(); got != want {
+					t.Errorf("type of %s %s, want %s", name, got, want)
+				}
+			}
 			label := func(e *store.Entry) string { return e.Store.Label() + " " + e.Memo.Slug }
 			var memos, edges, names []string
 			for _, e := range set.Memos {

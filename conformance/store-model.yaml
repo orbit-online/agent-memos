@@ -6,6 +6,14 @@
 #   memos      present memos in store order, "STORE SLUG"
 #   edges      "STORE SLUG -> STORE SLUG": a memo ordered before another
 #   problems   problem names, in any order
+#   injected   the attributes of the notification of a call that passes
+#              no attribute, written, in order: the injected attributes
+#              of the last claimants, static values and injectors
+#   types      per attribute name, its type
+#
+# Optional: `skip`, with a reason, skips a case the implementation
+# doesn't pass yet. A case whose stores have injectors is skipped on
+# Windows, since their scripts are shell scripts.
 
 - rule: memo#name
   name: a second store with the same name is omitted
@@ -105,7 +113,7 @@
   memos: ["store-1 a", "store-1 b"]
   problems: [cycle]
 
-- rule: memo#linting/9
+- rule: memo#pragmas/2
   name: a memo placed before itself isn't a cycle
   stores:
   - |
@@ -118,7 +126,7 @@
     one
   problems: []
 
-- rule: memo#order-procedure
+- rule: memo#pragmas/2
   name: a cycle takes two memos placed before each other
   stores:
   - |
@@ -284,3 +292,346 @@
     priority=number
   memos: ["store-1 a"]
   problems: [pragmas]
+
+- rule: memo#merging-stores/2
+  name: the last claimant in store order injects its static values
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    os=string
+    -- store/values/static --
+    os=linux
+    os=unix
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    os=string
+    -- store/values/static --
+    os=darwin
+  injected: ["os=darwin"]
+  types: {os: string}
+  problems: []
+
+- rule: memo#merging-stores/2
+  name: a last claimant without a value leaves the name without one
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    os=string
+    n=number
+    -- store/values/static --
+    os=linux
+    n=1
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    os=string
+  injected: ["n=1"]
+  types: {os: string, n: number}
+  problems: []
+
+- rule: memo#merging-stores/2
+  name: the type of a name is the last claimant's
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    n=number
+    v=string
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    n=version
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-3
+    -- store/types --
+    v=path
+  types: {n: version, v: path}
+  problems: [retyped, retyped]
+
+- rule: memo#merging-stores/1
+  name: a store that injects a name it doesn't type doesn't claim it
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    os=string
+    -- store/values/static --
+    os=linux
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/values/static --
+    os=darwin
+  injected: ["os=linux"]
+  problems: [untyped]
+
+- rule: memo#merging-stores/1
+  name: documenting a name doesn't claim it
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    n=number
+    -- store/values/static --
+    n=1
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/docs --
+    n=2 # Two
+  injected: ["n=1"]
+  types: {n: number}
+  problems: []
+
+- rule: memo#merging-stores/2
+  name: the last claimant's injector replaces earlier stores' values
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    model=string
+    -- store/values/static --
+    model=a
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    model=string
+    -- store/values/dynamic --
+    default=x
+    -- store/bin/x --
+    #!/bin/sh
+    echo model=b
+  injected: ["model=b"]
+  problems: []
+
+- rule: memo#merging-stores/2
+  name: a failed injector of the last claimant leaves the name without a value
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    model=string
+    -- store/values/static --
+    model=a
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    model=string
+    -- store/values/dynamic --
+    default=x
+    -- store/bin/x --
+    #!/bin/sh
+    echo model=b
+    exit 3
+  injected: []
+  problems: [injector]
+
+- rule: memo#merging-stores/5
+  name: a retype ignores the earlier stores' documentation of values
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    priority=string
+    -- store/docs --
+    priority=3 # Three, as text
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    priority=number
+    -- store/docs --
+    priority=3 # Three
+  problems: [retyped]
+
+- rule: memo#merging-stores/6
+  name: the same type again isn't retyped
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    n=number
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    n=number
+  problems: []
+
+- rule: memo#merging-stores/6
+  name: the same documentation again isn't redocumented
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    topic=string
+    -- store/docs --
+    topic # What the work is about
+    topic=go # Go
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    topic=string
+    -- store/docs --
+    topic # What the work is about
+    topic=go # Go
+  problems: []
+
+- rule: memo#merging-stores/6
+  name: a name documented differently by the next claimant is redocumented
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    topic=string
+    -- store/docs --
+    topic # What it's about
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/types --
+    topic=string
+    -- store/docs --
+    topic # What the work is about
+  problems: [redocumented]
+
+- rule: memo#pragmas/2
+  name: an omitted memo is in no cycle
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- a/pragmas --
+    before=b
+    -- a/instructions --
+    one
+    -- b/pragmas --
+    sort=1
+    before=a
+    -- b/instructions --
+    two
+  memos: ["store-1 a"]
+  edges: []
+  problems: [pragmas]
+
+- rule: memo#absent-memos
+  name: an absent memo is checked for problems
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    n=number
+    -- a/pragmas --
+    state=disabled
+    filter=n=high
+    -- a/instructions --
+    one
+  memos: []
+  problems: [pragmas]
+
+- rule: memo#store-problems
+  name: a store omitted as a whole can't be imported
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/imports --
+    import=team.memo
+  - |
+    -- store/properties --
+    version=9.0
+    name=team.memo
+  problems: [import, version]
+
+- rule: encodings/txtar#memo-references
+  name: an alias with a slash ends at the last slash
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=team.memo
+    -- errors/instructions --
+    errors
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-2
+    -- store/imports --
+    company/team=team.memo
+    -- a/pragmas --
+    after=company/team/errors
+    -- a/instructions --
+    one
+  memos: ["team.memo errors", "store-2 a"]
+  edges: ["team.memo errors -> store-2 a"]
+  problems: []
+
+- rule: memo#memo-references
+  name: a reference to a missing memo is valid
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/imports --
+    import=team.memo
+    -- a/pragmas --
+    before=nope
+    after=team/nope
+    -- a/instructions --
+    one
+  - |
+    -- store/properties --
+    version=1.0
+    name=team.memo
+  memos: ["store-1 a"]
+  edges: []
+  problems: []
