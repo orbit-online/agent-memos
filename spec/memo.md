@@ -227,8 +227,8 @@ directory: `~/src` becomes `/home/u/src`, and `~` becomes `/home/u`. When the
 implementation finds no home directory, or one that doesn't start with `/` or
 doesn't have the form of the `path` type, a call with a `path` value starting
 with `~` has the problem `home`. In such a call, a filter with a `path` value
-starting with `~` covers and overlaps no notification. A notification attribute
-with such a value is malformed ([Notifications 3](#notifications)).
+starting with `~` covers and overlaps no notification, and a filter that
+constrains `path` covers no single-valued notification with such an attribute.
 
 Two `path` values are equal when their bytes are.
 
