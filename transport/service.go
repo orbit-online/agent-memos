@@ -180,7 +180,7 @@ func (f Format) lines(level string, ps []store.Problem) []byte {
 		var props []string
 		if p.Source != "" {
 			props = append(props, "file="+ghProperty(p.Source))
-			if p.Line > 0 {
+			if p.Located() {
 				props = append(props, fmt.Sprintf("line=%d", p.Line))
 			}
 			if p.Col > 0 {

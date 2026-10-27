@@ -247,7 +247,6 @@ func TestGitHubMatchesText(t *testing.T) {
 // The plain report shows the line of every problem the github report
 // locates on one.
 func TestGitHubLinesInText(t *testing.T) {
-	t.Skip("a located problem without an entry or property in its detail (version, import, cycle, duplicate-store, bom) has line= in the github report but no line in the plain one; minimal: one store with version=9.0")
 	rapid.Check(t, func(r *rapid.T) { checkGitHub(r, probService(r), true) })
 }
 

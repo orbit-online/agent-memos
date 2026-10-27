@@ -167,6 +167,6 @@ func (set *Set) findCycles() {
 		for i, e := range c {
 			parts[i] = e.Store.Label() + " " + e.Memo.Slug
 		}
-		set.problem(Problem{Name: PCycle, Source: c[0].Store.Source, Loc: c[0].Memo.Loc, Msg: strings.Join(parts, ", ")})
+		set.problem(Problem{Name: PCycle, Source: c[0].Store.Source, Store: c[0].Store.Label(), Loc: c[0].Memo.Loc, Msg: strings.Join(parts, ", ")})
 	}
 }

@@ -63,7 +63,7 @@ func (d *decoder) decode(src []byte) *store.Store {
 		d.problem(store.PVersion, "", 0, "no store/properties section")
 		return nil
 	}
-	d.s.Loc = store.Loc{Line: st.Line}
+	d.s.Loc = store.Loc{Entry: st.Name, Line: st.Line}
 	named, versioned := d.properties(st)
 	if versioned {
 		// Versions 1 applies whatever the name.

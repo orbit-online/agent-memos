@@ -385,7 +385,7 @@
     b
   lookup: "memo:get:topic=x"
   answer: |
-    BROKEN: cycle: store-1 a, store-1 b
+    BROKEN: cycle: store-1 a/pragmas:4: store-1 a, store-1 b
 
     SCOPE: topic=x
     a

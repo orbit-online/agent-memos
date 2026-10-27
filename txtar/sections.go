@@ -313,7 +313,7 @@ func (d *decoder) memos(entries map[string]*Entry) {
 		m := &store.Memo{Slug: slug}
 		for _, sec := range []string{"pragmas", "annotations", "instructions"} {
 			if e, has := entries[slug+"/"+sec]; has && (m.Loc.Line == 0 || e.Line < m.Loc.Line) {
-				m.Loc = store.Loc{Line: e.Line}
+				m.Loc = store.Loc{Entry: e.Name, Line: e.Line}
 			}
 		}
 		ok := true

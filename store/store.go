@@ -179,23 +179,32 @@ type Problem struct {
 	Msg string
 }
 
+// Located reports whether the problem is on a line of its source. Its
+// detail shows the line exactly then, as a report's location does.
+func (p Problem) Located() bool { return p.Source != "" && p.Line > 0 }
+
 // Detail names the store, then the entry and where in it, then what is
-// wrong. The line follows the entry, or Where when there is no entry.
+// wrong. The line follows the entry, else Where, else the store.
 func (p Problem) Detail() string {
 	var parts []string
-	if p.Store != "" {
-		parts = append(parts, p.Store)
-	}
 	line := ""
-	if p.Line > 0 {
+	if p.Located() {
 		line = ":" + strconv.Itoa(p.Line)
 	}
-	if p.Entry != "" {
-		parts = append(parts, p.Entry+line)
+	at := func(s string) {
+		parts = append(parts, s+line)
 		line = ""
 	}
+	if p.Entry != "" {
+		at(p.Entry)
+	}
 	if p.Where != "" {
-		parts = append(parts, p.Where+line)
+		at(p.Where)
+	}
+	if p.Store != "" {
+		parts = append([]string{p.Store + line}, parts...)
+	} else if line != "" {
+		parts = append([]string{p.Source + line}, parts...)
 	}
 	d := strings.Join(parts, " ")
 	if p.Msg != "" && d != "" {
