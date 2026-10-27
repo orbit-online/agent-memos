@@ -70,11 +70,19 @@ func (a *answer) bytes() []byte {
 
 func newAnswer(c Call) *answer {
 	a := &answer{c: c}
-	for _, p := range c.Set.Problems {
+	for _, p := range append(slices.Clone(c.Set.Problems), CallProblems(c)...) {
 		a.problem(p.Name, p.Detail())
 	}
+	return a
+}
+
+// CallProblems are the problems of a call beyond its stores': each
+// malformed injected or static value (`injected`), and a `~` the home
+// directory can't expand (`home`).
+func CallProblems(c Call) []store.Problem {
+	var ps []store.Problem
 	for _, at := range c.Read.Injected {
-		a.problem(PInjected, strings.TrimPrefix(at.Store+" "+at.Raw(), " "))
+		ps = append(ps, store.Problem{Name: PInjected, Msg: strings.TrimPrefix(at.Store+" "+at.Raw(), " ")})
 	}
 	home := c.Read.Home
 	if !c.Env.HomeOK() {
@@ -87,9 +95,9 @@ func newAnswer(c Call) *answer {
 		}
 	}
 	if home {
-		a.problem(PHome, "the home directory "+c.Env.Home+" can't expand ~")
+		ps = append(ps, store.Problem{Name: PHome, Msg: "the home directory " + c.Env.Home + " can't expand ~"})
 	}
-	return a
+	return ps
 }
 
 // normalize is Layout 2: carriage returns before line feeds removed,

@@ -355,7 +355,6 @@ func TestReportLinesOrdered(t *testing.T) {
 // check that passes means answers without BROKEN lines (Reports 3), the
 // `overlaps` give-up aside.
 func TestCheckReportsWhatAnswersReport(t *testing.T) {
-	t.Skip("memo check doesn't report `injected` (a malformed injected or static value) or `home`, which every answer reports; minimal: types n=number, static n=abc")
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
 		report, _ := svc.Check(Text)

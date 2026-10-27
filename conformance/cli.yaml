@@ -251,6 +251,21 @@
     error: pragmas: a.memo a/pragmas:5: filter: unknown operator <> at byte 6
   exit: 1
 
+- name: check reports a static value that doesn't fit its type
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/types --
+      n=number
+      -- store/values/static --
+      n=abc
+  args: [check, --store=a.memo]
+  stdout: |
+    error: injected: a.memo n=abc
+  exit: 1
+
 - name: lint reports likely mistakes
   files:
     a.memo: |

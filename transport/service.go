@@ -148,12 +148,13 @@ func CheckName(name string) error {
 	return nil
 }
 
-// Check returns the problems of the stores and their injectors, one per
-// line, and whether there are none.
+// Check returns the problems of the stores and their injectors, and those
+// every answer of a call reports (output.CallProblems), one per line, and
+// whether there are none.
 func (s Service) Check(format Format) (report []byte, ok bool) {
-	l := s.load()
-	l.set.Inject(s.Caller)
-	return format.lines("error", l.set.Problems), len(l.set.Problems) == 0
+	c := s.call(nil)
+	ps := append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
+	return format.lines("error", ps), len(ps) == 0
 }
 
 // Lint returns the likely mistakes in the stores, one per line, and
