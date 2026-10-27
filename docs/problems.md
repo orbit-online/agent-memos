@@ -368,8 +368,8 @@ BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
 ### `config`
 
 The config file can't be read or parsed, has an unknown key or a malformed glob,
-or has an entry starting with `~` while there is no home directory. `memo` loads
-no store ([Config](config.md)).
+or has an entry `~` or one starting with `~/` while there is no home directory.
+`memo` loads no store ([Config](config.md)).
 
 Here the key `stores` is misspelt:
 

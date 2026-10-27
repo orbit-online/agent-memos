@@ -97,8 +97,8 @@ its type and its injected attributes. When several stores document a name or a v
 the last of them sets its documentation, unless a later store types the name
 differently ([Merging stores](spec/memo.md#merging-stores)). A store that types a
 name differently from the previous store that types it is the problem
-[`retyped`](problems.md#retyped), and documentation that differs from that of an
-earlier store is the problem [`redocumented`](problems.md#redocumented).
+[`retyped`](problems.md#retyped), and documentation that differs from the
+documentation it replaces is the problem [`redocumented`](problems.md#redocumented).
 
 ## `--store`
 
@@ -113,6 +113,6 @@ $ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
 ## Problems with the config
 
 A config file that `memo` can't read or parse, that has an unknown key or a
-malformed glob, or that has an entry starting with `~` while there is no home
-directory, is the problem [`config`](problems.md#config). `memo` then loads no
-store.
+malformed glob, or that has an entry `~` or one starting with `~/` while there
+is no home directory, is the problem [`config`](problems.md#config). `memo` then
+loads no store.

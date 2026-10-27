@@ -36,7 +36,7 @@ var (
 	problemDocs = map[string]string{
 		"blank-line":              "A blank line in a key-value section.",
 		"bom":                     "The file starts with a byte order mark.",
-		"config":                  "The config file can't be read or parsed, has an unknown key or a malformed glob,\nor has an entry starting with `~` while there is no home directory. `memo` loads\nno store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).",
+		"config":                  "The config file can't be read or parsed, has an unknown key or a malformed glob,\nor has an entry `~` or one starting with `~/` while there is no home directory.\n`memo` loads no store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).",
 		"cycle":                   "A cycle ([Pragmas 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)).",
 		"dangling-reference":      "A memo's `before` or `after` pragma names a memo that doesn't exist.",
 		"duplicate-entry":         "An entry name appears more than once.",
