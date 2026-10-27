@@ -112,6 +112,10 @@ func TestStatic(t *testing.T) {
 func TestInjectEnvironment(t *testing.T) {
 	s := script(t, `echo "t=$MEMO_TRANSPORT"; echo "m=${MEMO_MCP_META-unset}"; echo "b=$MEMO_BIN"; echo "x=$1"; test -x "$MEMO_BIN/x" && echo e=executable; read -r in; echo "i=$in"; echo "d=$PWD"`,
 		"t", "string", "m", "string", "b", "string", "x", "string", "e", "string", "i", "string", "d", "string")
+	// None is inherited from memo's own environment.
+	t.Setenv("MEMO_MCP_META", "inherited")
+	t.Setenv("MEMO_TRANSPORT", "inherited")
+	t.Setenv("MEMO_BIN", "inherited")
 	wd, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)

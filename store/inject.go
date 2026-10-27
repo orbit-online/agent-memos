@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -137,7 +138,7 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), InjectTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, prog, argv[1:]...)
-	cmd.Env = append(os.Environ(), "MEMO_TRANSPORT="+c.Transport, "MEMO_BIN="+bin)
+	cmd.Env = append(environ(), "MEMO_TRANSPORT="+c.Transport, "MEMO_BIN="+bin)
 	if c.MCPMeta != "" {
 		cmd.Env = append(cmd.Env, "MEMO_MCP_META="+c.MCPMeta)
 	}
@@ -155,6 +156,22 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 		err = errors.New("can't start: " + err.Error())
 	}
 	return out.Bytes(), errOut.Bytes(), err
+}
+
+// environ is the environment of memo without the variables a call adds
+// to an injector's (Injectors 2), so that none is inherited.
+func environ() []string {
+	var env []string
+	for _, kv := range os.Environ() {
+		name, _, _ := strings.Cut(kv, "=")
+		if !slices.ContainsFunc([]string{"MEMO_TRANSPORT", "MEMO_MCP_META", "MEMO_BIN"}, func(v string) bool {
+			// Windows ignores the case of variable names.
+			return name == v || runtime.GOOS == "windows" && strings.EqualFold(name, v)
+		}) {
+			env = append(env, kv)
+		}
+	}
+	return env
 }
 
 // lines splits output at its line endings.
