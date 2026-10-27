@@ -247,12 +247,11 @@
   covers: true
   overlaps: true
 - rule: memo#path
-  name: unknown home makes a tilde path malformed
+  name: unknown home omits a tilde path
   types: {path: path}
   notification: "path=~/src topic=a"
   home: ""
-  attrs: ["topic=a"]
-  malformed: ["home: path=~/src"]
+  attrs: ["topic=a"] # the tilde path is omitted without a report
   home_problem: true
 - rule: memo#path
   name: tilde is literal in strings
@@ -273,8 +272,7 @@
   types: {path: path}
   home: "home/u"
   notification: "path=~ topic=a"
-  attrs: ["topic=a"]
-  malformed: ["home: path=~"]
+  attrs: ["topic=a"] # the tilde path is omitted without a report
   home_problem: true
 - rule: memo#path
   name: a home directory without the form of a path is the problem home
@@ -629,6 +627,15 @@
   attrs: ['topic=\=a']
   malformed: []
 
+- rule: memo#merging-stores/4
+  name: an omitted tilde path still replaces injected
+  types: {path: path}
+  home: ""
+  notification: "path=~/src"
+  injected: ["path=/work"]
+  attrs: [] # omitted without a report, and it replaces
+  malformed: []
+  home_problem: true
 - rule: memo#merging-stores/4
   name: a malformed explicit attribute without = doesn't replace
   notification: "topic!=a"

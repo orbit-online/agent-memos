@@ -70,7 +70,8 @@ const (
 	TypeMismatch
 	Mistyped // the type of the attribute name is omitted
 	// Home: a `path` value starting with `~` and no usable home
-	// directory.
+	// directory. Read omits such an attribute without reporting it: the
+	// problem `home` gives the cause.
 	Home
 )
 
@@ -91,8 +92,6 @@ func (m Malformed) ReasonText() string {
 		return "syntax"
 	case Mistyped:
 		return "mistyped"
-	case Home:
-		return "home"
 	}
 	return "type " + m.Type.String()
 }
@@ -111,7 +110,9 @@ type Call struct {
 // Read reads the written notification of a call and merges the injected
 // attributes into it. transmits reports which bytes the call's transport
 // can transmit; nil means all. Attributes with an omitted name are left
-// out: injected ones silently, explicit ones as malformed.
+// out: injected ones silently, explicit ones as malformed. An explicit
+// `~` path without a home directory is left out silently, and still
+// replaces the injected attributes of its name.
 func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool) Call {
 	call := Call{InjectedNames: map[string]bool{}}
 	var explicit []Attr
@@ -128,6 +129,9 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		case ok:
 			explicit = append(explicit, a)
 			replaced[a.Name] = true
+			continue
+		case m.Reason == Home:
+			replaced[m.Name] = true
 			continue
 		case m.Name != "" && strings.HasPrefix(text(n.Kid(KOp)), "="):
 			replaced[m.Name] = true // Merging stores 4
