@@ -357,6 +357,28 @@ warning: undocumented: memo/facets facets:12: no loaded store documents topic=me
 
 Each line is `warning: NAME: DETAIL`. [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and
 [txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting) list the cases.
+
+A comment in the store ignores a warning you mean, by its NAME:
+
+```
+# lint-ignore-file bom
+\-- store/docs --
+# lint-ignore unused-documentation
+topic # What the work is about
+\-- go-errors/pragmas --
+# lint-ignore-memo undocumented,no-filter
+```
+
+- `# lint-ignore NAME` in a key-value section or `store/docs` ignores NAME
+  on the next line that isn't a comment.
+- `# lint-ignore-memo NAME` in a memo's `pragmas` or `annotations` ignores
+  NAME in the whole memo.
+- `# lint-ignore-file NAME` before the first entry ignores NAME in the whole
+  file.
+
+Separate several names with commas. Problems can't be ignored. A name that
+ignores no warning, or that names none, is the warning `unused-ignore`, which
+only `lint-ignore-file` ignores.
 -- cli.memo-mcp/pragmas --
 filter=doc=cli/memo-mcp
 -- cli.memo-mcp/instructions --
@@ -535,7 +557,8 @@ references and imports resolve across stores. For open store files, it
 provides:
 
 - a diagnostic for every [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) and likely mistake, as you
-  type;
+  type, with quick fixes that ignore a likely mistake on its line, in its
+  memo or in the file ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint));
 - completion of sections, keys, attribute names, values and memo references;
 - an outline of the store's sections and its memos, with their entries;
 - hover with the merged documentation of attribute names and values, and
