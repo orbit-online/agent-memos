@@ -281,7 +281,7 @@ func compareComponent(a, b string) int {
 func Fits(t Type, s string) bool {
 	switch t {
 	case String, Version:
-		return s != "" // the empty value is a syntax problem
+		return true // an empty value only comes from a value source
 	case Path:
 		return IsPathForm(s)
 	case Boolean:

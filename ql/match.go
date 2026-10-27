@@ -432,16 +432,6 @@ func pathForm() *nfa {
 	return n
 }
 
-// nonEmpty accepts every non-empty string.
-func nonEmpty() *nfa {
-	n := &nfa{}
-	s, a := n.state(), n.state()
-	n.add(s, anyB(a))
-	n.add(a, anyB(a))
-	n.accept = a
-	return n
-}
-
 // union returns an NFA accepting what any of ns accepts.
 func union(ns []*nfa) *nfa {
 	u := &nfa{}
@@ -509,8 +499,6 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 	}
 	if t == Path {
 		pos = append(pos, pathForm())
-	} else {
-		pos = append(pos, nonEmpty())
 	}
 	alpha := alphabet(append(append([]*nfa(nil), pos...), neg...))
 	sorted := func(set map[int]bool) []int {

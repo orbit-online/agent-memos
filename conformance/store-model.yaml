@@ -430,6 +430,28 @@
   types: {n: number}
   problems: []
 
+- rule: memo#string
+  name: empty static and injected values fit string and version
+  stores:
+  - |
+    -- store/properties --
+    version=1.0
+    name=store-1
+    -- store/types --
+    a=string
+    b=string
+    v=version
+    -- store/values/static --
+    a=
+    v=
+    -- store/values/dynamic --
+    default=x
+    -- store/bin/x --
+    #!/bin/sh
+    echo b=
+  injected: ["a=", "v=", "b="]
+  problems: []
+
 - rule: memo#merging-stores/2
   name: the last claimant's injector replaces earlier stores' values
   stores:

@@ -757,6 +757,24 @@
     SCOPE: topic=a
     x
 
+- rule: memo#string
+  name: an empty injected value satisfies a not-equals constraint
+  stores:
+  - |
+    -- store/types --
+    a=string
+    -- m/pragmas --
+    filter=a!=x
+    -- m/instructions --
+    x
+  lookup: "memo:get:topic=y"
+  injected: ["a="]
+  answer: |
+    OK
+
+    SCOPE: general
+    x
+
 - rule: memo#listings/2
   name: a list of an omitted name has only its report lines
   stores:

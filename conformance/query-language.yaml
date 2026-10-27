@@ -594,6 +594,12 @@
   notification: "path=/ab/c"
   covers: false
   overlaps: false
+- rule: memo#overlaps/1
+  name: a completion may add an empty string value
+  filter: "topic!=?*"
+  notification: "activity=x"
+  covers: false
+  overlaps: true
 - rule: memo#string
   name: string star crosses slashes
   filter: "topic=a*"
