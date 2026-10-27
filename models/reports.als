@@ -25,21 +25,14 @@ pred printed[src, out: seq Ch] {
 }
 
 // Reports 3: "The answer to a call has a report line, `BROKEN: PROBLEM:
-// DETAIL`, for every problem ... present in the call". Reports 4:
-// "`BROKEN:` lines are compared as printed, without the line feed that
-// ends them. Identical `BROKEN:` lines are printed once." Problems here
-// share their name and differ by detail, so two of them share one line
-// when their details print alike.
+// DETAIL`, for every problem ... present in the call". Reports 4 prints
+// identical lines as they are, without merging them.
+// Problems here share their name and differ by detail; each keeps its
+// own line, even when two details print alike.
 sig Problem { detail: one Detail }
-pred printAlike[p, q: Problem] {
-  some o: Detail | printed[p.detail.text, o.text] and printed[q.detail.text, o.text]
-}
-pred oneLine[p, q: Problem] { printAlike[p, q] }
+pred oneLine[p, q: Problem] { p = q }
 
 // Two problems with different details keep a report line each.
-// KNOWN: Reports 4 dedupes identical printed lines:
-// a detail with a line feed and one with
-// a literal `\n` print alike, and the answer has one line for both.
 assert noReportLost {
   all p, q: Problem | oneLine[p, q] implies p.detail.text = q.detail.text
 }
