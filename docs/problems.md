@@ -46,7 +46,7 @@ With `go-old.memo` and `go.memo` both named `example/go`:
 
 ```console
 $ memo check --store=go-old.memo --store=go.memo
-error: duplicate-store: go.memo store/properties:1: store example/go is loaded twice
+error: duplicate-store: go-old.memo store/properties:1: store example/go is loaded again later
 ```
 
 ### `pragmas`
