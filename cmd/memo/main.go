@@ -46,6 +46,9 @@ Options:
   --format=FMT     text, or github for GitHub Actions [default: text]
   -h --help        Show this help
   --version        Show memo's version
+
+New to memo? An agent can set it up with you: have it run
+memo get -- 'doc=setup/setting-up-memo' and follow the answer.
 `
 
 // version is set at release builds (-X main.version=...).

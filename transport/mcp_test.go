@@ -28,6 +28,9 @@ func TestMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cs.Close()
+	if got := cs.InitializeResult().Instructions; !strings.Contains(got, "topic=memo") {
+		t.Errorf("instructions %q, want them to start on topic=memo", got)
+	}
 	for _, c := range []struct {
 		tool string
 		args map[string]any

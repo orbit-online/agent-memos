@@ -62,6 +62,8 @@ read answers and how to look up the memos for its work.
 ## Where to go next
 
 1. [Install](install.md) `memo`.
+   An agent can take you through the rest: [Setting up memo](setup.md) is
+   written for it.
 2. [Configure](config.md) the stores it loads.
 3. [Write a store](writing-stores.md).
 4. Connect an agent through the [command line](cli.md) or [MCP](mcp.md).

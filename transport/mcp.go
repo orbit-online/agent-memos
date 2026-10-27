@@ -76,12 +76,17 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 // stores on every call, so edits show up without a restart.
 // JSON strings carry only UTF-8, which txtar stores and the calls they
 // arrive in already are, so no byte of an answer is changed.
+// mcpInstructions start an agent on memo; embed:interface's memos then
+// say how lookups map to these tools.
+const mcpInstructions = "Before anything else, call the get tool with the notification topic=memo and follow what it returns. " +
+	"To set memo up with the user for the first time, call get with doc=setup/setting-up-memo."
+
 func NewMCP(svc Service) *mcp.Server {
 	version := "devel"
 	if bi, ok := debug.ReadBuildInfo(); ok {
 		version = bi.Main.Version
 	}
-	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Version: version}, nil)
+	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Version: version}, &mcp.ServerOptions{Instructions: mcpInstructions})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get",
 		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N.",

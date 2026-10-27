@@ -36,6 +36,7 @@ writeText "mkdocs.yml" (
     nav = [
       { "What agent-memos is" = "index.md"; }
       { Installing = "install.md"; }
+      { "Setting up with an agent" = "setup.md"; }
       { Config = "config.md"; }
       { "Command line" = "cli.md"; }
       { "Embedded stores" = "stores.md"; }

@@ -21,6 +21,9 @@ Register `memo` with the argument `mcp` as a stdio server. This entry is in the
 The `--config` argument is optional. Through MCP, `embed:core` injects no
 `path`. `embed:agent` injects `transport=mcp`.
 
+The server's instructions tell the agent to start with the lookup
+`memo:get:topic=memo`, and where to find [Setting up memo](setup.md).
+
 ## Lookups
 
 ### `get`
