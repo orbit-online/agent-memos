@@ -35,7 +35,9 @@ Commands:
   list   Attribute names, or the values of NAME, as ` + "`memo:list[:N]`" + `
   check  Report the stores' problems; exit 1 when there are any
   lint   Report likely mistakes in the stores; exit 1 when there are any
-  mcp    Serve get and list as MCP tools over stdio
+  mcp    Serve get and list as MCP tools over stdio, with show, write_memo,
+         delete_memo and set_store, which edit the store files but never
+         their injectors or scripts
   lsp    Serve a language server for txtar stores over stdio
   dump   Print the embedded store STORE, written embed:NAME, as its txtar
          file: the start of a copy that replaces it in the config

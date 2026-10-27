@@ -16,6 +16,41 @@ type listInput struct {
 	Name string `json:"name,omitempty" jsonschema:"N of the lookup memo:list:N; leave it out for memo:list"`
 }
 
+type showInput struct {
+	Store string `json:"store" jsonschema:"the store: its name, or its path as the config or --store names it, embed:NAME for one memo ships"`
+	Memo  string `json:"memo,omitempty" jsonschema:"a memo's slug, to show that memo; leave it out for the store's sections and its memos' slugs"`
+}
+
+type writeMemoInput struct {
+	Store        string `json:"store" jsonschema:"the store: its name, or its path as the config or --store names it"`
+	Memo         string `json:"memo" jsonschema:"the memo's slug"`
+	Pragmas      []Item `json:"pragmas,omitempty" jsonschema:"the pragmas lines in order: keys filter, before, after, state, and @ extension properties; leave it out for none"`
+	Annotations  []Item `json:"annotations,omitempty" jsonschema:"the annotations lines in order: keys rationale and @ extension properties; leave it out for none"`
+	Instructions string `json:"instructions" jsonschema:"the instructions; leading and trailing blank lines are dropped"`
+	Hash         string `json:"hash,omitempty" jsonschema:"the hash show gave; the edit is refused when the file changed since"`
+}
+
+type deleteMemoInput struct {
+	Store string `json:"store" jsonschema:"the store: its name, or its path as the config or --store names it"`
+	Memo  string `json:"memo" jsonschema:"the memo's slug"`
+	Hash  string `json:"hash,omitempty" jsonschema:"the hash show gave; the edit is refused when the file changed since"`
+}
+
+type setStoreInput struct {
+	Store      string     `json:"store" jsonschema:"the store: its name, or its path as the config or --store names it"`
+	Properties *[]Item    `json:"properties,omitempty" jsonschema:"store/properties: version, name, description and @ extension properties"`
+	Imports    *[]Item    `json:"imports,omitempty" jsonschema:"store/imports: import=NAME, or ALIAS=NAME"`
+	Types      *[]Item    `json:"types,omitempty" jsonschema:"store/types: an attribute name and its type"`
+	Docs       *[]DocItem `json:"docs,omitempty" jsonschema:"store/docs: an attribute name or attribute, and its documentation"`
+	Static     *[]Item    `json:"static,omitempty" jsonschema:"store/values/static: an attribute name and its value"`
+	Hash       string     `json:"hash,omitempty" jsonschema:"the hash show gave; the edit is refused when the file changed since"`
+}
+
+// written is the result of an edit.
+type written struct {
+	Hash string `json:"hash" jsonschema:"SHA-256 of the file as written, for the next edit"`
+}
+
 func text(b []byte) *mcp.CallToolResult {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}
 }
@@ -33,8 +68,10 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	return svc
 }
 
-// NewMCP returns an MCP server with the tools get and list over svc. It
-// loads the stores on every call, so edits show up without a restart.
+// NewMCP returns an MCP server with the tools get and list over svc,
+// and show, write_memo, delete_memo and set_store, which edit its store
+// files but never their injectors or scripts (see Locked). It loads the
+// stores on every call, so edits show up without a restart.
 // JSON strings carry only UTF-8, which txtar stores and the calls they
 // arrive in already are, so no byte of an answer is changed.
 func NewMCP(svc Service) *mcp.Server {
@@ -57,6 +94,35 @@ func NewMCP(svc Service) *mcp.Server {
 			return nil, nil, err
 		}
 		return text(mcpCall(svc, req).List(in.Name)), nil, nil
+	})
+	edits := "Every edit keeps the rest of the file byte for byte, is refused when the stores would have problems they didn't have, and never changes store/values/dynamic or store/bin/: no edit makes memo run something else."
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "show",
+		Description: "Shows a store's sections an edit may change, with its memos' slugs, or one memo: its pragmas, annotations and instructions. Items are the lines that read; comments and broken lines are left out and edits keep them. The hash is for the next edit.",
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in showInput) (*mcp.CallToolResult, Shown, error) {
+		sh, err := svc.Show(in.Store, in.Memo)
+		return nil, sh, err
+	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "write_memo",
+		Description: "Creates or replaces a memo of a store file: its pragmas, annotations and instructions, as show gives them. A new memo goes last. Lines that stay keep their bytes. " + edits,
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in writeMemoInput) (*mcp.CallToolResult, written, error) {
+		h, err := svc.WriteMemo(in.Store, in.Hash, MemoEdit{Slug: in.Memo, Pragmas: in.Pragmas, Annotations: in.Annotations, Instructions: in.Instructions})
+		return nil, written{h}, err
+	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "delete_memo",
+		Description: "Removes a memo from a store file, every entry of it. " + edits,
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in deleteMemoInput) (*mcp.CallToolResult, written, error) {
+		h, err := svc.DeleteMemo(in.Store, in.Hash, in.Memo)
+		return nil, written{h}, err
+	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "set_store",
+		Description: "Sets sections of a store file to the items given, as show gives them: a section left out stays as it is, an empty one is removed. Lines that stay keep their bytes. " + edits,
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in setStoreInput) (*mcp.CallToolResult, written, error) {
+		h, err := svc.SetStore(in.Store, in.Hash, StoreEdit{Properties: in.Properties, Imports: in.Imports, Types: in.Types, Docs: in.Docs, Static: in.Static})
+		return nil, written{h}, err
 	})
 	return s
 }

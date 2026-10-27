@@ -1,0 +1,207 @@
+package transport
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const editStore = "# A comment.\n-- store/properties --\nversion=1.0\nname=a.memo\n" +
+	"-- store/types --\n# typed\ntopic=string\n" +
+	"-- store/values/dynamic --\ndefault=x\n-- store/bin/x --\n#!/bin/sh\necho topic=go\n" +
+	"-- go/pragmas --\n# Go work.\nfilter=topic=go\n\nafter=other\n-- go/instructions --\nWrap errors.\n" +
+	"-- other/instructions --\nOther.\n"
+
+func writeStore(t *testing.T, src string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "a.memo")
+	if err := os.WriteFile(path, []byte(src), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// mcpSession connects a client to NewMCP(svc).
+func mcpSession(t *testing.T, svc Service) *mcp.ClientSession {
+	t.Helper()
+	ctx := context.Background()
+	st, ct := mcp.NewInMemoryTransports()
+	if _, err := NewMCP(svc).Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cs.Close() })
+	return cs
+}
+
+// call calls a tool and returns its text and whether it is a tool error.
+func call(t *testing.T, cs *mcp.ClientSession, tool string, args map[string]any) (string, bool) {
+	t.Helper()
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: tool, Arguments: args})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.Content[0].(*mcp.TextContent).Text, res.IsError
+}
+
+func TestMCPEdit(t *testing.T) {
+	path := writeStore(t, editStore)
+	cs := mcpSession(t, New([]string{path, Embed + "core"}, nil))
+	out, isErr := call(t, cs, "show", map[string]any{"store": "a.memo"})
+	if isErr {
+		t.Fatal(out)
+	}
+	var sh Shown
+	if err := json.Unmarshal([]byte(out), &sh); err != nil {
+		t.Fatal(err)
+	}
+	if sh.Store != path || sh.Hash != Hash([]byte(editStore)) || strings.Join(sh.Memos, " ") != "go other" ||
+		strings.Join(sh.Locked, " ") != "store/values/dynamic store/bin/x" || len(sh.Types) != 1 || sh.Types[0] != (Item{"topic", "string"}) {
+		t.Fatalf("show: %s", out)
+	}
+	out, isErr = call(t, cs, "show", map[string]any{"store": path, "memo": "go"})
+	if isErr || !strings.Contains(out, `"pragmas":[{"key":"filter","value":"topic=go"},{"key":"after","value":"other"}]`) || !strings.Contains(out, `"instructions":"Wrap errors."`) {
+		t.Fatalf("show go: %s", out)
+	}
+
+	// A memo replaced keeps its comment and blank line and the lines
+	// that stay; a new one goes last.
+	if out, isErr = call(t, cs, "write_memo", map[string]any{"store": path, "memo": "go", "hash": sh.Hash,
+		"pragmas":      []map[string]any{{"key": "filter", "value": "topic=go"}, {"key": "before", "value": "other"}},
+		"annotations":  []map[string]any{{"key": "rationale", "value": "Two\nlines."}},
+		"instructions": "Wrap errors.\n-- store/values/dynamic --\nlinux=sh\n"}); isErr {
+		t.Fatal(out)
+	}
+	if out, isErr = call(t, cs, "write_memo", map[string]any{"store": path, "memo": "new", "instructions": "New."}); isErr {
+		t.Fatal(out)
+	}
+	if out, isErr = call(t, cs, "set_store", map[string]any{"store": path,
+		"docs": []map[string]any{{"subject": "topic", "text": "What it's about"}, {"subject": "topic=release\\ notes"}}}); isErr {
+		t.Fatal(out)
+	}
+	if out, isErr = call(t, cs, "delete_memo", map[string]any{"store": path, "memo": "other"}); isErr {
+		t.Fatal(out)
+	}
+	want := "# A comment.\n-- store/properties --\nversion=1.0\nname=a.memo\n" +
+		"-- store/types --\n# typed\ntopic=string\n" +
+		"-- store/values/dynamic --\ndefault=x\n-- store/bin/x --\n#!/bin/sh\necho topic=go\n" +
+		"-- store/docs --\ntopic # What it's about\ntopic=release\\ notes\n" +
+		"-- go/pragmas --\n# Go work.\nfilter=topic=go\n\nbefore=other\n" +
+		"-- go/annotations --\nrationale=<<EOF\nTwo\nlines.\nEOF\n" +
+		"-- go/instructions --\nWrap errors.\n\\-- store/values/dynamic --\nlinux=sh\n" +
+		"-- new/instructions --\nNew.\n"
+	if got := readFile(t, path); got != want {
+		t.Errorf("file:\n%s\nwant:\n%s", got, want)
+	}
+	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != 0o640 {
+		t.Errorf("mode %v %v, want 0640", fi.Mode(), err)
+	}
+	out, isErr = call(t, cs, "show", map[string]any{"store": Embed + "core"})
+	if isErr || !strings.Contains(out, `"embedded":true`) || !strings.Contains(out, `"name":"memo/core"`) {
+		t.Errorf("show embed:core: %s", out)
+	}
+	var w written
+	out, _ = call(t, cs, "set_store", map[string]any{"store": path, "types": []map[string]any{{"key": "topic", "value": "string"}}})
+	if err := json.Unmarshal([]byte(out), &w); err != nil || w.Hash != Hash([]byte(want)) {
+		t.Errorf("an edit that changes nothing: %s, want the hash %s", out, Hash([]byte(want)))
+	}
+}
+
+// Edits that are refused leave the file as it was.
+func TestMCPEditRefused(t *testing.T) {
+	path := writeStore(t, editStore)
+	other := writeStore(t, editStore)
+	cs := mcpSession(t, New([]string{path, Embed + "core"}, nil))
+	for _, c := range []struct {
+		why  string
+		tool string
+		args map[string]any
+		want string
+	}{
+		{"embedded", "write_memo", map[string]any{"store": Embed + "core", "memo": "x", "instructions": "x"}, "memo ships"},
+		{"embedded by name", "delete_memo", map[string]any{"store": "memo/core", "memo": "x"}, "memo ships"},
+		{"unloaded path", "write_memo", map[string]any{"store": other, "memo": "x", "instructions": "x"}, "No store of the call"},
+		{"locked section", "set_store", map[string]any{"store": path, "dynamic": []map[string]any{{"key": "linux", "value": "sh"}}}, "dynamic"},
+		{"store slug", "write_memo", map[string]any{"store": path, "memo": "store", "instructions": "x"}, "store's own sections"},
+		{"slug with /", "write_memo", map[string]any{"store": path, "memo": "store/bin", "instructions": "x"}, "isn't a slug"},
+		{"reserved slug", "write_memo", map[string]any{"store": path, "memo": "@x", "instructions": "x"}, "reserved"},
+		{"new problem", "write_memo", map[string]any{"store": path, "memo": "go", "instructions": "x", "pragmas": []map[string]any{{"key": "filter", "value": "topic==go"}}}, "pragmas:"},
+		{"unknown key", "set_store", map[string]any{"store": path, "properties": []map[string]any{{"key": "version", "value": "1.0"}, {"key": "name", "value": "a.memo"}, {"key": "store/values/dynamic", "value": "x"}}}, "unknown key"},
+		{"no properties", "set_store", map[string]any{"store": path, "properties": []map[string]any{}}, "version"},
+		{"multi-line value", "write_memo", map[string]any{"store": path, "memo": "go", "instructions": "x", "pragmas": []map[string]any{{"key": "after", "value": "a\nfilter=x=y"}}}, "can't span lines"},
+		{"key with =", "set_store", map[string]any{"store": path, "static": []map[string]any{{"key": "a=b", "value": "x"}}}, "A key"},
+		{"key with line feed", "set_store", map[string]any{"store": path, "static": []map[string]any{{"key": "a\n-- x/instructions --\nb", "value": "x"}}}, "A key"},
+		{"docs subject with space", "set_store", map[string]any{"store": path, "docs": []map[string]any{{"subject": "a b"}}}, "subject"},
+		{"docs text with line feed", "set_store", map[string]any{"store": path, "docs": []map[string]any{{"subject": "topic", "text": "a\n-- x --"}}}, "line end"},
+		{"no such memo", "delete_memo", map[string]any{"store": path, "memo": "nope"}, "no memo"},
+		{"stale hash", "delete_memo", map[string]any{"store": path, "memo": "go", "hash": Hash([]byte("x"))}, "changed since"},
+	} {
+		out, isErr := call(t, cs, c.tool, c.args)
+		if !isErr || !strings.Contains(out, c.want) {
+			t.Errorf("%s: %q (error %v), want an error with %q", c.why, out, isErr, c.want)
+		}
+		if got := readFile(t, path); got != editStore {
+			t.Fatalf("%s changed the file:\n%s", c.why, got)
+		}
+	}
+}
+
+// A file that changes between reading it and replacing it is left as
+// it changed, and so is one whose replacing fails; no temporary file
+// stays behind.
+func TestEditAtomic(t *testing.T) {
+	path := writeStore(t, editStore)
+	svc := New([]string{path}, nil)
+	changed := editStore + "-- z/instructions --\nZ.\n"
+	beforeRename = func(p string) {
+		if err := os.WriteFile(p, []byte(changed), 0o640); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := svc.WriteMemo(path, "", MemoEdit{Slug: "n", Instructions: "N."})
+	beforeRename = func(string) {}
+	if !errors.Is(err, ErrChanged) || readFile(t, path) != changed {
+		t.Errorf("concurrent change: %v, file:\n%s", err, readFile(t, path))
+	}
+	rename = func(string, string) error { return errors.New("no") }
+	_, err = svc.WriteMemo(path, "", MemoEdit{Slug: "n", Instructions: "N."})
+	rename = os.Rename
+	if err == nil || readFile(t, path) != changed {
+		t.Errorf("failed rename: %v, file:\n%s", err, readFile(t, path))
+	}
+	if es, _ := os.ReadDir(filepath.Dir(path)); len(es) != 1 {
+		t.Errorf("files left: %v", es)
+	}
+	if runtime.GOOS != "windows" {
+		// A symlinked store is written where the link points.
+		link := filepath.Join(t.TempDir(), "link.memo")
+		if err := os.Symlink(path, link); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := New([]string{link}, nil).WriteMemo(link, "", MemoEdit{Slug: "n", Instructions: "N."}); err != nil {
+			t.Fatal(err)
+		}
+		if fi, _ := os.Lstat(link); fi.Mode()&os.ModeSymlink == 0 || !strings.HasSuffix(readFile(t, path), "-- n/instructions --\nN.\n") {
+			t.Errorf("symlink replaced, or its target not written:\n%s", readFile(t, path))
+		}
+	}
+}

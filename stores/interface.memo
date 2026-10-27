@@ -56,3 +56,6 @@ A lookup in an instruction is a tool call:
 
 What memo can find out about you is added to every call, so pass only what
 the lookup names.
+
+To change a store's memos, `show` it, then `write_memo`, `delete_memo` or
+`set_store` with the hash `show` gave.
