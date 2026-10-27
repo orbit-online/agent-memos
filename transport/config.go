@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -77,10 +78,15 @@ func LoadConfig(path string) ([]string, error) {
 	return stores, nil
 }
 
+// Builtin is the config's stores when there is no config file at the
+// default path: every store memo ships.
+var Builtin = []string{Embed + "core", Embed + "agent", Embed + "facets", Embed + "interface", Embed + "memos"}
+
 // Stores resolves the stores of a call: the given ones when there are
 // any, otherwise those of the config file at config, or of the default
-// config file when config is "". A config file that can't be used is a
-// problem.
+// config file when config is "", or Builtin when there is none there. A
+// config file that can't be used is a problem, and so is a missing one
+// that config names.
 func Stores(given []string, config string) ([]string, []store.Problem) {
 	if len(given) > 0 {
 		return given, nil
@@ -89,10 +95,13 @@ func Stores(given []string, config string) ([]string, []store.Problem) {
 	if path == "" {
 		var err error
 		if path, err = DefaultConfig(); err != nil {
-			return nil, []store.Problem{{Name: PConfig, Msg: err.Error()}}
+			return Builtin, nil
 		}
 	}
 	stores, err := LoadConfig(path)
+	if config == "" && errors.Is(err, fs.ErrNotExist) {
+		return Builtin, nil
+	}
 	if err != nil {
 		return nil, []store.Problem{{Name: PConfig, Store: path, Msg: cause(err)}}
 	}

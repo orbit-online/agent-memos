@@ -41,7 +41,11 @@ Options:
   --store=PATH     A store to load instead of the config's stores; repeat
                    it for several, in store order. embed:NAME is a store
                    memo ships: core, agent, facets, interface or memos
-  --config=PATH    The config file [default: ` + "$CONFIG" + `]
+  --config=PATH    The config file. By default it is
+                   ` + "$CONFIG" + `
+                   and without a file there, the stores are those memo
+                   ships, in this order: embed:core, embed:agent,
+                   embed:facets, embed:interface and embed:memos
   --format=FMT     How check and lint report: text, or github for GitHub
                    Actions annotations [default: text]
   -h --help        Show this help

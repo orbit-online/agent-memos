@@ -422,11 +422,20 @@
     From a.
   exit: 0
 
-- name: no config file is reported
+- name: without a config file every store memo ships is loaded
   files: {}
-  args: [list]
+  args: [list, date]
   stdout: |
-    BROKEN: config: home/.config/memo/config.yaml: no such file or directory
+    OK
+
+    date # [type=full-date] The local date of the call
+  exit: 0
+
+- name: a missing config file that --config names is reported
+  files: {}
+  args: [list, --config=nope.yaml]
+  stdout: |
+    BROKEN: config: nope.yaml: no such file or directory
   exit: 0
 
 - name: an unknown config key is reported
