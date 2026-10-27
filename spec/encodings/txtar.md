@@ -223,9 +223,9 @@ repo=example/*       # The team's open-source repos
    The attribute name or attribute ends at the first space or tab that isn't
    escaped, so a space in a value is `\ `.
 3. One or more spaces or tabs, `#`, and one or more spaces or tabs may follow.
-   The bytes after them are the documentation. Every byte of the documentation
-   is literal. A line without them, or one that ends after the `#`, has empty
-   documentation.
+   The documentation starts at the first byte after the `#` that is neither a
+   space nor a tab, and every byte of it is literal. A line without them, or one
+   that ends after the `#`, has empty documentation.
 4. A store documents an attribute name, and values that read the same, on one
    line. When it does so on several lines, the implementation uses the last of
    them ([Problems](#problems), `duplicate-property`). Earlier lines are not
