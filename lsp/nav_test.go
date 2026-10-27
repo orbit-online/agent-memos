@@ -159,7 +159,8 @@ func TestReferences(t *testing.T) {
 }
 
 // Hover shows the merged documentation (spec/memo.md, Merging stores 5):
-// the last claimant, doc.memo, documents topic=go but not topic itself.
+// doc.memo, the last claimant, documents topic=go but not topic itself,
+// so topic keeps team.memo's documentation.
 func TestHoverDocumentation(t *testing.T) {
 	s, u, _ := navServer(t)
 	for _, c := range []struct {
@@ -167,10 +168,10 @@ func TestHoverDocumentation(t *testing.T) {
 		line, char uint32
 		want       string
 	}{
-		{"a filter's attribute name", 10, 8, "`topic`: string"},
-		{"a documented name", 8, 1, "`topic`: string"},
-		{"a type", 6, 2, "`topic`: string"},
-		{"a lookup's attribute name", 14, 16, "`topic`: string"},
+		{"a filter's attribute name", 10, 8, "`topic`: string\n\nWhat the work is about"},
+		{"a documented name", 8, 1, "`topic`: string\n\nWhat the work is about"},
+		{"a type", 6, 2, "`topic`: string\n\nWhat the work is about"},
+		{"a lookup's attribute name", 14, 16, "`topic`: string\n\nWhat the work is about"},
 		{"a filter's value", 10, 14, "`topic=go`: Go"},
 		{"a documented value", 8, 7, "`topic=go`: Go"},
 		{"a static value", 20, 7, "`topic=go`: Go"},
