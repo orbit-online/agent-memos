@@ -2,11 +2,14 @@
 
 Every editor integration runs [`memo lsp`](cli.md#memo-lsp), so `memo` has to
 be on `PATH`. The language server loads the stores of the config file, so memo
-references and imports resolve across stores. It checks open store files as
-you type, with every [problem](problems.md) and likely mistake as a diagnostic.
-It also completes sections, keys, attribute names, values and memo references,
-shows definitions and lookup answers on hover, and goes to the definition of a
-`before`, `after` or import.
+references and imports resolve across stores. For open store files, it
+provides:
+
+- a diagnostic for every [problem](problems.md) and likely mistake, as you
+  type;
+- completion of sections, keys, attribute names, values and memo references;
+- hover with definitions and the answers of lookups;
+- go to definition for `before`, `after` and imports.
 
 To load other stores, pass `--config=PATH` or `--store=PATH` after `lsp`.
 
@@ -71,16 +74,13 @@ A change to any of the three settings restarts the language server.
 
 Copy `editors/neovim/memo.lua` into your config as `plugin/memo.lua`. It adds
 the file type `memo` for `*.memo` files and enables `memo lsp` for it, with
-`.git` as the root marker. To pick stores, add arguments to its `cmd`:
+`.git` as the root marker. To select stores, add arguments to its `cmd`:
 
 ```lua
 cmd = { 'memo', 'lsp', '--config=/home/u/.config/agent-memos/config.yaml' },
 ```
 
 ## Helix
-
-Helix highlights with the txtar tree-sitter grammar, since it uses no semantic
-tokens.
 
 1. Merge `editors/helix/languages.toml` into `~/.config/helix/languages.toml`.
 2. Copy `editors/helix/runtime/` to `~/.config/helix/runtime/`.

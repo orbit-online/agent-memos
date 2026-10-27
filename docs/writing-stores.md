@@ -1,15 +1,15 @@
 # Writing a store
 
 This page builds the store `example/go` in the file
-`~/.config/agent-memos/go.memo`. The file is in the txtar encoding: each
-`-- NAME --` line starts an entry, and the entry name says what the entry
-holds. The [txtar encoding](spec/encodings/txtar.md) defines every entry and
-key.
+`~/.config/agent-memos/go.memo`. The file is in the txtar encoding. A line
+`-- NAME --` starts the entry NAME, such as `store/properties` or
+`errors/instructions`. The [txtar encoding](spec/encodings/txtar.md) defines
+every entry and key.
 
 ## Create the file
 
-Every store starts with a `store/properties` section that gives the version of
-the specification and the name of the store:
+Every store has a `store/properties` section with the version of the
+specification and the name of the store:
 
 ```
 -- store/properties --
@@ -45,10 +45,10 @@ filter=topic=go activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
 
-`activity={coding,reviewing}` is satisfied by either value. A filter with
-several constraints needs all of them.
-[Filters](spec/memo.md#filters) defines the notation, and
-[`pragmas`](spec/encodings/txtar.md#pragmas) the keys of the section.
+`activity={coding,reviewing}` is satisfied by either value. Every constraint of
+a filter has to be satisfied. [Filters](spec/memo.md#filters) defines the
+notation. [`pragmas`](spec/encodings/txtar.md#pragmas) defines the keys of the
+section.
 
 ```console
 $ memo get -- 'topic=go activity=reviewing'
@@ -86,8 +86,9 @@ activity=reviewing # Reviewing someone else's change
 
 ## Order memos
 
-Answers print memos in store order and file order, broader scopes first. The
-pragmas `before` and `after` place one memo relative to another:
+An answer orders memos by scope, broader scopes first, then in store order.
+Within a store, memos are ordered by the position of their `instructions`
+entries. The pragmas `before` and `after` place one memo relative to another:
 
 ```
 -- tests/pragmas --
@@ -97,7 +98,7 @@ after=errors
 Write table-driven tests with t.Run.
 ```
 
-A memo of another store is named `ALIAS/SLUG`, with the alias from
+`after=team/errors` names the memo `errors` of the store imported as `team` in
 `store/imports`. [Order](spec/memo.md#order) defines the order of an answer.
 
 ## Inject an attribute
@@ -124,11 +125,12 @@ filter=topic=go module=github.com/example/api
 Run `make generate` after changing the OpenAPI spec.
 ```
 
-`store/types` types `module`, since a store types every attribute it injects.
-`store/values/dynamic` names the program per operating system: `unix` runs on
-Linux and macOS. `store/bin/go-module` is a script that the injector runs. An
-injector has 5 seconds and 1 MiB of output per stream; past either it fails
-with the problem [`injector`](problems.md#injector).
+`store/types` types `module`. A store has to type every attribute name it
+injects ([`untyped`](problems.md#untyped)). `store/values/dynamic` names the
+program per operating system. The injector `unix` runs on Linux and macOS.
+`store/bin/go-module` is a script that the injector runs. `memo` gives an
+injector 5 seconds and 1 MiB of output per stream. An injector that exceeds
+either fails with the problem [`injector`](problems.md#injector).
 
 In a checkout of the module, the `api` memo loads without the agent naming the
 module:
@@ -148,8 +150,9 @@ SCOPE: topic=go activity=coding
 Write table-driven tests with t.Run.
 ```
 
-Scopes show only the attributes the caller passes. [Injectors](spec/memo.md#injectors)
-defines what an injector runs with and writes.
+Scopes show only the attributes the caller passes.
+[Injectors](spec/memo.md#injectors) defines the environment and the output of
+an injector.
 
 ## The whole store
 
@@ -190,8 +193,8 @@ Run `make generate` after changing the OpenAPI spec.
 ## Check before committing
 
 Run `memo check` and `memo lint` before you commit a store. `memo check` prints
-the [problems](problems.md) and `memo lint` the likely mistakes. Each line names
-its store:
+the [problems](problems.md). `memo lint` prints the likely mistakes, those of
+the embedded stores included, so filter its output by the store name:
 
 ```console
 $ memo check

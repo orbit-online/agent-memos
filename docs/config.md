@@ -26,7 +26,7 @@ directory:
 | Windows | `%AppData%\agent-memos\config.yaml` |
 
 `memo --help` prints the path on the current machine. The option
-`--config=PATH` reads another file. A file that `--config` names has to exist.
+`--config=PATH` names another config file, which has to exist.
 
 ## Built-in default
 
@@ -59,8 +59,8 @@ $ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
 
 <!-- generated: schema /properties/$schema -->
 
-Editors with YAML language support, such as VS Code with the YAML extension,
-check the file against the schema at this URL.
+VS Code with the YAML extension checks the file against this schema
+([VS Code](editors.md#vs-code)).
 
 ```yaml
 $schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
@@ -70,13 +70,13 @@ $schema: https://github.com/orbit-online/agent-memos/releases/latest/download/co
 
 <!-- generated: schema /properties/stores -->
 
+Each entry is an embedded store or a store file:
+
 ```yaml
 stores:
   - embed:core
   - go.memo
 ```
-
-Each entry is an embedded store or a store file.
 
 #### Embedded stores
 
@@ -104,7 +104,7 @@ problem [`read`](problems.md#read).
 ## Problems with the config
 
 A config file that `memo` can't read or parse is the problem
-[`config`](problems.md#config). An unknown key is one too:
+[`config`](problems.md#config). So is a config file with an unknown key. Here the key `stores` is misspelt:
 
 ```console
 $ memo check

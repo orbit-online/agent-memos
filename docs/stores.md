@@ -1,7 +1,7 @@
 # Embedded stores
 
-`memo` ships five stores. A config names one as `embed:NAME`, and without a
-config file `memo` loads all five ([Built-in default](config.md#built-in-default)).
+`memo` ships five stores. A config names one as `embed:NAME`. Without a config
+file, `memo` loads all five ([Built-in default](config.md#built-in-default)).
 `memo dump embed:NAME` prints the source of one.
 
 No edit changes an embedded store. To change one, dump it to a file, edit the
@@ -22,9 +22,8 @@ stores:
 
 ## `embed:core`
 
-The store `memo/core` injects the date and time of every call, its working
-directory and the operating system. It types and documents these attribute
-names:
+The store `memo/core` injects the date, time, working directory and operating
+system of every call. It types and documents these attribute names:
 
 | Name | Type | Example |
 |---|---|---|
@@ -70,8 +69,8 @@ caller passes to describe its work:
 - `activity`: the kind of work within a topic, named to fit any topic, such as
   `activity=coding`.
 
-Its memo, for `topic=memo`, tells the agent to list both and to look up the
-memos for the values that fit its work.
+Its memo `facets` loads for `topic=memo`. It tells the agent to list both names
+and to look up the memos for the values that fit its work.
 
 ## `embed:interface`
 
@@ -91,10 +90,10 @@ $ memo get -- 'topic=memo'
 
 The store `memo/memos` holds instructions for writing and maintaining memos.
 It documents `topic=memos` and the activities `authoring` and `auditing`. Its
-memos:
+memos load for `topic=memos`:
 
-- `writing`: rules for writing a memo, for `topic=memos` with
-  `activity=authoring` or `activity=auditing`.
+- `writing`: rules for writing a memo, for `activity=authoring` or
+  `activity=auditing`.
 - `changing`: how to change existing instructions, for `activity=authoring`.
 - `cleanup`: a procedure to clean up stale memos, for `activity=auditing`.
 

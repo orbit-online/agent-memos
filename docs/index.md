@@ -43,21 +43,21 @@ SCOPE: topic=go activity=coding
 Write table-driven tests with t.Run.
 ```
 
-`memo` adds attributes of its own to every lookup, such as the date and the
-working directory. A filter can select on them too:
+The [embedded stores](stores.md) add attributes to every lookup, such as the
+date and the working directory. Filters select on them too: a memo with
 `filter=topic=go path=~/src/api/**` loads only in that checkout.
 
 ## Starting an agent
 
-The agent's own instruction file shrinks to one line, such as this one in
+The instruction file of the agent then needs one line, such as this one in
 `CLAUDE.md` or `AGENTS.md`:
 
 ```
 Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
 ```
 
-The answer comes from the [embedded stores](stores.md). It tells the agent how
-to read answers and how to look up the memos for its work.
+The memos of the embedded stores answer this lookup. They tell the agent how to
+read answers and how to look up the memos for its work.
 
 ## Where to go next
 

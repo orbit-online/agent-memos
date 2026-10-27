@@ -18,8 +18,16 @@ Or run it once without installing it:
 $ nix run github:orbit-online/agent-memos -- get -- 'topic=memo'
 ```
 
-In a NixOS or Home Manager config, add the flake as an input and
-`inputs.agent-memos.packages.${system}.default` to your packages.
+In a NixOS or Home Manager config, add the flake as an input and its package
+to your packages:
+
+```nix
+inputs.agent-memos.url = "github:orbit-online/agent-memos";
+```
+
+```nix
+home.packages = [ inputs.agent-memos.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+```
 
 ## Go
 

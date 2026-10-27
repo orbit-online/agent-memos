@@ -1,8 +1,8 @@
 # Problems
 
 A problem is a fault that `memo` finds in the stores, the config or a call.
-`memo` omits the faulty part, reports the problem by its name and answers from
-the rest. [`memo check`](cli.md#memo-check) prints each problem as
+`memo` omits the faulty part and answers from the rest. It reports the problem
+by its name. [`memo check`](cli.md#memo-check) prints each problem as
 `error: NAME: DETAIL`. An answer prints it as `BROKEN: NAME: DETAIL`, above the
 memos:
 
@@ -13,9 +13,9 @@ $ memo get --store=go.memo -- 'topic=go'
 BROKEN: import: example/go store/imports:5: imports example/team, which isn't loaded
 ```
 
-The detail names the store and the entry and line of the fault. The examples
-below show a store file `go.memo` and the output of `memo check`. The rules
-under the store and txtar problems come from the problem tables of the
+The detail names the store, the entry and the line of the fault. The examples
+below show a store file `go.memo` and the output of `memo check`. Under each
+store problem, the first paragraph is the rule from the problem tables of the
 specification.
 
 ## Store problems
@@ -317,7 +317,7 @@ These problems depend on the call as well as the stores.
 
 A `~` in a `path` value can't be expanded because the home directory is missing
 or isn't an absolute path. Filters with such a value cover no notification
-([`path`](spec/memo.md#path)).
+([`path`](spec/memo.md#path)). With this memo in `go.memo`:
 
 ```
 -- errors/pragmas --
@@ -351,8 +351,8 @@ error: injected: example/go priority=high
 
 ### `overlaps`
 
-`memo` gave up deciding whether a filter overlaps the injected attributes of a
-call, so a `list` answer omits the values of that filter
+The check whether a filter overlaps the injected attributes of a call exceeded
+its limit. A `list` answer omits the values of that filter
 ([Overlaps](spec/memo.md#overlaps)). The detail names the memo and the filter:
 
 ```

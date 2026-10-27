@@ -7,8 +7,8 @@ edit takes effect without a restart. The examples on this page use the store
 
 ## Connecting a client
 
-Register `memo` with the argument `mcp` as a stdio server. In the
-`mcpServers` format of Claude Code's `.mcp.json` and Claude Desktop:
+Register `memo` with the argument `mcp` as a stdio server. This entry is in the
+`mcpServers` format of a `.mcp.json` file for Claude Code:
 
 ```json
 {
@@ -19,7 +19,7 @@ Register `memo` with the argument `mcp` as a stdio server. In the
 ```
 
 The `--config` argument is optional. Through MCP, `embed:core` injects no
-`path`, and `embed:agent` injects `transport=mcp`.
+`path`. `embed:agent` injects `transport=mcp`.
 
 ## Lookups
 
@@ -43,7 +43,7 @@ The tool `list` carries out the lookup `memo:list`, or `memo:list:N` with N as
 
 ## Editing stores
 
-Four tools edit the store files of the call. Every edit follows these rules:
+Four tools edit the store files of the call, under these rules:
 
 1. An edit changes only a store file that the call loads. It creates no file,
    so a new store needs a file and a config entry first.
@@ -57,8 +57,8 @@ Four tools edit the store files of the call. Every edit follows these rules:
 6. An edit keeps every other byte of the file, comments and broken lines
    included.
 
-A tool names its store by the store name, such as `example/go`, or by its path
-as the config or `--store` gives it.
+A tool names its store by the store name, such as `example/go`, or by the path
+that `show` returns as `store`.
 
 An edit that would add a problem returns the problem and writes nothing:
 
@@ -70,7 +70,8 @@ pragmas: example/go tests/pragmas:24: filter: unknown operator == at byte 18
 ### `show`
 
 The tool `show` returns the sections of a store that an edit may change, the
-slugs of its memos and the hash of the file. With `memo` it returns one memo:
+slugs of its memos and the hash of the file. With the argument `memo`, it
+returns that memo instead:
 
 ```json
 { "store": "example/go", "memo": "tests" }
@@ -97,7 +98,7 @@ script entries that no edit changes.
 ### `write_memo`
 
 The tool `write_memo` creates or replaces a memo with the given `pragmas`,
-`annotations` and `instructions`. A new memo goes last in the store. A replaced
+`annotations` and `instructions`. A new memo is placed last in the store. A replaced
 memo keeps its place. `before_memo` or `after_memo` moves the memo next to
 another memo of the store.
 
@@ -133,7 +134,8 @@ The tool `delete_memo` removes every entry of a memo.
 
 The tool `set_store` replaces store sections with the given items: `properties`,
 `imports`, `types`, `docs` and `static`. A section omitted from the call stays
-as it is. An empty list removes the section.
+as it is. An empty list removes the section. This call changes the
+documentation of `module=github.com/example/api` and keeps the other lines:
 
 ```json
 {
@@ -151,5 +153,5 @@ as it is. An empty list removes the section.
 ## Injectors over MCP
 
 An injector of a call through MCP runs with `MEMO_TRANSPORT=mcp`. From protocol
-version 2026-07-28 on, it also gets the `_meta` object of the tool call as JSON
+version 2026-07-28 on, it also receives the `_meta` object of the tool call as JSON
 in `MEMO_MCP_META`. [Injectors](spec/memo.md#injectors) defines both.

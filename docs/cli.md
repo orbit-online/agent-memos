@@ -16,7 +16,7 @@ memo -h | --help
 ```
 
 Every command but `dump` loads the stores of the config file. The options
-[`--store`](config.md#-store) and `--config` pick other stores
+[`--store`](config.md#-store) and `--config` select other stores
 ([Config](config.md)).
 
 ## `memo get`
@@ -74,13 +74,13 @@ activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
 
-Attribute names that `memo` injects, such as `date` and `path`, aren't listed.
+Injected attribute names, such as `date` and `path`, aren't listed.
 [Listings](spec/memo.md#listings) defines the lines and their comments.
 
 ## `memo check`
 
-`memo check` prints the problems of the stores and of the values their
-injectors write, one per line, and exits 1 when there are any. Here
+`memo check` prints every problem of the config, the stores and their injected
+values, one per line. It exits 1 when there is one. Here
 `go.memo` imports the store `example/team`, which the config doesn't load:
 
 ```console
@@ -93,8 +93,8 @@ problem name.
 
 ## `memo lint`
 
-`memo lint` prints likely mistakes in the stores, one per line, and exits 1
-when there are any. A likely mistake is valid but probably unintended.
+`memo lint` prints the likely mistakes in the stores, one per line. It exits 1
+when there is one. A likely mistake is valid but probably unintended.
 
 ```console
 $ memo lint --store=embed:facets --store=go.memo
@@ -102,9 +102,9 @@ warning: undocumented: memo/facets facets:12: no loaded store documents topic=me
 ```
 
 Each line is `warning: NAME: DETAIL`. [Linting](spec/memo.md#linting) and
-[txtar Linting](spec/encodings/txtar.md#linting) list the cases. Over the
-built-in default stores, `memo lint` reports `unused-documentation` for the
-injected attribute names, since no filter of those stores uses them.
+[txtar Linting](spec/encodings/txtar.md#linting) list the cases. With the
+embedded stores loaded, `memo lint` reports `unused-documentation` for each
+injected attribute name that no filter uses.
 
 ## `memo mcp`
 
@@ -156,5 +156,4 @@ $ memo check --format=github
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME that isn't an attribute name, or a `dump` of a store `memo` doesn't ship. |
 | 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
 
-`get` and `list` exit 0 when their answer has report lines, since the answer
-carries them.
+`get` and `list` exit 0 also when their answer has report lines.
