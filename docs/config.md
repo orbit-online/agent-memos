@@ -40,28 +40,6 @@ Without a file at the default path, `memo` loads the six
 `embed:facets`, `embed:interface`, `embed:memos`, `embed:docs`. A config file
 replaces this list, so list the embedded stores you want to keep.
 
-## Store order
-
-Store order is the order of the `stores` list. An answer prints memos in store
-order where scopes and pragmas leave them unordered ([Order](spec/memo.md#order)).
-When several stores type an attribute name, the last of them in store order sets
-its type and its injected attributes. When several stores document a name or a value,
-the last of them sets its documentation, unless a later store types the name
-differently ([Merging stores](spec/memo.md#merging-stores)). A store that types a
-name differently from the previous store that types it is the problem
-[`retyped`](problems.md#retyped), and documentation that differs from that of an
-earlier store is the problem [`redocumented`](problems.md#redocumented).
-
-## `--store`
-
-The option `--store=PATH`, given once or more, replaces the whole `stores` list
-for one call. It takes a store file or `embed:NAME`. A relative path is relative
-to the working directory. `memo` expands neither `~` nor globs in it:
-
-```console
-$ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
-```
-
 ## Keys
 
 ### `$schema`
@@ -109,6 +87,28 @@ stores:
 
 A glob that matches nothing adds no store. A file that doesn't exist is the
 problem [`read`](problems.md#read).
+
+## Store order
+
+Store order is the order of the `stores` list. An answer prints memos in store
+order where scopes and pragmas leave them unordered ([Order](spec/memo.md#order)).
+When several stores type an attribute name, the last of them in store order sets
+its type and its injected attributes. When several stores document a name or a value,
+the last of them sets its documentation, unless a later store types the name
+differently ([Merging stores](spec/memo.md#merging-stores)). A store that types a
+name differently from the previous store that types it is the problem
+[`retyped`](problems.md#retyped), and documentation that differs from that of an
+earlier store is the problem [`redocumented`](problems.md#redocumented).
+
+## `--store`
+
+The option `--store=PATH`, given once or more, replaces the whole `stores` list
+for one call. It takes a store file or `embed:NAME`. A relative path is relative
+to the working directory. `memo` expands neither `~` nor globs in it:
+
+```console
+$ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
+```
 
 ## Problems with the config
 

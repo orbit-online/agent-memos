@@ -24,13 +24,13 @@ doc=cli/exit-codes # Command line > Exit codes
 doc=config/config # Config
 doc=config/location # Config > Location
 doc=config/built-in-default # Config > Built-in default
-doc=config/store-order # Config > Store order
-doc=config/-store # Config > --store
 doc=config/keys # Config > Keys
 doc=config/schema # Config > Keys > $schema
 doc=config/stores # Config > Keys > stores
 doc=config/embedded-stores # Config > Keys > stores > Embedded stores
 doc=config/store-files # Config > Keys > stores > Store files
+doc=config/store-order # Config > Store order
+doc=config/-store # Config > --store
 doc=config/problems-with-the-config # Config > Problems with the config
 doc=editors/editors # Editors
 doc=editors/vs-code # Editors > VS Code
@@ -511,28 +511,6 @@ Without a file at the default path, `memo` loads the six
 [embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) in this order: `embed:core`, `embed:agent`,
 `embed:facets`, `embed:interface`, `embed:memos`, `embed:docs`. A config file
 replaces this list, so list the embedded stores you want to keep.
--- config.store-order/pragmas --
-filter=doc=config/store-order
--- config.store-order/instructions --
-Store order is the order of the `stores` list. An answer prints memos in store
-order where scopes and pragmas leave them unordered ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order)).
-When several stores type an attribute name, the last of them in store order sets
-its type and its injected attributes. When several stores document a name or a value,
-the last of them sets its documentation, unless a later store types the name
-differently ([Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). A store that types a
-name differently from the previous store that types it is the problem
-[`retyped`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#retyped), and documentation that differs from that of an
-earlier store is the problem [`redocumented`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#redocumented).
--- config.-store/pragmas --
-filter=doc=config/-store
--- config.-store/instructions --
-The option `--store=PATH`, given once or more, replaces the whole `stores` list
-for one call. It takes a store file or `embed:NAME`. A relative path is relative
-to the working directory. `memo` expands neither `~` nor globs in it:
-
-```console
-$ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
-```
 -- config.keys/pragmas --
 filter=doc=config/keys
 -- config.keys/instructions --
@@ -584,6 +562,28 @@ stores:
 
 A glob that matches nothing adds no store. A file that doesn't exist is the
 problem [`read`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#read).
+-- config.store-order/pragmas --
+filter=doc=config/store-order
+-- config.store-order/instructions --
+Store order is the order of the `stores` list. An answer prints memos in store
+order where scopes and pragmas leave them unordered ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order)).
+When several stores type an attribute name, the last of them in store order sets
+its type and its injected attributes. When several stores document a name or a value,
+the last of them sets its documentation, unless a later store types the name
+differently ([Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). A store that types a
+name differently from the previous store that types it is the problem
+[`retyped`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#retyped), and documentation that differs from that of an
+earlier store is the problem [`redocumented`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#redocumented).
+-- config.-store/pragmas --
+filter=doc=config/-store
+-- config.-store/instructions --
+The option `--store=PATH`, given once or more, replaces the whole `stores` list
+for one call. It takes a store file or `embed:NAME`. A relative path is relative
+to the working directory. `memo` expands neither `~` nor globs in it:
+
+```console
+$ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
+```
 -- config.problems-with-the-config/pragmas --
 filter=doc=config/problems-with-the-config
 -- config.problems-with-the-config/instructions --
