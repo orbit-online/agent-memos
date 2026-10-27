@@ -265,9 +265,11 @@ memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
 memo dump STORE
 memo -h | --help
+memo --version
 ```
 
-Every command but `dump` loads the stores of the config file. The options
+`memo --version` prints the release memo was built from, or `dev` for a
+build from source. Every command but `dump` loads the stores of the config file. The options
 [`--store`](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#-store) and `--config` select other stores
 ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).
 -- cli.memo-get/pragmas --
@@ -664,16 +666,24 @@ Or run it once without installing it:
 $ nix run github:orbit-online/agent-memos -- get -- 'topic=memo'
 ```
 
-In a NixOS or Home Manager config, add the flake as an input and its package
-to your packages:
+In a Home Manager config, add the flake as an input and import its module:
 
 ```nix
 inputs.agent-memos.url = "github:orbit-online/agent-memos";
 ```
 
 ```nix
-home.packages = [ inputs.agent-memos.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+imports = [ inputs.agent-memos.homeModules.default ];
+programs.agent-memos = {
+  enable = true;
+  settings.stores = [ "embed:core" "embed:agent" "~/.config/agent-memos/go.memo" ];
+};
 ```
+
+`settings` is written to `~/.config/agent-memos/config.yaml` ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md))
+and checked against the config schema when the config is built. Without
+`settings`, memo uses its built-in config. `programs.agent-memos.configFile` is
+the built file, for mounting it somewhere else, such as in a sandbox.
 -- install.go/pragmas --
 filter=doc=install/go
 -- install.go/instructions --
