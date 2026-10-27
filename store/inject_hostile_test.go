@@ -86,7 +86,6 @@ func injectorFailures(t *testing.T, children, signals bool) {
 // writes past a bound is dropped and reported, not held, also in the
 // detail of an `injector` problem.
 func TestInjectorOutputBounded(t *testing.T) {
-	t.Skip(`injector output is held whole; minimal input script "yes a=1 | head -c 268435456" allocates 42 GB in 93 s`)
 	if runtime.GOOS == "windows" {
 		t.Skip("scripts are shell scripts")
 	}

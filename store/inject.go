@@ -26,6 +26,25 @@ type Caller struct {
 // InjectTimeout is the time limit of an injector (Injectors 6).
 var InjectTimeout = 5 * time.Second
 
+// maxOutput is the output limit of an injector, per stream: writing
+// more is a failure, like the time limit.
+const maxOutput = 1 << 20
+
+// capped holds what a stream writes up to maxOutput. A write past it
+// fails, which closes the pipe, so the rest is never read.
+type capped struct {
+	buf  bytes.Buffer
+	over bool
+}
+
+func (c *capped) Write(p []byte) (int, error) {
+	if c.buf.Len()+len(p) > maxOutput {
+		c.over = true
+		return 0, errors.New("output limit exceeded")
+	}
+	return c.buf.Write(p)
+}
+
 // Inject returns the injected attributes of every store: its static
 // values and the output of its injector. The attributes of a store that
 // isn't the last claimant of their name are returned too, so that
@@ -142,7 +161,7 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	if c.MCPMeta != "" {
 		cmd.Env = append(cmd.Env, "MEMO_MCP_META="+c.MCPMeta)
 	}
-	var out, errOut bytes.Buffer
+	var out, errOut capped
 	cmd.Stdout, cmd.Stderr = &out, &errOut
 	cmd.WaitDelay = time.Second
 	kill := group(cmd)
@@ -154,6 +173,8 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	}
 	var exit *exec.ExitError
 	switch {
+	case out.over || errOut.over:
+		err = errors.New("exceeded the output limit of 1 MiB per stream")
 	case late:
 		err = errors.New("ran past the time limit of " + InjectTimeout.String())
 	case errors.Is(err, exec.ErrWaitDelay):
@@ -165,7 +186,7 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	case err != nil:
 		err = errors.New("can't start: " + err.Error())
 	}
-	return out.Bytes(), errOut.Bytes(), err
+	return out.buf.Bytes(), errOut.buf.Bytes(), err
 }
 
 // environ is the environment of memo without the variables a call adds
