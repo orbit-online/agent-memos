@@ -389,3 +389,97 @@ func TestLocationsInBounds(t *testing.T) {
 		}
 	})
 }
+
+// models/problems.als promise, Store problems with Key-value 4: a
+// store that states `name`, or a memo that states `state`, more than
+// once prints only memos it prints with every earlier occurrence
+// deleted, with the same instructions, whatever the earlier values,
+// across duplicate-store and the store a missing name omits.
+func TestDuplicatePropertyOnlyRemoves(t *testing.T) {
+	value := func(r *rapid.T, label string, vs ...string) *string {
+		if !rapid.Bool().Draw(r, label) {
+			return nil
+		}
+		v := rapid.SampledFrom(vs).Draw(r, label+" value")
+		return &v
+	}
+	rapid.Check(t, func(r *rapid.T) {
+		var given, last []string
+		for i := range 3 {
+			var g, l []string
+			add := func(earlier bool, line string) {
+				g = append(g, line)
+				if !earlier {
+					l = append(l, line)
+				}
+			}
+			add(false, "-- store/properties --")
+			add(false, "version=1.0")
+			if name := value(r, "name", "s1", "s2"); name != nil {
+				if earlier := value(r, "earlier name", "s1", "s2"); earlier != nil {
+					add(true, "name="+*earlier)
+				}
+				add(false, "name="+*name)
+			}
+			for j := range rapid.IntRange(1, 2).Draw(r, "memos") {
+				add(false, fmt.Sprintf("-- m%d/pragmas --", j))
+				if state := value(r, "state", "enabled", "disabled"); state != nil {
+					if earlier := value(r, "earlier state", "enabled", "disabled"); earlier != nil {
+						add(true, "state="+*earlier)
+					}
+					add(false, "state="+*state)
+				}
+				add(false, fmt.Sprintf("-- m%d/instructions --", j))
+				add(false, fmt.Sprintf("I%d.%d", i, j))
+			}
+			given = append(given, strings.Join(g, "\n")+"\n")
+			last = append(last, strings.Join(l, "\n")+"\n")
+		}
+		printed := func(files []string) []string {
+			var stores []*store.Store
+			for i, f := range files {
+				if s, _ := Decode([]byte(f), fmt.Sprint("f", i)); s != nil {
+					stores = append(stores, s)
+				}
+			}
+			var out []string
+			for _, e := range store.Load(stores, nil).Memos {
+				out = append(out, e.Memo.Instructions)
+			}
+			return out
+		}
+		g, l := printed(given), printed(last)
+		for _, text := range g {
+			if !slices.Contains(l, text) {
+				r.Fatalf("%s is printed only with the earlier occurrences:\n%s", text, strings.Join(given, ""))
+			}
+		}
+	})
+}
+
+// models/versions.als versionProblemReadingsAgree, Versions 1 against
+// the `version` row of Store problems: a store is omitted, with the
+// problem `version`, exactly when its version isn't one this
+// implementation supports (1.0), whether it is missing, malformed or
+// unsupported.
+func TestVersionProblemReadingsAgree(t *testing.T) {
+	versions := []string{"1.0", "1.0", "1.1", "0.9", "2.0", "01.0", "1.00", "1", "1.0.0", "a.b", "", " 1.0"}
+	rapid.Check(t, func(r *rapid.T) {
+		lines := []string{"-- store/properties --", "name=s"}
+		supported := false
+		if rapid.IntRange(0, 4).Draw(r, "missing") > 0 {
+			if rapid.Bool().Draw(r, "twice") {
+				lines = append(lines, "version="+rapid.SampledFrom(versions).Draw(r, "earlier"))
+			}
+			v := rapid.SampledFrom(versions).Draw(r, "version")
+			lines = append(lines, "version="+v)
+			supported = v == "1.0"
+		}
+		src := strings.Join(append(lines, "-- m/instructions --", "x"), "\n") + "\n"
+		s, ps := Decode([]byte(src), "f")
+		reported := slices.ContainsFunc(ps, func(p store.Problem) bool { return p.Name == store.PVersion })
+		if (s == nil) == supported || reported == supported {
+			r.Fatalf("supported %v, but omitted %v and reported %v:\n%s", supported, s == nil, reported, src)
+		}
+	})
+}
