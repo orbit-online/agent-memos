@@ -11,10 +11,13 @@ import (
 
 	"github.com/orbit-online/agent-memos/internal/gen"
 	"github.com/orbit-online/agent-memos/ql"
+	"github.com/orbit-online/agent-memos/store"
 )
 
 // Properties ported from models/output.als, plus the ordering of
-// Order 1 against random pragmas.
+// Order 1 against random pragmas, and from models/reports.als,
+// models/listings.als, models/listing_lines.als and
+// models/written_form.als.
 
 var env = ql.NewEnv(ql.DefaultTypes, "/home/u")
 
@@ -272,6 +275,259 @@ func TestShareOnlyReorders(t *testing.T) {
 					r.Fatalf("clause %d of %s became %s", j, scopes[i], s)
 				}
 			}
+		}
+	})
+}
+
+// models/reports.als printedHasNoLineFeed, Reports 4: a line feed in
+// the ATTRIBUTE or DETAIL of a report line is printed as `\n`, so every
+// report line is one line. Report lines come first, up to the empty
+// line or the end, and there is one MALFORMED: line per malformed
+// written attribute.
+func TestReportLinesAreOneLine(t *testing.T) {
+	text := rapid.StringOfN(rapid.SampledFrom([]rune("a\n\\ ")), 1, 5, -1)
+	rapid.Check(t, func(r *rapid.T) {
+		var problems []store.Problem
+		for range rapid.IntRange(0, 3).Draw(r, "problems") {
+			problems = append(problems, store.Problem{Name: "p", Store: "s", Where: text.Draw(r, "where"), Msg: text.Draw(r, "msg")})
+		}
+		s := memoStore("s", mustFilter(r, "a=x"))
+		s.Types = []store.Typing{{Name: "n", Type: "number"}}
+		set := store.Load([]*store.Store{s}, problems)
+		e := set.Env(env)
+		var inj []ql.Injected
+		for range rapid.IntRange(0, 2).Draw(r, "injected") {
+			inj = append(inj, ql.Injected{Attr: ql.Attr{Name: "n", Value: text.Draw(r, "v")}, Store: "s", Last: true})
+		}
+		var written []string
+		for range rapid.IntRange(0, 3).Draw(r, "written") {
+			written = append(written, rapid.SampledFrom([]string{"a=x", "n=1", "n=", "a="}).Draw(r, "w")+text.Draw(r, "rest"))
+		}
+		read := e.Read([]byte(strings.Join(written, " ")), inj, nil)
+		out := string(Get(Call{Set: set, Env: e, Read: read}))
+		head, _, _ := strings.Cut(strings.TrimSuffix(out, "\n"), "\n\n")
+		malformed := 0
+		for _, l := range strings.Split(head, "\n") {
+			switch {
+			case strings.HasPrefix(l, "MALFORMED: "):
+				malformed++
+			case strings.HasPrefix(l, "BROKEN: "), l == "OK":
+			default:
+				r.Fatalf("line %q among the report lines of\n%s", l, out)
+			}
+		}
+		if malformed != len(read.Malformed) {
+			r.Fatalf("%d MALFORMED: lines for %d malformed attributes:\n%s", malformed, len(read.Malformed), out)
+		}
+		for _, p := range set.Problems {
+			if l := "BROKEN: " + p.Name + ": " + strings.ReplaceAll(p.Detail(), "\n", `\n`); !slices.Contains(strings.Split(head, "\n"), l) {
+				r.Fatalf("no line %q in\n%s", l, out)
+			}
+		}
+	})
+}
+
+// genListed is a filter that overlaps the empty notification: = and !=
+// constraints, on distinct names from a, b and c, with literal values or
+// sets of x, y and z.
+var genListed = rapid.Custom(func(r *rapid.T) ql.Filter {
+	var f ql.Filter
+	for _, name := range rapid.SliceOfNDistinct(rapid.SampledFrom([]string{"a", "b", "c"}), 1, 3, rapid.ID[string]).Draw(r, "names") {
+		c := ql.Constraint{Name: name, Op: rapid.SampledFrom([]ql.Op{ql.Eq, ql.Ne}).Draw(r, "op")}
+		members := rapid.SliceOfN(rapid.SampledFrom([]string{"x", "y", "z"}), 1, 3).Draw(r, "members")
+		c.Value.Set = len(members) > 1 || rapid.Bool().Draw(r, "set")
+		for _, m := range members {
+			c.Value.Items = append(c.Value.Items, ql.Lit(m))
+		}
+		f.Constraints = append(f.Constraints, c)
+	}
+	return f
+})
+
+// models/listings.als listingOrderIsDetermined, Listings 3: lines are
+// ordered by the first listed filter that names them, by the store
+// order of its memo, then its place among the memo's filters, then by
+// its constraints and the members of a set. An absent memo has no
+// listed filter.
+func TestListingOrder(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		var stores []*store.Store
+		var names []string
+		values := map[string][]string{}
+		for i := range rapid.IntRange(1, 3).Draw(r, "stores") {
+			s := memoStore(fmt.Sprint("s", i))
+			for j := range rapid.IntRange(1, 2).Draw(r, "memos") {
+				m := &store.Memo{Slug: fmt.Sprint("m", j), Instructions: "x", Disabled: rapid.IntRange(0, 3).Draw(r, "disabled") == 0}
+				m.Filters = rapid.SliceOfN(genListed, 1, 2).Draw(r, "filters")
+				m.FilterLocs = make([]store.Loc, len(m.Filters))
+				s.Memos = append(s.Memos, m)
+				if m.Disabled {
+					continue
+				}
+				for _, f := range m.Filters {
+					for _, c := range f.Constraints {
+						if !slices.Contains(names, c.Name) {
+							names = append(names, c.Name)
+						}
+						for _, it := range c.Value.Items {
+							if !slices.Contains(values[c.Name], it.Bytes) {
+								values[c.Name] = append(values[c.Name], it.Bytes)
+							}
+						}
+					}
+				}
+			}
+			stores = append(stores, s)
+		}
+		set := store.Load(stores, nil)
+		body := func(answer string) string {
+			_, b, _ := strings.Cut(answer, "\n\n")
+			return b
+		}
+		want := ""
+		for _, n := range names {
+			want += n + "\n"
+		}
+		if got := listAnswer(set, ""); body(got) != want {
+			r.Fatalf("memo:list answers\n%s\nwant\n%s", got, want)
+		}
+		for _, n := range names {
+			want := n + "\n"
+			for _, v := range values[n] {
+				want += n + "=" + v + "\n"
+			}
+			if got := listAnswer(set, n); body(got) != want {
+				r.Fatalf("memo:list:%s answers\n%s\nwant\n%s", n, got, want)
+			}
+		}
+	})
+}
+
+// genListedItem is a value of bytes that listing lines escape, or that
+// look like their comments: space, #, brackets, backslash, backtick and
+// =, and * literal or special.
+func genListedItem(r *rapid.T) ql.Item {
+	var b []byte
+	var sp []bool
+	for range rapid.IntRange(1, 4).Draw(r, "len") {
+		c := rapid.SampledFrom([]byte("x #[]\\*`=")).Draw(r, "c")
+		b = append(b, c)
+		sp = append(sp, c == '*' && rapid.Bool().Draw(r, "special"))
+	}
+	it := ql.Item{Bytes: string(b), Special: sp}
+	if !it.IsGlob() {
+		it.Special = nil
+	}
+	return it
+}
+
+var genDoc = rapid.StringOfN(rapid.SampledFrom([]rune("x #[]\\")), 0, 6, -1)
+
+// models/listing_lines.als firstSeparatorEndsText,
+// unescapedSeparatorEndsText and bracketMeansTags, Listings 4: the
+// first ` # ` of a listing line ends its text, escaped or not, the text
+// reads back as the attribute name or value listed, and the comment
+// opens with `[` and has a `]` exactly when the line has tags.
+func TestListingCommentSplit(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		typ := rapid.SampledFrom([]string{"string", "version"}).Draw(r, "type")
+		var items []ql.Item
+		var filters []ql.Filter
+		for range rapid.IntRange(1, 3).Draw(r, "filters") {
+			it := genListedItem(r)
+			f := ql.Filter{Constraints: []ql.Constraint{{Name: "p", Op: ql.Eq, Value: ql.Value{Items: []ql.Item{it}}}}}
+			if len(ql.Check(f, func(string) ql.Type { return map[string]ql.Type{"string": ql.String, "version": ql.Version}[typ] })) > 0 {
+				continue
+			}
+			filters = append(filters, f)
+			if !slices.ContainsFunc(items, it.Same) {
+				items = append(items, it)
+			}
+		}
+		if len(filters) == 0 {
+			return
+		}
+		s := memoStore("s", filters...)
+		s.Types = []store.Typing{{Name: "p", Type: typ}}
+		docs := map[string]string{"p": genDoc.Draw(r, "name doc")}
+		s.NameDocs = []store.Documentation{{Name: "p", Text: docs["p"]}}
+		for _, it := range items {
+			d := genDoc.Draw(r, "doc")
+			docs["p="+it.Escape(func(b byte) bool { return b == '`' || b == '#' })] = d
+			s.ValueDocs = append(s.ValueDocs, store.Documentation{Name: "p", Value: &ql.Value{Items: []ql.Item{it}}, Text: d})
+		}
+		got := listAnswer(store.Load([]*store.Store{s}, nil), "p")
+		_, body, _ := strings.Cut(strings.TrimSuffix(got, "\n"), "\n\n")
+		lines := strings.Split(body, "\n")
+		if len(lines) != len(items)+1 {
+			r.Fatalf("%d lines for %d values:\n%s", len(lines), len(items), got)
+		}
+		for i, l := range lines {
+			text, comment, hasComment := strings.Cut(l, " # ")
+			if u := listedText(l); u != text {
+				r.Fatalf("%q: the first ` # ` ends the text at %d, the first unescaped one at %d", l, len(text), len(u))
+			}
+			tags := i == 0 && typ != "string"
+			if i == 0 {
+				if text != "p" {
+					r.Fatalf("name line %q", l)
+				}
+			} else {
+				f, ds := ql.ParseFilter([]byte(text))
+				if len(ds) > 0 || len(f.Constraints) != 1 || f.Constraints[0].Name != "p" || len(f.Constraints[0].Value.Items) != 1 ||
+					!f.Constraints[0].Value.Items[0].Same(items[i-1]) {
+					r.Fatalf("value line %q reads as %v %v, want the value %q", l, f, ds, items[i-1].Bytes)
+				}
+				tags = items[i-1].IsGlob()
+			}
+			if got := strings.HasPrefix(comment, "[") && strings.Contains(comment, "]"); got != tags {
+				r.Fatalf("%q: tags %v, want %v", l, got, tags)
+			}
+			doc := docs[text]
+			if strings.HasPrefix(doc, "[") {
+				doc = `\` + doc
+			}
+			if tags {
+				_, comment, _ = strings.Cut(comment, "]")
+				comment = strings.TrimPrefix(comment, " ")
+			}
+			if hasComment != (tags || doc != "") || comment != doc {
+				r.Fatalf("%q: documentation %q, want %q", l, comment, doc)
+			}
+		}
+	})
+}
+
+// models/written_form.als listingIsUnique, Listings 2: a listing is a
+// function of the values as read, so spelling the values of the
+// filters differently, with extra escapes or as sets of one member,
+// prints the same answer.
+func TestListingIsUnique(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		var plain, spelled []ql.Filter
+		for range rapid.IntRange(1, 3).Draw(r, "filters") {
+			it := genListedItem(r)
+			canon := "p=" + it.String()
+			var b strings.Builder
+			for i := range len(it.Bytes) {
+				c := it.Bytes[i]
+				special := it.Special != nil && it.Special[i]
+				if !special && (strings.IndexByte(" #[]\\`=*", c) >= 0 || rapid.Bool().Draw(r, "escape")) {
+					b.WriteByte('\\')
+				}
+				b.WriteByte(c)
+			}
+			other := b.String()
+			if rapid.Bool().Draw(r, "set") {
+				other = "{" + strings.NewReplacer(",", `\,`).Replace(other) + "}"
+			}
+			plain = append(plain, mustFilter(r, canon))
+			spelled = append(spelled, mustFilter(r, "p="+other))
+		}
+		a := listAnswer(store.Load([]*store.Store{memoStore("s", plain...)}, nil), "p")
+		b := listAnswer(store.Load([]*store.Store{memoStore("s", spelled...)}, nil), "p")
+		if a != b {
+			r.Fatalf("one spelling lists\n%s\nthe other\n%s", a, b)
 		}
 	})
 }
