@@ -168,7 +168,8 @@ func genValue(r *rapid.T, t Type, globs bool) Item {
 	case Number:
 		return Lit(genNumber(r))
 	case Version:
-		return Lit(genVersion(r))
+		// A written value is never empty; only a value source has one.
+		return Lit(rapid.Custom(genVersion).Filter(func(v string) bool { return v != "" }).Draw(r, "version"))
 	case DateTime:
 		off := rapid.SampledFrom([]string{"Z", "+02:00", "-05:30"}).Draw(r, "off")
 		return Lit(genDate(r) + "T" + genTime(r) + off)
