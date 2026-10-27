@@ -157,3 +157,41 @@ func TestReferences(t *testing.T) {
 		}
 	}
 }
+
+// Hover shows the merged documentation (spec/memo.md, Merging stores 5):
+// the last claimant, doc.memo, documents topic=go but not topic itself.
+func TestHoverDocumentation(t *testing.T) {
+	s, u, _ := navServer(t)
+	for _, c := range []struct {
+		what       string
+		line, char uint32
+		want       string
+	}{
+		{"a filter's attribute name", 10, 8, "`topic`: string"},
+		{"a documented name", 8, 1, "`topic`: string"},
+		{"a type", 6, 2, "`topic`: string"},
+		{"a lookup's attribute name", 14, 16, "`topic`: string"},
+		{"a filter's value", 10, 14, "`topic=go`: Go"},
+		{"a documented value", 8, 7, "`topic=go`: Go"},
+		{"a static value", 20, 7, "`topic=go`: Go"},
+		{"a lookup's value", 14, 21, "`topic=go`: Go"},
+		{"an undocumented value", 16, 13, ""},
+		{"documentation prose", 8, 11, ""},
+	} {
+		h, err := s.Hover(context.Background(), &protocol.HoverParams{TextDocumentPositionParams: tdp(u, c.line, c.char)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		if h != nil {
+			got = h.Contents.(*protocol.MarkupContent).Value
+		}
+		if got != c.want {
+			t.Errorf("%s (%d:%d): %q, want %q", c.what, c.line, c.char, got, c.want)
+		}
+	}
+	h, err := s.Hover(context.Background(), &protocol.HoverParams{TextDocumentPositionParams: tdp(u, 14, 6)})
+	if err != nil || h == nil || !strings.Contains(h.Contents.(*protocol.MarkupContent).Value, "Use gofmt.") {
+		t.Errorf("hover on the lookup: %+v %v, want its answer", h, err)
+	}
+}

@@ -74,12 +74,13 @@ func inFilter(v string, b int) (attr, bool) {
 		if n.Kind != ql.KConstraint || b < n.Span.Start || b > n.Span.End || name == nil {
 			continue
 		}
-		end := name.Span.End
+		// The cursor is on the name up to its end, then on the operator.
+		end := name.Span.End + 1
 		if op := n.Kid(ql.KOp); op != nil {
-			end = op.Span.End
+			end = max(end, op.Span.End)
 		}
 		val := n.Kid(ql.KValue)
-		if b <= end {
+		if b < end {
 			return attr{name: name.Text}, true
 		}
 		if n.Diag != nil || val == nil || val.Diag != nil {

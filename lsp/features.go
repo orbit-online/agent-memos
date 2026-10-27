@@ -357,6 +357,9 @@ func markdown(text string) *protocol.Hover {
 
 func fence(text string) string { return "```\n" + strings.TrimSuffix(text, "\n") + "\n```" }
 
+// Hover shows the memo a reference resolves to; an attribute name's
+// type and merged documentation; a value's merged documentation; and
+// elsewhere in a lookup, its answer.
 func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Hover, error) {
 	c, ok := s.at(p.TextDocument.URI, p.Position)
 	if !ok {
@@ -369,65 +372,33 @@ func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Ho
 		}
 		return markdown(fmt.Sprintf("**%s** in %s\n\n%s", e.Memo.Slug, e.Store.Label(), fence(e.Memo.Instructions))), nil
 	}
-	if c.l.kind == kKV && c.l.section == "pragmas" && strings.HasPrefix(c.l.text, "filter=") && c.b >= 7 {
-		return c.hoverConstraint(7), nil
-	}
-	if c.l.kind == kFree {
-		for _, lk := range ql.FindLookups([]byte(c.l.text)) {
-			if c.b < lk.Span.Start || c.b >= lk.Span.End {
-				continue
-			}
-			inj := s.svc.Inject(c.a.set, false)
-			env := c.a.set.Env(s.svc.Env)
-			call := output.Call{Set: c.a.set, Env: env}
-			if lk.Kind == ql.Get {
-				call.Read = env.Read([]byte(lk.Arg), inj, nil)
-				return markdown(fence(string(output.Get(call)))), nil
-			}
-			call.Read = env.Read(nil, inj, nil)
-			return markdown(fence(string(output.List(call, lk.Arg)))), nil
-		}
-	}
-	return nil, nil
-}
-
-// hoverConstraint describes the attribute name or value under the cursor
-// in a filter that starts at byte off.
-func (c at) hoverConstraint(off int) *protocol.Hover {
-	v := c.l.text[off:]
-	rel := c.b - off
-	// The constraint around the cursor.
-	start := segment(v[:rel])
-	end := start
-	for end < len(v) && !ql.IsWSP(v[end]) {
-		if v[end] == '\\' {
-			end++
-		}
-		end++
-	}
-	name, op, val := nameOp(v[start:min(end, len(v))])
-	if name == "" {
-		return nil
-	}
-	if rel < start+len(name)+len(op) || val == "" {
-		text := fmt.Sprintf("`%s`: %s", name, c.a.set.Types(name))
-		for _, d := range c.a.nameDocs(name) {
+	if a, ok := c.attr(); ok && a.items == nil {
+		text := fmt.Sprintf("`%s`: %s", a.name, c.a.set.Types(a.name))
+		for _, d := range c.a.nameDocs(a.name) {
 			text += "\n\n" + d
 		}
-		return markdown(text)
-	}
-	f, ds := ql.ParseFilter([]byte(name + "=" + val))
-	if len(ds) > 0 || len(f.Constraints) != 1 {
-		return nil
-	}
-	var text []string
-	for _, it := range f.Constraints[0].Value.Items {
-		for _, d := range c.a.valueDocs(name, it) {
-			text = append(text, "`"+name+"="+it.String()+"`: "+d)
+		return markdown(text), nil
+	} else if ok {
+		var text []string
+		for _, it := range a.items {
+			for _, d := range c.a.valueDocs(a.name, it) {
+				text = append(text, "`"+a.name+"="+it.String()+"`: "+d)
+			}
+		}
+		if len(text) > 0 {
+			return markdown(strings.Join(text, "\n\n")), nil
 		}
 	}
-	if len(text) == 0 {
-		return nil
+	if lk, ok := c.lookup(); ok {
+		inj := s.svc.Inject(c.a.set, false)
+		env := c.a.set.Env(s.svc.Env)
+		call := output.Call{Set: c.a.set, Env: env}
+		if lk.Kind == ql.Get {
+			call.Read = env.Read([]byte(lk.Arg), inj, nil)
+			return markdown(fence(string(output.Get(call)))), nil
+		}
+		call.Read = env.Read(nil, inj, nil)
+		return markdown(fence(string(output.List(call, lk.Arg)))), nil
 	}
-	return markdown(strings.Join(text, "\n\n"))
+	return nil, nil
 }
