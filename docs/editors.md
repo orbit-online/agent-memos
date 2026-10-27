@@ -8,8 +8,15 @@ provides:
 - a diagnostic for every [problem](problems.md) and likely mistake, as you
   type;
 - completion of sections, keys, attribute names, values and memo references;
-- hover with definitions and the answers of lookups;
-- go to definition for `before`, `after` and imports.
+- an outline of the store's sections and its memos, with their entries;
+- hover with the merged documentation of attribute names and values, and
+  the answers of lookups;
+- go to definition from a memo reference (`before`, `after`, `alias/slug`)
+  to its memo, from an import to its store, from an attribute name to where
+  the stores type it, from a value to where they document it, and from a
+  `memo:get:` lookup to the memos it covers;
+- references of an attribute name: every filter in the loaded stores that
+  constrains it.
 
 To load other stores, pass `--config=PATH` or `--store=PATH` after `lsp`.
 
@@ -21,6 +28,11 @@ The integrations are in `editors/` in the repository.
 | Neovim 0.11 or later | semantic tokens |
 | Helix | the txtar tree-sitter grammar |
 | Zed | the txtar tree-sitter grammar, with semantic tokens when enabled |
+
+Every editor highlights the content of `…/instructions` entries as
+Markdown: VS Code through its TextMate grammar, the others through the
+`injections.scm` of their tree-sitter setup. The language server's semantic
+tokens cover only the lookups there.
 
 ## VS Code
 
@@ -74,7 +86,11 @@ A change to any of the three settings restarts the language server.
 
 Copy `editors/neovim/memo.lua` into your config as `plugin/memo.lua`. It adds
 the file type `memo` for `*.memo` files and enables `memo lsp` for it, with
-`.git` as the root marker. To select stores, add arguments to its `cmd`:
+`.git` as the root marker. For Markdown in instructions, also copy
+`editors/neovim/queries/` into your config and put a txtar parser on
+`runtimepath` as `parser/txtar.so` (`tree-sitter build -o txtar.so` in a
+checkout of
+[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar)). To select stores, add arguments to its `cmd`:
 
 ```lua
 cmd = { 'memo', 'lsp', '--config=/home/u/.config/agent-memos/config.yaml' },
