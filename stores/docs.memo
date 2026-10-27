@@ -232,7 +232,9 @@ Wrap errors with fmt.Errorf("...: %w", err).
 filter=doc=index/lookups
 -- index.lookups/instructions --
 A **lookup** is the request an agent makes for memos. The agent passes the
-attributes of its work, and `memo` prints the memos whose filters cover them:
+attributes of its work, a **notification**, and `memo` prints the memos whose
+filters cover them. An instruction writes the lookup as `memo:get:N`, with the
+notification as N, and `memo get` carries it out:
 
 ```console
 $ memo get -- 'topic=go activity=coding'
@@ -251,8 +253,8 @@ date and the working directory. Filters select on them too: a memo with
 -- index.starting-an-agent/pragmas --
 filter=doc=index/starting-an-agent
 -- index.starting-an-agent/instructions --
-The instruction file of the agent then needs one line, such as this one in
-`CLAUDE.md` or `AGENTS.md`:
+To start an agent on memo, its instruction file needs one line, such as this
+one in `CLAUDE.md` or `AGENTS.md`:
 
 ```
 Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
@@ -444,7 +446,7 @@ filter=doc=cli/-format
 `--format=FMT` sets the report format of `check` and `lint`. `text`, the
 default, prints `LEVEL: NAME: DETAIL`. `github` prints a GitHub Actions
 workflow command per line, which annotates the store file in a pull request.
-For the problem above:
+For the problem of the [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) example:
 
 ```console
 $ memo check --format=github
@@ -504,8 +506,7 @@ filter=doc=config/built-in-default
 Without a file at the default path, `memo` loads the six
 [embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) in this order: `embed:core`, `embed:agent`,
 `embed:facets`, `embed:interface`, `embed:memos`, `embed:docs`. A config file
-replaces this list, so list the embedded stores you want to keep. The example
-above keeps all six and adds `go.memo`.
+replaces this list, so list the embedded stores you want to keep.
 -- config.store-order/pragmas --
 filter=doc=config/store-order
 -- config.store-order/instructions --
@@ -642,7 +643,7 @@ Then run **Extensions: Install from VSIX...** on the `.vsix` file that
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
 `agent-memos/config.yaml` against the [config schema](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#schema).
 
-A change to any of the three settings restarts the language server.
+A change to any of the three settings below restarts the language server.
 -- editors.agent-memospath/pragmas --
 filter=doc=editors/agent-memospath
 -- editors.agent-memospath/instructions --
@@ -825,7 +826,8 @@ The tool `list` carries out the lookup memo:list, or memo:list:N with N as
 -- mcp.editing-stores/pragmas --
 filter=doc=mcp/editing-stores
 -- mcp.editing-stores/instructions --
-Four tools edit the store files of the call, under these rules:
+`write_memo`, `delete_memo` and `set_store` edit the store files of the call,
+and `show` reads them. An edit follows these rules:
 
 1. An edit changes only a store file that the call loads. It creates no file,
    so a new store needs a file and a config entry first.

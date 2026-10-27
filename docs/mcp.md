@@ -46,7 +46,8 @@ The tool `list` carries out the lookup `memo:list`, or `memo:list:N` with N as
 
 ## Editing stores
 
-Four tools edit the store files of the call, under these rules:
+`write_memo`, `delete_memo` and `set_store` edit the store files of the call,
+and `show` reads them. An edit follows these rules:
 
 1. An edit changes only a store file that the call loads. It creates no file,
    so a new store needs a file and a config entry first.

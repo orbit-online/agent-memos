@@ -30,7 +30,9 @@ Wrap errors with fmt.Errorf("...: %w", err).
 ## Lookups
 
 A **lookup** is the request an agent makes for memos. The agent passes the
-attributes of its work, and `memo` prints the memos whose filters cover them:
+attributes of its work, a **notification**, and `memo` prints the memos whose
+filters cover them. An instruction writes the lookup as `memo:get:N`, with the
+notification as N, and `memo get` carries it out:
 
 ```console
 $ memo get -- 'topic=go activity=coding'
@@ -49,8 +51,8 @@ date and the working directory. Filters select on them too: a memo with
 
 ## Starting an agent
 
-The instruction file of the agent then needs one line, such as this one in
-`CLAUDE.md` or `AGENTS.md`:
+To start an agent on memo, its instruction file needs one line, such as this
+one in `CLAUDE.md` or `AGENTS.md`:
 
 ```
 Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.

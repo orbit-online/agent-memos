@@ -168,7 +168,7 @@ $ memo dump embed:facets > ~/.config/agent-memos/facets.memo
 `--format=FMT` sets the report format of `check` and `lint`. `text`, the
 default, prints `LEVEL: NAME: DETAIL`. `github` prints a GitHub Actions
 workflow command per line, which annotates the store file in a pull request.
-For the problem above:
+For the problem of the [`memo check`](#memo-check) example:
 
 ```console
 $ memo check --format=github

@@ -53,7 +53,7 @@ Then run **Extensions: Install from VSIX...** on the `.vsix` file that
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
 `agent-memos/config.yaml` against the [config schema](config.md#schema).
 
-A change to any of the three settings restarts the language server.
+A change to any of the three settings below restarts the language server.
 
 ### `agent-memos.path`
 
