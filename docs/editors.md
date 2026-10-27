@@ -6,7 +6,8 @@ references and imports resolve across stores. For open store files, it
 provides:
 
 - a diagnostic for every [problem](problems.md) and likely mistake, as you
-  type;
+  type, with quick fixes that ignore a likely mistake on its line, in its
+  memo or in the file ([`memo lint`](cli.md#memo-lint));
 - completion of sections, keys, attribute names, values and memo references;
 - an outline of the store's sections and its memos, with their entries;
 - hover with the merged documentation of attribute names and values, and

@@ -106,6 +106,28 @@ warning: undocumented: memo/facets facets:12: no loaded store documents topic=me
 Each line is `warning: NAME: DETAIL`. [Linting](spec/memo.md#linting) and
 [txtar Linting](spec/encodings/txtar.md#linting) list the cases.
 
+A comment in the store ignores a warning you mean, by its NAME:
+
+```
+# lint-ignore-file bom
+-- store/docs --
+# lint-ignore unused-documentation
+topic # What the work is about
+-- go-errors/pragmas --
+# lint-ignore-memo undocumented,no-filter
+```
+
+- `# lint-ignore NAME` in a key-value section or `store/docs` ignores NAME
+  on the next line that isn't a comment.
+- `# lint-ignore-memo NAME` in a memo's `pragmas` or `annotations` ignores
+  NAME in the whole memo.
+- `# lint-ignore-file NAME` before the first entry ignores NAME in the whole
+  file.
+
+Separate several names with commas. Problems can't be ignored. A name that
+ignores no warning, or that names none, is the warning `unused-ignore`, which
+only `lint-ignore-file` ignores.
+
 ## `memo mcp`
 
 `memo mcp` serves lookups and store editing over the Model Context Protocol on
