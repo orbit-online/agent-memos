@@ -163,6 +163,7 @@ func (s *Server) Initialize(_ context.Context, p *protocol.InitializeParams) (*p
 			HoverProvider:          protocol.Boolean(true),
 			DefinitionProvider:     protocol.Boolean(true),
 			DocumentSymbolProvider: protocol.Boolean(true),
+			ReferencesProvider:     protocol.Boolean(true),
 			SemanticTokensProvider: &protocol.SemanticTokensOptions{
 				Legend: protocol.SemanticTokensLegend{TokenTypes: tokenTypes, TokenModifiers: []string{}},
 				Full:   protocol.Boolean(true),

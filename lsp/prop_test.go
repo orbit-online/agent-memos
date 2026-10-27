@@ -126,6 +126,9 @@ func TestFeaturesAnywhere(t *testing.T) {
 		if _, err := s.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp}); err != nil {
 			r.Fatal(err)
 		}
+		if _, err := s.References(ctx, &protocol.ReferenceParams{TextDocumentPositionParams: tdp, Context: protocol.ReferenceContext{IncludeDeclaration: true}}); err != nil {
+			r.Fatal(err)
+		}
 		syms, err := s.DocumentSymbol(ctx, &protocol.DocumentSymbolParams{TextDocument: tdp.TextDocument})
 		if err != nil {
 			r.Fatal(err)

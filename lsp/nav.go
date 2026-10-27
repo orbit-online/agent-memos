@@ -234,3 +234,46 @@ func (s *Server) locations(out *protocol.LocationSlice) func(*store.Store, store
 		*out = append(*out, protocol.Location{URI: uriOf(docs, st.Source), Range: r})
 	}
 }
+
+// References returns, for an attribute name, every filter in the loaded
+// stores that constrains it, at the name, in store order; with the
+// declaration, where the stores type it too.
+func (s *Server) References(_ context.Context, p *protocol.ReferenceParams) ([]protocol.Location, error) {
+	out := protocol.LocationSlice{}
+	c, ok := s.at(p.TextDocument.URI, p.Position)
+	if !ok {
+		return out, nil
+	}
+	a, ok := c.attr()
+	if !ok || a.items != nil {
+		return out, nil
+	}
+	an, docs := s.analysis()
+	if p.Context.IncludeDeclaration {
+		typings(an.Set, a.name, s.locations(&out))
+	}
+	for _, st := range an.Set.Stores {
+		if strings.HasPrefix(st.Source, transport.Embed) {
+			continue
+		}
+		text := string(an.Sources[st])
+		m := s.positions(text)
+		for n, l := range scan(text) {
+			if l.kind != kKV || l.section != "pragmas" || l.node.Kind != txtar.KKV || l.node.Kid(txtar.KKey).Text != "filter" {
+				continue
+			}
+			val := l.node.Kid(txtar.KValue)
+			if val == nil {
+				continue
+			}
+			off := val.Span.Start - l.node.Span.Start
+			for _, k := range ql.FilterTree([]byte(val.Text)).Kids {
+				if name := k.Kid(ql.KName); k.Kind == ql.KConstraint && name != nil && name.Text == a.name {
+					r := protocol.Range{Start: m.pos(n, off+name.Span.Start), End: m.pos(n, off+name.Span.End)}
+					out = append(out, protocol.Location{URI: uriOf(docs, st.Source), Range: r})
+				}
+			}
+		}
+	}
+	return out, nil
+}

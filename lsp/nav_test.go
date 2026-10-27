@@ -129,3 +129,31 @@ func TestNoDefinitionInEmbeddedStores(t *testing.T) {
 		t.Errorf("definition %v %v, want none", res, err)
 	}
 }
+
+func TestReferences(t *testing.T) {
+	s, u, where := navServer(t)
+	refs := func(line, char uint32, decl bool) string {
+		res, err := s.References(context.Background(), &protocol.ReferenceParams{TextDocumentPositionParams: tdp(u, line, char), Context: protocol.ReferenceContext{IncludeDeclaration: decl}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return where(res)
+	}
+	filters := "team.memo:9:7-9:12 doc.memo:10:7-10:12 doc.memo:16:7-16:12"
+	for _, c := range []struct {
+		what       string
+		line, char uint32
+		decl       bool
+		want       string
+	}{
+		{"a filter's attribute name", 10, 8, false, filters},
+		{"a type", 6, 2, false, filters},
+		{"a lookup's attribute name", 14, 16, false, filters},
+		{"with the declarations", 8, 1, true, "doc.memo:6:0-6:12 team.memo:4:0-4:12 " + filters},
+		{"a value", 10, 14, false, ""},
+	} {
+		if got := refs(c.line, c.char, c.decl); got != c.want {
+			t.Errorf("%s (%d:%d): %q, want %q", c.what, c.line, c.char, got, c.want)
+		}
+	}
+}
