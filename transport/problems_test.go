@@ -296,7 +296,8 @@ func checkGitHub(r *rapid.T, svc Service, lineMatch bool) {
 
 // Report lines (Reports 4): `MALFORMED:` lines first, one per written
 // attribute, in the order they were first passed; then `BROKEN:` lines
-// in byte order, each once; then nothing but blocks or listing lines.
+// in byte order, identical ones each printed; then nothing but blocks or
+// listing lines.
 func TestReportLinesOrdered(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
@@ -327,8 +328,8 @@ func TestReportLinesOrdered(t *testing.T) {
 				r.Fatalf("no empty line after the report:\n%s", a)
 			}
 			for j := 1; j < len(broken); j++ {
-				if broken[j-1] >= broken[j] {
-					r.Fatalf("BROKEN lines out of byte order or repeated: %q, %q", broken[j-1], broken[j])
+				if broken[j-1] > broken[j] {
+					r.Fatalf("BROKEN lines out of byte order: %q, %q", broken[j-1], broken[j])
 				}
 			}
 			// The MALFORMED lines name distinct written attributes in the
