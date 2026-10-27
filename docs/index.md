@@ -72,7 +72,8 @@ read answers and how to look up the memos for its work.
 2. [Configure](config.md) the stores it loads.
 3. [Write a store](writing-stores.md).
 4. Connect an agent through the [command line](cli.md) or [MCP](mcp.md).
-5. Edit stores with [editor support](editors.md).
+5. Edit stores with [editor support](editors.md), or browse, explain and edit
+   them on a [web page](web.md).
 
 The [memo specification](spec/memo.md) and the
 [txtar encoding](spec/encodings/txtar.md) define the stores, filters, lookups

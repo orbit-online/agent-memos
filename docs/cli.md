@@ -1,7 +1,7 @@
 # Command line
 
-`memo` answers lookups, checks stores and serves the MCP and language server
-protocols. The examples on this page use the config of [Config](config.md) and
+`memo` answers lookups, checks stores, serves the MCP and language server
+protocols and serves a web page. The examples on this page use the config of [Config](config.md) and
 the store `example/go` of [Writing a store](writing-stores.md).
 
 ```
@@ -11,6 +11,7 @@ memo check [options] [--store=PATH]... [--format=FMT]
 memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
+memo serve [options] [--store=PATH]...
 memo dump STORE
 memo -h | --help
 memo --version
@@ -152,6 +153,11 @@ standard input and output. [MCP](mcp.md) describes its tools.
 
 `memo lsp` serves a language server for store files on standard input and
 output. [Editors](editors.md) sets it up in an editor.
+
+## `memo serve`
+
+`memo serve` serves a page to browse, explain and edit memos on `127.0.0.1`,
+and prints its address. [Web page](web.md) describes it.
 
 ## `memo dump`
 

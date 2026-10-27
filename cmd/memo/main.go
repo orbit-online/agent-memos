@@ -5,6 +5,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -16,6 +18,7 @@ import (
 	"github.com/orbit-online/agent-memos/lsp"
 	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/transport"
+	"github.com/orbit-online/agent-memos/web"
 )
 
 const usage = `memo - instructions selected by what the work is about
@@ -27,6 +30,7 @@ Usage:
   memo lint [options] [--store=PATH]... [--format=FMT]
   memo mcp [options] [--store=PATH]...
   memo lsp [options] [--store=PATH]...
+  memo serve [options] [--store=PATH]...
   memo dump STORE
   memo -h | --help
   memo --version
@@ -38,6 +42,7 @@ Commands:
   lint   Report likely mistakes in the stores
   mcp    Serve lookups and memo editing over MCP on stdio
   lsp    Serve a language server for stores on stdio
+  serve  Serve a page to browse, explain and edit memos on 127.0.0.1
   dump   Print the embedded store STORE, written embed:NAME
 
 Options:
@@ -136,6 +141,19 @@ func main() {
 		}
 	case opts["lsp"] == true:
 		if err := lsp.Serve(context.Background(), svc, stdio{os.Stdin, os.Stdout}); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(exIOErr)
+		}
+	case opts["serve"] == true:
+		ln, err := web.Listen(0)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(exIOErr)
+		}
+		port := ln.Addr().(*net.TCPAddr).Port
+		token := web.NewToken()
+		fmt.Printf("http://127.0.0.1:%d/#token=%s\n", port, token)
+		if err := http.Serve(ln, web.Handler(svc, token, port)); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exIOErr)
 		}

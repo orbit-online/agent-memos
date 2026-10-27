@@ -20,6 +20,7 @@ buildGo126Module {
       ../store
       ../transport
       ../txtar
+      ../web
       ../conformance
     ];
   };
