@@ -7,6 +7,8 @@ on:
     branches: ['**']
   # So the checks can be re-run by hand.
   workflow_dispatch: {}
+  # release.yaml runs the tests before it publishes.
+  workflow_call: {}
 
 permissions:
   contents: read
