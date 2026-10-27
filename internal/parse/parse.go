@@ -348,15 +348,16 @@ func (ls Lines) Pos(offset int) (line, col int) {
 	return i + 1, offset - ls.starts[i] + 1
 }
 
-// Line returns where the 1-based line starts and where its text ends,
-// before its line end.
+// Line returns where the 1-based line starts and where its text ends:
+// before its line end, and before a carriage return that ends the
+// source.
 func (ls Lines) Line(line int) (start, end int) {
 	start, end = ls.starts[line-1], len(ls.src)
 	if line < len(ls.starts) {
 		end = ls.starts[line] - 1
-		if ls.src[end] == '\n' && end > start && ls.src[end-1] == '\r' {
-			end--
-		}
+	}
+	if end > start && ls.src[end-1] == '\r' && (end == len(ls.src) || ls.src[end] == '\n') {
+		end--
 	}
 	return start, end
 }

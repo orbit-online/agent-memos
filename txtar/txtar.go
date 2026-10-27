@@ -1,12 +1,14 @@
 // Package txtar is the txtar encoding of memo stores
-// (spec/encodings/txtar.md). Decode never fails: it reads a whole store,
-// broken or not, and reports every problem with its line.
+// (spec/encodings/txtar.md). Parse reads any file into a lossless syntax
+// tree; Decode is a pass over it that never fails: it reads a whole
+// store, broken or not, and reports every problem with its line.
 package txtar
 
 import (
-	"bytes"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
 // Line is a line of a file, without its line feed and without a carriage
@@ -14,6 +16,7 @@ import (
 type Line struct {
 	Num  int
 	Text string
+	Node *parse.Node
 }
 
 // Entry is a marker line and the lines up to the next one.
@@ -21,6 +24,8 @@ type Entry struct {
 	Name    string
 	Line    int // the marker line
 	Content []Line
+	Node    *parse.Node
+	lines   parse.Lines
 }
 
 // File is a txtar file split into its comment and entries.
@@ -29,18 +34,42 @@ type File struct {
 	Entries []Entry
 }
 
+// LineNodes returns the line nodes of a tree in order, those of
+// here-documents included.
+func LineNodes(n *parse.Node) []*parse.Node {
+	var out []*parse.Node
+	n.Walk(func(n *parse.Node) bool {
+		switch n.Kind {
+		case KFile, KComment, KEntry, KHere:
+			return true
+		}
+		out = append(out, n)
+		return false
+	})
+	return out
+}
+
+// LineText is the text of a line node, without its line end.
+func LineText(n *parse.Node) string {
+	if k := n.Kids; len(k) > 0 && k[len(k)-1].Kind == KEOL {
+		return n.String()[:k[len(k)-1].Span.Start-n.Span.Start]
+	}
+	return n.String()
+}
+
+func lines(ns []*parse.Node, ls parse.Lines) []Line {
+	var out []Line
+	for _, n := range ns {
+		l, _ := ls.Pos(n.Span.Start)
+		out = append(out, Line{l, LineText(n), n})
+	}
+	return out
+}
+
 // Lines splits src into lines. A file that doesn't end in a line feed is
 // read as if it did.
 func Lines(src []byte) []Line {
-	src = bytes.TrimSuffix(src, []byte("\n"))
-	if len(src) == 0 {
-		return nil
-	}
-	var out []Line
-	for i, l := range bytes.Split(src, []byte("\n")) {
-		out = append(out, Line{i + 1, string(bytes.TrimSuffix(l, []byte("\r")))})
-	}
-	return out
+	return lines(LineNodes(Parse(src)), parse.NewLines(string(src), false))
 }
 
 // MarkerName returns the entry name of a marker line.
@@ -73,16 +102,20 @@ func escapeMarker(l string) string {
 }
 
 // Split splits a file into entries.
-func Split(src []byte) File {
+func Split(src []byte) File { return SplitTree(Parse(src), string(src)) }
+
+// SplitTree splits the tree of src into entries.
+func SplitTree(root *parse.Node, src string) File {
 	var f File
-	for _, l := range Lines(src) {
-		if name, ok := MarkerName(l.Text); ok {
-			f.Entries = append(f.Entries, Entry{Name: name, Line: l.Num})
-		} else if len(f.Entries) == 0 {
-			f.Comment = append(f.Comment, l)
-		} else {
-			e := &f.Entries[len(f.Entries)-1]
-			e.Content = append(e.Content, l)
+	ls := parse.NewLines(src, false)
+	for _, n := range root.Kids {
+		switch n.Kind {
+		case KComment:
+			f.Comment = lines(LineNodes(n), ls)
+		case KEntry:
+			m := n.Kids[0]
+			l, _ := ls.Pos(m.Span.Start)
+			f.Entries = append(f.Entries, Entry{Name: m.Kid(KName).Text, Line: l, Content: lines(LineNodes(n)[1:], ls), Node: n, lines: ls})
 		}
 	}
 	return f
@@ -136,44 +169,38 @@ func opens(value string) (string, bool) {
 	return word, ok && word != "" && !strings.ContainsAny(word, " \t")
 }
 
-// KeyValue reads the key-value section of the entry named entry.
-func KeyValue(entry string, lines []Line) []KV {
+// KeyValue reads the key-value lines of an entry of a key-value section.
+func KeyValue(e Entry) []KV {
 	var out []KV
-	for i := 0; i < len(lines); i++ {
-		l := lines[i]
-		if blank(l.Text) || strings.HasPrefix(l.Text, "#") {
-			continue
-		}
-		key, value, ok := strings.Cut(l.Text, "=")
-		key = strings.TrimPrefix(key, `\`)
-		kv := KV{Key: key, Value: value, Line: l.Num, Col: len(l.Text) - len(value) + 1}
-		word, here := opens(value)
-		switch {
-		case !ok:
-			kv.Err = "line has no ="
-		case key == "":
-			kv.Err = "empty key"
-		case strings.Contains(key, "\r"):
-			kv.Err = "key contains a carriage return"
-		case here && Here(entry, key):
-			kv.Here = true
-			var body []string
-			end := -1
-			for j := i + 1; j < len(lines); j++ {
-				if lines[j].Text == word {
-					end = j
-					break
-				}
-				body = append(body, unescapeMarker(lines[j].Text))
+	for _, n := range e.Node.Kids[1:] {
+		ln, _ := e.lines.Pos(n.Span.Start)
+		start, _ := e.lines.Line(ln)
+		kv := KV{Line: ln}
+		switch n.Kind {
+		case parse.Error:
+			kv.Key = strings.TrimPrefix(LineText(n), `\`)
+			kv.Col, kv.Err = len(LineText(n))+1, n.Diag.Msg
+		case KKV:
+			kv.Key, kv.Value = text(n.Kid(KKey)), text(n.Kid(KValue))
+			kv.Col = n.Kid(KEquals).Span.End - start + 1
+			if n.Diag != nil {
+				kv.Err = n.Diag.Msg
 			}
-			if end < 0 {
-				kv.Err = "unterminated here-document " + word
-				kv.Value = ""
-				out = append(out, kv)
-				return out
+		case KHere:
+			open := n.Kids[0]
+			kv.Key, kv.Here = text(open.Kid(KKey)), true
+			kv.Col = open.Kid(KEquals).Span.End - start + 1
+			if n.Diag != nil {
+				kv.Err = n.Diag.Msg
+				break
+			}
+			var body []string
+			for _, b := range n.Kids[1 : len(n.Kids)-1] {
+				body = append(body, unescapeMarker(LineText(b)))
 			}
 			kv.Value = strings.Join(body, "\n")
-			i = end
+		default:
+			continue
 		}
 		out = append(out, kv)
 	}

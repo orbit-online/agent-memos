@@ -140,7 +140,7 @@ func TestLocationsPointAtTheirConstruct(t *testing.T) {
 				continue
 			}
 			var kv *KV
-			for _, x := range KeyValue(e.Name, e.Content) {
+			for _, x := range KeyValue(*e) {
 				if x.Line == p.Line && !x.Here {
 					kv = &x
 				}

@@ -95,7 +95,7 @@ func TestLines(t *testing.T) {
 		for i, want := range split {
 			start, end := ls.Line(i + 1)
 			got := src[start:end]
-			if !cr && i < len(split)-1 {
+			if !cr {
 				want = strings.TrimSuffix(want, "\r")
 			}
 			if got != want {

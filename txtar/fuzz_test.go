@@ -59,3 +59,23 @@ func canonOrNil(s *store.Store) string {
 	}
 	return canon(s)
 }
+
+// The syntax tree of any file prints back as the file.
+func FuzzParse(f *testing.F) {
+	src, err := os.ReadFile("../conformance/txtar.yaml")
+	if err != nil {
+		f.Fatal(err)
+	}
+	var cases []txtarCase
+	if err := yaml.Unmarshal(src, &cases); err != nil {
+		f.Fatal(err)
+	}
+	for _, c := range cases {
+		f.Add([]byte(c.Store))
+	}
+	f.Fuzz(func(t *testing.T, file []byte) {
+		if got := Parse(file).String(); got != string(file) {
+			t.Fatalf("%q prints as %q", file, got)
+		}
+	})
+}

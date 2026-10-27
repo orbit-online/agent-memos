@@ -44,7 +44,7 @@ func oneLine(s string) bool { return !strings.ContainsAny(s, "\n\r") }
 // malformed. Either omits the store.
 func (d *decoder) properties(e *Entry) (named, versioned bool) {
 	var version *KV
-	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), noRepeat) {
+	for _, kv := range d.last(e, KeyValue(*e), noRepeat) {
 		switch {
 		case kv.Err != "":
 			d.problem(store.PStore, e.Name, kv.Line, kv.Err)
@@ -93,7 +93,7 @@ func (d *decoder) imports(e *Entry) {
 		line int
 	}
 	var ims []imp
-	for _, kv := range KeyValue(e.Name, e.Content) {
+	for _, kv := range KeyValue(*e) {
 		alias := kv.Key
 		switch {
 		case kv.Err != "":
@@ -130,7 +130,7 @@ func (d *decoder) imports(e *Entry) {
 // attrs reads a key-value section keyed by attribute names, each line
 // passed to add. `@` keys are extension properties.
 func (d *decoder) attrs(e *Entry, repeats func(string) bool, add func(KV)) {
-	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), repeats) {
+	for _, kv := range d.last(e, KeyValue(*e), repeats) {
 		switch {
 		case kv.Err != "":
 			d.problem(store.PProperty, e.Name, kv.Line, kv.Err)
@@ -159,7 +159,7 @@ func (d *decoder) static(e *Entry) {
 }
 
 func (d *decoder) dynamic(e *Entry) {
-	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), noRepeat) {
+	for _, kv := range d.last(e, KeyValue(*e), noRepeat) {
 		bad := func(msg string) { d.problem(store.PProperty, e.Name, kv.Line, msg) }
 		switch {
 		case kv.Err != "":
@@ -217,19 +217,10 @@ func (d *decoder) docs(e *Entry) {
 	var nameDocs, valueDocs []store.Documentation
 	for i := len(e.Content) - 1; i >= 0; i-- {
 		l := e.Content[i]
-		if blank(l.Text) || strings.HasPrefix(l.Text, "#") {
+		if l.Node.Kind != KDoc {
 			continue
 		}
-		text := strings.TrimPrefix(l.Text, `\`)
-		end := 0
-		for end < len(text) && text[end] != ' ' && text[end] != '\t' {
-			if text[end] == '\\' {
-				end++
-			}
-			end++
-		}
-		end = min(end, len(text))
-		token, rest := text[:end], text[end:]
+		token, rest := text(l.Node.Kid(KSubject)), text(l.Node.Kid(KChars))
 		bad := func(msg string) { d.problem(store.PProperty, e.Name, l.Num, msg) }
 		doc := store.Documentation{Name: token, Loc: store.Loc{Entry: e.Name, Line: l.Num}}
 		var dup bool
@@ -340,7 +331,7 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 		d.problem(store.PPragmas, e.Name, kv.Line, msg)
 		ok = false
 	}
-	for _, kv := range d.last(e, KeyValue(e.Name, e.Content), func(k string) bool { return k != "state" }) {
+	for _, kv := range d.last(e, KeyValue(*e), func(k string) bool { return k != "state" }) {
 		switch {
 		case kv.Err != "":
 			bad(kv, kv.Err)
@@ -402,7 +393,7 @@ func valueLoc(kv KV) store.Loc {
 }
 
 func (d *decoder) annotations(e *Entry, m *store.Memo) {
-	for _, kv := range KeyValue(e.Name, e.Content) {
+	for _, kv := range KeyValue(*e) {
 		switch {
 		case kv.Err != "":
 			d.problem(store.PProperty, e.Name, kv.Line, kv.Err)

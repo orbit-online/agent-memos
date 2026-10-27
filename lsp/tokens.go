@@ -6,6 +6,7 @@ import (
 
 	"go.lsp.dev/protocol"
 
+	"github.com/orbit-online/agent-memos/internal/parse"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/txtar"
 )
@@ -38,65 +39,69 @@ const (
 	kDocs     // a line of store/docs, comment and blank lines included
 )
 
-// line is what the scanner knows about one line of a document.
+// line is one line of a document, as its txtar syntax tree has it.
 type line struct {
 	text    string
 	kind    lineKind
 	entry   string // the entry the line is in
 	section string // the entry's section: a store entry's name, or what follows SLUG/
-	key     string // for kHereBody and kHereEnd, the key of the here-document
+	node    *parse.Node
 }
 
-func keyValue(section string) bool {
-	switch section {
-	case "store/properties", "store/imports", "store/types", "store/values/static", "store/values/dynamic", "pragmas", "annotations":
-		return true
-	}
-	return false
-}
-
-// scan classifies the lines of a document the way the decoder reads them.
+// scan reads the lines of a document from its syntax tree, and adds the
+// empty line an editor shows after a final line feed.
 func scan(text string) []line {
 	var out []line
-	var cur line
-	word, key := "", ""
-	for _, l := range strings.Split(text, "\n") {
-		l = strings.TrimSuffix(l, "\r")
-		if name, ok := txtar.MarkerName(l); ok {
-			cur = line{kind: kMarker, entry: name, section: name}
-			if slug, sec, ok := strings.Cut(name, "/"); ok && slug != "store" {
-				cur.section = sec
+	last := line{kind: kComment}
+	for _, top := range txtar.Parse([]byte(text)).Kids {
+		var entry, section string
+		if top.Kind == txtar.KEntry {
+			entry = top.Kids[0].Kid(txtar.KName).Text
+			section = entry
+			if slug, sec, ok := strings.Cut(entry, "/"); ok && slug != "store" {
+				section = sec
 			}
-			word = ""
-			out = append(out, line{text: l, kind: kMarker, entry: cur.entry, section: cur.section})
-			continue
 		}
-		ln := line{text: l, entry: cur.entry, section: cur.section}
-		switch {
-		case cur.entry == "":
-			ln.kind = kComment
-		case word != "":
-			ln.kind, ln.key = kHereBody, key
-			if l == word {
-				ln.kind, word = kHereEnd, ""
-			}
-		case keyValue(cur.section):
-			ln.kind = kKV
-			if k, v, ok := strings.Cut(l, "="); ok && !strings.HasPrefix(l, "#") &&
-				strings.HasPrefix(v, "<<") && len(v) > 2 && !strings.ContainsAny(v[2:], " \t") &&
-				txtar.Here(cur.entry, strings.TrimPrefix(k, `\`)) {
-				word, key = v[2:], strings.TrimPrefix(k, `\`)
-			}
-		case cur.section == "store/docs":
-			ln.kind = kDocs
-		case strings.HasPrefix(cur.entry, "store/bin/"):
-			ln.kind = kScript
-		default:
-			ln.kind = kFree
+		last = line{entry: entry, section: section, kind: contentKind(entry)}
+		if top.Kind == txtar.KComment {
+			last.kind = kComment
 		}
-		out = append(out, ln)
+		for _, n := range txtar.LineNodes(top) {
+			l := last
+			l.text, l.node = txtar.LineText(n), n
+			switch n.Kind {
+			case txtar.KMarker:
+				l.kind = kMarker
+			case txtar.KBody:
+				l.kind = kHereBody
+			case txtar.KClose:
+				l.kind = kHereEnd
+			}
+			out = append(out, l)
+		}
+		// A here-document that isn't closed runs to the end.
+		if k := top.Kids; len(k) > 0 && k[len(k)-1].Kind == txtar.KHere && k[len(k)-1].Diag != nil {
+			last.kind = kHereBody
+		}
+	}
+	if text == "" || strings.HasSuffix(text, "\n") {
+		last.node = &parse.Node{Kind: txtar.KBlank, Span: parse.Span{Start: len(text), End: len(text)}}
+		out = append(out, last)
 	}
 	return out
+}
+
+// contentKind is the kind of the lines of an entry.
+func contentKind(entry string) lineKind {
+	switch {
+	case txtar.SectionOf(entry) == txtar.KeyValueSection:
+		return kKV
+	case txtar.SectionOf(entry) == txtar.DocsSection:
+		return kDocs
+	case strings.HasPrefix(entry, "store/bin/"):
+		return kScript
+	}
+	return kFree
 }
 
 type token struct{ line, start, end, typ int }
@@ -156,28 +161,42 @@ func tokens(text string) []token {
 				out = append(out, token{n, start, end, typ})
 			}
 		}
-		switch l.kind {
-		case kComment:
+		// at is where a part of the line starts in it, end where it
+		// ends; a missing part is at the end of the line.
+		at := func(k parse.Kind) int {
+			if p := l.node.Kid(k); p != nil {
+				return p.Span.Start - l.node.Span.Start
+			}
+			return len(t)
+		}
+		end := func(k parse.Kind) int {
+			if p := l.node.Kid(k); p != nil {
+				return p.Span.End - l.node.Span.Start
+			}
+			return len(t)
+		}
+		switch {
+		case l.kind == kComment || l.node.Kind == txtar.KHash:
 			add(0, len(t), tComment)
-		case kMarker:
+		case l.kind == kMarker:
 			add(0, 2, tKeyword)
-			i := strings.Index(t[3:], l.entry) + 3
-			add(i, i+len(l.entry), tNamespace)
+			add(at(txtar.KName), end(txtar.KName), tNamespace)
 			add(len(t)-2, len(t), tKeyword)
-		case kHereBody:
+		case l.kind == kHereBody:
 			add(0, len(t), tString)
-		case kHereEnd:
+		case l.kind == kHereEnd:
 			add(0, len(t), tKeyword)
-		case kFree:
+		case l.kind == kFree:
 			for _, lk := range ql.FindLookups([]byte(t)) {
 				add(lk.Span.Start, lk.Span.End, tMacro)
 			}
-		case kDocs:
-			if strings.HasPrefix(t, "#") {
-				add(0, len(t), tComment)
-				continue
+		case l.node.Kind == txtar.KBlank && l.kind == kDocs:
+			add(0, len(t), tComment)
+		case l.node.Kind == txtar.KDoc:
+			start, doc := 0, at(txtar.KChars)
+			if l.node.Kid(txtar.KEscape) != nil {
+				start = 1
 			}
-			doc, start := docSplit(t)
 			if k, v, ok := strings.Cut(t[:doc], "="); ok {
 				add(start, len(k), tProperty)
 				add(len(k), len(k)+1, tOperator)
@@ -186,19 +205,11 @@ func tokens(text string) []token {
 				add(start, doc, tProperty)
 			}
 			add(doc, len(t), tComment)
-		case kKV:
-			if strings.HasPrefix(t, "#") {
-				add(0, len(t), tComment)
-				continue
-			}
-			k, v, ok := strings.Cut(t, "=")
-			if !ok {
-				continue
-			}
-			add(0, len(k), tProperty)
-			add(len(k), len(k)+1, tOperator)
-			off := len(k) + 1
-			key := strings.TrimPrefix(k, `\`)
+		case l.node.Kind == txtar.KKV:
+			eq := at(txtar.KEquals)
+			add(0, eq, tProperty)
+			add(eq, eq+1, tOperator)
+			off, v, key := eq+1, t[eq+1:], nodeText(l.node.Kid(txtar.KKey))
 			switch {
 			case strings.HasPrefix(v, "<<"):
 				add(off, len(t), tKeyword)
@@ -215,19 +226,11 @@ func tokens(text string) []token {
 	return out
 }
 
-// docSplit returns where the attribute name or attribute of a store/docs
-// line ends, at its first unescaped space or tab, and where it starts,
-// after an escaping `\`.
-func docSplit(t string) (end, start int) {
-	if strings.HasPrefix(t, `\`) {
-		start = 1
+func nodeText(n *parse.Node) string {
+	if n == nil {
+		return ""
 	}
-	for end = start; end < len(t) && t[end] != ' ' && t[end] != '\t'; end++ {
-		if t[end] == '\\' {
-			end++
-		}
-	}
-	return min(end, len(t)), start
+	return n.String()
 }
 
 func (s *Server) SemanticTokensFull(_ context.Context, p *protocol.SemanticTokensParams) (*protocol.SemanticTokens, error) {

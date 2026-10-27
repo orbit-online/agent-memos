@@ -483,3 +483,40 @@ func TestVersionProblemReadingsAgree(t *testing.T) {
 		}
 	})
 }
+
+// genAnyFile is a file of generated lines with any line ends, or any
+// bytes txtar gives a meaning.
+var genAnyFile = rapid.OneOf(
+	rapid.Custom(func(r *rapid.T) []byte {
+		ls := rapid.SliceOfN(rapid.OneOf(genLine, rapid.SampledFrom([]string{
+			"-- store/properties --", "-- a/pragmas --", "-- a/annotations --", "-- store/docs --", "-- store/bin/x --",
+			"@k=<<E", "@k\rx=<<E", "rationale=<<E", "E", "", " ", "#c", `\@k=<<E`, "=<<E", "no equals"})), 0, 12).Draw(r, "lines")
+		var b strings.Builder
+		for _, l := range ls {
+			b.WriteString(l + rapid.SampledFrom([]string{"\n", "\r\n", "\r\n", "\r", ""}).Draw(r, "end"))
+		}
+		return []byte(b.String())
+	}),
+	rapid.SliceOfN(rapid.SampledFrom([]byte("-- a/pragmas\\\r\n=<#E \t\xff")), 0, 40),
+)
+
+// The syntax tree of any file prints back as the file, and its lines
+// are the file's lines.
+func TestTreeRoundTrips(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		src := genAnyFile.Draw(r, "src")
+		if got := Parse(src).String(); got != string(src) {
+			r.Fatalf("%q prints as %q", src, got)
+		}
+		want := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
+		got := Lines(src)
+		if len(src) > 0 && len(got) != len(want) {
+			r.Fatalf("%q: %d lines, want %d", src, len(got), len(want))
+		}
+		for i, l := range got {
+			if l.Num != i+1 || l.Text != strings.TrimSuffix(want[i], "\r") {
+				r.Fatalf("%q: line %d is %+v, want %q", src, i+1, l, want[i])
+			}
+		}
+	})
+}

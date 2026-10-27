@@ -86,6 +86,7 @@ jobs:
         - {pkg: ql, name: FuzzRead}
         - {pkg: ql, name: FuzzFindLookups}
         - {pkg: txtar, name: FuzzDecode}
+        - {pkg: txtar, name: FuzzParse}
         - {pkg: output, name: FuzzAnswer}
         - {pkg: lsp, name: FuzzTokens}
     runs-on: ubuntu-latest

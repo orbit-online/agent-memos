@@ -39,19 +39,11 @@ func Lint(src []byte, source, label string) []store.Problem {
 		if !(storeSections[e.Name] && e.Name != "store/docs" || slug != "store" && (section == "pragmas" || section == "annotations")) {
 			continue
 		}
-		word := ""
-		for _, l := range e.Content {
-			switch {
-			case word != "":
-				if l.Text == word {
-					word = ""
-				}
-			case blank(l.Text):
-				warn("blank-line", e.Name, l.Num, "a blank line in a key-value section")
-			case !strings.HasPrefix(l.Text, "#"):
-				if k, v, ok := strings.Cut(l.Text, "="); ok && !strings.Contains(k, "\r") && Here(e.Name, strings.TrimPrefix(k, `\`)) {
-					word, _ = opens(v)
-				}
+		// Lines of the entry itself: here-document bodies aren't.
+		for _, n := range e.Node.Kids {
+			if n.Kind == KBlank {
+				l, _ := e.lines.Pos(n.Span.Start)
+				warn("blank-line", e.Name, l, "a blank line in a key-value section")
 			}
 		}
 	}

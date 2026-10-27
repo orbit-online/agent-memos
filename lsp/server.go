@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -23,6 +22,7 @@ import (
 	"go.lsp.dev/protocol"
 	"go.lsp.dev/uri"
 
+	"github.com/orbit-online/agent-memos/internal/parse"
 	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/transport"
 )
@@ -269,69 +269,53 @@ func (s *Server) publish(ctx context.Context) error {
 // (LSP 3.17, Text Documents). The scanner reads txtar lines; only
 // positions sent to or taken from the client go through it.
 type positions struct {
-	s     *Server
-	lines []string // the txtar lines, without their endings
-	first []int    // the client line each txtar line starts on
+	s             *Server
+	text          string
+	lines, client parse.Lines
 }
 
 func (s *Server) positions(text string) positions {
-	m := positions{s: s}
-	n := 0
-	for _, l := range strings.Split(text, "\n") {
-		l = strings.TrimSuffix(l, "\r")
-		m.lines, m.first = append(m.lines, l), append(m.first, n)
-		n += 1 + strings.Count(l, "\r")
-	}
-	return m
+	return positions{s, text, parse.NewLines(text, false), parse.NewLines(text, true)}
 }
+
+// line returns where txtar line n (0-based) starts and its text ends;
+// an n past the document is its last line.
+func (m positions) line(n int) (start, end int) { return m.lines.Line(min(n, m.lines.Len()-1) + 1) }
 
 // segment returns the client line that byte b of txtar line n is on, and
 // where in the txtar line that client line starts and ends. A b past the
 // line is at its end, an n past the document at the end of its last line.
 func (m positions) segment(n, b int) (line, start, end, at int) {
-	if n >= len(m.lines) {
-		n, b = len(m.lines)-1, len(m.lines[len(m.lines)-1])
+	ls, le := m.line(n)
+	if n >= m.lines.Len() {
+		b = le - ls
 	}
-	l := m.lines[n]
-	at = min(max(b, 0), len(l))
-	line = m.first[n]
-	for i := strings.IndexByte(l[:at], '\r'); i >= 0; i = strings.IndexByte(l[start:at], '\r') {
-		start += i + 1
-		line++
-	}
-	end = len(l)
-	if i := strings.IndexByte(l[start:], '\r'); i >= 0 {
-		end = start + i
-	}
-	return line, start, end, at
+	at = min(max(b, 0), le-ls)
+	line, _ = m.client.Pos(ls + at)
+	cs, ce := m.client.Line(line)
+	return line - 1, cs - ls, ce - ls, at
 }
 
 // pos is the client position of byte b of txtar line n (0-based).
 func (m positions) pos(n, b int) protocol.Position {
 	line, start, end, at := m.segment(n, b)
-	seg := m.lines[min(n, len(m.lines)-1)][start:end]
-	return protocol.Position{Line: uint32(line), Character: m.s.char(seg, at-start)}
+	ls, _ := m.line(n)
+	return protocol.Position{Line: uint32(line), Character: m.s.char(m.text[ls+start:ls+end], at-start)}
 }
 
 // byteAt is the txtar line and byte of a client position; ok is false
 // past the document's last line.
 func (m positions) byteAt(p protocol.Position) (n, b int, ok bool) {
-	line := int(p.Line)
-	n = sort.Search(len(m.first), func(i int) bool { return m.first[i] > line }) - 1
-	l := m.lines[n]
-	k := line - m.first[n]
-	if k > strings.Count(l, "\r") {
+	if int(p.Line) >= m.client.Len() {
 		return 0, 0, false
 	}
-	start := 0
-	for ; k > 0; k-- {
-		start += strings.IndexByte(l[start:], '\r') + 1
+	cs, ce := m.client.Line(int(p.Line) + 1)
+	n, _ = m.lines.Pos(cs)
+	ls, le := m.line(n - 1)
+	if cs > le {
+		return 0, 0, false // after a carriage return that ends the document
 	}
-	end := len(l)
-	if i := strings.IndexByte(l[start:], '\r'); i >= 0 {
-		end = start + i
-	}
-	return n, start + m.s.byteOf(l[start:end], p.Character), true
+	return n - 1, cs - ls + m.s.byteOf(m.text[cs:ce], p.Character), true
 }
 
 // char converts a byte offset in a line to the client's position unit.
@@ -369,7 +353,8 @@ func (s *Server) byteOf(line string, c uint32) int {
 // rangeOf converts a store location: Col 0 is the whole line.
 func (m positions) rangeOf(l store.Loc) protocol.Range {
 	line := max(l.Line-1, 0)
-	start, end := 0, len(m.lines[min(line, len(m.lines)-1)])
+	ls, le := m.line(line)
+	start, end := 0, le-ls
 	if l.Col > 0 {
 		start, end = l.Col-1, max(l.EndCol-1, l.Col)
 	}

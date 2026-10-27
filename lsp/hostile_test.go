@@ -369,19 +369,14 @@ var genKVDoc = rapid.Custom(func(r *rapid.T) string {
 // decoder reads as a key-value line, here-document openers included, is
 // a key-value line to the scanner, not part of a here-document.
 func TestScanAgreesWithDecoder(t *testing.T) {
-	t.Skip(`scan opens a here-document on a key with a carriage return, which the decoder rejects; minimal input "-- a/annotations --\n@k\rx=<<E\nx=1\n"`)
 	rapid.Check(t, func(r *rapid.T) {
 		text := genKVDoc.Draw(r, "doc")
 		lines := scan(text)
 		for _, e := range txtar.Split([]byte(text)).Entries {
-			sec := e.Name
-			if slug, s, ok := strings.Cut(e.Name, "/"); ok && slug != "store" {
-				sec = s
-			}
-			if !keyValue(sec) {
+			if txtar.SectionOf(e.Name) != txtar.KeyValueSection {
 				continue
 			}
-			for _, kv := range txtar.KeyValue(e.Name, e.Content) {
+			for _, kv := range txtar.KeyValue(e) {
 				if l := lines[kv.Line-1]; l.kind != kKV {
 					r.Fatalf("line %d %q: the decoder reads key %q, the scanner kind %d", kv.Line, l.text, kv.Key, l.kind)
 				}
