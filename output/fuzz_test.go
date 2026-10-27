@@ -28,7 +28,9 @@ func FuzzAnswer(f *testing.F) {
 		n := strings.TrimPrefix(lookup, "memo:list:")
 		if _, body, ok := strings.Cut(answer, "\n\n"); ok && strings.HasPrefix(lookup, "memo:list") && !strings.ContainsAny(n, " \n#") {
 			for _, l := range strings.Split(strings.TrimSuffix(body, "\n"), "\n") {
-				if strings.HasSuffix(l, " # ") || strings.HasPrefix(l, " ") {
+				// The first " # " starts the comment: spaces and # are
+				// escaped before it. Documentation may end in " # ".
+				if _, c, ok := strings.Cut(l, " # "); ok && c == "" || strings.HasPrefix(l, " ") {
 					t.Fatalf("listing line %q", l)
 				}
 			}
