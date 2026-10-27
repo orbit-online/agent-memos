@@ -829,6 +829,10 @@ The tool `show` returns the sections of a store that an edit may change, the
 slugs of its memos and the hash of the file. With the argument `memo`, it
 returns that memo instead:
 
+Without `memo`, the result has the store sections `properties`, `imports`,
+`types`, `docs` and `static`, the list `memos`, and `locked`: the injector and
+script entries that no edit changes.
+
 ```json
 { "store": "example/go", "memo": "tests" }
 ```
@@ -846,10 +850,6 @@ returns that memo instead:
   "instructions": "Write table-driven tests with t.Run."
 }
 ```
-
-Without `memo`, the result has the store sections `properties`, `imports`,
-`types`, `docs` and `static`, the list `memos`, and `locked`: the injector and
-script entries that no edit changes.
 -- mcp.write_memo/pragmas --
 filter=doc=mcp/write_memo
 -- mcp.write_memo/instructions --
