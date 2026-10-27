@@ -76,7 +76,7 @@ and Show draws the instance.
 | `listing_lines.als` | Output | Listings 4: splitting a listing line into text, tags and documentation |
 | `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `store/docs` split |
 | `globs.als` | Query language | String and path globs against the examples in Types |
-| `merging.als` | Store model, Output | Merging stores 1 to 6 and its ownership sentence, Documentation 3 to 6, Listings 5 |
+| `merging.als` | Store model, Output | Merging stores 1 to 6 and its ownership sentence, Documentation 1 and 3 to 5, Linting 10, Listings 5 |
 | `value_order.als` | Query language | The order and equality of `number` and `version` as total preorders, and their examples |
 
 `lines.als` holds the marker-line and escape rules the models share. It
@@ -176,8 +176,8 @@ encoding changes.
 10. `globs`: the spec's examples run against a reference matcher. They
    test the matcher, and are there for an implementation to reuse.
 11. `merging` `lastClaimantDecides`, `oneTypeEach`,
-   `noRetypedMeansOneType` and `brokenExamples` restate how the model
-   encodes Merging stores 2, 3 and 6 and Documentation 5.
+   `noRetypedMeansOneType` and `brokenIsListed` restate how the model
+   encodes Merging stores 2, 3 and 6 and Linting 10.
 12. `value_order` `numberOrderIsTotalPreorder` and `numberExamples`: a
    `number` value is the Int of its hundredths, so its order is Int's.
 13. `store_model` `importAliasUsable` restates `store/imports` 2.
@@ -186,9 +186,8 @@ encoding changes.
 
 1. output Order over five blocks or more: one check ran into a
    15-minute timeout.
-2. store-model Absent memos, and Documentation 1 and 2: whether `@`
-   documentation is `untyped` is a rule, not a claim, and line feeds
-   are bytes the merging model doesn't have.
+2. store-model Absent memos, and Documentation 2: line feeds are bytes
+   the merging model doesn't have.
 3. txtar here-documents beyond the WORD line and the marker-line escape.
 4. Globs mixed into an element (`a*b/c`), and `?` against multi-byte
    UTF-8 characters.

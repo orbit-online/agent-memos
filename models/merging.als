@@ -1,5 +1,6 @@
 /*
- * spec/memo.md Merging stores 1 to 6, Documentation 1 to 6, Listings 5:
+ * spec/memo.md Merging stores 1 to 6, Documentation 1 to 5, Linting 10,
+ * Listings 5:
  * what a call's notification, types and documentation are when several
  * stores type, inject and document the same attribute names.
  *
@@ -31,7 +32,7 @@ sig At extends Name {}
 
 abstract sig Type {}
 one sig Str, Num extends Type {}
-sig Mistyped extends Type {}
+sig UnknownType extends Type {}
 
 sig Value { fits: set (Str + Num) }
 sig Glob in Value {}
@@ -87,7 +88,8 @@ fun sourced[s: Store]: Name -> Value {
   s.static + ((s in Failed) implies none -> none else (Plain + Ext.defines) <: s.written)
 }
 // Typing: an attribute with a name the store doesn't type is
-// `untyped`, omitted, except for an `@` attribute name.
+// `untyped`, omitted, except for an `@` attribute name. Documentation is
+// never `untyped`.
 fun own[s: Store]: Name -> Value { (s.types.Type + At) <: sourced[s] }
 
 // 1: "A store claims each attribute name it types".
@@ -95,8 +97,8 @@ fun claimants[n: Name]: set Store { { s: Store | some s.types[n] } }
 // 2: "The last claimant of an attribute name is the last store that
 // claims it, in store order".
 fun lastClaimant[n: Name]: lone Store { so/max[claimants[n]] }
-// 2: "The type of the attribute name ... [is that] of the last
-// claimant." 3: "An attribute name that no store claims has the type
+// 2: "The type of the attribute name and its injected attributes are
+// those of the last claimant." 3: "An attribute name that no store claims has the type
 // `string`."
 fun typeOf[n: Name]: one Type {
   (some claimants[n]) implies lastClaimant[n].types[n] else Str
@@ -105,7 +107,7 @@ fun typeOf[n: Name]: one Type {
 // attribute name ...: the attribute name, that is, every filter that
 // constrains it, every attribute with it, and the documentation of it
 // and of its values."
-fun omittedNames: set Name { { n: Name | typeOf[n] in Mistyped } }
+fun omittedNames: set Name { { n: Name | typeOf[n] in UnknownType } }
 
 // Notifications 3: a value that doesn't fit the type of its attribute
 // name makes the attribute malformed, and it is omitted.
@@ -209,13 +211,14 @@ check noRetypedMeansOneType for 3 but 2 Line
 // ---------------------------------------------------------------------
 // Documentation of values, merged store by store.
 //
-// 5: "Documenting a value doesn't make a store claim the attribute
-// name. The documentation of values is merged per attribute name and
-// value: a store's documentation of a value replaces an earlier store's
-// documentation of a value that reads the same. When a store claims an
-// attribute name with a type other than that of the previous store
-// that claims it, the earlier stores' documentation of its values is
-// ignored."
+// 5: "Documenting doesn't make a store claim the attribute name. The
+// documentation of an attribute name, and of each value of it, is that
+// of the last store that documents it; values that read the same
+// ([Filters](#filters)) are one value. When a store claims an attribute
+// name with a type other than that of the previous store that claims
+// it, the documentation of the name and its values in the earlier
+// stores is ignored." Documenting claims nothing by construction:
+// `claimants` looks only at `types`.
 //
 // `kept` is the documentation in effect after each store: its own lines
 // and the earlier ones it neither replaces nor ignores.
@@ -227,24 +230,23 @@ fact merge {
 }
 fun keptAll: set Line { so/last.kept }
 
-// Documentation 5: "After merging stores, the documentation of a value
-// is broken (Store problems, `property`) when its value would be a
-// problem as the value of an `=` constraint on its attribute name
-// (Types)". Types: a value that doesn't fit, or a glob of a type other
-// than `string` and `path`. The `unknown-type` row omits the documentation
-// of the values of an omitted name. Listings 5: "The documentation of
-// an attribute name that starts with `@`, and of its values, is listed
-// only through an extension that defines it".
+// Linting 10: "Documentation of a value that would be a problem as the
+// value of an `=` constraint on its attribute name (Types)" is valid,
+// only likely unintended. Types: a value that doesn't fit, or a glob of
+// a type other than `string` and `path`. The `unknown-type` row omits
+// the documentation of the values of an omitted name. Listings 5: "The
+// documentation of an attribute name that starts with `@`, and of its
+// values, is listed only through an extension that defines it".
 pred broken[l: Line] {
   some v: l.members | typeOf[l.ln] not in v.fits or (v in Glob and typeOf[l.ln] != Str)
 }
 fun listedLines: set Line {
-  { l: keptAll | not broken[l] and l.ln not in omittedNames and l.ln not in At - Ext.defines }
+  { l: keptAll | l.ln not in omittedNames and l.ln not in At - Ext.defines }
 }
 // Listings 5: "An attribute is listed with the documentation of its
 // value. ... The documentation of a value applies to every value that
 // reads the same". Documentation 4: "The documentation of a set
-// documents each of its members separately." Documentation 6: the
+// documents each of its members separately." Documentation 5: the
 // documentation of a glob documents the glob, here its own atom.
 fun valueDocs[n: Name, v: Value]: set Doc { { l: listedLines | l.ln = n and v in l.members }.doc }
 
@@ -259,9 +261,9 @@ assert oneDocPerValueInStore {
 }
 check oneDocPerValueInStore for 2 but 2 Line expect 1
 
-// The same after merging: 5 replaces documentation of "a value that
-// reads the same", so a later store's `a` keeps an earlier store's
-// `{a,b}`, and `a` has two documentations to list.
+// The same after merging: in 5 "values that read the same ... are one
+// value", so a later store's `a` keeps an earlier store's `{a,b}`, and
+// `a` has two documentations to list.
 //
 // KNOWN: as oneDocPerValueInStore, across stores.
 assert oneDocPerValueMerged {
@@ -277,17 +279,25 @@ assert retypeIgnoresEarlier {
 }
 check retypeIgnoresEarlier for 3 but 3 Line
 
-// Documentation 5: "`priority=high` and `priority=*` are broken when
-// `priority` is a `number`": neither is listed.
-assert brokenExamples {
-  all l: Line | (typeOf[l.ln] = Num and (some v: l.members | Num not in v.fits or v in Glob))
-    implies l not in listedLines
+// 5: a claim with the type of the previous claimant clears nothing. A
+// store's documentation of a value stays in effect when no later store
+// documents a value that reads the same and none retypes the name.
+assert sameTypeKeepsValueDocs {
+  all l: Line | (no m: Line | m.st in so/nexts[l.st] and m.ln = l.ln and m.members = l.members)
+    and (no r: so/nexts[l.st] | resets[r, l.ln]) implies l in keptAll
 }
-check brokenExamples for 3 but 3 Line
+check sameTypeKeepsValueDocs for 3 but 3 Line
+
+// Linting 10: broken documentation is valid, so no rule omits it: it
+// is listed like any other, and it replaces earlier documentation.
+assert brokenIsListed {
+  all l: keptAll | broken[l] and l.ln not in omittedNames + (At - Ext.defines) implies l in listedLines
+}
+check brokenIsListed for 3 but 3 Line
 
 // ---------------------------------------------------------------------
 // `redocumented`. 6: "Documentation that replaces documentation in an
-// earlier store (2, 5) and differs from it in any byte is a problem
+// earlier store (5) and differs from it in any byte is a problem
 // (`redocumented`)." Store problems: "For a `retyped` or `redocumented`
 // problem, it names both stores." Two readings of which earlier
 // documentation a store's replaces:
@@ -306,7 +316,7 @@ fun redocEvery: Store -> Store {
       and no r: so/nexts[p] & (s + so/prevs[s]) | resets[r, l.ln] }
 }
 // 6: "Documentation that replaces documentation in an earlier store
-// (2, 5) and differs from it in any byte is a problem
+// (5) and differs from it in any byte is a problem
 // (`redocumented`)." The stepwise and every-earlier readings report the
 // same pairs of stores.
 //
@@ -317,23 +327,61 @@ assert redocumentedReadingsAgree { redocStepwise = redocEvery }
 check redocumentedReadingsAgree for 3 but 3 Line expect 1
 
 // ---------------------------------------------------------------------
-// Documentation of attribute names. 2: "its documentation [is that] of
-// the last claimant." Typing: documentation of a name a store doesn't
-// type is `untyped`, "The documentation of such an attribute name [one
-// that starts with `@`] ... is never `untyped`." Documentation 1: "A
-// store may document an attribute name that starts with `@` ... like
-// any other." Listings 5: it "is listed only through an extension that
-// defines it".
+// Documentation of attribute names. 5: the documentation of an
+// attribute name is that of the last store that documents it, unless a
+// later store retypes the name. The `unknown-type` row omits the
+// documentation of an omitted name. Documentation 1: "A store may
+// document an attribute name that starts with `@` ... like any other."
+// Listings 5: it "is listed only through an extension that defines it".
+fun nameDocStore[n: Name]: lone Store {
+  so/max[{ s: Store | some s.nameDoc[n] and no r: so/nexts[s] | resets[r, n] }]
+}
 fun nameDocOf[n: Name]: lone Doc {
-  (n in omittedNames) implies none else lastClaimant[n].nameDoc[n]
+  (n in omittedNames) implies none else nameDocStore[n].nameDoc[n]
+}
+fun listedNameDoc[n: Name]: lone Doc {
+  (n in At - Ext.defines) implies none else nameDocOf[n]
 }
 
 // An `@` attribute name documented by a store, with an extension that
 // defines it, is listed with that documentation.
-//
-// KNOWN: an `@` attribute name has no last claimant, so 2 leaves it no
-// documentation. Documentation 1 and Listings 5 have nothing to list.
 assert atNameDocListed {
-  all n: At & Ext.defines | some Store.nameDoc[n] implies some nameDocOf[n]
+  all n: At & Ext.defines | some Store.nameDoc[n] implies some listedNameDoc[n]
 }
-check atNameDocListed for 2 but 1 Line expect 1
+check atNameDocListed for 2 but 1 Line
+
+// 5: "Documenting doesn't make a store claim the attribute name", and
+// the last store that documents it decides: a store that documents a
+// name without typing it still gives it its documentation, unless a
+// later store retypes it.
+assert lastDocumenterWins {
+  all n: Name - omittedNames, s: Store |
+    (some s.nameDoc[n] and no s.types[n] and no t: so/nexts[s] | some t.nameDoc[n] or resets[t, n])
+      implies nameDocOf[n] = s.nameDoc[n]
+}
+check lastDocumenterWins for 3 but 1 Line
+
+// 5: a claim with the type of the previous claimant clears nothing: the
+// documentation of an earlier store stays when the later claimants keep
+// the type and document nothing.
+assert sameTypeKeepsNameDoc {
+  all n: Name - omittedNames, s: Store |
+    (some s.nameDoc[n] and some so/nexts[s] & claimants[n]
+     and no t: so/nexts[s] | some t.nameDoc[n] or resets[t, n])
+      implies nameDocOf[n] = s.nameDoc[n]
+}
+check sameTypeKeepsNameDoc for 3 but 1 Line
+
+// 5: a retype clears the documentation of the name in the earlier
+// stores, also when the retyping store documents it nowhere.
+assert retypeClearsNameDoc {
+  all n: Name, s: Store | resets[s, n] implies nameDocStore[n] in s + so/nexts[s]
+}
+check retypeClearsNameDoc for 3 but 1 Line
+
+// The retype runs: a name documented by its first claimant and retyped
+// by a later store that documents nothing has no documentation.
+run retypeLeavesNoNameDoc {
+  some n: Plain, s, t: Store | s in claimants[n] & so/prevs[t] and some s.nameDoc[n]
+    and resets[t, n] and no t.nameDoc[n] and no nameDocOf[n]
+} for 3 but 1 Line
