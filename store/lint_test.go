@@ -63,3 +63,23 @@ func TestLintUnusedDocumentation(t *testing.T) {
 		t.Errorf("warnings\n%q\nwant\n%q", got, want)
 	}
 }
+
+// Documentation of a name that neither its store nor an earlier one
+// types; `@` names have no type.
+func TestLintUnclaimedDocumentation(t *testing.T) {
+	a := typed("a")
+	a.NameDocs = []store.Documentation{{Name: "n", Text: "N"}, {Name: "@x", Text: "X"}}
+	b := typed("b", "n", "number")
+	b.ValueDocs = []store.Documentation{{Name: "n", Value: value(t, "n", "1"), Text: "One"}}
+	set := store.Load([]*store.Store{a, b}, nil)
+	var got []string
+	for _, w := range set.Lint(set.Env(ql.Env{})) {
+		if w.Name == "unclaimed-documentation" {
+			got = append(got, w.Detail())
+		}
+	}
+	want := []string{"a n: no store up to this one types n"}
+	if !slices.Equal(got, want) {
+		t.Errorf("warnings\n%q\nwant\n%q", got, want)
+	}
+}

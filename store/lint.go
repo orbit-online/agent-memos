@@ -11,10 +11,11 @@ import (
 // LintNames are the names of the warnings Lint returns.
 var LintNames = []string{"no-filter", "empty", "dangling-reference", "empty-documentation", "unused-documentation",
 	"undocumented", "older-than-import", "unused-injector", "version-release", "self-reference", "unfit-documentation",
-	"unsatisfiable", "overlaps", "unknown-lookup"}
+	"unclaimed-documentation", "unsatisfiable", "overlaps", "unknown-lookup"}
 
 // Lint returns likely mistakes in the loaded stores, as problems that
-// omit nothing: Linting 1 to 10, and three of memo's own, `unsatisfiable`
+// omit nothing: Linting 1 to 10, `unclaimed-documentation`
+// and three of memo's own, `unsatisfiable`
 // (a filter that overlaps no notification), `overlaps` (a filter for which
 // that can't be decided) and `unknown-lookup` (a lookup naming an
 // attribute name no loaded filter constrains).
@@ -26,6 +27,25 @@ func (set *Set) Lint(env ql.Env) []Problem {
 	version := func(s *Store, where string, loc Loc, name, v string) {
 		if set.Types(name) == ql.Version && !releaseDigits(v) {
 			warn("version-release", s, where, loc, "a release component of version "+v+" doesn't start with a digit")
+		}
+	}
+	// Documentation of a name that neither its store nor an earlier one
+	// types: a later first claim with another type wouldn't clear it.
+	claimed := map[string]bool{}
+	for _, s := range set.Stores {
+		for _, t := range s.Types {
+			claimed[t.Name] = true
+		}
+		unclaimed := func(d Documentation, where string) {
+			if !claimed[d.Name] && !strings.HasPrefix(d.Name, "@") {
+				warn("unclaimed-documentation", s, where, d.Loc, "no store up to this one types "+d.Name)
+			}
+		}
+		for _, d := range s.NameDocs {
+			unclaimed(d, d.Name)
+		}
+		for _, d := range s.ValueDocs {
+			unclaimed(d, d.Name+"="+d.Value.String())
 		}
 	}
 	used := map[string]bool{} // attribute names
