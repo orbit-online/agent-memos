@@ -1,5 +1,5 @@
 [package]
-name = "zed_memo"
+name = "zed_agent_memos"
 version = "0.1.0"
 edition = "2021"
 publish = false

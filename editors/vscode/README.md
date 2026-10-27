@@ -1,4 +1,4 @@
-# memo for VS Code
+# agent-memos for VS Code
 
 Language support for memo stores in the txtar encoding (`*.memo`), from
 `memo lsp`: diagnostics for every problem and likely mistake, semantic
@@ -10,10 +10,17 @@ The extension runs `memo lsp`, so `memo` has to be installed. The server
 loads the stores in memo's config file, so references and definitions
 from other stores resolve, and checks open files as you type.
 
+With the YAML extension (redhat.vscode-yaml), memo's config file is
+checked against memo's JSON Schema as you edit it: `agent-memos/config.yaml` in
+your config directory.
+
 ## Settings
 
-- `memo.path`: the `memo` binary (default `memo`, from PATH).
-- `memo.args`: arguments after `memo lsp`, such as `--config=PATH`.
+- `agent-memos.path`: the `memo` binary (default `memo`, from PATH).
+- `agent-memos.config`: memo's config file, whose stores the server loads
+  (default: memo's own default). `~` is the home directory; a relative
+  path is relative to the workspace.
+- `agent-memos.args`: more arguments after `memo lsp`, such as `--store=PATH`.
 
 ## Building
 

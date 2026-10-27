@@ -1,6 +1,6 @@
 {
-  "name": "memo",
-  "displayName": "memo",
+  "name": "agent-memos",
+  "displayName": "agent-memos",
   "description": "Language support for memo stores in the txtar encoding: diagnostics, highlighting, completion, hover and go-to-definition, from `memo lsp`.",
   "version": "0.1.0",
   "publisher": "andsens",
@@ -32,24 +32,36 @@
         "path": "./syntaxes/memo.tmLanguage.json"
       }
     ],
+    "yamlValidation": [
+      {
+        "fileMatch": ["**/agent-memos/config.yaml"],
+        "url": "./config.schema.json"
+      }
+    ],
     "configuration": {
-      "title": "memo",
+      "title": "agent-memos",
       "properties": {
-        "memo.path": {
+        "agent-memos.path": {
           "type": "string",
           "default": "memo",
           "description": "The memo binary, by name on PATH or as a path."
         },
-        "memo.args": {
+        "agent-memos.config": {
+          "type": "string",
+          "default": "",
+          "description": "memo's config file, whose stores the server loads; `~` is the home directory, a relative path is relative to the workspace. Empty: memo's default config."
+        },
+        "agent-memos.args": {
           "type": "array",
           "items": { "type": "string" },
           "default": [],
-          "description": "Arguments after `memo lsp`, such as `--config=PATH` or `--store=PATH`."
+          "description": "More arguments after `memo lsp`, such as `--store=PATH`."
         }
       }
     }
   },
   "scripts": {
+    "vscode:prepublish": "cp ../../transport/config.schema.json .",
     "package": "vsce package --allow-missing-repository"
   },
   "dependencies": {

@@ -1,5 +1,5 @@
-id = "memo"
-name = "memo"
+id = "agent-memos"
+name = "agent-memos"
 description = "memo stores: diagnostics, completion, hover, go-to-definition and highlighting from memo lsp."
 version = "0.1.0"
 schema_version = 1

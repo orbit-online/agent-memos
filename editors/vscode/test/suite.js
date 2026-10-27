@@ -16,9 +16,10 @@ async function waitFor(what, fn, ms = 20000) {
 }
 
 exports.run = async function () {
-  const memo = vscode.workspace.getConfiguration('memo')
+  const memo = vscode.workspace.getConfiguration('agent-memos')
   await memo.update('path', process.env.MEMO_BIN, vscode.ConfigurationTarget.Global)
-  await memo.update('args', ['--store=' + path.join(fixtures, 'team.memo')], vscode.ConfigurationTarget.Global)
+  // Relative to the workspace, the fixtures folder.
+  await memo.update('config', 'config.yaml', vscode.ConfigurationTarget.Global)
   const doc = await vscode.workspace.openTextDocument(path.join(fixtures, 'doc.memo'))
   await vscode.window.showTextDocument(doc)
   assert.strictEqual(doc.languageId, 'memo')
