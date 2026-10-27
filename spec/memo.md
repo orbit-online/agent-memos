@@ -389,6 +389,9 @@ still passes the attribute on, as malformed (3).
 2. A filter overlaps a notification when it covers some completion of one of the
    single-valued notifications of the notification. A memo overlaps a
    notification when any of its filters does.
+3. The implementation may limit the work of checking whether a filter overlaps a
+   notification. A filter whose check exceeds that limit isn't listed, and the
+   answer has the problem `overlaps`.
 
 For example, the filter `topic=memos activity=coding` overlaps the notification
 `topic=memos`, and the filter `topic=nix activity=coding` doesn't.
