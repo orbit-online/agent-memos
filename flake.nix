@@ -7,8 +7,9 @@
   };
   outputs =
     { systems, flake-parts, ... }@inputs:
-    flake-parts.lib.mkFlake { inherit inputs; } {
+    flake-parts.lib.mkFlake { inherit inputs; } ({ self, ... }: {
       systems = import systems;
+      flake.homeModules.default = import ./nix/home self;
       perSystem =
         { pkgs, lib, self', ... }:
         let
@@ -60,5 +61,5 @@
             ];
           };
         };
-    };
+    });
 }

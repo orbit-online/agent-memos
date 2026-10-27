@@ -18,16 +18,24 @@ Or run it once without installing it:
 $ nix run github:orbit-online/agent-memos -- get -- 'topic=memo'
 ```
 
-In a NixOS or Home Manager config, add the flake as an input and its package
-to your packages:
+In a Home Manager config, add the flake as an input and import its module:
 
 ```nix
 inputs.agent-memos.url = "github:orbit-online/agent-memos";
 ```
 
 ```nix
-home.packages = [ inputs.agent-memos.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+imports = [ inputs.agent-memos.homeModules.default ];
+programs.agent-memos = {
+  enable = true;
+  settings.stores = [ "embed:core" "embed:agent" "~/.config/agent-memos/go.memo" ];
+};
 ```
+
+`settings` is written to `~/.config/agent-memos/config.yaml` ([Config](config.md))
+and checked against the config schema when the config is built. Without
+`settings`, memo uses its built-in config. `programs.agent-memos.configFile` is
+the built file, for mounting it somewhere else, such as in a sandbox.
 
 ## Go
 
