@@ -71,6 +71,7 @@ func (d *decoder) properties(e *Entry) (named, versioned bool) {
 		d.problem(store.PVersion, e.Name, version.Line, "malformed version "+version.Value)
 	} else {
 		d.s.Version, versioned = v, true
+		d.versionLoc = valueLoc(*version)
 	}
 	if !named {
 		d.problem(store.PStore, e.Name, e.Line, "no name")
@@ -112,7 +113,7 @@ func (d *decoder) imports(e *Entry) {
 				continue
 			}
 		}
-		ims = append(ims, imp{store.Import{Alias: alias, Name: kv.Value, Loc: valueLoc(kv)}, kv.Line})
+		ims = append(ims, imp{store.Import{Alias: alias, Name: kv.Value, Loc: entryLoc(e, kv)}, kv.Line})
 	}
 	lastAt := map[string]int{}
 	for i, im := range ims {
@@ -153,13 +154,13 @@ func (d *decoder) attrs(e *Entry, repeats func(string) bool, add func(KV)) {
 // is the store's to report (mistyped), since it still claims the name.
 func (d *decoder) types(e *Entry) {
 	d.attrs(e, noRepeat, func(kv KV) {
-		d.s.Types = append(d.s.Types, store.Typing{Name: kv.Key, Type: kv.Value, Loc: valueLoc(kv)})
+		d.s.Types = append(d.s.Types, store.Typing{Name: kv.Key, Type: kv.Value, Loc: entryLoc(e, kv)})
 	})
 }
 
 func (d *decoder) static(e *Entry) {
 	d.attrs(e, repeat, func(kv KV) {
-		d.s.Static = append(d.s.Static, store.Static{Attr: ql.Attr{Name: kv.Key, Value: kv.Value}, Loc: valueLoc(kv)})
+		d.s.Static = append(d.s.Static, store.Static{Attr: ql.Attr{Name: kv.Key, Value: kv.Value}, Loc: entryLoc(e, kv)})
 	})
 }
 
@@ -182,7 +183,7 @@ func (d *decoder) dynamic(e *Entry) {
 			if d.s.Injectors == nil {
 				d.s.Injectors = map[string]store.Injector{}
 			}
-			d.s.Injectors[kv.Key] = store.Injector{Argv: argv, Loc: valueLoc(kv)}
+			d.s.Injectors[kv.Key] = store.Injector{Argv: argv, Loc: entryLoc(e, kv)}
 		}
 	}
 }
@@ -236,7 +237,7 @@ func (d *decoder) docs(e *Entry) {
 		end = min(end, len(text))
 		token, rest := text[:end], text[end:]
 		bad := func(msg string) { d.problem(store.PProperty, e.Name, l.Num, msg) }
-		doc := store.Documentation{Name: token, Loc: store.Loc{Line: l.Num}}
+		doc := store.Documentation{Name: token, Loc: store.Loc{Entry: e.Name, Line: l.Num}}
 		var dup bool
 		if name, val, isValue := strings.Cut(token, "="); isValue {
 			f, ds := ql.ParseFilter([]byte(token))
@@ -387,6 +388,14 @@ func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 		}
 	}
 	return ok
+}
+
+// entryLoc is valueLoc naming the entry, for the parts of a store that
+// problems found while loading point at (txtar.md, Problems).
+func entryLoc(e *Entry, kv KV) store.Loc {
+	l := valueLoc(kv)
+	l.Entry = e.Name
+	return l
 }
 
 // valueLoc is the location of a key-value line's value: its columns on a

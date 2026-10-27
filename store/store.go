@@ -37,8 +37,14 @@ var Versions = []Version{{1, 0}}
 
 // Loc is where a part of a store is in its source, as its encoding
 // numbers it: a 1-based line, and the 1-based byte columns [Col, EndCol)
-// in that line. Col 0 is the whole line, Line 0 no line at all.
-type Loc struct{ Line, Col, EndCol int }
+// in that line. Col 0 is the whole line, Line 0 no line at all. Entry
+// names the part of the source the line is in, as the encoding names it
+// (txtar.md, Problems: its entry), "" when the encoding has none or
+// the problem's Where already names it.
+type Loc struct {
+	Entry             string
+	Line, Col, EndCol int
+}
 
 // Store is a store as the model defines it.
 type Store struct {
@@ -173,18 +179,23 @@ type Problem struct {
 	Msg string
 }
 
-// Detail names the store, then where in it, then what is wrong.
+// Detail names the store, then the entry and where in it, then what is
+// wrong. The line follows the entry, or Where when there is no entry.
 func (p Problem) Detail() string {
 	var parts []string
 	if p.Store != "" {
 		parts = append(parts, p.Store)
 	}
+	line := ""
+	if p.Line > 0 {
+		line = ":" + strconv.Itoa(p.Line)
+	}
+	if p.Entry != "" {
+		parts = append(parts, p.Entry+line)
+		line = ""
+	}
 	if p.Where != "" {
-		w := p.Where
-		if p.Line > 0 {
-			w += ":" + strconv.Itoa(p.Line)
-		}
-		parts = append(parts, w)
+		parts = append(parts, p.Where+line)
 	}
 	d := strings.Join(parts, " ")
 	if p.Msg != "" && d != "" {

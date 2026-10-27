@@ -476,10 +476,12 @@
     -- english/pragmas --
     filter=topic=memos
   lookup: "memo:get:topic==memos date=2026-10-16T12:00:00Z topic=memos"
+  # The spec's example names no entry; a txtar store's detail names the
+  # entry the problem is in (encodings/txtar.md, Problems).
   answer: |
     MALFORMED: syntax: topic==memos
     MALFORMED: type full-date: date=2026-10-16T12:00:00Z
-    BROKEN: import: github.com/example/notes/go.memo: imports github.com/example/team/conventions.memo, which isn't loaded
+    BROKEN: import: github.com/example/notes/go.memo store/imports:5: imports github.com/example/team/conventions.memo, which isn't loaded
 
     SCOPE: topic=memos
     Answer in English.
@@ -516,13 +518,21 @@
   name: BROKEN lines are in byte order
   stores:
   - |
+    -- store/properties --
+    version=1.0
+    name=z
     -- store/imports --
     z=zz.memo
+  - |
+    -- store/properties --
+    version=1.0
+    name=a
+    -- store/imports --
     a=aa.memo
   lookup: "memo:get:topic=x"
   answer: |
-    BROKEN: import: store-1: imports aa.memo, which isn't loaded
-    BROKEN: import: store-1: imports zz.memo, which isn't loaded
+    BROKEN: import: a store/imports:5: imports aa.memo, which isn't loaded
+    BROKEN: import: z store/imports:5: imports zz.memo, which isn't loaded
 
 - rule: memo#reports/4
   name: a line feed in ATTRIBUTE is printed as \n
@@ -588,7 +598,7 @@
     x
   lookup: "memo:list:activity"
   answer: |
-    BROKEN: redocumented: store-2 activity=writing:5: documents activity=writing differently from store-1
+    BROKEN: redocumented: store-2 store/docs:5: documents activity=writing differently from store-1
 
     activity
     activity=writing # Prose about concepts and ideas that stands on its own
@@ -740,7 +750,7 @@
     x
   lookup: "memo:list:topic"
   answer: |
-    BROKEN: mistyped: store-1 topic:5: strnig isn't a type
+    BROKEN: mistyped: store-1 store/types:5 topic: strnig isn't a type
 
 - rule: memo#listings/2
   name: a literal bracket and a literal set brace are escaped
@@ -884,7 +894,7 @@
     x
   lookup: "memo:list:priority"
   answer: |
-    BROKEN: retyped: store-2 priority:5: priority is number, but string in store-1
+    BROKEN: retyped: store-2 store/types:5: priority is number, but string in store-1
 
     priority # [type=number]
     priority=3

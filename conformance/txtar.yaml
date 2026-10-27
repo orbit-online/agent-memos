@@ -158,7 +158,7 @@
     -- a/instructions --
     x
   omitted: true
-  problems: [version]
+  problems: ["version store/properties:2"]
 
 - rule: encodings/txtar#storeproperties
   name: a missing name omits the store
@@ -185,7 +185,7 @@
     -- store/properties --
     version=2.0
   omitted: true
-  problems: ["store store/properties:1", "version"]
+  problems: ["store store/properties:1", "version store/properties:2"]
 
 - rule: encodings/txtar#key-value/4
   name: a key stated twice uses the last line

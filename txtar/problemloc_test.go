@@ -181,7 +181,6 @@ func TestLocationsPointAtTheirConstruct(t *testing.T) {
 // txtar.md, Problems: the detail of a problem also names the entry the
 // problem is in. A problem located on a line of an entry names it.
 func TestProblemsNameTheirEntry(t *testing.T) {
-	t.Skip("problems found while loading (import, mistyped, untyped, retyped, redocumented, injector, unsupported version) name the attribute, the injector or nothing in place of the entry; minimal: store/imports with a=a gives `gen: imports a=a, which isn't loaded`")
 	rapid.Check(t, func(r *rapid.T) {
 		for _, p := range genLocated(r) {
 			if p.lint || p.Line == 0 || p.src == nil || p.Name == store.PCycle || p.Name == store.PDuplicateStore {

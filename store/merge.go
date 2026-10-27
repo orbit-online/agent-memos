@@ -41,6 +41,7 @@ func (set *Set) merge() {
 	set.claims = map[string]claim{}
 	set.nameDocs = map[string]Documentation{}
 	set.valDocs = map[string][]valueDoc{}
+	// where names the property when msg doesn't; loc names its entry.
 	p := func(name string, s *Store, where string, loc Loc, msg string) {
 		set.problem(Problem{Name: name, Source: s.Source, Store: s.Label(), Where: where, Loc: loc, Msg: msg})
 	}
@@ -65,7 +66,7 @@ func (set *Set) merge() {
 				p(PMistyped, s, t.Name, t.Loc, t.Type+" isn't a type")
 			}
 			if prev, claimed := set.claims[t.Name]; claimed && typeText[t.Name] != t.Type {
-				both(PRetyped, prev.store, s, t.Name, t.Loc, t.Name+" is "+t.Type+", but "+typeText[t.Name]+" in ")
+				both(PRetyped, prev.store, s, "", t.Loc, t.Name+" is "+t.Type+", but "+typeText[t.Name]+" in ")
 				retyped[s][t.Name] = true
 			}
 			set.claims[t.Name] = claim{s, typ, ok}
@@ -80,7 +81,7 @@ func (set *Set) merge() {
 			case set.Omitted(d.Name):
 				return true
 			case !ext(d.Name) && !typed(s, d.Name):
-				p(PUntyped, s, d.Name, d.Loc, "documents "+d.Name+", which the store doesn't type")
+				p(PUntyped, s, "", d.Loc, "documents "+d.Name+", which the store doesn't type")
 				return true
 			}
 			return false
@@ -90,7 +91,7 @@ func (set *Set) merge() {
 			case ext(a.Name) || set.Omitted(a.Name):
 				return true
 			case !typed(s, a.Name):
-				p(PUntyped, s, a.Name, a.Loc, "a static value of "+a.Name+", which the store doesn't type")
+				p(PUntyped, s, "", a.Loc, "a static value of "+a.Name+", which the store doesn't type")
 				return true
 			}
 			return false
@@ -114,7 +115,7 @@ func (set *Set) merge() {
 	for _, s := range set.Stores {
 		for _, d := range s.NameDocs {
 			if prev, ok := set.nameDocs[d.Name]; ok && prev.Text != d.Text {
-				both(PRedocumented, set.docStore(prev), s, d.Name, d.Loc, "documents "+d.Name+" differently from ")
+				both(PRedocumented, set.docStore(prev), s, "", d.Loc, "documents "+d.Name+" differently from ")
 			}
 			set.nameDocs[d.Name] = d
 		}
@@ -132,7 +133,7 @@ func (set *Set) merge() {
 					continue
 				}
 				if vds[i].store != s && vds[i].doc.Text != d.Text {
-					both(PRedocumented, vds[i].store, s, d.Name+"="+it.String(), d.Loc, "documents "+d.Name+"="+it.String()+" differently from ")
+					both(PRedocumented, vds[i].store, s, "", d.Loc, "documents "+d.Name+"="+it.String()+" differently from ")
 				}
 				vds[i] = valueDoc{s, it, one}
 			}

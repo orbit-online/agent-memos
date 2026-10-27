@@ -64,7 +64,7 @@ func TestLastClaimant(t *testing.T) {
 	if set.Types("topic") != ql.String || set.LastClaimant("topic") != nil {
 		t.Errorf("unclaimed topic is %v", set.Types("topic"))
 	}
-	if d := set.Problems[0].Detail(); d != "b p: p is number, but string in a" {
+	if d := set.Problems[0].Detail(); d != "b: p is number, but string in a" {
 		t.Errorf("retyped detail %q", d)
 	}
 }

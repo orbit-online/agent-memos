@@ -28,6 +28,8 @@ type decoder struct {
 	s        *store.Store
 	problems []store.Problem
 	order    []string // slugs, in memo order
+	// versionLoc is where store/properties states the version.
+	versionLoc store.Loc
 }
 
 func (d *decoder) problem(name, where string, line int, msg string) {
@@ -66,6 +68,7 @@ func (d *decoder) decode(src []byte) *store.Store {
 	if versioned {
 		// Versions 1 applies whatever the name.
 		if p, ok := store.CheckVersion(d.s); !ok {
+			p.Where, p.Loc = st.Name, d.versionLoc
 			d.problems = append(d.problems, p)
 			versioned = false
 		}
