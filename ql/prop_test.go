@@ -1,6 +1,8 @@
 package ql
 
 import (
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -8,8 +10,9 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Properties ported from models/query_language.als and
-// models/written_form.als, over the generators in gen_test.go.
+// Properties ported from models/query_language.als,
+// models/written_form.als and models/value_order.als, over the
+// generators in gen_test.go.
 
 var env = testEnv
 
@@ -284,6 +287,175 @@ func TestOrderedWitness(t *testing.T) {
 					r.Fatalf("%s: unsatisfiable, but %q satisfies %s", f, v, name)
 				}
 			}
+		}
+	})
+}
+
+// models/query_language.als gating, Query requirements 5: a filter
+// that constrains an attribute name covers only notifications that have
+// it.
+func TestGating(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		f := genFilter.Draw(r, "f")
+		n := genNear(r, f)
+		if !env.Compile(f).Covers(n) {
+			return
+		}
+		for _, c := range f.Constraints {
+			if n.Values(c.Name) == nil {
+				r.Fatalf("%s covers %v, which has no %s", f, n.Attrs(), c.Name)
+			}
+		}
+	})
+}
+
+// malformedValue returns a written attribute for name that is malformed
+// but starts with name and `=` (Merging stores 4), or "" when the draw
+// has none for the type.
+func malformedValue(r *rapid.T, name string) string {
+	bad := []string{"", "=x", "*", "x\\", "`"}
+	switch types(name) {
+	case String:
+	case Path:
+		bad = append(bad, "rel", "/a/")
+	default:
+		bad = append(bad, "zz")
+	}
+	return name + "=" + rapid.SampledFrom(bad).Draw(r, "bad")
+}
+
+// models/query_language.als malformedGivesSubset, Notifications 3 with
+// Merging stores 4: a call whose explicit attribute is malformed, but
+// starts with its name and `=`, gets a subset of the memos the call with
+// a correct attribute in its place gets.
+func TestMalformedGivesSubset(t *testing.T) {
+	rapid.Check(t, func(r *rapid.T) {
+		f := genFilter.Draw(r, "f")
+		var written []string
+		for _, a := range genNear(r, f).Attrs() {
+			written = append(written, a.String())
+		}
+		var inj []Injected
+		for _, a := range rapid.SliceOfN(genAttr, 0, 3).Draw(r, "injected") {
+			inj = append(inj, Injected{Attr: a, Store: "s", Last: true})
+		}
+		good := genAttr.Draw(r, "good")
+		bad := malformedValue(r, good.Name)
+		correct := env.Read([]byte(strings.Join(append(written, good.String()), " ")), inj, nil)
+		actual := env.Read([]byte(strings.Join(append(written, bad), " ")), inj, nil)
+		if len(correct.Malformed) != len(actual.Malformed)-1 {
+			return // good doesn't read back, or bad isn't malformed
+		}
+		m := env.Compile(f)
+		if m.Covers(actual.Notification) && !m.Covers(correct.Notification) {
+			r.Fatalf("%s covers %v (with %q) but not %v (with %q)", f,
+				actual.Notification.Attrs(), bad, correct.Notification.Attrs(), good.String())
+		}
+	})
+}
+
+// hundredths is the decimal a genNumber value denotes, in hundredths.
+func hundredths(v string) int {
+	neg := strings.HasPrefix(v, "-")
+	whole, frac, _ := strings.Cut(strings.TrimPrefix(v, "-"), ".")
+	frac = (frac + "00")[:2]
+	w, _ := strconv.Atoi(whole)
+	f, _ := strconv.Atoi(frac)
+	if neg {
+		return -(w*100 + f)
+	}
+	return w*100 + f
+}
+
+// models/value_order.als numberOrderIsTotalPreorder: number values are
+// equal and ordered as the decimals they denote.
+func TestNumberOrder(t *testing.T) {
+	sign := func(x int) int { return min(max(x, -1), 1) }
+	rapid.Check(t, func(r *rapid.T) {
+		a, b := genNumber(r), genNumber(r)
+		got, ok := compare(Number, a, b)
+		if want := sign(hundredths(a) - hundredths(b)); !ok || sign(got) != want {
+			r.Fatalf("%q against %q compares %d (%v), want %d", a, b, got, ok, want)
+		}
+	})
+}
+
+// versionParts splits a version value as Versions 1 to 3 say: build
+// metadata dropped, release and pre-release, each split into
+// components, each component into runs, digit runs without their
+// leading zeros.
+func versionParts(v string) (rel, pre [][]string, hasPre bool) {
+	v, _, _ = strings.Cut(v, "+")
+	v, p, hasPre := strings.Cut(v, "-")
+	comps := func(s string) [][]string {
+		var out [][]string
+		for _, c := range strings.Split(s, ".") {
+			var runs []string
+			for c != "" {
+				i := 1
+				for i < len(c) && isDigit(c[i]) == isDigit(c[0]) {
+					i++
+				}
+				run := c[:i]
+				if isDigit(run[0]) {
+					run = "d" + strings.TrimLeft(run, "0")
+				} else {
+					run = "t" + run
+				}
+				runs = append(runs, run)
+				c = c[i:]
+			}
+			out = append(out, runs)
+		}
+		return out
+	}
+	if hasPre {
+		pre = comps(p)
+	}
+	return comps(v), pre, hasPre
+}
+
+// models/value_order.als versionEqualityIsPartwise: two version values
+// are equal, neither sorting before the other, exactly when their
+// releases are equal component by component, a missing component
+// counting as 0, and both have no pre-release or equal ones.
+func TestVersionEqualityIsPartwise(t *testing.T) {
+	zero := []string{"d"}
+	rapid.Check(t, func(r *rapid.T) {
+		a := genVersion(r)
+		b := genVersion(r)
+		if rapid.Bool().Draw(r, "near") {
+			// Spellings of a that are equal or nearly so.
+			b, _, _ = strings.Cut(a, "+")
+			rel, pre, hasPre := strings.Cut(b, "-")
+			rel += rapid.SampledFrom([]string{"", ".0", ".00", ".", ".1"}).Draw(r, "rel")
+			if i := strings.IndexAny(rel, "0123456789"); i >= 0 && rapid.Bool().Draw(r, "pad") {
+				rel = rel[:i] + "0" + rel[i:]
+			}
+			b = rel
+			if hasPre {
+				b += "-" + pre + rapid.SampledFrom([]string{"", ".0", "0"}).Draw(r, "pre")
+			}
+			b += rapid.SampledFrom([]string{"", "+x"}).Draw(r, "build")
+		}
+		ra, pa, hpa := versionParts(a)
+		rb, pb, hpb := versionParts(b)
+		want := hpa == hpb && len(pa) == len(pb)
+		for i := range max(len(ra), len(rb)) {
+			x, y := zero, zero
+			if i < len(ra) {
+				x = ra[i]
+			}
+			if i < len(rb) {
+				y = rb[i]
+			}
+			want = want && slices.Equal(x, y)
+		}
+		for i := range min(len(pa), len(pb)) {
+			want = want && slices.Equal(pa[i], pb[i])
+		}
+		if got := compareVersion(a, b) == 0; got != want {
+			r.Fatalf("%q and %q equal %v, partwise %v", a, b, got, want)
 		}
 	})
 }
