@@ -738,6 +738,25 @@
     topic=release
     topic=x
 
+- rule: memo#reports/4
+  name: identical BROKEN lines are each printed
+  stores:
+  - |
+    -- store/types --
+    date=full-date
+    -- a/pragmas --
+    filter=topic=a
+    -- a/instructions --
+    x
+  lookup: "memo:get:topic=a"
+  injected: ["date=tomorrow", "date=tomorrow"]
+  answer: |
+    BROKEN: injected: date=tomorrow
+    BROKEN: injected: date=tomorrow
+
+    SCOPE: topic=a
+    x
+
 - rule: memo#listings/2
   name: a list of an omitted name has only its report lines
   stores:

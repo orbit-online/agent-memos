@@ -58,7 +58,7 @@ func (a *answer) bytes() []byte {
 		head = append(head, "MALFORMED: "+m.ReasonText()+": "+oneLine(m.Written))
 	}
 	slices.Sort(a.broken)
-	head = append(head, slices.Compact(a.broken)...)
+	head = append(head, a.broken...)
 	if len(head) == 0 {
 		head = []string{"OK"}
 	}
