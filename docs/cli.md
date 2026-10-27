@@ -108,9 +108,9 @@ problem name.
 
 ## `memo lint`
 
-`memo lint` prints the likely mistakes in the stores, one per line. It exits 1
-when there is one. A likely mistake is valid but probably unintended. Here the
-filter of `tests` is `topic=go activity=testing`, and no loaded store documents
+`memo lint` prints the likely mistakes in the stores, one per line: the
+[warnings](problems.md#warnings), which are valid but probably unintended. It
+exits 1 when there is one. Here the filter of `tests` is `topic=go activity=testing`, and no loaded store documents
 `activity=testing`:
 
 ```console

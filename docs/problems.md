@@ -364,7 +364,7 @@ BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
 ### `config`
 
 The config file can't be read or parsed, or has an unknown key. `memo` loads no
-store ([Config](config.md)).
+store ([Config](config.md)). Here the key `stores` is misspelt:
 
 ```console
 $ memo check
@@ -402,9 +402,8 @@ error: offline: example/go module: reason
 ## Warnings
 
 A **warning** is something in the stores that is valid but likely unintended.
-[`memo lint`](cli.md#memo-lint) prints each as `warning: NAME: DETAIL`. A
-`lint-ignore` comment ignores a warning that
-is intended ([`memo lint`](cli.md#memo-lint)). Most warnings are cases of
+[`memo lint`](cli.md#memo-lint) prints each as `warning: NAME: DETAIL` and
+describes the `lint-ignore` comment that ignores an intended one. Most warnings are cases of
 [Linting](spec/memo.md#linting) and [txtar Linting](spec/encodings/txtar.md#linting).
 [`overlaps`](#overlaps) is a warning too, for a filter in a store.
 
@@ -496,8 +495,7 @@ warning: empty-documentation: example/go store/docs:5 topic=go: the documentatio
 ### `unused-documentation`
 
 A store documents an attribute name or value that no loaded filter uses. A
-store that types the attribute name is exempt: its documentation is for the
-stores that filter on it.
+store that types the attribute name is exempt.
 
 ```
 -- store/properties --

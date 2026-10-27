@@ -51,9 +51,8 @@ and `show` reads them. An edit follows these rules:
 
 1. An edit changes only a store file that the call loads. It creates no file,
    so a new store needs a file and a config entry first.
-2. No edit changes an embedded store. An edit changes a copy instead:
-   [`memo dump`](cli.md#memo-dump) writes the copy, and the config names it in
-   place of the embedded store.
+2. No edit changes an embedded store. To edit one, replace it with a copy first
+   ([Embedded stores](stores.md)).
 3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
    agent can't make `memo` run another program.
 4. An edit is refused when it adds a [problem](problems.md) to the stores.
@@ -75,16 +74,14 @@ pragmas: example/go tests/pragmas:24: filter: unknown operator == at byte 18
 
 ### `show`
 
-The tool `show` returns the sections of a store that an edit may change, the
-slugs of its memos and the hash of the file:
+The tool `show` returns the hash of the file, the store sections that an edit
+may change (`properties`, `imports`, `types`, `docs` and `static`), the slugs of
+its memos (`memos`) and the injector and script entries that no edit changes
+(`locked`):
 
 ```json
 { "store": "example/go" }
 ```
-
-The result has the store sections `properties`, `imports`, `types`, `docs` and
-`static`, the list `memos`, and `locked`: the injector and script entries that
-no edit changes.
 
 With the argument `memo`, it returns that memo instead:
 

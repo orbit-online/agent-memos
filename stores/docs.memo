@@ -387,9 +387,9 @@ problem name.
 -- cli.memo-lint/pragmas --
 filter=doc=cli/memo-lint
 -- cli.memo-lint/instructions --
-`memo lint` prints the likely mistakes in the stores, one per line. It exits 1
-when there is one. A likely mistake is valid but probably unintended. Here the
-filter of `tests` is `topic=go activity=testing`, and no loaded store documents
+`memo lint` prints the likely mistakes in the stores, one per line: the
+[warnings](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#warnings), which are valid but probably unintended. It
+exits 1 when there is one. Here the filter of `tests` is `topic=go activity=testing`, and no loaded store documents
 `activity=testing`:
 
 ```console
@@ -581,13 +581,8 @@ problem [`read`](https://github.com/orbit-online/agent-memos/blob/main/docs/prob
 -- config.problems-with-the-config/pragmas --
 filter=doc=config/problems-with-the-config
 -- config.problems-with-the-config/instructions --
-A config file that `memo` can't read or parse is the problem
-[`config`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#config). So is a config file with an unknown key. Here the key `stores` is misspelt:
-
-```console
-$ memo check
-error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 2: field store not found in type transport.Config
-```
+A config file that `memo` can't read or parse, or that has an unknown key, is
+the problem [`config`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#config).
 -- editors.editors/pragmas --
 filter=doc=editors/editors
 -- editors.editors/instructions --
@@ -832,9 +827,8 @@ and `show` reads them. An edit follows these rules:
 
 1. An edit changes only a store file that the call loads. It creates no file,
    so a new store needs a file and a config entry first.
-2. No edit changes an embedded store. An edit changes a copy instead:
-   [`memo dump`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-dump) writes the copy, and the config names it in
-   place of the embedded store.
+2. No edit changes an embedded store. To edit one, replace it with a copy first
+   ([Embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md)).
 3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
    agent can't make `memo` run another program.
 4. An edit is refused when it adds a [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) to the stores.
@@ -856,16 +850,14 @@ pragmas: example/go tests/pragmas:24: filter: unknown operator == at byte 18
 -- mcp.show/pragmas --
 filter=doc=mcp/show
 -- mcp.show/instructions --
-The tool `show` returns the sections of a store that an edit may change, the
-slugs of its memos and the hash of the file:
+The tool `show` returns the hash of the file, the store sections that an edit
+may change (`properties`, `imports`, `types`, `docs` and `static`), the slugs of
+its memos (`memos`) and the injector and script entries that no edit changes
+(`locked`):
 
 ```json
 { "store": "example/go" }
 ```
-
-The result has the store sections `properties`, `imports`, `types`, `docs` and
-`static`, the list `memos`, and `locked`: the injector and script entries that
-no edit changes.
 
 With the argument `memo`, it returns that memo instead:
 
@@ -1355,7 +1347,7 @@ filter=doc=problems/problems-of-the-config
 filter=doc=problems/config
 -- problems.config/instructions --
 The config file can't be read or parsed, or has an unknown key. `memo` loads no
-store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).
+store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)). Here the key `stores` is misspelt:
 
 ```console
 $ memo check
@@ -1393,9 +1385,8 @@ error: offline: example/go module: reason
 filter=doc=problems/warnings
 -- problems.warnings/instructions --
 A **warning** is something in the stores that is valid but likely unintended.
-[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) prints each as `warning: NAME: DETAIL`. A
-`lint-ignore` comment ignores a warning that
-is intended ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)). Most warnings are cases of
+[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) prints each as `warning: NAME: DETAIL` and
+describes the `lint-ignore` comment that ignores an intended one. Most warnings are cases of
 [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and [txtar Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting).
 [`overlaps`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#overlaps) is a warning too, for a filter in a store.
 -- problems.no-filter/pragmas --
@@ -1487,8 +1478,7 @@ warning: empty-documentation: example/go store/docs:5 topic=go: the documentatio
 filter=doc=problems/unused-documentation
 -- problems.unused-documentation/instructions --
 A store documents an attribute name or value that no loaded filter uses. A
-store that types the attribute name is exempt: its documentation is for the
-stores that filter on it.
+store that types the attribute name is exempt.
 
 ```
 \-- store/properties --

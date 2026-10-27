@@ -109,10 +109,5 @@ problem [`read`](problems.md#read).
 
 ## Problems with the config
 
-A config file that `memo` can't read or parse is the problem
-[`config`](problems.md#config). So is a config file with an unknown key. Here the key `stores` is misspelt:
-
-```console
-$ memo check
-error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 2: field store not found in type transport.Config
-```
+A config file that `memo` can't read or parse, or that has an unknown key, is
+the problem [`config`](problems.md#config).
