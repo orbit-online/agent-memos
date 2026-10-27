@@ -490,7 +490,7 @@ is valid. The rules of an encoding reject only on the same grounds.
 
 The name identifies the store. Nothing resolves it to a location. Two stores
 with the same name are a problem ([Store problems](#store-problems),
-`duplicate-store`).
+`duplicate-store`): the later one replaces the earlier one.
 
 A name is one or more bytes other than line feed (0x0A) and carriage return
 (0x0D). Two names are the same when their bytes are.
@@ -721,7 +721,7 @@ properties](#extension-properties)).
 | Problem | Rule | Omitted |
 |---|---|---|
 | `store` | A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
-| `duplicate-store` | A store has the same name as one before it in store order ([Memo order](#memo-order)). | The later store. |
+| `duplicate-store` | A store has the same name as one after it in store order ([Memo order](#memo-order)). | The earlier store. |
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since the filters of a memo are alternatives. |
 | `property` | A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
