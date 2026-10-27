@@ -758,8 +758,9 @@ unintended:
 2. A memo whose instructions make it absent ([Absent memos](#absent-memos)).
 3. A memo reference that resolves to no memo.
 4. An attribute name or value with empty documentation.
-5. Documentation of an attribute name or value no filter uses, and an attribute
-   name or value used by a filter that no store documents.
+5. Documentation of an attribute name or value no filter uses, unless the store
+   that documents it types the attribute name ([Typing](#typing)), and an
+   attribute name or value used by a filter that no store documents.
 6. A store whose version is older than that of a store it imports.
 7. An injector that runs on no operating system ([Injectors](#injectors)).
 8. A `version` value in a store, in a filter, documentation or a static value,
