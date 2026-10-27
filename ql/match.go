@@ -94,6 +94,9 @@ type cons struct {
 }
 
 func (c cons) sat(v string) bool {
+	if c.t == Path && strings.HasPrefix(v, "~") {
+		return false // no usable home directory (memo.md, `path`)
+	}
 	if c.op.Ordering() {
 		r, ok := compare(c.t, v, c.ord)
 		if !ok {

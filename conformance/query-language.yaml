@@ -247,12 +247,48 @@
   covers: true
   overlaps: true
 - rule: memo#path
-  name: unknown home omits a tilde path
+  name: unknown home keeps a tilde path without a report
   types: {path: path}
   notification: "path=~/src topic=a"
   home: ""
-  attrs: ["topic=a"] # the tilde path is omitted without a report
+  attrs: ["path=~/src", "topic=a"]
+  malformed: []
   home_problem: true
+- rule: memo#path
+  name: unknown home keeps an injected tilde path without a report
+  types: {path: path}
+  notification: "topic=a"
+  injected: ["path=~/src"]
+  home: ""
+  attrs: ["path=~/src", "topic=a"]
+  malformed: []
+  injected_problems: []
+  home_problem: true
+- rule: memo#path
+  name: without a home directory a tilde path satisfies no constraint, != included
+  types: {path: path}
+  home: ""
+  filter: "path!=/x"
+  notification: "path=~/src"
+  covers: false
+  overlaps: false # the attribute is present, so no completion adds one
+- rule: memo#path
+  name: without a home directory an injected tilde path satisfies no constraint
+  types: {path: path}
+  home: ""
+  filter: "path=/**"
+  notification: "topic=a"
+  injected: ["path=~/src"]
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: without a home directory another value of the name can satisfy a constraint
+  types: {path: path}
+  home: ""
+  filter: "path=/x topic=a"
+  notification: "path=~/src path=/x topic=a"
+  covers: true
+  overlaps: true
 - rule: memo#path
   name: tilde is literal in strings
   filter: "topic=~"
@@ -272,7 +308,8 @@
   types: {path: path}
   home: "home/u"
   notification: "path=~ topic=a"
-  attrs: ["topic=a"] # the tilde path is omitted without a report
+  attrs: ["path=~", "topic=a"]
+  malformed: []
   home_problem: true
 - rule: memo#path
   name: a home directory without the form of a path is the problem home
@@ -628,12 +665,12 @@
   malformed: []
 
 - rule: memo#merging-stores/4
-  name: an omitted tilde path still replaces injected
+  name: a tilde path without a home directory replaces injected
   types: {path: path}
   home: ""
   notification: "path=~/src"
   injected: ["path=/work"]
-  attrs: [] # omitted without a report, and it replaces
+  attrs: ["path=~/src"]
   malformed: []
   home_problem: true
 - rule: memo#merging-stores/4
@@ -687,7 +724,7 @@
   injected: ["lang=rust"]
   omitted: [lang]
   attrs: ["topic=a"]
-  malformed: ["syntax: lang==x"] # no reason for lang=go
+  malformed: ["syntax: lang==x"] # lang=go is omitted without a report
   injected_problems: []
 
 # Covers

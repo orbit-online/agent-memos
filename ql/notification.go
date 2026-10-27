@@ -68,10 +68,6 @@ const (
 	Transport Reason = iota
 	Syntax
 	TypeMismatch
-	// Home: a `path` value starting with `~` and no usable home
-	// directory. Read omits such an attribute without reporting it: the
-	// problem `home` gives the cause.
-	Home
 )
 
 // Malformed is a malformed attribute.
@@ -108,9 +104,7 @@ type Call struct {
 // attributes into it. transmits reports which bytes the call's transport
 // can transmit; nil means all. Attributes with an omitted name are left
 // out without a report, since the problem `unknown-type` gives the
-// cause; one that is malformed by transport or syntax still is. An explicit
-// `~` path without a home directory is left out silently, and still
-// replaces the injected attributes of its name.
+// cause; one that is malformed by transport or syntax still is.
 func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool) Call {
 	call := Call{InjectedNames: map[string]bool{}}
 	var explicit []Attr
@@ -127,9 +121,6 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		case ok:
 			explicit = append(explicit, a)
 			replaced[a.Name] = true
-			continue
-		case m.Reason == Home:
-			replaced[m.Name] = true
 			continue
 		case m.Name != "" && strings.HasPrefix(text(n.Kid(KOp)), "="):
 			replaced[m.Name] = true // Merging stores 4
@@ -163,12 +154,14 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 }
 
 // typed checks v against the type of name and expands a path's `~`.
+// Without a usable home directory the `~` stays, which sets home and
+// satisfies no constraint (memo.md, `path`).
 func (e Env) typed(name, v string, home *bool) (string, bool) {
 	t := e.TypeOf(name)
 	if t == Path && IsPathForm(v) && strings.HasPrefix(v, "~") {
 		if !e.HomeOK() {
 			*home = true
-			return "", false
+			return v, true
 		}
 		v = e.Home + v[1:]
 	}
@@ -195,14 +188,8 @@ func (e Env) attr(n *parse.Node, transmits func(byte) bool, home *bool) (Attr, M
 	if len(n.Diags()) > 0 {
 		return Attr{}, m, false
 	}
-	var noHome bool
-	val, ok := e.typed(m.Name, unescape(n.Kid(KValue)).Bytes, &noHome)
-	*home = *home || noHome
-	switch {
-	case noHome:
-		m.Reason = Home
-		return Attr{}, m, false
-	case !ok:
+	val, ok := e.typed(m.Name, unescape(n.Kid(KValue)).Bytes, home)
+	if !ok {
 		m.Reason, m.Type = TypeMismatch, e.TypeOf(m.Name)
 		return Attr{}, m, false
 	}
