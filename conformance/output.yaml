@@ -13,9 +13,7 @@
   stores:
   - |
     -- english/pragmas --
-    filter=topic=memos
-    filter=activity=coding
-    filter=language=go
+    filter=arch=arm64
     -- english/annotations --
     -- english/instructions --
     Answer in English.
@@ -37,11 +35,11 @@
     -- rules/instructions --
     State each rule in general terms.
   lookup: "memo:get:activity=coding language=go topic=memos activity=authoring"
-  injected: []
+  injected: ["arch=arm64"]
   answer: |
     OK
 
-    SCOPE: topic=memos | activity=coding | language=go
+    SCOPE: general
     Answer in English.
 
     SCOPE: activity=coding
@@ -93,6 +91,113 @@
 
     SCOPE: topic=memos
     x
+
+- rule: memo#scope/1
+  name: only covering filters become clauses
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=a
+    filter=topic=b
+    filter=activity=c
+    -- a/instructions --
+    x
+  lookup: "memo:get:topic=a activity=c"
+  answer: |
+    OK
+
+    SCOPE: topic=a | activity=c
+    x
+
+- rule: memo#scope/1
+  name: an explicit attribute that replaces an injected one stays in the scope
+  stores:
+  - |
+    -- a/pragmas --
+    filter=arch=arm64 topic=x
+    -- a/instructions --
+    x
+  lookup: "memo:get:arch=arm64 topic=x"
+  injected: ["arch=arm64"]
+  answer: |
+    OK
+
+    SCOPE: arch=arm64 topic=x
+    x
+
+- rule: memo#scope/4
+  name: of two clauses each narrower than the other, the later is dropped
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic={a}
+    filter=topic=a
+    -- a/instructions --
+    x
+  lookup: "memo:get:topic=a"
+  answer: |
+    OK
+
+    SCOPE: topic={a}
+    x
+
+- rule: memo#scope/2
+  name: a set constraint is expanded per member
+  stores:
+  - |
+    -- broad/pragmas --
+    filter=topic={memos,nix}
+    -- broad/instructions --
+    broad
+    -- other/pragmas --
+    filter=activity=x
+    -- other/instructions --
+    other
+    -- narrow/pragmas --
+    filter=topic=memos
+    -- narrow/instructions --
+    narrow
+  lookup: "memo:get:topic=memos activity=x"
+  answer: |
+    OK
+
+    SCOPE: topic={memos,nix}
+    broad
+
+    SCOPE: topic=memos
+    narrow
+
+    SCOPE: activity=x
+    other
+
+- rule: memo#scope/2
+  name: narrower compares constraints, not what they match
+  stores:
+  - |
+    -- glob/pragmas --
+    filter=topic=me*
+    -- glob/instructions --
+    glob
+    -- other/pragmas --
+    filter=activity=x
+    -- other/instructions --
+    other
+    -- exact/pragmas --
+    filter=topic=memos
+    -- exact/instructions --
+    exact
+  lookup: "memo:get:topic=memos activity=x"
+  answer: |
+    OK
+
+    SCOPE: topic=me*
+    glob
+
+    SCOPE: activity=x
+    other
+
+    SCOPE: topic=memos
+    exact
 
 - rule: memo#layout/3
   name: same scopes share one scope line
@@ -301,6 +406,45 @@
 
     x2
 
+- rule: memo#pragmas/2
+  name: an absent memo carries no ordering through it
+  stores:
+  - |
+    -- c/pragmas --
+    filter=topic=x
+    -- c/instructions --
+    c
+    -- b/pragmas --
+    state=disabled
+    filter=topic=x
+    before=c
+    -- b/instructions --
+    b
+    -- a/pragmas --
+    filter=topic=x
+    before=b
+    -- a/instructions --
+    a
+  lookup: "memo:get:topic=x"
+  answer: |
+    OK
+
+    SCOPE: topic=x
+    c
+
+    a
+
+- rule: memo#absent-memos
+  name: whitespace-only instructions make a memo absent
+  stores:
+  - "-- a/pragmas --\nfilter=topic=x\n-- a/instructions --\n \t\n-- b/pragmas --\nfilter=topic=x\n-- b/instructions --\nb\n"
+  lookup: "memo:get:topic=x"
+  answer: |
+    OK
+
+    SCOPE: topic=x
+    b
+
 - rule: memo#reports
   name: the spec's reports example
   stores:
@@ -336,6 +480,41 @@
   lookup: "memo:get:topic=b"
   answer: |
     OK
+
+- rule: memo#reports/1
+  name: a written attribute passed twice has one report line
+  stores: []
+  lookup: "memo:get:b== a== b=="
+  answer: |
+    MALFORMED: syntax: b==
+    MALFORMED: syntax: a==
+
+- rule: memo#reports/1
+  name: ATTRIBUTE keeps its escapes
+  stores: []
+  lookup: 'memo:get:a\=b== topic==a\ b'
+  answer: |
+    MALFORMED: syntax: a\=b==
+    MALFORMED: syntax: topic==a\ b
+
+- rule: memo#reports/4
+  name: BROKEN lines are in byte order
+  stores:
+  - |
+    -- store/imports --
+    z=zz.memo
+    a=aa.memo
+  lookup: "memo:get:topic=x"
+  answer: |
+    BROKEN: import: store-1: imports aa.memo, which isn't loaded
+    BROKEN: import: store-1: imports zz.memo, which isn't loaded
+
+- rule: memo#reports/4
+  name: a line feed in ATTRIBUTE is printed as \n
+  stores: []
+  lookup: "memo:get:topic=a\nb"
+  answer: |
+    MALFORMED: syntax: topic=a\nb
 
 - rule: memo#listings
   name: the spec's name listing example
@@ -516,3 +695,202 @@
   lookup: "memo:list"
   answer: |
     OK
+
+- rule: memo#listings/2
+  name: values that read the same are listed once
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=rel\ease
+    filter=topic={release,x}
+    -- a/instructions --
+    x
+  lookup: "memo:list:topic"
+  answer: |
+    OK
+
+    topic
+    topic=release
+    topic=x
+
+- rule: memo#listings/2
+  name: a list of an omitted name has only its report lines
+  stores:
+  - |
+    -- store/types --
+    topic=strnig
+    -- a/pragmas --
+    filter=topic=x
+    -- a/instructions --
+    x
+  lookup: "memo:list:topic"
+  answer: |
+    BROKEN: mistyped: store-1 topic:5: strnig isn't a type
+
+- rule: memo#listings/2
+  name: a literal bracket and a literal set brace are escaped
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=a\[b\]
+    filter=topic=\{c\}
+    -- a/instructions --
+    x
+  lookup: "memo:list:topic"
+  answer: |
+    OK
+
+    topic
+    topic=a\[b\]
+    topic=\{c\}
+
+- rule: memo#listings/3
+  name: lines follow the first listed filter that names them, across memos
+  stores:
+  - |
+    -- a/pragmas --
+    filter=topic=b activity=x
+    filter=topic=a
+    -- a/instructions --
+    x
+    -- b/pragmas --
+    filter=topic=c
+    filter=topic=b
+    -- b/instructions --
+    y
+  lookup: "memo:list:topic"
+  answer: |
+    OK
+
+    topic
+    topic=b
+    topic=a
+    topic=c
+
+- rule: memo#listings/4
+  name: a glob with documentation
+  stores:
+  - |
+    -- store/docs --
+    repo=example/* # The team's repos
+    -- a/pragmas --
+    filter=repo=example/*
+    -- a/instructions --
+    x
+  lookup: "memo:list:repo"
+  answer: |
+    OK
+
+    repo
+    repo=example/* # [matching=glob] The team's repos
+
+- rule: memo#listings/5
+  name: empty documentation isn't listed
+  stores:
+  - |
+    -- store/types --
+    topic=string
+    -- store/docs --
+    topic #
+    topic=a
+    -- a/pragmas --
+    filter=topic=a
+    -- a/instructions --
+    x
+  lookup: "memo:list:topic"
+  answer: |
+    OK
+
+    topic
+    topic=a
+
+- rule: memo#listings/5
+  name: documentation of an @ name is listed only through an extension
+  stores:
+  - |
+    -- store/docs --
+    @kind # The kind
+    @kind=fact # A fact
+    -- a/pragmas --
+    filter=topic=x
+    -- a/instructions --
+    x
+  lookup: "memo:list:@kind"
+  answer: |
+    OK
+
+    @kind
+
+- rule: memo#lookups/5
+  name: values are named whatever their operator
+  stores:
+  - |
+    -- store/types --
+    n=number
+    -- a/pragmas --
+    filter=n>=3
+    filter=n!=5
+    -- a/instructions --
+    x
+  lookup: "memo:list:n"
+  answer: |
+    OK
+
+    n # [type=number]
+    n=3
+    n=5
+
+- rule: memo#extensions/1
+  name: a filter on an unknown @ name is never a listed filter
+  stores:
+  - |
+    -- a/pragmas --
+    filter=@kind=fact topic=x
+    -- a/instructions --
+    x
+  lookup: "memo:list"
+  answer: |
+    OK
+
+- rule: memo#merging-stores/5
+  name: a retype ignores the earlier stores' documentation of values
+  stores:
+  - |
+    -- store/types --
+    priority=string
+    -- store/docs --
+    priority=3 # Three, as text
+  - |
+    -- store/types --
+    priority=number
+    -- a/pragmas --
+    filter=priority=3
+    -- a/instructions --
+    x
+  lookup: "memo:list:priority"
+  answer: |
+    BROKEN: retyped: store-2 priority:5: priority is number, but string in store-1
+
+    priority # [type=number]
+    priority=3
+
+- rule: memo#merging-stores/2
+  name: a name's documentation is the last claimant's, even when it has none
+  stores:
+  - |
+    -- store/types --
+    topic=string
+    -- store/docs --
+    topic # From the first
+  - |
+    -- store/types --
+    topic=string
+    -- a/pragmas --
+    filter=topic=x
+    -- a/instructions --
+    x
+  lookup: "memo:list"
+  answer: |
+    OK
+
+    topic
