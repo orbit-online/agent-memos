@@ -503,7 +503,9 @@ problem ([Store problems](#store-problems), `import`).
 #### Typing
 
 A type assigns an attribute name one of the types of the query language
-([Types](#types)). A store types an attribute name at most once.
+([Types](#types)). A store types an attribute name at most once. A store that
+types an attribute name claims it ([Merging stores](#merging-stores)): its
+injected attributes replace those of earlier stores, also when it has none.
 
 When the value sources of a store ([Value sources](#value-sources)) yield an
 attribute with an attribute name the store doesn't type, that attribute is a
