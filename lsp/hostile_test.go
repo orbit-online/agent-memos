@@ -442,6 +442,9 @@ func TestCompletionLoneCR(t *testing.T) {
 		n := rapid.IntRange(0, len(lines)-1).Draw(r, "line")
 		l := lines[n]
 		b := rapid.IntRange(0, len(l)).Draw(r, "byte")
+		for b > 0 && b < len(l) && !utf8.RuneStart(l[b]) {
+			b-- // a client's cursor is never inside a character
+		}
 		pos := protocol.Position{Line: uint32(n), Character: s.char(l, b)}
 		res, err := s.Completion(context.Background(), &protocol.CompletionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}, Position: pos}})
 		if err != nil {
