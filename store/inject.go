@@ -145,15 +145,21 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
 	cmd.WaitDelay = time.Second
+	kill := group(cmd)
+	late := false
+	cmd.Cancel = func() error { late = true; return kill() }
 	err = cmd.Run()
+	if cmd.Process != nil {
+		kill() // what it started ends with it
+	}
 	var exit *exec.ExitError
 	switch {
+	case late:
+		err = errors.New("ran past the time limit of " + InjectTimeout.String())
 	case errors.Is(err, exec.ErrWaitDelay):
 		// It exited with status 0 in time, but something it started still
-		// holds its output (Injectors 6).
+		// held its output (Injectors 6).
 		err = nil
-	case ctx.Err() != nil:
-		err = errors.New("ran past the time limit of " + InjectTimeout.String())
 	case errors.As(err, &exit):
 		err = errors.New("exited with status " + strconv.Itoa(exit.ExitCode()))
 	case err != nil:

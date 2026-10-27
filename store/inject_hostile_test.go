@@ -131,7 +131,6 @@ func TestInjectorOutputBounded(t *testing.T) {
 // processes it started end with it, so a call that runs injectors, which
 // the MCP transport makes for every tool call, doesn't pile them up.
 func TestInjectorLeavesNothingRunning(t *testing.T) {
-	t.Skip(`only the injector's own process is killed at the time limit; minimal input script "sleep 30 >/dev/null 2>&1 & echo $! >PIDFILE; sleep 30" leaves the first sleep running`)
 	defer func(d time.Duration) { store.InjectTimeout = d }(store.InjectTimeout)
 	store.InjectTimeout = 200 * time.Millisecond
 	dir := t.TempDir()
@@ -152,7 +151,15 @@ func TestInjectorLeavesNothingRunning(t *testing.T) {
 		if err != nil {
 			r.Fatal(err)
 		}
-		if p, err := os.FindProcess(pid); err == nil && p.Signal(syscall.Signal(0)) == nil {
+		// The kill is delivered, and the orphan reaped, shortly after.
+		running := func() bool {
+			p, err := os.FindProcess(pid)
+			return err == nil && p.Signal(syscall.Signal(0)) == nil
+		}
+		for i := 0; i < 100 && running(); i++ {
+			time.Sleep(10 * time.Millisecond)
+		}
+		if p, _ := os.FindProcess(pid); running() {
 			p.Kill()
 			r.Fatalf("%q: process %d still runs after Inject returns", sh, pid)
 		}
