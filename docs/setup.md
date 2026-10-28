@@ -20,6 +20,10 @@ each step says.
    the entry from the result, or the whole `config_text` when there is no
    config yet, and wait until they say it's saved. Never write the config
    yourself: what it lists is the user's call.
+   With memo's Home Manager module (`memo:get:doc=install/nix`), the config
+   is built from `programs.agent-memos.settings`: show them the path to add
+   to its `stores` instead, and wait until they've switched to the new
+   generation.
 4. Write the first memo from the answer to 1 with `write_memo`, as
    `memo:get:doc=writing-stores/add-a-memo` shows. Pick one or two attributes
    for its filter, such as `topic` and `activity`. Show the user the memo
