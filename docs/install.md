@@ -78,16 +78,15 @@ inputs.agent-memos.url = "github:orbit-online/agent-memos";
 imports = [ inputs.agent-memos.homeModules.default ];
 programs.agent-memos = {
   enable = true;
-  settings.stores = [
-    "embed:core" "embed:agent" "embed:facets" "embed:interface" "embed:memos" "embed:docs"
-    "go.memo"
-  ];
+  settings.stores = [ "go.memo" ];
 };
 ```
 
 `settings` is written to `~/.config/agent-memos/config.yaml` ([Config](config.md))
-and checked against the config schema when the config is built. Without
-`settings`, memo uses its built-in config. `programs.agent-memos.configFile` is
+and checked against the config schema when the config is built. The module
+puts the stores memo ships first; `embeds` picks which (all of them unless
+set). Other modules add their own stores with `mkOrder`, between `embeds`
+(`mkBefore`) and the end (`mkAfter`). `programs.agent-memos.configFile` is
 the built file, for mounting it somewhere else, such as in a sandbox.
 `mcp.enable` adds `memo mcp` to Home Manager's `programs.mcp.servers`
 ([MCP](mcp.md)).

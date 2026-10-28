@@ -1,5 +1,6 @@
 # Home Manager module: memo on PATH, its config file, checked against the
-# config schema at build time, and optionally its MCP server.
+# config schema at build time, and optionally its MCP server. Other modules
+# add their stores to settings.stores; the embedded ones go first.
 self:
 {
   config,
@@ -21,11 +22,24 @@ in
       description = "The memo package.";
     };
     mcp.enable = lib.mkEnableOption "`memo mcp` in `programs.mcp.servers`, for the agents that read it";
+    embeds = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      # transport.Builtin
+      default = [
+        "core"
+        "agent"
+        "facets"
+        "interface"
+        "memos"
+        "docs"
+      ];
+      description = "The embedded stores to load, by name, put first in `settings.stores` (`mkBefore`). The default is every store memo ships, as in its built-in config.";
+    };
     settings = lib.mkOption {
       inherit (yaml) type;
       default = { };
-      example = lib.literalExpression ''{ stores = [ "embed:core" "embed:agent" "~/.config/agent-memos/team.memo" ]; }'';
-      description = "Written to `$XDG_CONFIG_HOME/agent-memos/config.yaml`. Empty, memo uses its built-in config.";
+      example = lib.literalExpression ''{ stores = [ "~/.config/agent-memos/team.memo" ]; }'';
+      description = "Written to `$XDG_CONFIG_HOME/agent-memos/config.yaml`, after `embeds`. Modules add their stores to `stores` with `mkOrder` between 500 (`mkBefore`, where `embeds` are) and 1500 (`mkAfter`).";
     };
     configFile = lib.mkOption {
       type = lib.types.path;
@@ -34,6 +48,7 @@ in
     };
   };
   config = lib.mkIf cfg.enable {
+    programs.agent-memos.settings.stores = lib.mkBefore (map (s: "embed:${s}") cfg.embeds);
     programs.agent-memos.configFile =
       pkgs.runCommand "agent-memos-config.yaml"
         {
@@ -49,8 +64,6 @@ in
       command = lib.getExe cfg.package;
       args = [ "mcp" ];
     };
-    xdg.configFile."agent-memos/config.yaml" = lib.mkIf (cfg.settings != { }) {
-      source = cfg.configFile;
-    };
+    xdg.configFile."agent-memos/config.yaml".source = cfg.configFile;
   };
 }
