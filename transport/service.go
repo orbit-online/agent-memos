@@ -152,6 +152,13 @@ func (s Service) editProblems(overlay map[string][]byte) []store.Problem {
 	return append(slices.Clone(set.Problems), output.CallProblems(c)...)
 }
 
+// Injected returns the attributes a get call injects here, as the
+// notification has them, and the problems `memo check` reports.
+func (s Service) Injected() ([]ql.Attr, []store.Problem) {
+	c := s.call(nil)
+	return c.Read.Notification.Attrs(), append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
+}
+
 // Get answers `memo:get:N` for the written notification N.
 func (s Service) Get(written []byte) []byte { return output.Get(s.call(written)) }
 
@@ -215,6 +222,10 @@ const (
 	// annotates the file at the problem's location.
 	GitHub Format = "github"
 )
+
+// Lines formats problems one per line, as check (level error) and lint
+// (level warning) print them.
+func (f Format) Lines(level string, ps []store.Problem) []byte { return f.lines(level, ps) }
 
 func (f Format) lines(level string, ps []store.Problem) []byte {
 	var b strings.Builder

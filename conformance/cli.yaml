@@ -467,3 +467,38 @@
   args: [check, --format=json, --store=a.memo]
   stdout: ""
   exit: 64
+
+- name: show injected prints the injected attributes
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/types --
+      team=string
+      priority=number
+      -- store/values/static --
+      team=platform
+      priority=2
+  args: [show, injected, --store=a.memo]
+  stdout: |
+    team=platform
+    priority=2
+  exit: 0
+
+- name: show injected leaves out a value that doesn't fit its type and exits 1
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/types --
+      team=string
+      priority=number
+      -- store/values/static --
+      team=platform
+      priority=high
+  args: [show, injected, --store=a.memo]
+  stdout: |
+    team=platform
+  exit: 1

@@ -31,6 +31,7 @@ Usage:
   memo mcp [options] [--store=PATH]...
   memo lsp [options] [--store=PATH]...
   memo serve [options] [--store=PATH]...
+  memo show injected [options] [--store=PATH]...
   memo dump STORE
   memo -h | --help
   memo --version
@@ -43,6 +44,8 @@ Commands:
   mcp    Serve lookups and memo editing over MCP on stdio
   lsp    Serve a language server for stores on stdio
   serve  Serve a page to browse, explain and edit memos on 127.0.0.1
+  show   Print what memo knows without a lookup:
+           injected  the attributes a get injects here, one NAME=VALUE a line
   dump   Print the embedded store STORE, written embed:NAME
 
 Options:
@@ -140,6 +143,15 @@ func main() {
 		report, ok := check(format)
 		os.Stdout.Write(report)
 		if !ok {
+			os.Exit(1)
+		}
+	case opts["show"] == true && opts["injected"] == true:
+		attrs, ps := svc.Injected()
+		for _, a := range attrs {
+			fmt.Println(a.Name + "=" + a.Value)
+		}
+		if len(ps) > 0 {
+			os.Stderr.Write(transport.Text.Lines("error", ps))
 			os.Exit(1)
 		}
 	case opts["lsp"] == true:

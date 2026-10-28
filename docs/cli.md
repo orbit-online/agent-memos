@@ -12,6 +12,7 @@ memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
 memo serve [options] [--store=PATH]...
+memo show injected [options] [--store=PATH]...
 memo dump STORE
 memo -h | --help
 memo --version
@@ -159,6 +160,30 @@ output. [Editors](editors.md) sets it up in an editor.
 `memo serve` serves a page to browse, explain and edit memos on `127.0.0.1`,
 and prints its address. [Web page](web.md) describes it.
 
+## `memo show`
+
+`memo show` prints what memo knows, without a lookup.
+
+`memo show injected` prints the attributes a `get` injects here, one
+`NAME=VALUE` per line, in the order of the notification. It runs the same
+injectors a `get` does, so a script can read a value from memo instead of
+from wherever its injector gets it:
+
+```console
+$ memo show injected --store=embed:core
+date=2026-10-28
+time=10:09:16
+datetime=2026-10-28T09:09:16Z
+path=/home/u/src/app
+os=linux
+os=unix
+```
+
+The values of the last store that claims a name are the ones printed
+([Store order](config.md#store-order)). It prints the problems
+[`memo check`](#memo-check) prints to standard error, and exits 1 when there is
+one. A value that doesn't fit its type is such a problem, and isn't printed.
+
 ## `memo dump`
 
 `memo dump embed:NAME` prints the source of an embedded store. Use it to start
@@ -187,7 +212,7 @@ $ memo check --format=github
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
-| 1 | `check` found a problem, or `lint` a warning. |
+| 1 | `check` or `show injected` found a problem, or `lint` a warning. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
 | 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
 
