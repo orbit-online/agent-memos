@@ -10,13 +10,18 @@ and writing stores. The [specification](spec/memo.md) defines every rule.
 
 ## Setting it up
 
-Install `memo` ([Installing](docs/install.md)), then let your agent take you
-through the rest. Paste this into a session:
+1. Install `memo` and connect it to your agent app as an MCP server.
+   [Installing](docs/install.md) has the steps for Claude Desktop on macOS and
+   Windows, and for Nix and Go.
+2. In a new chat, ask:
 
-```
-Help me set up memo. Run `memo get -- 'doc=setup/setting-up-memo'` and
-follow what it prints, one step at a time.
-```
+   ```
+   Help me set up memo, one step at a time.
+   ```
 
-With memo connected over MCP instead, ask the agent to call memo's `get` tool
-with `doc=setup/setting-up-memo`.
+   memo's MCP server tells the agent where its setup guide is, and the agent
+   takes you through creating your first store and memo. You add one line to
+   memo's config yourself: the agent never changes the config.
+
+An agent with a shell and no MCP server reads the same guide with
+`memo get -- 'doc=setup/setting-up-memo'`.

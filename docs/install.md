@@ -1,7 +1,44 @@
 # Installing
 
 `memo` is a single binary with the embedded stores built in. Put it on `PATH`,
-since agents and editors run it by name.
+since agents and editors run it by name. An agent app that starts it as an MCP
+server, such as Claude Desktop, runs it by its full path instead.
+
+## macOS and Windows with Claude Desktop
+
+Each [release](https://github.com/orbit-online/agent-memos/releases) has an archive
+per operating system and processor: `darwin_arm64` for a Mac with Apple
+silicon, `darwin_amd64` for an Intel Mac, `windows_amd64` for most Windows PCs.
+The archive holds `memo` (`memo.exe` on Windows).
+
+1. Download the archive and unpack `memo` to a directory of your own:
+   `~/.local/bin/` on macOS, `%LOCALAPPDATA%\Programs\memo\` on Windows.
+2. On macOS, a binary a browser downloaded is quarantined, and macOS refuses
+   to run it since it isn't signed. Clear the flag in Terminal:
+
+   ```console
+   $ xattr -d com.apple.quarantine ~/.local/bin/memo
+   ```
+
+   On Windows, if `memo.exe` is blocked, open its Properties and tick
+   **Unblock**.
+3. In Claude Desktop, open **Settings → Developer → Edit Config**. This opens
+   `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on
+   macOS, `%APPDATA%\Claude\` on Windows). Add memo to `mcpServers`, with the
+   full path to the binary:
+
+   ```json
+   {
+     "mcpServers": {
+       "memo": { "command": "/Users/u/.local/bin/memo", "args": ["mcp"] }
+     }
+   }
+   ```
+
+   On Windows, the command is the path to `memo.exe`, with each `\` doubled:
+   `"C:\\Users\\u\\AppData\\Local\\Programs\\memo\\memo.exe"`.
+4. Restart Claude Desktop, and ask it in a new chat to set memo up with you.
+   memo's server instructions take it to [Setting up memo](setup.md).
 
 ## Nix
 
