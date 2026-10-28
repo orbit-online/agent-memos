@@ -21,6 +21,11 @@ Register `memo` with the argument `mcp` as a stdio server. This entry is in the
 
 To load another config, add `--config=PATH` to `args`.
 
+With the Home Manager module ([Installing](install.md)),
+`programs.agent-memos.mcp.enable` adds this entry to `programs.mcp.servers`,
+which Home Manager's agent clients read when their `enableMcpIntegration` is
+on.
+
 The instructions of the server tell the agent to start with the lookup
 `memo:get:topic=memo`. They also name the lookup for
 [Setting up memo](setup.md).

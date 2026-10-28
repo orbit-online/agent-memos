@@ -39,6 +39,8 @@ programs.agent-memos = {
 and checked against the config schema when the config is built. Without
 `settings`, memo uses its built-in config. `programs.agent-memos.configFile` is
 the built file, for mounting it somewhere else, such as in a sandbox.
+`mcp.enable` adds `memo mcp` to Home Manager's `programs.mcp.servers`
+([MCP](mcp.md)).
 
 ## Go
 

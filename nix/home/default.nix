@@ -1,5 +1,5 @@
-# Home Manager module: memo on PATH and its config file, checked against
-# the config schema at build time.
+# Home Manager module: memo on PATH, its config file, checked against the
+# config schema at build time, and optionally its MCP server.
 self:
 {
   config,
@@ -20,6 +20,7 @@ in
       defaultText = lib.literalExpression "agent-memos.packages.\${system}.default";
       description = "The memo package.";
     };
+    mcp.enable = lib.mkEnableOption "`memo mcp` in `programs.mcp.servers`, for the agents that read it";
     settings = lib.mkOption {
       inherit (yaml) type;
       default = { };
@@ -44,6 +45,10 @@ in
           cp "$src" "$out"
         '';
     home.packages = [ cfg.package ];
+    programs.mcp.servers.memo = lib.mkIf cfg.mcp.enable {
+      command = lib.getExe cfg.package;
+      args = [ "mcp" ];
+    };
     xdg.configFile."agent-memos/config.yaml" = lib.mkIf (cfg.settings != { }) {
       source = cfg.configFile;
     };
