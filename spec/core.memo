@@ -12,7 +12,7 @@ os=string
 date       # The local date of the call
 time       # The local time of the call
 datetime   # The date and time of the call in UTC
-path       # The working directory of the implementation, unset when the call comes through the Model Context Protocol
+path       # The working directory of the implementation, unset when the call comes through the Model Context Protocol or runs on Windows
 os         # The operating system the implementation runs on, by name and by family
 os=linux   # Linux
 os=darwin  # macOS

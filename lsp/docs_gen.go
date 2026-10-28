@@ -50,7 +50,7 @@ var (
 		"injected":                "An injected attribute, from an injector or a static value, is malformed: it\ndoesn't fit the type of its attribute name. `memo` omits the attribute\n([Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)).",
 		"injector":                "An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).",
 		"no-filter":               "A memo has no filter, so it covers no notification and never loads.",
-		"older-than-import":       "A store's version is older than the version of a store it imports.",
+		"older-than-import":       "A store's version is older than the version of a store it imports. memo\nsupports only version 1.0 so far, so the versions here are made up:",
 		"overlaps":                "The check whether a filter overlaps the injected attributes of a call exceeded\nits limit. A `list` answer omits the values of that filter\n([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)).",
 		"pragmas":                 "A broken pragma, including a filter with a problem under the query language ([Query terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)), or a memo property this part doesn't define, other than an extension property.",
 		"property":                "A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name.",

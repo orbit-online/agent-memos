@@ -392,9 +392,8 @@ problem name.
 -- cli.memo-lint/pragmas --
 filter=doc=cli/memo-lint
 -- cli.memo-lint/instructions --
-`memo lint` prints the likely mistakes in the stores, one per line: the
-[warnings](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#warnings), which are valid but probably unintended. It
-exits 1 when there is one. Here the filter of `tests` is `topic=go activity=testing`, and no loaded store documents
+`memo lint` prints the [warnings](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#warnings) in the stores, one per
+line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `topic=go activity=testing`, and no loaded store documents
 `activity=testing`:
 
 ```console
@@ -1434,7 +1433,8 @@ A **warning** is something in the stores that is valid but likely unintended.
 comment ignores an intended one ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)). Most
 warnings are cases of [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and [txtar
 Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting). [`overlaps`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#overlaps) is a
-warning too, for a filter in a store.
+warning too, for a filter in a store. Each example shows its warning's line;
+`memo lint` can print other warnings for the same file.
 -- problems.no-filter/pragmas --
 filter=doc=problems/no-filter
 -- problems.no-filter/instructions --
@@ -1556,6 +1556,9 @@ Write table-driven tests with t.Run.
 ```
 warning: undocumented: example/go tests:5: no loaded store documents topic=go
 ```
+
+`memo lint` reports each such name or value once, at the first filter in store
+order that uses it, so a `lint-ignore` for it goes there.
 -- problems.unfit-documentation/pragmas --
 filter=doc=problems/unfit-documentation
 -- problems.unfit-documentation/instructions --
@@ -1596,7 +1599,20 @@ warning: unclaimed-documentation: example/go store/docs:5 module: no store up to
 -- problems.older-than-import/pragmas --
 filter=doc=problems/older-than-import
 -- problems.older-than-import/instructions --
-A store's version is older than the version of a store it imports.
+A store's version is older than the version of a store it imports. memo
+supports only version 1.0 so far, so the versions here are made up:
+
+```
+\-- store/properties --
+version=1.0
+name=example/go
+\-- store/imports --
+team=example/team
+```
+
+```
+warning: older-than-import: example/go store/imports:5: version 1.0 is older than example/team's 1.1
+```
 -- problems.unused-injector/pragmas --
 filter=doc=problems/unused-injector
 -- problems.unused-injector/instructions --

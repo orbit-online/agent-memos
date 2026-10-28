@@ -413,7 +413,8 @@ A **warning** is something in the stores that is valid but likely unintended.
 comment ignores an intended one ([`memo lint`](cli.md#memo-lint)). Most
 warnings are cases of [Linting](spec/memo.md#linting) and [txtar
 Linting](spec/encodings/txtar.md#linting). [`overlaps`](#overlaps) is a
-warning too, for a filter in a store.
+warning too, for a filter in a store. Each example shows its warning's line;
+`memo lint` can print other warnings for the same file.
 
 ### `no-filter`
 
@@ -536,6 +537,9 @@ Write table-driven tests with t.Run.
 warning: undocumented: example/go tests:5: no loaded store documents topic=go
 ```
 
+`memo lint` reports each such name or value once, at the first filter in store
+order that uses it, so a `lint-ignore` for it goes there.
+
 ### `unfit-documentation`
 
 A store documents a value that would be a problem as the value of an `=`
@@ -575,7 +579,20 @@ warning: unclaimed-documentation: example/go store/docs:5 module: no store up to
 
 ### `older-than-import`
 
-A store's version is older than the version of a store it imports.
+A store's version is older than the version of a store it imports. memo
+supports only version 1.0 so far, so the versions here are made up:
+
+```
+-- store/properties --
+version=1.0
+name=example/go
+-- store/imports --
+team=example/team
+```
+
+```
+warning: older-than-import: example/go store/imports:5: version 1.0 is older than example/team's 1.1
+```
 
 ### `unused-injector`
 

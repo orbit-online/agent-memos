@@ -47,7 +47,7 @@ func TestBuiltin(t *testing.T) {
 	if out, ok := s.Lint(Text); !ok {
 		t.Errorf("lint:\n%s", out)
 	}
-	want := "OK\n\nSCOPE: doc=cli/memo-lint\n`memo lint` prints the likely mistakes"
+	want := "OK\n\nSCOPE: doc=cli/memo-lint\n`memo lint` prints the [warnings]"
 	if got := string(s.Get([]byte("doc=cli/memo-lint"))); !strings.HasPrefix(got, want) {
 		t.Errorf("get doc=cli/memo-lint %q, want it to start with %q", got, want)
 	}
