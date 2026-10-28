@@ -63,6 +63,19 @@ function memoOf(store, slug) {
 // ---- notification ----
 
 function tokens() { return $("n").value.trim().split(/\s+/).filter(Boolean); }
+// naming is the set of memos whose filters name every NAME=VALUE of the
+// notification, as the sidebar counts them, or null for no notification.
+function naming() {
+  const sel = tokens().map((t) => t.split(/=(.*)/s)).filter((p) => p.length > 1 && p[0]);
+  if (!sel.length) return null;
+  const set = new Set();
+  for (const st of S.state.stores) {
+    for (const m of st.memos) {
+      if (sel.every(([n, v]) => m.filters.some((f) => f.some((c) => c.name === n && (c.values || []).includes(v))))) set.add(key(st.source, m.slug));
+    }
+  }
+  return set;
+}
 function toggleAttr(name, value) {
   const t = name + "=" + value;
   const ts = tokens();
@@ -256,10 +269,12 @@ function renderCards() {
   const s = $("search").value.toLowerCase();
   const only = $("store-filter").value;
   const lens = $("lens").value;
+  const named = naming();
   const hits = [];
   for (const st of S.state.stores) {
     if (only && st.source !== only) continue;
     for (const m of st.memos) {
+      if (named && !named.has(key(st.source, m.slug))) continue;
       if ($("only-answer").checked && !S.inAnswer.has(key(st.source, m.slug))) continue;
       const hay = [m.slug, m.instructions, ...(m.rationale || []), ...m.filters.flat().map((c) => c.name + c.op + c.value)].join("\n").toLowerCase();
       if (s && !hay.includes(s)) continue;
@@ -350,8 +365,13 @@ function renderLookups() {
 function renderProblems() {
   const box = $("view-problems");
   box.replaceChildren();
-  const all = [...S.state.problems.map((p) => ({ ...p, level: "problem" })), ...S.state.warnings.map((p) => ({ ...p, level: "warning" }))];
-  if (!all.length) { box.append(h("div", { class: "empty" }, "No problems and no warnings.")); return; }
+  const named = naming();
+  const all = [...S.state.problems.map((p) => ({ ...p, level: "problem" })), ...S.state.warnings.map((p) => ({ ...p, level: "warning" }))]
+    .filter((p) => !named || (p.slug && named.has(key(p.store, p.slug))));
+  if (!all.length) {
+    box.append(h("div", { class: "empty" }, named ? "No problems and no warnings in the memos that name the notification's values." : "No problems and no warnings."));
+    return;
+  }
   const groups = new Map();
   for (const p of all) {
     const g = p.level + ": " + p.name;

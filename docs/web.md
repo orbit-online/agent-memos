@@ -42,8 +42,10 @@ one struck through comes from a store that isn't the last to claim its name.
 **Memos** shows every memo of every store as a card, absent ones dimmed:
 its filters, its `before` and `after` pragmas, its `@` annotations, its
 problems and warnings, and the start of its text. A card with a green frame is
-in the answer. Search covers slugs, filters, rationale and text. **Group by**
-groups the cards by the value of an `@` annotation, such as `@kind`.
+in the answer. With a notification given, it shows only the memos whose
+filters name each of its values, the memos the sidebar's numbers count. Search
+covers slugs, filters, rationale and text. **Group by** groups the cards by the
+value of an `@` annotation, such as `@kind`.
 
 Click a card or a slug in the answer to open the memo. With a notification
 given, it says whether the memo is in the answer, and checks each constraint
@@ -71,7 +73,8 @@ of memos reached and their size.
 ## Problems
 
 **Problems** lists what [`memo check`](cli.md#memo-check) and
-[`memo lint`](cli.md#memo-lint) report, grouped by problem. The badge in the
+[`memo lint`](cli.md#memo-lint) report, grouped by problem. With a notification
+given, it lists only those in the memos **Memos** shows for it. The badge in the
 header opens it.
 
 ## Editing

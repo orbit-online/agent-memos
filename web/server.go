@@ -119,6 +119,18 @@ type Constraint struct {
 	Name  string `json:"name"`
 	Op    string `json:"op"`
 	Value string `json:"value"`
+	// Values are the values of an = constraint, a set's one by one.
+	Values []string `json:"values,omitempty"`
+}
+
+func constraint(c ql.Constraint) Constraint {
+	k := Constraint{Name: c.Name, Op: c.Op.String(), Value: c.Value.String()}
+	if c.Op == ql.Eq {
+		for _, it := range c.Value.Items {
+			k.Values = append(k.Values, it.Bytes)
+		}
+	}
+	return k
 }
 
 // Lookup is a lookup in a memo's instructions, with the memos a get
@@ -204,11 +216,15 @@ type State struct {
 	Injected []Injected `json:"injected"`
 }
 
-func problems(ps []store.Problem) []Problem {
+// problems names the memo a problem is in, when its Where, or the part
+// before a slash, is the slug of a memo of its store.
+func problems(set *store.Set, ps []store.Problem) []Problem {
 	out := []Problem{}
 	for _, p := range ps {
 		slug, _, _ := strings.Cut(p.Where, "/")
-		if p.Where == slug {
+		if !slices.ContainsFunc(set.Stores, func(s *store.Store) bool {
+			return s.Source == p.Source && slices.ContainsFunc(s.Memos, func(m *store.Memo) bool { return m.Slug == slug })
+		}) {
 			slug = ""
 		}
 		out = append(out, Problem{Name: p.Name, Store: p.Source, Slug: slug, Line: p.Line, Detail: p.Detail()})
@@ -242,7 +258,7 @@ func (s *server) state(w http.ResponseWriter, r *http.Request) {
 	set := a.Set
 	env := set.Env(svc.Env)
 	inj := svc.Inject(set, true)
-	st := State{Problems: problems(a.Problems), Warnings: problems(a.Warnings), Stores: []Store{}, Injected: []Injected{}}
+	st := State{Problems: problems(set, a.Problems), Warnings: problems(set, a.Warnings), Stores: []Store{}, Injected: []Injected{}}
 	names := map[string]*Name{}
 	var order []string
 	name := func(n string) *Name {
@@ -282,12 +298,11 @@ func (s *server) state(w http.ResponseWriter, r *http.Request) {
 			for _, f := range m.Filters {
 				cs := []Constraint{}
 				for _, c := range f.Constraints {
-					cs = append(cs, Constraint{c.Name, c.Op.String(), c.Value.String()})
+					k := constraint(c)
+					cs = append(cs, k)
 					nm := name(c.Name)
-					for _, it := range c.Value.Items {
-						if c.Op == ql.Eq {
-							value(nm, it.Bytes).Uses++
-						}
+					for _, v := range k.Values {
+						value(nm, v).Uses++
 					}
 				}
 				mm.Filters = append(mm.Filters, cs)
@@ -399,7 +414,7 @@ func (s *server) explain(w http.ResponseWriter, r *http.Request) {
 			if have == nil {
 				have = []string{}
 			}
-			ff.Checks = append(ff.Checks, Check{Constraint{k.Name, k.Op.String(), k.Value.String()}, holds, have})
+			ff.Checks = append(ff.Checks, Check{constraint(k), holds, have})
 		}
 		out.Present = out.Present || ff.Covers
 		out.Filters = append(out.Filters, ff)

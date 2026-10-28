@@ -160,3 +160,22 @@ func TestEdit(t *testing.T) {
 		t.Errorf("form post: status %d", w.Code)
 	}
 }
+
+// Warnings name their memo, and = constraints their values, so the page
+// can filter both by the notification's values.
+func TestStateNamesMemos(t *testing.T) {
+	f := newFixture(t)
+	var st State
+	f.json(f.do("GET", "/api/state", "", nil), &st)
+	if len(st.Warnings) == 0 {
+		t.Fatal("no warnings")
+	}
+	for _, w := range st.Warnings {
+		if w.Name == "undocumented" && w.Slug != "go" && w.Slug != "style" {
+			t.Errorf("%s: slug %q", w.Detail, w.Slug)
+		}
+	}
+	if v := st.Stores[0].Memos[0].Filters[0][0].Values; len(v) != 1 || v[0] != "go" {
+		t.Errorf("values %q", v)
+	}
+}
