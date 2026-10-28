@@ -11,7 +11,7 @@ memo check [options] [--store=PATH]... [--format=FMT]
 memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
-memo serve [options] [--store=PATH]...
+memo serve [options] [--no-open] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
 memo dump STORE
 memo -h | --help
@@ -158,7 +158,8 @@ output. [Editors](editors.md) sets it up in an editor.
 ## `memo serve`
 
 `memo serve` serves a page to browse, explain and edit memos on `127.0.0.1`,
-and prints its address. [Web page](web.md) describes it.
+prints its address and opens it in a browser, unless `--no-open` is given.
+[Web page](web.md) describes it.
 
 ## `memo show`
 

@@ -10,7 +10,9 @@ $ memo serve
 http://127.0.0.1:39117/#token=5f0c2a...
 ```
 
-Open the address it prints. memo picks a free port on `127.0.0.1` each time.
+memo opens the address it prints in the default browser (`xdg-open` on
+Linux, `open` on macOS). With `--no-open` it doesn't, and you open it yourself.
+memo picks a free port on `127.0.0.1` each time.
 The token in the address lets that browser tab use the page; another tab or
 program without it gets nothing from it.
 

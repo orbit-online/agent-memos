@@ -307,7 +307,7 @@ memo check [options] [--store=PATH]... [--format=FMT]
 memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
-memo serve [options] [--store=PATH]...
+memo serve [options] [--no-open] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
 memo dump STORE
 memo -h | --help
@@ -454,7 +454,8 @@ output. [Editors](https://github.com/orbit-online/agent-memos/blob/main/docs/edi
 filter=doc=cli/memo-serve
 -- cli.memo-serve/instructions --
 `memo serve` serves a page to browse, explain and edit memos on `127.0.0.1`,
-and prints its address. [Web page](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) describes it.
+prints its address and opens it in a browser, unless `--no-open` is given.
+[Web page](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) describes it.
 -- cli.memo-show/pragmas --
 filter=doc=cli/memo-show
 -- cli.memo-show/instructions --
@@ -2078,7 +2079,9 @@ $ memo serve
 http://127.0.0.1:39117/#token=5f0c2a...
 ```
 
-Open the address it prints. memo picks a free port on `127.0.0.1` each time.
+memo opens the address it prints in the default browser (`xdg-open` on
+Linux, `open` on macOS). With `--no-open` it doesn't, and you open it yourself.
+memo picks a free port on `127.0.0.1` each time.
 The token in the address lets that browser tab use the page; another tab or
 program without it gets nothing from it.
 -- web.answer/pragmas --

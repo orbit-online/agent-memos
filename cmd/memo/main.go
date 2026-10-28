@@ -12,6 +12,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/cli/browser"
 	"github.com/docopt/docopt-go"
 
 	agentmemos "github.com/orbit-online/agent-memos"
@@ -30,7 +31,7 @@ Usage:
   memo lint [options] [--store=PATH]... [--format=FMT]
   memo mcp [options] [--store=PATH]...
   memo lsp [options] [--store=PATH]...
-  memo serve [options] [--store=PATH]...
+  memo serve [options] [--no-open] [--store=PATH]...
   memo show injected [options] [--store=PATH]...
   memo dump STORE
   memo -h | --help
@@ -52,6 +53,7 @@ Options:
   --store=PATH     A store to load in place of the config's, in store order
   --config=PATH    The config file, by default ` + "$CONFIG" + `
   --format=FMT     text, or github for GitHub Actions [default: text]
+  --no-open        Don't open the page in a browser
   -h --help        Show this help
   --version        Show memo's version
 
@@ -171,7 +173,17 @@ func main() {
 		}
 		port := ln.Addr().(*net.TCPAddr).Port
 		token := web.NewToken()
-		fmt.Printf("http://127.0.0.1:%d/#token=%s\n", port, token)
+		url := fmt.Sprintf("http://127.0.0.1:%d/#token=%s", port, token)
+		fmt.Println(url)
+		if opts["--no-open"] != true {
+			// Keep stdout to the address.
+			browser.Stdout = os.Stderr
+			go func() {
+				if err := browser.OpenURL(url); err != nil {
+					fmt.Fprintln(os.Stderr, "Can't open a browser:", err)
+				}
+			}()
+		}
 		if err := http.Serve(ln, web.Handler(svc, token, port)); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exIOErr)
