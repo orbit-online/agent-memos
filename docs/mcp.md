@@ -53,10 +53,12 @@ The tool `list` carries out the lookup `memo:list`, or `memo:list:N` with N as
 ## Editing stores
 
 `write_memo`, `delete_memo` and `set_store` edit the store files of the call,
-and `show` reads them. An edit follows these rules:
+and `show` reads them. `create_store` creates a store file. An edit follows
+these rules:
 
-1. An edit changes only a store file that the call loads. It creates no file,
-   so a new store needs a file and a config entry first.
+1. An edit changes only a store file that the call loads. `create_store` writes
+   only a new file next to the config file, and the config only the user
+   changes.
 2. No edit changes an embedded store. To edit one, replace it with a copy first
    ([Embedded stores](stores.md)).
 3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
@@ -188,6 +190,31 @@ the other lines, so they stay:
     { "subject": "module", "text": "The Go module of the working directory" },
     { "subject": "module=github.com/example/api", "text": "The public API server" }
   ]
+}
+```
+
+### `create_store`
+
+The tool `create_store` writes a new store with no memos next to the config
+file. It takes the file name without `.memo` (`file`), the store name (`name`)
+and a line on what the store holds (`description`). It never replaces a file and
+never changes the config, so calls load the new store only once the user adds
+the returned `entry` to the config's `stores` list:
+
+```json
+{ "file": "go", "name": "example/go", "description": "Conventions for Go code." }
+```
+
+When the config file doesn't exist yet, `config_text` is the whole file for the
+user to create, the [built-in config](config.md) followed by the new store:
+
+```json
+{
+  "path": "/home/u/.config/agent-memos/go.memo",
+  "config": "/home/u/.config/agent-memos/config.yaml",
+  "entry": "go.memo",
+  "config_text": "stores:\n- embed:core\n- embed:agent\n- embed:facets\n- embed:interface\n- embed:memos\n- embed:docs\n- go.memo\n",
+  "hash": "…"
 }
 ```
 

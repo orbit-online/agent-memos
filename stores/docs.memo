@@ -56,6 +56,7 @@ doc=mcp/show # MCP > Editing stores > show
 doc=mcp/write_memo # MCP > Editing stores > write_memo
 doc=mcp/delete_memo # MCP > Editing stores > delete_memo
 doc=mcp/set_store # MCP > Editing stores > set_store
+doc=mcp/create_store # MCP > Editing stores > create_store
 doc=mcp/injectors-over-mcp # MCP > Injectors over MCP
 doc=problems/problems # Problems
 doc=problems/store-problems # Problems > Store problems
@@ -796,6 +797,8 @@ programs.agent-memos = {
 and checked against the config schema when the config is built. Without
 `settings`, memo uses its built-in config. `programs.agent-memos.configFile` is
 the built file, for mounting it somewhere else, such as in a sandbox.
+`mcp.enable` adds `memo mcp` to Home Manager's `programs.mcp.servers`
+([MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md)).
 -- install.go/pragmas --
 filter=doc=install/go
 -- install.go/instructions --
@@ -844,6 +847,11 @@ Register `memo` with the argument `mcp` as a stdio server. This entry is in the
 
 To load another config, add `--config=PATH` to `args`.
 
+With the Home Manager module ([Installing](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md)),
+`programs.agent-memos.mcp.enable` adds this entry to `programs.mcp.servers`,
+which Home Manager's agent clients read when their `enableMcpIntegration` is
+on.
+
 The instructions of the server tell the agent to start with the lookup
 memo:get:topic=memo. They also name the lookup for
 [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
@@ -874,10 +882,12 @@ The tool `list` carries out the lookup memo:list, or memo:list:N with N as
 filter=doc=mcp/editing-stores
 -- mcp.editing-stores/instructions --
 `write_memo`, `delete_memo` and `set_store` edit the store files of the call,
-and `show` reads them. An edit follows these rules:
+and `show` reads them. `create_store` creates a store file. An edit follows
+these rules:
 
-1. An edit changes only a store file that the call loads. It creates no file,
-   so a new store needs a file and a config entry first.
+1. An edit changes only a store file that the call loads. `create_store` writes
+   only a new file next to the config file, and the config only the user
+   changes.
 2. No edit changes an embedded store. To edit one, replace it with a copy first
    ([Embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md)).
 3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
@@ -1009,6 +1019,31 @@ the other lines, so they stay:
     { "subject": "module", "text": "The Go module of the working directory" },
     { "subject": "module=github.com/example/api", "text": "The public API server" }
   ]
+}
+```
+-- mcp.create_store/pragmas --
+filter=doc=mcp/create_store
+-- mcp.create_store/instructions --
+The tool `create_store` writes a new store with no memos next to the config
+file. It takes the file name without `.memo` (`file`), the store name (`name`)
+and a line on what the store holds (`description`). It never replaces a file and
+never changes the config, so calls load the new store only once the user adds
+the returned `entry` to the config's `stores` list:
+
+```json
+{ "file": "go", "name": "example/go", "description": "Conventions for Go code." }
+```
+
+When the config file doesn't exist yet, `config_text` is the whole file for the
+user to create, the [built-in config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md) followed by the new store:
+
+```json
+{
+  "path": "/home/u/.config/agent-memos/go.memo",
+  "config": "/home/u/.config/agent-memos/config.yaml",
+  "entry": "go.memo",
+  "config_text": "stores:\n- embed:core\n- embed:agent\n- embed:facets\n- embed:interface\n- embed:memos\n- embed:docs\n- go.memo\n",
+  "hash": "…"
 }
 ```
 -- mcp.injectors-over-mcp/pragmas --
@@ -1805,28 +1840,35 @@ Take the user through the steps below one at a time and stop once the first
 memo works. During these steps, name other options only when the user asks
 for one or runs into what it solves.
 
+The steps work through the MCP tools of `memo mcp` ([MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md)). An agent
+with a shell and no MCP server does the same with files and `memo` commands, as
+each step says.
+
 1. Ask the user which instructions they want memo for: rules they keep
    repeating to agents, or the parts of their instruction file that are about
    work other than the work at hand. The first memo comes from the answer.
-2. Check that memo runs: `memo --version`. When it doesn't, help the user
-   install it as [Installing](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md) shows.
-3. Write one store with one memo from the answer to 1, as
-   memo:get:doc=writing-stores/create-the-file and
-   memo:get:doc=writing-stores/add-a-memo show. Pick one or two attributes
-   for its filter, such as `topic` and `activity`. Show the user the store
+2. Create the user's store with `create_store`
+   (memo:get:doc=mcp/create_store). Name the file and the store after the
+   user, and say in the description what the store holds. With a shell, write
+   the file as memo:get:doc=writing-stores/create-the-file shows instead.
+3. Have the user add the store to the config. Show them the config path and
+   the entry from the result, or the whole `config_text` when there is no
+   config yet, and wait until they say it's saved. Never write the config
+   yourself: what it lists is the user's call.
+4. Write the first memo from the answer to 1 with `write_memo`, as
+   memo:get:doc=writing-stores/add-a-memo shows. Pick one or two attributes
+   for its filter, such as `topic` and `activity`. Show the user the memo
    before you write it.
-4. Create the config file at the default path
-   (memo:get:doc=config/location), listing the embedded stores and then the
-   new store, as memo:get:doc=writing-stores/create-the-file shows.
-5. Check the store: `memo check` prints nothing, and `memo get` with the
-   memo's attributes prints the memo.
-6. With the user's go, add the line of memo:get:doc=index/starting-an-agent
-   to the agent's instruction file, and remove from that file the lines that
-   the memo now replaces.
+5. Check the memo: `get` with the memo's attributes returns it. With a shell,
+   `memo check` also prints nothing.
+6. With a shell, and with the user's go, add the line of
+   memo:get:doc=index/starting-an-agent to the agent's instruction file, and
+   remove from that file the lines that the memo now replaces. Over MCP the
+   server's instructions already start the agent on memo.
 
 Then tell the user in a sentence or two what else memo can do, without
-details: more stores, an agent without a shell, editor support, checks in CI,
-and the same stores on every machine.
+details: more stores, editor support, checks in CI, and the same stores on
+every machine.
 -- setup.next-steps/pragmas --
 filter=doc=setup/next-steps
 -- setup.next-steps/instructions --
@@ -1834,8 +1876,6 @@ Offer each of these when the user's work calls for it:
 
 - A second store, when memos about unrelated work pile up in the first:
   memo:get:doc=writing-stores/writing-a-store.
-- MCP, for an agent that can't run commands:
-  memo:get:doc=mcp/connecting-a-client.
 - Editor support, when the user edits stores by hand:
   memo:get:doc=editors/editors.
 - Checks in CI, when stores live in a repository: memo:get:doc=cli/memo-check
@@ -1844,9 +1884,9 @@ Offer each of these when the user's work calls for it:
 -- setup.one-set-of-stores-on-every-machine/pragmas --
 filter=doc=setup/one-set-of-stores-on-every-machine
 -- setup.one-set-of-stores-on-every-machine/instructions --
-Store files are plain text, so a git repository holds them well. A config that
-lists them by glob (memo:get:doc=config/stores) picks up new stores without
-changes.
+Store files are plain text, so a git repository holds them well: the config
+lists the files of a checkout, and every machine with that checkout and config
+loads the same memos.
 -- stores.embedded-stores/pragmas --
 filter=doc=stores/embedded-stores
 -- stores.embedded-stores/instructions --

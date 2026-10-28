@@ -38,6 +38,12 @@ type deleteMemoInput struct {
 	Hash  string `json:"hash,omitempty" jsonschema:"the hash show gave; the edit is refused when the file changed since"`
 }
 
+type createStoreInput struct {
+	File        string `json:"file" jsonschema:"the store file's name, without .memo: letters, digits, ., _ and -"`
+	Name        string `json:"name" jsonschema:"the store's name, e.g. the user's own handle and what the store is about"`
+	Description string `json:"description,omitempty" jsonschema:"one line on what the store holds"`
+}
+
 type setStoreInput struct {
 	Store      string     `json:"store" jsonschema:"the store: its name, or its path as the config or --store names it"`
 	Properties *[]Item    `json:"properties,omitempty" jsonschema:"store/properties: version, name, description and @ extension properties"`
@@ -131,6 +137,13 @@ func NewMCP(svc Service) *mcp.Server {
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in setStoreInput) (*mcp.CallToolResult, written, error) {
 		h, err := svc.SetStore(in.Store, in.Hash, StoreEdit{Properties: in.Properties, Imports: in.Imports, Types: in.Types, Docs: in.Docs, Static: in.Static})
 		return nil, written{h}, err
+	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "create_store",
+		Description: "Creates a new store file with no memos next to the config file, and never replaces one. It doesn't change the config: calls load the store, and the other edits reach it, once the user adds the entry the result gives to the config's stores list. When the config doesn't exist yet, the result gives the whole file for the user to create.",
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in createStoreInput) (*mcp.CallToolResult, Created, error) {
+		c, err := svc.CreateStore(in.File, in.Name, in.Description)
+		return nil, c, err
 	})
 	return s
 }

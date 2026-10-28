@@ -5,28 +5,35 @@ Take the user through the steps below one at a time and stop once the first
 memo works. During these steps, name other options only when the user asks
 for one or runs into what it solves.
 
+The steps work through the MCP tools of `memo mcp` ([MCP](mcp.md)). An agent
+with a shell and no MCP server does the same with files and `memo` commands, as
+each step says.
+
 1. Ask the user which instructions they want memo for: rules they keep
    repeating to agents, or the parts of their instruction file that are about
    work other than the work at hand. The first memo comes from the answer.
-2. Check that memo runs: `memo --version`. When it doesn't, help the user
-   install it as [Installing](install.md) shows.
-3. Write one store with one memo from the answer to 1, as
-   `memo:get:doc=writing-stores/create-the-file` and
-   `memo:get:doc=writing-stores/add-a-memo` show. Pick one or two attributes
-   for its filter, such as `topic` and `activity`. Show the user the store
+2. Create the user's store with `create_store`
+   (`memo:get:doc=mcp/create_store`). Name the file and the store after the
+   user, and say in the description what the store holds. With a shell, write
+   the file as `memo:get:doc=writing-stores/create-the-file` shows instead.
+3. Have the user add the store to the config. Show them the config path and
+   the entry from the result, or the whole `config_text` when there is no
+   config yet, and wait until they say it's saved. Never write the config
+   yourself: what it lists is the user's call.
+4. Write the first memo from the answer to 1 with `write_memo`, as
+   `memo:get:doc=writing-stores/add-a-memo` shows. Pick one or two attributes
+   for its filter, such as `topic` and `activity`. Show the user the memo
    before you write it.
-4. Create the config file at the default path
-   (`memo:get:doc=config/location`), listing the embedded stores and then the
-   new store, as `memo:get:doc=writing-stores/create-the-file` shows.
-5. Check the store: `memo check` prints nothing, and `memo get` with the
-   memo's attributes prints the memo.
-6. With the user's go, add the line of `memo:get:doc=index/starting-an-agent`
-   to the agent's instruction file, and remove from that file the lines that
-   the memo now replaces.
+5. Check the memo: `get` with the memo's attributes returns it. With a shell,
+   `memo check` also prints nothing.
+6. With a shell, and with the user's go, add the line of
+   `memo:get:doc=index/starting-an-agent` to the agent's instruction file, and
+   remove from that file the lines that the memo now replaces. Over MCP the
+   server's instructions already start the agent on memo.
 
 Then tell the user in a sentence or two what else memo can do, without
-details: more stores, an agent without a shell, editor support, checks in CI,
-and the same stores on every machine.
+details: more stores, editor support, checks in CI, and the same stores on
+every machine.
 
 ## Next steps
 
@@ -34,8 +41,6 @@ Offer each of these when the user's work calls for it:
 
 - A second store, when memos about unrelated work pile up in the first:
   `memo:get:doc=writing-stores/writing-a-store`.
-- MCP, for an agent that can't run commands:
-  `memo:get:doc=mcp/connecting-a-client`.
 - Editor support, when the user edits stores by hand:
   `memo:get:doc=editors/editors`.
 - Checks in CI, when stores live in a repository: `memo:get:doc=cli/memo-check`
@@ -44,6 +49,6 @@ Offer each of these when the user's work calls for it:
 
 ## One set of stores on every machine
 
-Store files are plain text, so a git repository holds them well. A config that
-lists them by glob (`memo:get:doc=config/stores`) picks up new stores without
-changes.
+Store files are plain text, so a git repository holds them well: the config
+lists the files of a checkout, and every machine with that checkout and config
+loads the same memos.

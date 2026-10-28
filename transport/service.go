@@ -35,7 +35,10 @@ type Service struct {
 	// Resolve, when set, gives Stores and Problems anew for every call,
 	// so a server picks up a changed config or a new file a glob matches.
 	Resolve func() ([]string, []store.Problem)
-	Env     ql.Env
+	// Config is the config file of the call, given or default; "" when
+	// there is no config directory. CreateStore writes next to it.
+	Config string
+	Env    ql.Env
 	// Caller is what the call adds to the environment of injectors.
 	Caller store.Caller
 	// Transmits reports which bytes the transport can transmit; nil means
