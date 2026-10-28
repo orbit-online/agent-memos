@@ -100,10 +100,23 @@ jobs:
       with:
         go-version-file: go.mod
     - name: Fuzz
+      # Go's coordinator can report its own -fuzztime deadline as a failure:
+      # it compares the error to the worker context's, which is cancelled
+      # just after the parent's (internal/fuzz/fuzz.go, stop). A run that
+      # failed with that alone and wrote no failing input passed.
       run: |
         failed=0
         for target in ql/FuzzParseFilter ql/FuzzRead ql/FuzzFindLookups txtar/FuzzDecode output/FuzzAnswer lsp/FuzzTokens; do
-          go test -run '^$' -fuzz "^${target#*/}\$" -fuzztime 5s "./${target%/*}" || failed=1
+          status=0
+          go test -run '^$' -fuzz "^${target#*/}\$" -fuzztime 5s "./${target%/*}" >fuzz.log 2>&1 || status=$?
+          cat fuzz.log
+          if ((status)); then
+            if grep -q 'context deadline exceeded' fuzz.log && ! grep -q 'Failing input written to' fuzz.log; then
+              echo "::notice::$target hit Go's fuzz deadline race; counted as a pass"
+            else
+              failed=1
+            fi
+          fi
         done
         exit $failed
     - name: Upload the failing inputs
