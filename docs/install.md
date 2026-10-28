@@ -9,8 +9,11 @@ server, such as Claude Desktop, runs it by its full path instead.
 1. Download
    [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb)
    from the latest release.
-2. Open it with Claude Desktop, and confirm the installation. This adds memo
-   as an MCP server, with nothing to edit.
+2. In Claude Desktop, open **Settings → Extensions** and drag `memo.mcpb` onto
+   the page, or choose **Advanced settings → Install extension** and pick the
+   file. Confirm the installation. This adds memo as an MCP server, with
+   nothing to edit. On Windows, opening the file from Explorer doesn't work:
+   Claude Desktop doesn't register `.mcpb` files there.
 3. Ask Claude in a new chat to set memo up with you. memo's server
    instructions take it to [Setting up memo](setup.md).
 
