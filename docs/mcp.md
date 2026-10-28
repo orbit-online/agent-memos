@@ -1,8 +1,9 @@
 # MCP
 
 `memo mcp` serves lookups and store editing over the Model Context Protocol, on
-standard input and output. It loads the stores again on every tool call, so an
-edit takes effect without a restart. The examples on this page use the store
+standard input and output. It reads the config and loads the stores again on
+every tool call, so an edit, a new config entry or a new file a glob matches
+takes effect without a restart. The examples on this page use the store
 `example/go` of [Writing a store](writing-stores.md).
 
 ## Connecting a client

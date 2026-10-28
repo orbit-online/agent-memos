@@ -113,6 +113,9 @@ func main() {
 	given, _ := opts["--store"].([]string)
 	config, _ := opts["--config"].(string)
 	svc := transport.New(transport.Stores(given, config))
+	if opts["mcp"] == true || opts["lsp"] == true || opts["serve"] == true {
+		svc.Resolve = func() ([]string, []store.Problem) { return transport.Stores(given, config) }
+	}
 	switch {
 	case opts["get"] == true:
 		n, _ := opts["NOTIFICATION"].(string)

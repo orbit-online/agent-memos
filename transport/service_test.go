@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/orbit-online/agent-memos/ql"
+	"github.com/orbit-online/agent-memos/store"
 )
 
 // An embedded store takes its place in store order: core, named first,
@@ -115,5 +116,48 @@ func TestCLITransport(t *testing.T) {
 	got := string(New([]string{injectorStore(t)}, nil).Get(nil))
 	if !strings.Contains(got, "CLI.") || strings.Contains(got, "MCP.") || strings.Contains(got, "Meta.") {
 		t.Errorf("get %q, want only the CLI memo", got)
+	}
+}
+
+// A service with Resolve reads the config on every call, so a store file
+// a glob of the config matches only later is loaded by the next call.
+func TestResolve(t *testing.T) {
+	dir := t.TempDir()
+	config := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(config, []byte("stores:\n- "+filepath.ToSlash(dir)+"/*.memo\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	memo := func(name string) {
+		src := "-- store/properties --\nversion=1.0\nname=" + name + "\n-- " + name + "/pragmas --\nfilter=topic=x\n-- " + name + "/instructions --\nFrom " + name + ".\n"
+		if err := os.WriteFile(filepath.Join(dir, name+".memo"), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	memo("a")
+	s := New(nil, nil)
+	s.Resolve = func() ([]string, []store.Problem) { return Stores(nil, config) }
+	if got, want := string(s.Get([]byte("topic=x"))), "OK\n\nSCOPE: topic=x\nFrom a.\n"; got != want {
+		t.Errorf("get %q, want %q", got, want)
+	}
+	memo("b")
+	if got, want := string(s.Get([]byte("topic=x"))), "OK\n\nSCOPE: topic=x\nFrom a.\n\nFrom b.\n"; got != want {
+		t.Errorf("get after adding b %q, want %q", got, want)
+	}
+}
+
+// An edit that adds a static value that doesn't fit its type is refused:
+// the problem `injected` belongs to every call, not to the stores.
+func TestEditRefusesInjected(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "s.memo")
+	src := "-- store/properties --\nversion=1.0\nname=s\n-- store/types --\npriority=number\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	static := []Item{{Key: "priority", Value: "high"}}
+	if _, err := New([]string{path}, nil).SetStore(path, "", StoreEdit{Static: &static}); err == nil || !strings.Contains(err.Error(), "injected: s priority=high") {
+		t.Errorf("set_store with priority=high: %v, want it refused for injected", err)
+	}
+	if got, _ := os.ReadFile(path); string(got) != src {
+		t.Errorf("the store changed:\n%s", got)
 	}
 }

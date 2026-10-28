@@ -11,7 +11,7 @@
       "type": "string"
     },
     "stores": {
-      "description": "The stores every call loads, in store order. A name a later store types is that store's: its type, documentation and injected values replace an earlier store's. --store replaces the whole list.",
+      "description": "The stores every call loads, in store order. A later store's type and injected values for a name replace an earlier store's; the last store that documents a name or value sets its documentation. --store replaces the whole list.",
       "type": "array",
       "items": {
         "type": "string",
@@ -22,7 +22,7 @@
             "pattern": "^embed:(core|agent|facets|interface|memos|docs)$"
           },
           {
-            "description": "A store file, or a glob of them in file name order. A relative path is relative to the config file's directory; a leading ~ is the home directory.",
+            "description": "A store file, or a glob of them in file name order. A relative path is relative to the config file's directory; ~ or a leading ~/ is the home directory.",
             "not": { "pattern": "^embed:" }
           }
         ]

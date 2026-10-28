@@ -1,8 +1,9 @@
 # Web page
 
 `memo serve` serves a page to browse the stores of the config, see what a call
-answers and why, and edit memos. It loads the stores again on every request,
-so the page shows edits made anywhere, in an editor or through MCP.
+answers and why, and edit memos. It reads the config and loads the stores again
+on every request, so the page shows edits made anywhere, in an editor or
+through MCP, and stores the config gains.
 
 ```console
 $ memo serve

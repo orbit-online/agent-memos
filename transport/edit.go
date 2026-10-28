@@ -136,6 +136,7 @@ func source(path string) ([]byte, error) {
 // resolve returns the store of the call that arg names: by its path as
 // loaded, or by its name.
 func (s Service) resolve(arg string) (string, error) {
+	s = s.Current()
 	if slices.Contains(s.Stores, arg) {
 		return arg, nil
 	}
@@ -368,7 +369,7 @@ func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, e
 	if err := keepsLocked(src, out); err != nil {
 		return "", err
 	}
-	if added := newProblems(s.Analyze(map[string][]byte{path: src}).Problems, s.Analyze(map[string][]byte{path: out}).Problems); len(added) > 0 {
+	if added := newProblems(s.editProblems(map[string][]byte{path: src}), s.editProblems(map[string][]byte{path: out})); len(added) > 0 {
 		var b strings.Builder
 		b.WriteString("The edit would add problems, so it isn't written:")
 		for _, p := range added {

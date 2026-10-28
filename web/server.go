@@ -412,7 +412,7 @@ func (s *server) explain(w http.ResponseWriter, r *http.Request) {
 // one changes.
 func (s *server) hashes(w http.ResponseWriter, _ *http.Request) {
 	out := map[string]string{}
-	for _, p := range s.svc.Stores {
+	for _, p := range s.svc.Current().Stores {
 		if strings.HasPrefix(p, transport.Embed) {
 			continue
 		}

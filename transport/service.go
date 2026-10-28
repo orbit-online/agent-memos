@@ -32,7 +32,10 @@ const Embed = "embed:"
 type Service struct {
 	Stores   []string        // store files and embedded stores, in store order
 	Problems []store.Problem // found before loading, such as the config's
-	Env      ql.Env
+	// Resolve, when set, gives Stores and Problems anew for every call,
+	// so a server picks up a changed config or a new file a glob matches.
+	Resolve func() ([]string, []store.Problem)
+	Env     ql.Env
 	// Caller is what the call adds to the environment of injectors.
 	Caller store.Caller
 	// Transmits reports which bytes the transport can transmit; nil means
@@ -75,7 +78,17 @@ func (s Service) Analyze(overlay map[string][]byte) Analysis {
 
 func (s Service) load() loaded { return s.loadWith(nil) }
 
+// Current returns the service with Stores and Problems as Resolve gives
+// them now.
+func (s Service) Current() Service {
+	if s.Resolve != nil {
+		s.Stores, s.Problems = s.Resolve()
+	}
+	return s
+}
+
 func (s Service) loadWith(overlay map[string][]byte) loaded {
+	s = s.Current()
 	var stores []*store.Store
 	problems := append([]store.Problem(nil), s.Problems...)
 	sources := map[*store.Store][]byte{}
@@ -127,6 +140,16 @@ func (s Service) call(written []byte) output.Call {
 	set := s.load().set
 	env := set.Env(s.Env)
 	return output.Call{Set: set, Env: env, Read: env.Read(written, s.Inject(set, true), s.Transmits), Transmits: s.Transmits}
+}
+
+// editProblems returns the problems an edit is checked for, with the
+// files in overlay read from it: the stores' and those of a call
+// (output.CallProblems) from static values, without running injectors.
+func (s Service) editProblems(overlay map[string][]byte) []store.Problem {
+	set := s.loadWith(overlay).set
+	env := set.Env(s.Env)
+	c := output.Call{Set: set, Env: env, Read: env.Read(nil, s.Inject(set, false), s.Transmits), Transmits: s.Transmits}
+	return append(slices.Clone(set.Problems), output.CallProblems(c)...)
 }
 
 // Get answers `memo:get:N` for the written notification N.
