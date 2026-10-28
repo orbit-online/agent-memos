@@ -6,6 +6,19 @@ server, such as Claude Desktop, runs it by its full path instead.
 
 ## macOS and Windows with Claude Desktop
 
+1. Download
+   [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb)
+   from the latest release.
+2. Open it with Claude Desktop, and confirm the installation. This adds memo
+   as an MCP server, with nothing to edit.
+3. Ask Claude in a new chat to set memo up with you. memo's server
+   instructions take it to [Setting up memo](setup.md).
+
+`memo.mcpb` is an [MCP Bundle](https://github.com/anthropics/mcpb): memo for
+macOS (Apple silicon and Intel) and for Windows on x64.
+
+### By hand
+
 Each [release](https://github.com/orbit-online/agent-memos/releases) has an archive
 per operating system and processor: `darwin_arm64` for a Mac with Apple
 silicon, `darwin_amd64` for an Intel Mac, `windows_amd64` for most Windows PCs.

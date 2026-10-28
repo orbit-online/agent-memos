@@ -10,9 +10,10 @@ and writing stores. The [specification](spec/memo.md) defines every rule.
 
 ## Setting it up
 
-1. Install `memo` and connect it to your agent app as an MCP server.
-   [Installing](docs/install.md) has the steps for Claude Desktop on macOS and
-   Windows, and for Nix and Go.
+1. Install `memo` and connect it to your agent app as an MCP server. For
+   Claude Desktop on macOS and Windows, open
+   [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb)
+   from the latest release. [Installing](docs/install.md) has the other ways.
 2. In a new chat, ask:
 
    ```
