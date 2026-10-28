@@ -191,6 +191,10 @@ jobs:
         vscode=$(nix build --no-link --print-out-paths --impure nixpkgs#vscode)
         CODE=$vscode/lib/vscode/code MEMO_BIN=$RUNNER_TEMP/memo \
           nix shell nixpkgs#xvfb-run nixpkgs#nodejs --command xvfb-run -a node test/run.js
+    # The release packs memo.mcpb from this manifest.
+    - name: Validate the MCP Bundle manifest
+      working-directory: mcpb
+      run: nix shell nixpkgs#nodejs --command npx -y @anthropic-ai/mcpb@2.1.2 validate manifest.json
     - name: Package the extension
       run: nix shell nixpkgs#nodejs --command npm run package
     - name: Upload the package

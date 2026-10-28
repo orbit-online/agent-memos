@@ -1,10 +1,11 @@
 # yaml-language-server: $schema=https://goreleaser.com/static/schema.json
 # Run by release.yaml, which builds the VS Code extension into dist-extra/
-# first.
+# first. The universal macOS binary's hook packs memo.mcpb there too.
 version: 2
 
 builds:
-- main: ./cmd/memo
+- id: memo
+  main: ./cmd/memo
   binary: memo
   env: [CGO_ENABLED=0]
   flags: [-trimpath]
@@ -12,20 +13,33 @@ builds:
   goos: [linux, darwin, windows]
   goarch: [amd64, arm64]
 
+# Only for memo.mcpb, whose manifest picks a binary by platform but not by
+# processor; the archives keep the single-architecture binaries.
+universal_binaries:
+- id: memo-universal
+  ids: [memo]
+  replace: false
+  hooks:
+    post: python3 mcpb/pack.py {{ .Path }} dist/memo_windows_amd64_v1/memo.exe {{ .Version }} dist-extra/memo.mcpb
+
 archives:
-- formats: [tar.gz]
+- ids: [memo]
+  formats: [tar.gz]
   format_overrides:
   - goos: windows
     formats: [zip]
 
 checksum:
   name_template: checksums.txt
+  extra_files:
+  - glob: dist-extra/memo.mcpb
 
 release:
   extra_files:
   # The schema's $id names this asset.
   - glob: transport/config.schema.json
   - glob: dist-extra/*.vsix
+  - glob: dist-extra/memo.mcpb
 
 changelog:
   use: git

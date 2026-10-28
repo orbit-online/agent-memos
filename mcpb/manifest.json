@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "memo",
+  "display_name": "memo",
+  "version": "0.0.0",
+  "description": "Gives the agent the instructions for the work in front of it, and only those.",
+  "long_description": "memo keeps instructions in memos, each with filters that name the work it is for. The agent names its work and gets the memos that match. Ask the agent to set memo up with you to create your first store.",
+  "author": { "name": "secoya" },
+  "repository": { "type": "git", "url": "https://github.com/orbit-online/agent-memos" },
+  "homepage": "https://github.com/orbit-online/agent-memos",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/memo",
+    "mcp_config": {
+      "command": "${__dirname}/server/memo",
+      "args": ["mcp"],
+      "platform_overrides": {
+        "win32": { "command": "${__dirname}/server/memo.exe" }
+      }
+    }
+  },
+  "tools": [
+    { "name": "get", "description": "The memos for a notification, as the lookup memo:get:N" },
+    { "name": "list", "description": "Attribute names, or the values of one, as memo:list[:N]" },
+    { "name": "show", "description": "A store or a memo, in the form the edits take" },
+    { "name": "write_memo", "description": "Creates or replaces a memo of a store" },
+    { "name": "delete_memo", "description": "Removes a memo from a store" },
+    { "name": "set_store", "description": "Sets sections of a store" },
+    { "name": "create_store", "description": "Creates a new store file next to the config" }
+  ],
+  "compatibility": { "platforms": ["darwin", "win32"] }
+}
