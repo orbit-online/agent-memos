@@ -115,7 +115,8 @@ func TestMCPEdit(t *testing.T) {
 	if got := readFile(t, path); got != want {
 		t.Errorf("file:\n%s\nwant:\n%s", got, want)
 	}
-	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != 0o640 {
+	// Windows has no permission bits to keep.
+	if fi, err := os.Stat(path); runtime.GOOS != "windows" && (err != nil || fi.Mode().Perm() != 0o640) {
 		t.Errorf("mode %v %v, want 0640", fi.Mode(), err)
 	}
 	out, isErr = call(t, cs, "show", map[string]any{"store": Embed + "core"})

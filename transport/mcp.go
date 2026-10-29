@@ -85,7 +85,7 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 // mcpInstructions start an agent on memo; embed:interface's memos then
 // say how lookups map to these tools.
 const mcpInstructions = "Before anything else, call the get tool with the notification topic=memo and follow what it returns. " +
-	"To set memo up with the user for the first time, call get with doc=setup/setting-up-memo."
+	"To set memo up with the user for the first time, unless that answer says how, call get with doc=setup/setting-up-memo."
 
 func NewMCP(svc Service) *mcp.Server {
 	version := "devel"

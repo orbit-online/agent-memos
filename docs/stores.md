@@ -57,8 +57,8 @@ names:
 
 The injector recognises an agent by the environment variables that the agent
 sets. It finds the model only for Claude Code on Linux, from the `--model=`
-option on the command line of Claude Code. The injector runs on Linux and macOS,
-so on Windows the store injects nothing.
+option on the command line of Claude Code. On Windows, the injector runs in
+PowerShell.
 
 ## `embed:facets`
 

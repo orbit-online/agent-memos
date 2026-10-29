@@ -41,6 +41,29 @@ jobs:
     - name: Test
       run: go test -race -count=1 ./...
 
+  # The injector tests on Windows, where the embedded stores' injectors run
+  # in PowerShell. Only store and transport: the rest still expects Unix
+  # error texts and paths. Without -race, which needs cgo.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+    # Go embeds the stores byte for byte; CRLF would change them.
+    - name: Keep line endings
+      run: git config --global core.autocrlf false
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Set up Go
+      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version-file: go.mod
+    # PowerShell's first start can take longer than memo's injector time
+    # limit.
+    - name: Warm up PowerShell
+      run: powershell -NoProfile -NonInteractive -Command exit
+    - name: Test
+      run: go test -count=1 ./store ./transport
+
   # The Neovim, Helix and Zed setups against memo lsp.
   editors:
     runs-on: ubuntu-latest

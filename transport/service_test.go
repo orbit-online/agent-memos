@@ -17,9 +17,6 @@ import (
 // types and injects date, so the file's filter on it covers; a name memo
 // ships no store for is a read problem.
 func TestEmbed(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("core's windows injector needs PowerShell")
-	}
 	path := filepath.Join(t.TempDir(), "a.memo")
 	file := "-- store/properties --\nversion=1.0\nname=a.memo\n-- a/pragmas --\nfilter=date>=2000-01-01 topic=x\n-- a/instructions --\nSince 2000.\n"
 	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
@@ -38,9 +35,6 @@ func TestEmbed(t *testing.T) {
 // The stores memo ships load and lint clean together, and embed:docs
 // answers a section of the docs by doc=PAGE/ANCHOR.
 func TestBuiltin(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("core's windows injector needs PowerShell")
-	}
 	s := New(Builtin, nil)
 	if out, ok := s.Check(Text); !ok {
 		t.Errorf("check:\n%s", out)

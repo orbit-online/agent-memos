@@ -24,6 +24,7 @@ transport=mcp         # Through the Model Context Protocol
 capability.shell      # Whether the agent can run shell commands
 -- store/values/dynamic --
 unix=agent
+windows=powershell -NoProfile -NonInteractive -Command 'transport='+$env:MEMO_TRANSPORT; if($env:MEMO_TRANSPORT -eq 'cli'){'capability.shell=true'}; foreach($p in 'CLAUDECODE=claude-code','CODEX_THREAD_ID=codex','GEMINI_CLI=gemini-cli','OPENCODE=opencode','CRUSH=crush','CLINE_ACTIVE=cline','ROO_ACTIVE=roo-code','AGENT_SESSION_ID=goose'){$v,$a=$p.Split('='); if([Environment]::GetEnvironmentVariable($v)){'agent='+$a; break}}
 -- store/bin/agent --
 #!/bin/sh
 echo "transport=$MEMO_TRANSPORT"

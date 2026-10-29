@@ -155,9 +155,6 @@ func TestInjectLast(t *testing.T) {
 // The core store injects datetime as a date-time, the time of the call
 // in UTC.
 func TestCoreDatetime(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("core's windows injector needs PowerShell")
-	}
 	src, _ := agentmemos.Store("core")
 	s, problems := txtar.Decode(src, "core")
 	set := store.Load([]*store.Store{s}, problems)
@@ -177,5 +174,25 @@ func TestCoreDatetime(t *testing.T) {
 	at, err := time.Parse("2006-01-02T15:04:05Z", got[0])
 	if d := time.Since(at); err != nil || d < -time.Second || d > time.Minute {
 		t.Errorf("datetime %s isn't the time of the call in UTC: %v", got[0], err)
+	}
+}
+
+// The agent store injects the transport of the call, a shell for a call
+// from a command line, and the agent, on every operating system.
+func TestAgentTransport(t *testing.T) {
+	src, _ := agentmemos.Store("agent")
+	s, problems := txtar.Decode(src, "agent")
+	set := store.Load([]*store.Store{s}, problems)
+	t.Setenv("CLAUDECODE", "1")
+	t.Setenv("CLAUDE_PID", "") // no model
+	for _, c := range []struct{ transport, want string }{
+		{"cli", "memo/agent agent=claude-code,memo/agent capability.shell=true,memo/agent transport=cli"},
+		{"mcp", "memo/agent agent=claude-code,memo/agent transport=mcp"},
+	} {
+		got := attrs(set.Inject(store.Caller{Transport: c.transport}))
+		slices.Sort(got)
+		if got := strings.Join(got, ","); got != c.want || len(set.Problems) > 0 {
+			t.Errorf("%s: injected %q, want %q; problems %q", c.transport, got, c.want, details(set.Problems))
+		}
 	}
 }
