@@ -41,9 +41,8 @@ jobs:
     - name: Test
       run: go test -race -count=1 ./...
 
-  # The injector tests on Windows, where the embedded stores' injectors run
-  # in PowerShell. Only store and transport: the rest still expects Unix
-  # error texts and paths. Without -race, which needs cgo.
+  # The tests on Windows, where the embedded stores' injectors run in
+  # PowerShell. Without -race, which needs cgo.
   windows:
     runs-on: windows-latest
     timeout-minutes: 10
@@ -58,7 +57,7 @@ jobs:
       with:
         go-version-file: go.mod
     - name: Test
-      run: go test -count=1 ./store ./transport
+      run: go test -count=1 ./...
 
   # The Neovim, Helix and Zed setups against memo lsp.
   editors:

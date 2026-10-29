@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"go.yaml.in/yaml/v3"
 
@@ -40,9 +41,21 @@ func DefaultConfig() (string, error) {
 	return filepath.Join(dir, "agent-memos", "config.yaml"), nil
 }
 
+// readPortable is os.ReadFile, failing on a directory as on unix:
+// Windows says "Incorrect function." about one.
+func readPortable(path string) ([]byte, error) {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		if fi, serr := os.Stat(path); serr == nil && fi.IsDir() {
+			err = &fs.PathError{Op: "read", Path: path, Err: syscall.EISDIR}
+		}
+	}
+	return src, err
+}
+
 // LoadConfig reads a config file and returns its stores as paths.
 func LoadConfig(path string) ([]string, error) {
-	src, err := os.ReadFile(path)
+	src, err := readPortable(path)
 	if err != nil {
 		return nil, err
 	}

@@ -119,7 +119,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			}
 		}
 		if !ok {
-			src, err = os.ReadFile(path)
+			src, err = readPortable(path)
 		}
 		if err != nil {
 			problems = append(problems, store.Problem{Name: PRead, Store: path, Source: path, Msg: cause(err)})

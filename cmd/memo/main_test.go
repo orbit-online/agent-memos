@@ -4,7 +4,9 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -24,6 +26,9 @@ type cliCase struct {
 // build builds memo and returns the binary's path.
 func build(t *testing.T) string {
 	bin := filepath.Join(t.TempDir(), "memo")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	if out, err := exec.Command("go", "build", "-trimpath", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
@@ -54,8 +59,11 @@ func TestCLI(t *testing.T) {
 			}
 			cmd := exec.Command(bin, c.Args...)
 			cmd.Dir = dir
-			// The default config is home/.config/agent-memos/config.yaml.
-			cmd.Env = append(os.Environ(), "HOME="+filepath.Join(dir, "home"), "XDG_CONFIG_HOME="+filepath.Join(dir, "home/.config"))
+			// The default config is home/.config/agent-memos/config.yaml:
+			// Windows takes the home directory from USERPROFILE and the
+			// config directory from AppData.
+			home, config := filepath.Join(dir, "home"), filepath.Join(dir, "home", ".config")
+			cmd.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home, "XDG_CONFIG_HOME="+config, "AppData="+config)
 			out, err := cmd.Output()
 			code := 0
 			var exit *exec.ExitError
@@ -65,11 +73,26 @@ func TestCLI(t *testing.T) {
 				t.Fatal(err)
 			}
 			out = []byte(strings.ReplaceAll(string(out), dir+string(filepath.Separator), ""))
+			if runtime.GOOS == "windows" {
+				out = unixOutput(out, c.Files)
+			}
 			if string(out) != c.Stdout || code != c.Exit {
 				t.Errorf("exit %d, stdout:\n%s\nwant exit %d, stdout:\n%s", code, out, c.Exit, c.Stdout)
 			}
 		})
 	}
+}
+
+// unixOutput is Windows output as on unix: its text for a missing file,
+// and / between the directories of the case's files.
+func unixOutput(out []byte, files map[string]string) []byte {
+	pairs := []string{"The system cannot find the file specified.", "no such file or directory"}
+	for name := range files {
+		if dir := path.Dir(name); dir != "." {
+			pairs = append(pairs, filepath.FromSlash(dir)+`\`, dir+"/")
+		}
+	}
+	return []byte(strings.NewReplacer(pairs...).Replace(string(out)))
 }
 
 // dump prints every store memo ships byte for byte.

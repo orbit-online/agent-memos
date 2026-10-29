@@ -132,7 +132,13 @@ func path(u uri.URI) string {
 	if len(u) < 5 || !strings.EqualFold(string(u[:5]), "file:") {
 		return string(u)
 	}
-	return filepath.Clean(u.FsPath())
+	p := filepath.Clean(u.FsPath())
+	// Clients write a Windows drive letter in lower case, Go and
+	// configs mostly in upper case.
+	if v := filepath.VolumeName(p); len(v) == 2 && v[1] == ':' {
+		p = strings.ToUpper(v) + p[2:]
+	}
+	return p
 }
 
 // uriOf is the URI a store's source is open under, or its file's URI.

@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -253,5 +254,18 @@ func TestInstructionTokensAreLookups(t *testing.T) {
 	}
 	if want := []token{{3, 22, 36, tMacro}}; !slices.Equal(got, want) {
 		t.Errorf("tokens in instructions %+v, want %+v", got, want)
+	}
+}
+
+// A client writes a Windows drive letter in lower case, Go in upper
+// case: an open store is still the store the config names.
+func TestPathDriveLetter(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("drive letters are Windows'")
+	}
+	for _, u := range []uri.URI{"file:///c%3A/x/a.memo", "file:///C:/x/a.memo"} {
+		if got := path(u); got != `C:\x\a.memo` {
+			t.Errorf("%s: %s", u, got)
+		}
 	}
 }
