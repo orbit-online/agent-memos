@@ -27,4 +27,6 @@ holds where they meet.
 Once you know what kind of work a request involves and which field it is in,
 run `memo:list:activity` and `memo:list:topic`, then
 `memo:get:activity=VALUE topic=VALUE` with every value that fits, all in one
-call. Again when the work turns to another kind or field.
+call: an attribute with several values is repeated, once per value
+(`activity=A activity=B`). Again when the work turns to another kind or
+field.
