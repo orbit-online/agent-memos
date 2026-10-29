@@ -112,12 +112,12 @@ problem name.
 ## `memo lint`
 
 `memo lint` prints the [warnings](problems.md#warnings) in the stores, one per
-line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `topic=go activity=testing`, and no loaded store documents
-`activity=testing`:
+line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `topic=go kind=unit`, and no loaded store documents
+the attribute name `kind`:
 
 ```console
 $ memo lint
-warning: undocumented: example/go tests:24: no loaded store documents activity=testing
+warning: undocumented: example/go tests:24: no loaded store documents kind
 ```
 
 Each line is `warning: NAME: DETAIL`. [Warnings](problems.md#warnings) lists
@@ -129,7 +129,7 @@ This one ignores the warning above in the memo `tests`:
 ```
 -- tests/pragmas --
 # lint-ignore-memo undocumented
-filter=topic=go activity=testing
+filter=topic=go kind=unit
 after=errors
 ```
 

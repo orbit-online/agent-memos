@@ -61,9 +61,10 @@ Wrap errors with fmt.Errorf("...: %w", err).
 
 ## Document the values
 
-An agent picks values from `memo list`, so document every attribute name and
-value that a filter of the store uses. `store/docs` has one line per name or
-value, with its documentation after ` # `:
+An agent picks names and values from `memo list`, so document every attribute
+name that a filter of the store uses, and the values an agent could mistake
+for one another. `store/docs` has one line per name or value, with its
+documentation after ` # `:
 
 ```
 -- store/docs --

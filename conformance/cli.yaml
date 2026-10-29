@@ -288,6 +288,10 @@
       filter=topic=x topic=y
       -- c/instructions --
       Never.
+      -- d/pragmas --
+      filter=kind=z
+      -- d/instructions --
+      D.
   args: [lint, --store=a.memo]
   stdout: |
     warning: no-filter: a.memo b/instructions:13 b: the memo has no filter, so it never matches
@@ -295,7 +299,7 @@
     warning: unsatisfiable: a.memo c:17: filter topic=x topic=y can't be satisfied
     warning: unknown-lookup: a.memo a:12: no loaded filter constrains language
     warning: unknown-lookup: a.memo a:12: no loaded filter constrains repo
-    warning: undocumented: a.memo c:17: no loaded store documents topic=y
+    warning: undocumented: a.memo d:21: no loaded store documents kind
     warning: scattered-memo: a.memo a/annotations:14: the entries of memo a are not adjacent
   exit: 1
 

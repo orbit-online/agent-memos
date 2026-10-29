@@ -136,7 +136,6 @@ func (set *Set) Lint(env ql.Env) []Problem {
 		}
 	}
 	documented := map[string]bool{} // attribute names, once each
-	var documentedV []ql.Constraint // values, once each
 	for _, s := range set.Stores {
 		for _, m := range s.Memos {
 			for i, f := range m.Filters {
@@ -144,14 +143,6 @@ func (set *Set) Lint(env ql.Env) []Problem {
 					if _, ok := set.NameDoc(c.Name); !ok && !documented[c.Name] {
 						warn("undocumented", s, m.Slug, filterLoc(m, i), "no loaded store documents "+c.Name)
 						documented[c.Name] = true
-					}
-					for _, it := range c.Value.Items {
-						if _, ok := set.ValueDoc(c.Name, it); !ok && !slices.ContainsFunc(documentedV, func(d ql.Constraint) bool {
-							return d.Name == c.Name && d.Value.Items[0].Same(it)
-						}) {
-							warn("undocumented", s, m.Slug, filterLoc(m, i), "no loaded store documents "+c.Name+"="+it.String())
-							documentedV = append(documentedV, ql.Constraint{Name: c.Name, Value: ql.Value{Items: []ql.Item{it}}})
-						}
 					}
 				}
 			}

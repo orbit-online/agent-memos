@@ -62,7 +62,7 @@ var (
 		"self-reference":          "A memo's `before` or `after` pragma names the memo itself.",
 		"store":                   "A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extension-properties)).",
 		"unclaimed-documentation": "A store documents an attribute name, or a value of it, and neither that store\nnor any store before it types the name. Type the name in the store that\ndocuments it.",
-		"undocumented":            "A filter uses an attribute name or value that no loaded store documents.",
+		"undocumented":            "A filter uses an attribute name that no loaded store documents.",
 		"unfit-documentation":     "A store documents a value that would be a problem as the value of an `=`\nconstraint on its attribute name, such as a glob for a `version` name.",
 		"unknown-lookup":          "A lookup in a memo's instructions names an attribute name that no loaded\nfilter constrains, so it can't find anything.",
 		"unknown-type":            "A type that isn't one of the types of the query language ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)).",

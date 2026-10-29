@@ -408,12 +408,12 @@ problem name.
 filter=doc=cli/memo-lint
 -- cli.memo-lint/instructions --
 `memo lint` prints the [warnings](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#warnings) in the stores, one per
-line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `topic=go activity=testing`, and no loaded store documents
-`activity=testing`:
+line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `topic=go kind=unit`, and no loaded store documents
+the attribute name `kind`:
 
 ```console
 $ memo lint
-warning: undocumented: example/go tests:24: no loaded store documents activity=testing
+warning: undocumented: example/go tests:24: no loaded store documents kind
 ```
 
 Each line is `warning: NAME: DETAIL`. [Warnings](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#warnings) lists
@@ -425,7 +425,7 @@ This one ignores the warning above in the memo `tests`:
 ```
 \-- tests/pragmas --
 # lint-ignore-memo undocumented
-filter=topic=go activity=testing
+filter=topic=go kind=unit
 after=errors
 ```
 
@@ -1673,23 +1673,23 @@ warning: unused-documentation: example/go store/docs:5 activity=testing: no load
 -- problems.undocumented/pragmas --
 filter=doc=problems/undocumented
 -- problems.undocumented/instructions --
-A filter uses an attribute name or value that no loaded store documents.
+A filter uses an attribute name that no loaded store documents.
 
 ```
 \-- store/properties --
 version=1.0
 name=example/go
 \-- tests/pragmas --
-filter=topic=go
+filter=kind=unit
 \-- tests/instructions --
 Write table-driven tests with t.Run.
 ```
 
 ```
-warning: undocumented: example/go tests:5: no loaded store documents topic=go
+warning: undocumented: example/go tests:5: no loaded store documents kind
 ```
 
-`memo lint` reports each such name or value once, at the first filter in store
+`memo lint` reports each such name once, at the first filter in store
 order that uses it, so a `lint-ignore` for it goes there.
 -- problems.unfit-documentation/pragmas --
 filter=doc=problems/unfit-documentation
@@ -2226,9 +2226,10 @@ Wrap errors with fmt.Errorf("...: %w", err).
 -- writing-stores.document-the-values/pragmas --
 filter=doc=writing-stores/document-the-values
 -- writing-stores.document-the-values/instructions --
-An agent picks values from `memo list`, so document every attribute name and
-value that a filter of the store uses. `store/docs` has one line per name or
-value, with its documentation after ` # `:
+An agent picks names and values from `memo list`, so document every attribute
+name that a filter of the store uses, and the values an agent could mistake
+for one another. `store/docs` has one line per name or value, with its
+documentation after ` # `:
 
 ```
 \-- store/docs --

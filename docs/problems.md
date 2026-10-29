@@ -521,23 +521,23 @@ warning: unused-documentation: example/go store/docs:5 activity=testing: no load
 
 ### `undocumented`
 
-A filter uses an attribute name or value that no loaded store documents.
+A filter uses an attribute name that no loaded store documents.
 
 ```
 -- store/properties --
 version=1.0
 name=example/go
 -- tests/pragmas --
-filter=topic=go
+filter=kind=unit
 -- tests/instructions --
 Write table-driven tests with t.Run.
 ```
 
 ```
-warning: undocumented: example/go tests:5: no loaded store documents topic=go
+warning: undocumented: example/go tests:5: no loaded store documents kind
 ```
 
-`memo lint` reports each such name or value once, at the first filter in store
+`memo lint` reports each such name once, at the first filter in store
 order that uses it, so a `lint-ignore` for it goes there.
 
 ### `unfit-documentation`
