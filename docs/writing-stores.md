@@ -140,7 +140,8 @@ Run `make generate` after changing the OpenAPI spec.
 injects ([`untyped`](problems.md#untyped)). `store/values/dynamic` names the
 program per operating system. The injector `unix` runs on every operating
 system but Windows. `store/bin/go-module` is a script that the injector runs. `memo` gives an
-injector 5 seconds and 1 MiB of output per stream. An injector that exceeds
+injector 5 seconds (30 on Windows, where PowerShell can be slow to start the
+first time after boot) and 1 MiB of output per stream. An injector that exceeds
 either fails with the problem [`injector`](problems.md#injector).
 
 In a checkout of the module, the `api` memo loads without the agent naming the

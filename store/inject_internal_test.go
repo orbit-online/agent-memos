@@ -1,6 +1,9 @@
 package store
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestInjectorFor(t *testing.T) {
 	all := map[string]Injector{}
@@ -31,6 +34,14 @@ func TestInjectorFor(t *testing.T) {
 	} {
 		if got := injectorFor(c.goos, c.injectors); got != c.want {
 			t.Errorf("%s with %v: %q, want %q", c.goos, c.injectors, got, c.want)
+		}
+	}
+}
+
+func TestInjectTimeoutFor(t *testing.T) {
+	for goos, want := range map[string]time.Duration{"linux": 5 * time.Second, "darwin": 5 * time.Second, "freebsd": 5 * time.Second, "windows": 30 * time.Second} {
+		if got := injectTimeoutFor(goos); got != want {
+			t.Errorf("%s: %v, want %v", goos, got, want)
 		}
 	}
 }

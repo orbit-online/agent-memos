@@ -25,7 +25,17 @@ type Caller struct {
 }
 
 // InjectTimeout is the time limit of an injector (Injectors 6).
-var InjectTimeout = 5 * time.Second
+var InjectTimeout = injectTimeoutFor(runtime.GOOS)
+
+// injectTimeoutFor is the time limit on an operating system. PowerShell,
+// which runs the embedded stores' Windows injectors, can take more than
+// 5 s to start the first time after boot.
+func injectTimeoutFor(goos string) time.Duration {
+	if goos == "windows" {
+		return 30 * time.Second
+	}
+	return 5 * time.Second
+}
 
 // running holds the kill of every injector running now, for Interrupt.
 var running sync.Map // *exec.Cmd to its kill
