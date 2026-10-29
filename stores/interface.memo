@@ -4,6 +4,7 @@ name=memo/interface
 description=How an agent uses memo, through the command line or the Model Context Protocol.
 -- store/docs --
 topic=memo # Using memo itself
+activity=self-diagnostic # Checking that the agent's setup works as its config says
 -- reading/pragmas --
 filter=topic=memo
 -- reading/instructions --
@@ -64,3 +65,20 @@ To change a store's memos, `show` it, then `write_memo`, `delete_memo` or
 `set_store` with the hash `show` gave. The tools edit only the stores memo
 loads; for a new store, ask the user to create its file and add it to
 memo's config.
+-- self-diagnostic/pragmas --
+filter=activity=self-diagnostic topic=memo
+-- self-diagnostic/instructions --
+memo works when its answers start with `OK`, every store its config lists
+loads, and the injected values fit the machine, the account and how you
+reach memo.
+-- self-diagnostic-cli/pragmas --
+filter=activity=self-diagnostic topic=memo transport=cli
+after=self-diagnostic
+-- self-diagnostic-cli/instructions --
+`memo check` exits 0, `memo lint` has nothing new to say about the
+configured stores, and `memo show injected` lists the injected values.
+-- self-diagnostic-mcp/pragmas --
+filter=activity=self-diagnostic topic=memo transport=mcp
+after=self-diagnostic
+-- self-diagnostic-mcp/instructions --
+`show` each store the config lists; one that fails to load is the finding.
