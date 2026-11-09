@@ -130,16 +130,17 @@ func NewMCP(svc Service) *mcp.Server {
 	if bi, ok := debug.ReadBuildInfo(); ok {
 		version = bi.Main.Version
 	}
+	passOnly := "What memo can find out about you is added to every call, so pass only what the lookup names."
 	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: version}, &mcp.ServerOptions{Instructions: mcpInstructions})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get",
-		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N.",
+		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N. " + passOnly,
 	}, func(_ context.Context, req *mcp.CallToolRequest, in getInput) (*mcp.CallToolResult, any, error) {
 		return text(mcpCall(svc, req).Get([]byte(in.Notification))), nil, nil
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list",
-		Description: "Carries out the lookup `memo:list` (no name) or `memo:list:N`: the attribute names to pass, or the values of N.",
+		Description: "Carries out the lookup `memo:list` (no name) or `memo:list:N`: the attribute names to pass, or the values of N. " + passOnly,
 	}, func(_ context.Context, req *mcp.CallToolRequest, in listInput) (*mcp.CallToolResult, any, error) {
 		if err := CheckName(in.Name); err != nil {
 			return nil, nil, err

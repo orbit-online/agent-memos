@@ -52,26 +52,12 @@ A lookup in an instruction is a command to run:
 
 The date, the working directory and what memo can find out about you are
 added to every call, so pass only what the lookup names.
--- mcp/pragmas --
-filter=topic=memo transport=mcp
-before=reading
--- mcp/instructions --
-A lookup in an instruction is a tool call:
-
-- memo:get:N: the `get` tool, with N as `notification`.
-- memo:list: the `list` tool without `name`.
-- memo:list:N: the `list` tool, with N as `name`.
-
-What memo can find out about you is added to every call, so pass only what
-the lookup names.
 -- mcp-editing/pragmas --
 filter=topic={memo,memos} transport=mcp
-after=mcp
 -- mcp-editing/instructions --
 To change a store's memos, `show` it, then `write_memo`, `delete_memo` or
 `set_store` with the hash `show` gave. The tools edit only the stores memo
-loads; for a new store, ask the user to create its file and add it to
-memo's config.
+loads; `create_store` makes a new one.
 -- self-diagnostic/pragmas --
 filter=activity=self-diagnostic topic=memo
 -- self-diagnostic/instructions --

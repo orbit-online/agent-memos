@@ -81,8 +81,8 @@ for `topic=memo`:
 - `reading`: how to read an answer (scope lines, report lines and listings) and
   how to look up the documentation of `memo` in [`embed:docs`](#embeddocs).
 - `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
-- `mcp`: for `transport=mcp`, how to run a lookup as an MCP tool call and how to
-  edit stores with the [MCP tools](mcp.md).
+- `mcp-editing`: for `transport=mcp`, how to edit stores with the
+  [MCP tools](mcp.md). The tools' descriptions say how to run a lookup.
 
 ```console
 $ memo get -- 'topic=memo'

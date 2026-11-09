@@ -77,7 +77,7 @@ To switch a memo off without deleting it, give it the pragma
 filter=activity={authoring,auditing} topic=memos
 after=writing-disable
 -- writing-checks/instructions --
-`memo check` and `memo lint` pass before a store is saved for good.
+A store passes memo's check and lint before it's saved for good.
 -- writing-slugs/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=writing-checks
