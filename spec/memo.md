@@ -184,6 +184,8 @@ type has them, its order and its globs.
 
 In a call, every attribute name has exactly one type. The store model specifies
 how types are assigned ([Typing](#typing), [Merging stores](#merging-stores)).
+A filter that is valid in its own store may therefore be a problem when a later
+store types its attribute name differently.
 
 A value **fits** a type when, as read ([Filters](#filters)), it has the form the
 section of the type defines. A value in a filter that doesn't fit the type of
@@ -276,11 +278,13 @@ Every value fits `version`. Two `version` values are ordered in parts:
 
    When every pair of runs is equal, the component with fewer runs sorts first
    (`5` before `5a`).
-4. Two releases are compared component by component. A missing component counts
-   as `0`, so `5.5` equals `5.5.0`.
+4. Two releases are compared component by component. The shorter release is
+   compared as if it ended in `0` components, and an empty component counts as
+   `0`, so `5.5`, `5.5.0` and `5.5.` are equal.
 5. When two values have equal releases, one with a pre-release sorts first. Two
-   pre-releases are compared component by component as in 3. In a pre-release, a
-   missing component sorts first (`rc` before `rc.1`).
+   pre-releases are compared component by component as in 3. When the longer
+   pre-release starts with the components of the shorter one, the shorter one
+   sorts first (`rc` before `rc.1`).
 
 Two `version` values are equal when neither sorts before the other.
 
@@ -371,15 +375,19 @@ still passes the attribute on, as malformed (3).
    that keep exactly one of its attributes for each attribute name. A filter
    covers a notification when it covers one of them.
 4. A single-valued notification satisfies a constraint when:
-   - `NAME=VALUE`: its attribute NAME has VALUE.
-   - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
-   - `NAME={A,B}`: its attribute NAME has one of the values in the set.
-   - `NAME!={A,B}`: it has an attribute NAME, and its value is none of the
-     values in the set.
+   - `NAME=VALUE`: the value of its attribute NAME equals VALUE or, when VALUE
+     is a glob, matches it.
+   - `NAME!=VALUE`: it has an attribute NAME, and it doesn't satisfy
+     `NAME=VALUE`.
+   - `NAME={A,B}`: it satisfies `NAME=A` or `NAME=B`.
+   - `NAME!={A,B}`: it has an attribute NAME, and it satisfies `NAME!=A` and
+     `NAME!=B`.
    - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for ordered
      types: its attribute NAME compares so with VALUE.
 
    `NAME={A,B}` and `NAME!={A,B}` are **set constraints**.
+
+For example, `topic!=a` covers `topic=a topic=b`, since `topic=b` satisfies it.
 
 #### Overlaps
 
@@ -429,9 +437,9 @@ Only text in an instruction that matches `lookup` is a lookup.
    names for N.
 4. The **listed filters** are the filters that overlap the notification whose
    attributes are the injected attributes of the call.
-5. The values a filter names for N are the values of its constraints on N,
-   whatever their operator. A set constraint names its members. A glob is listed
-   as a pattern: any value it matches can be passed.
+5. A filter names every attribute name it constrains. The values a filter
+   names for N are the values of its constraints on N, whatever their operator.
+   A set constraint names its members. A glob names itself, as a pattern.
 
 ### Extensions
 
@@ -1015,8 +1023,8 @@ Only the listed filters of the memos in the result count.
    `type=TYPE` when its type isn't `string` (TYPE as in [Types](#types)). The
    line of an attribute has the tag `matching=glob` when its value is a glob. A
    space follows the brackets when documentation follows. The rest of the
-   comment is documentation. Documentation that starts with `[` is printed with
-   a `\` before it.
+   comment is documentation. Documentation that starts with `[` or `\` is
+   printed with a `\` before it.
 5. An attribute name is listed with its documentation. An attribute is listed
    with the documentation of its value. Both are the documentation that remains
    after merging stores ([Merging stores](#merging-stores)). The documentation
@@ -1092,8 +1100,8 @@ instruction for reading them. The instruction conveys:
    it.
 9. `OK` as the first line signals that there is nothing to report.
 10. In a `list` answer, ` # ` starts the comment of a line: tags in brackets,
-    then documentation. A `\` before the leading `[` of documentation is not
-    part of it. A line marked `matching=glob` represents any value it matches.
+    then documentation. A leading `\` is not part of the documentation. A line
+    marked `matching=glob` represents any value it matches.
     Every other line, without its comment, can be copied unchanged into a
     lookup. An attribute name without a `type=` has the type `string`.
 

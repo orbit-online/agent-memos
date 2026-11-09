@@ -84,8 +84,8 @@ v0.52.0.
 4. An entry whose first element is `store` contains properties of the store.
    Every other entry named `SLUG/SECTION` contains properties of the memo SLUG.
 5. Every other entry is a problem unless this spec defines it.
-6. Beyond the rules of [store model, Slug](../memo.md#slug), a slug doesn't end
-   in a space (0x20) or tab (0x09).
+6. Beyond the rules of [store model, Slug](../memo.md#slug), a slug neither
+   starts nor ends with white space as in [Layout 1](#layout).
 
 Entries may appear in any order.
 
