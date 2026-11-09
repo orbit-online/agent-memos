@@ -50,6 +50,17 @@ The tool `list` carries out the lookup `memo:list`, or `memo:list:N` with N as
 { "name": "activity" }
 ```
 
+## Checking stores
+
+The tools `check` and `lint` return what [`memo check`](cli.md#memo-check) and
+[`memo lint`](cli.md#memo-lint) print, a line per finding in `findings`, which
+is empty when there are none. Given a `store`, by its name or path, they report
+only that store's findings:
+
+```json
+{ "store": "example/go" }
+```
+
 ## Editing stores
 
 `write_memo`, `delete_memo` and `set_store` edit the store files of the call,
@@ -57,8 +68,8 @@ and `show` reads them. `create_store` creates a store file. An edit follows
 these rules:
 
 1. An edit changes only a store file that the call loads. `create_store` writes
-   only a new file next to the config file, and the config only the user
-   changes.
+   only a new file, next to the config file or in a directory given, and the
+   config only the user changes.
 2. No edit changes an embedded store. To edit one, replace it with a copy first
    ([Embedded stores](stores.md)).
 3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
@@ -71,6 +82,9 @@ these rules:
 
 A tool names its store by the store name, such as `example/go`, or by the path
 that `show` returns as `store`.
+
+An edit that is written returns the file's new `hash`, and in `warnings` what
+`lint` finds in the store after the edit.
 
 A `write_memo` call that gives `tests` the filter `topic=go activity==coding`
 returns the problem and writes nothing:
@@ -203,6 +217,18 @@ the returned `entry` to the config's `stores` list:
 
 ```json
 { "file": "go", "name": "example/go", "description": "Conventions for Go code." }
+```
+
+With `dir`, an existing directory as an absolute path or one from `~`, it
+writes the store there instead, such as in a checkout of a shared repository.
+When the config already loads the file, through a glob that matches it,
+`loaded` is `true` and there is no `entry`. The store is then refused, and the
+file removed, when it would add a [problem](problems.md) to the stores, such as
+a second store of the same name. Otherwise `entry` is the path relative to the
+config's directory when the file is inside it, else from `~` or the root:
+
+```json
+{ "file": "team", "name": "example/team", "dir": "~/src/team-memos" }
 ```
 
 When the config file doesn't exist yet, `config_text` is the whole file for the

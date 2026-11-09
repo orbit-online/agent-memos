@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/orbit-online/agent-memos/store"
 )
 
 // create_store writes a store with no memos next to the config, never
@@ -13,7 +15,7 @@ func TestCreateStore(t *testing.T) {
 	dir := t.TempDir()
 	s := New(nil, nil)
 	s.Config = filepath.Join(dir, "agent-memos", "config.yaml")
-	c, err := s.CreateStore("mine", "u/mine", "My own memos")
+	c, err := s.CreateStore("mine", "u/mine", "My own memos", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,13 +31,13 @@ func TestCreateStore(t *testing.T) {
 	if out, ok := New([]string{c.Path}, nil).Check(Text); !ok {
 		t.Errorf("check of the new store:\n%s", out)
 	}
-	if _, err := s.CreateStore("mine", "u/other", ""); err == nil || !strings.Contains(err.Error(), "never replaces") {
+	if _, err := s.CreateStore("mine", "u/other", "", ""); err == nil || !strings.Contains(err.Error(), "never replaces") {
 		t.Errorf("second create: %v, want a refusal", err)
 	}
 	if err := os.WriteFile(s.Config, []byte("stores: [embed:core]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if c, err := s.CreateStore("more", "u/more", ""); err != nil || c.ConfigText != "" {
+	if c, err := s.CreateStore("more", "u/more", "", ""); err != nil || c.ConfigText != "" {
 		t.Errorf("create with a config: %v, config text %q, want none", err, c.ConfigText)
 	}
 }
@@ -53,11 +55,54 @@ func TestCreateStoreRefuses(t *testing.T) {
 		{"y", "u/y", "fine\n-- y/pragmas --\nfilter=topic=x"},
 		{"z", "", ""},
 	} {
-		if _, err := s.CreateStore(c.file, c.name, c.desc); err == nil {
+		if _, err := s.CreateStore(c.file, c.name, c.desc, ""); err == nil {
 			t.Errorf("create %q %q %q: no refusal", c.file, c.name, c.desc)
 		}
 	}
 	if es, _ := os.ReadDir(filepath.Dir(s.Config)); len(es) > 0 {
 		t.Errorf("files were written: %v", es)
+	}
+}
+
+// create_store writes into a directory given, says so when the config
+// loads the file already, and otherwise gives the entry to add: relative
+// to the config's directory inside it, else the path.
+func TestCreateStoreDir(t *testing.T) {
+	dir := t.TempDir()
+	shared, other := filepath.Join(dir, "shared"), filepath.Join(dir, "other")
+	for _, d := range []string{shared, other} {
+		if err := os.Mkdir(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	config := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(config, []byte("stores: [embed:core, shared/*.memo]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := New(nil, nil)
+	s.Config = config
+	s.Resolve = func() ([]string, []store.Problem) { return Stores(nil, config) }
+	c, err := s.CreateStore("team", "org/team", "", shared)
+	if err != nil || !c.Loaded || c.Entry != "" || c.Path != filepath.Join(shared, "team.memo") {
+		t.Errorf("create in the glob's directory: %+v, %v; want it loaded", c, err)
+	}
+	// A second store of the same name would be a duplicate the config loads.
+	if _, err := s.CreateStore("team2", "org/team", "", shared); err == nil || !strings.Contains(err.Error(), "duplicate-store") {
+		t.Errorf("create a duplicate: %v, want a refusal", err)
+	}
+	if _, err := os.Stat(filepath.Join(shared, "team2.memo")); !os.IsNotExist(err) {
+		t.Errorf("the refused store stays: %v", err)
+	}
+	if c, err := s.CreateStore("x", "u/x", "", other); err != nil || c.Loaded || c.Entry != "other/x.memo" {
+		t.Errorf("create beside the glob: %+v, %v; want the entry other/x.memo", c, err)
+	}
+	outside := t.TempDir()
+	if c, err := s.CreateStore("y", "u/y", "", outside); err != nil || c.Entry != filepath.ToSlash(filepath.Join(outside, "y.memo")) && !strings.HasPrefix(c.Entry, "~/") {
+		t.Errorf("create outside: %+v, %v; want the path as the entry", c, err)
+	}
+	for _, d := range []string{"shared", filepath.Join(dir, "missing"), config} {
+		if _, err := s.CreateStore("z", "u/z", "", d); err == nil {
+			t.Errorf("create in %s: no refusal", d)
+		}
 	}
 }

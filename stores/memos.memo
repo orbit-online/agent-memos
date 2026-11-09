@@ -5,7 +5,7 @@ description=Writing, changing, auditing and cleaning up memos.
 -- store/docs --
 topic=memos          # Memos and the stores that hold them
 activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts
-activity=auditing    # Checking existing work against its rules, without changing it unasked
+activity=auditing    # Checking existing work against its rules
 -- writing-filters/pragmas --
 filter=activity={authoring,auditing} topic=memos
 -- writing-filters/instructions --
@@ -54,8 +54,19 @@ Keep memos terse.
 -- writing-documented/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=writing-terse
+-- writing-documented/annotations --
+rationale=<<EOF
+Documentation that summarises the memos helps someone reading the store,
+not an agent choosing values. It also narrows the value to what its memos
+cover today and drifts as they change, so stores that document the same
+value end up disagreeing.
+EOF
 -- writing-documented/instructions --
-Document every attribute name and value a store's filters use.
+Document every attribute name and value a store's filters use. The
+documentation is read when picking values for concrete work: describe the
+whole field of work a value stands for, broad enough that any instruction
+about it fits under it, and what sets it apart from the values it could be
+mistaken for. Never derive it from the memos it filters today.
 -- writing-disable/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=writing-documented

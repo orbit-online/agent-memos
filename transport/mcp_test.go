@@ -107,3 +107,58 @@ func TestMCPInjectorEnvironment(t *testing.T) {
 		}
 	}
 }
+
+// check and lint report what the command line does, for every store or
+// one, and an edit's result carries the store's lint findings.
+func TestMCPCheckLint(t *testing.T) {
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a.memo"), filepath.Join(dir, "b.memo")
+	for p, src := range map[string]string{
+		a: "-- store/properties --\nversion=1.0\nname=a\n-- loose/instructions --\nNo filter.\n",
+		b: "-- store/properties --\nversion=1.0\nname=b\n-- loose/instructions --\nNo filter either.\n",
+	} {
+		if err := os.WriteFile(p, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx := context.Background()
+	st, ct := mcp.NewInMemoryTransports()
+	if _, err := NewMCP(New([]string{a, b}, nil)).Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	call := func(tool string, args map[string]any) map[string]any {
+		t.Helper()
+		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: args})
+		if err != nil || res.IsError {
+			t.Fatalf("%s %v: %v %+v", tool, args, err, res)
+		}
+		return res.StructuredContent.(map[string]any)
+	}
+	count := func(v any, sub string) int {
+		n := 0
+		for _, l := range v.([]any) {
+			if strings.Contains(l.(string), sub) {
+				n++
+			}
+		}
+		return n
+	}
+	if fs := call("check", nil)["findings"]; len(fs.([]any)) != 0 {
+		t.Errorf("check: %v, want no findings", fs)
+	}
+	if n := count(call("lint", nil)["findings"], "warning: no-filter: "); n != 2 {
+		t.Errorf("lint: %d no-filter findings, want 2", n)
+	}
+	if fs := call("lint", map[string]any{"store": "b"})["findings"]; count(fs, "no-filter") != 1 || count(fs, "a.memo") != 0 {
+		t.Errorf("lint of b: %v, want only b's finding", fs)
+	}
+	w := call("write_memo", map[string]any{"store": "a", "memo": "go", "pragmas": []any{map[string]any{"key": "filter", "value": "topic=go"}}, "instructions": "Wrap errors."})
+	if count(w["warnings"], "no-filter") != 1 {
+		t.Errorf("write_memo: %v, want a's remaining no-filter finding", w)
+	}
+}

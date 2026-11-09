@@ -53,6 +53,7 @@ doc=mcp/connecting-a-client # MCP > Connecting a client
 doc=mcp/lookups # MCP > Lookups
 doc=mcp/get # MCP > Lookups > get
 doc=mcp/list # MCP > Lookups > list
+doc=mcp/checking-stores # MCP > Checking stores
 doc=mcp/editing-stores # MCP > Editing stores
 doc=mcp/show # MCP > Editing stores > show
 doc=mcp/write_memo # MCP > Editing stores > write_memo
@@ -370,7 +371,7 @@ OK
 
 activity # The kind of work done within a topic, named so it fits any topic
 activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
-activity=auditing # Checking existing work against its rules, without changing it unasked
+activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
@@ -933,6 +934,17 @@ The tool `list` carries out the lookup memo:list, or memo:list:N with N as
 ```json
 { "name": "activity" }
 ```
+-- mcp.checking-stores/pragmas --
+filter=doc=mcp/checking-stores
+-- mcp.checking-stores/instructions --
+The tools `check` and `lint` return what [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) and
+[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) print, a line per finding in `findings`, which
+is empty when there are none. Given a `store`, by its name or path, they report
+only that store's findings:
+
+```json
+{ "store": "example/go" }
+```
 -- mcp.editing-stores/pragmas --
 filter=doc=mcp/editing-stores
 -- mcp.editing-stores/instructions --
@@ -941,8 +953,8 @@ and `show` reads them. `create_store` creates a store file. An edit follows
 these rules:
 
 1. An edit changes only a store file that the call loads. `create_store` writes
-   only a new file next to the config file, and the config only the user
-   changes.
+   only a new file, next to the config file or in a directory given, and the
+   config only the user changes.
 2. No edit changes an embedded store. To edit one, replace it with a copy first
    ([Embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md)).
 3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
@@ -955,6 +967,9 @@ these rules:
 
 A tool names its store by the store name, such as `example/go`, or by the path
 that `show` returns as `store`.
+
+An edit that is written returns the file's new `hash`, and in `warnings` what
+`lint` finds in the store after the edit.
 
 A `write_memo` call that gives `tests` the filter `topic=go activity==coding`
 returns the problem and writes nothing:
@@ -1087,6 +1102,18 @@ the returned `entry` to the config's `stores` list:
 
 ```json
 { "file": "go", "name": "example/go", "description": "Conventions for Go code." }
+```
+
+With `dir`, an existing directory as an absolute path or one from `~`, it
+writes the store there instead, such as in a checkout of a shared repository.
+When the config already loads the file, through a glob that matches it,
+`loaded` is `true` and there is no `entry`. The store is then refused, and the
+file removed, when it would add a [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) to the stores, such as
+a second store of the same name. Otherwise `entry` is the path relative to the
+config's directory when the file is inside it, else from `~` or the root:
+
+```json
+{ "file": "team", "name": "example/team", "dir": "~/src/team-memos" }
 ```
 
 When the config file doesn't exist yet, `config_text` is the whole file for the
@@ -2244,7 +2271,7 @@ OK
 
 activity # The kind of work done within a topic, named so it fits any topic
 activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
-activity=auditing # Checking existing work against its rules, without changing it unasked
+activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```

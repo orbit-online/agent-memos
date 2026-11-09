@@ -38,8 +38,13 @@ type deleteMemoInput struct {
 	Hash  string `json:"hash,omitempty" jsonschema:"the hash show gave; the edit is refused when the file changed since"`
 }
 
+type reportInput struct {
+	Store string `json:"store,omitempty" jsonschema:"a store, by its name or its path as the config or --store names it, to report only its findings; leave it out for every store of the call"`
+}
+
 type createStoreInput struct {
 	File        string `json:"file" jsonschema:"the store file's name, without .memo: letters, digits, ., _ and -"`
+	Dir         string `json:"dir,omitempty" jsonschema:"the directory to create it in, an existing one as an absolute path or ~/...; leave it out for the config file's directory"`
 	Name        string `json:"name" jsonschema:"the store's name, e.g. the user's own handle and what the store is about"`
 	Description string `json:"description,omitempty" jsonschema:"one line on what the store holds"`
 }
@@ -56,7 +61,23 @@ type setStoreInput struct {
 
 // written is the result of an edit.
 type written struct {
-	Hash string `json:"hash" jsonschema:"SHA-256 of the file as written, for the next edit"`
+	Hash     string   `json:"hash" jsonschema:"SHA-256 of the file as written, for the next edit"`
+	Warnings []string `json:"warnings,omitempty" jsonschema:"what memo lint finds in the store after the edit, a line per finding"`
+}
+
+// report is the result of check and lint.
+type report struct {
+	Findings []string `json:"findings" jsonschema:"a line per finding, as the command line prints it: LEVEL: NAME: DETAIL; empty when there are none"`
+}
+
+// afterEdit is an edit's result, with the store's lint findings once it
+// is written.
+func afterEdit(svc Service, arg, hash string, err error) (*mcp.CallToolResult, written, error) {
+	if err != nil {
+		return nil, written{}, err
+	}
+	ws, _ := svc.Report(true, arg)
+	return nil, written{hash, ws}, nil
 }
 
 func text(b []byte) *mcp.CallToolResult {
@@ -92,7 +113,7 @@ func NewMCP(svc Service) *mcp.Server {
 	if bi, ok := debug.ReadBuildInfo(); ok {
 		version = bi.Main.Version
 	}
-	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Version: version}, &mcp.ServerOptions{Instructions: mcpInstructions})
+	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: version}, &mcp.ServerOptions{Instructions: mcpInstructions})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get",
 		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N.",
@@ -108,7 +129,22 @@ func NewMCP(svc Service) *mcp.Server {
 		}
 		return text(mcpCall(svc, req).List(in.Name)), nil, nil
 	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "check",
+		Description: "Reports the problems of the stores and their injectors, as memo check does: what makes memo leave memos out or a store unusable.",
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in reportInput) (*mcp.CallToolResult, report, error) {
+		ls, err := svc.Report(false, in.Store)
+		return nil, report{append([]string{}, ls...)}, err
+	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "lint",
+		Description: "Reports the likely mistakes in the stores, as memo lint does: things that load but probably don't do what the author meant.",
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in reportInput) (*mcp.CallToolResult, report, error) {
+		ls, err := svc.Report(true, in.Store)
+		return nil, report{append([]string{}, ls...)}, err
+	})
 	edits := "Every edit keeps the rest of the file byte for byte, is refused when the stores would have problems they didn't have, and never changes store/values/dynamic or store/bin/: no edit makes memo run something else."
+	lints := "The result lists what memo lint finds in the store after the edit."
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "show",
 		Description: "Shows a store's sections an edit may change, with its memos' slugs, or one memo: its pragmas, annotations and instructions. Items are the lines that read; comments and broken lines are left out and edits keep them. The hash is for the next edit.",
@@ -118,31 +154,31 @@ func NewMCP(svc Service) *mcp.Server {
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "write_memo",
-		Description: "Creates or replaces a memo of a store file: its pragmas, annotations and instructions, as show gives them. Memo order decides the order of answers where pragmas don't: a new memo goes last, a replaced one keeps its place, and before_memo or after_memo moves either next to another memo. Lines that stay keep their bytes. " + edits,
+		Description: "Creates or replaces a memo of a store file: its pragmas, annotations and instructions, as show gives them. Memo order decides the order of answers where pragmas don't: a new memo goes last, a replaced one keeps its place, and before_memo or after_memo moves either next to another memo. Lines that stay keep their bytes. " + edits + " " + lints,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in writeMemoInput) (*mcp.CallToolResult, written, error) {
 		h, err := svc.WriteMemo(in.Store, in.Hash, MemoEdit{Slug: in.Memo, Pragmas: in.Pragmas, Annotations: in.Annotations, Instructions: in.Instructions,
 			BeforeMemo: in.BeforeMemo, AfterMemo: in.AfterMemo})
-		return nil, written{h}, err
+		return afterEdit(svc, in.Store, h, err)
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "delete_memo",
-		Description: "Removes a memo from a store file, every entry of it. " + edits,
+		Description: "Removes a memo from a store file, every entry of it. " + edits + " " + lints,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in deleteMemoInput) (*mcp.CallToolResult, written, error) {
 		h, err := svc.DeleteMemo(in.Store, in.Hash, in.Memo)
-		return nil, written{h}, err
+		return afterEdit(svc, in.Store, h, err)
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "set_store",
-		Description: "Sets sections of a store file to the items given, as show gives them: a section left out stays as it is, an empty one is removed. Lines that stay keep their bytes. " + edits,
+		Description: "Sets sections of a store file to the items given, as show gives them: a section left out stays as it is, an empty one is removed. Lines that stay keep their bytes. " + edits + " " + lints,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in setStoreInput) (*mcp.CallToolResult, written, error) {
 		h, err := svc.SetStore(in.Store, in.Hash, StoreEdit{Properties: in.Properties, Imports: in.Imports, Types: in.Types, Docs: in.Docs, Static: in.Static})
-		return nil, written{h}, err
+		return afterEdit(svc, in.Store, h, err)
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "create_store",
-		Description: "Creates a new store file with no memos next to the config file, and never replaces one. It doesn't change the config: calls load the store, and the other edits reach it, once the user adds the entry the result gives to the config's stores list. When the config doesn't exist yet, the result gives the whole file for the user to create.",
+		Description: "Creates a new store file with no memos, next to the config file or in the directory given, and never replaces one. It doesn't change the config. When the config already loads the file (a glob that matches it), the result says so and the other edits reach it at once; otherwise the user adds the entry the result gives to the config's stores list. When the config doesn't exist yet, the result gives the whole file for the user to create.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in createStoreInput) (*mcp.CallToolResult, Created, error) {
-		c, err := svc.CreateStore(in.File, in.Name, in.Description)
+		c, err := svc.CreateStore(in.File, in.Name, in.Description, in.Dir)
 		return nil, c, err
 	})
 	return s

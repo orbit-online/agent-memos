@@ -197,6 +197,34 @@ func (s Service) Lint(format Format) (report []byte, ok bool) {
 	return format.lines("warning", ws), len(ws) == 0
 }
 
+// Report returns the problems Check reports (lint false) or the likely
+// mistakes Lint reports (lint true), as their text lines: all of them, or
+// those of the store arg names when it isn't "" (see resolve).
+func (s Service) Report(lint bool, arg string) ([]string, error) {
+	s = s.Current()
+	level, ps := "warning", []store.Problem(nil)
+	if lint {
+		ps = s.Warnings()
+	} else {
+		c := s.call(nil)
+		level, ps = "error", append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
+	}
+	if arg != "" {
+		path, err := s.resolve(arg)
+		if err != nil {
+			return nil, err
+		}
+		ps = slices.DeleteFunc(ps, func(p store.Problem) bool { return p.Source != path && p.Store != path })
+	}
+	var lines []string
+	for _, l := range strings.SplitAfter(string(Text.lines(level, ps)), "\n") {
+		if l != "" {
+			lines = append(lines, strings.TrimSuffix(l, "\n"))
+		}
+	}
+	return lines, nil
+}
+
 // Warnings returns the likely mistakes in the stores.
 func (s Service) Warnings() []store.Problem { return s.warnings(s.load()) }
 

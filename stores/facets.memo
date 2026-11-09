@@ -12,14 +12,12 @@ activity # The kind of work done within a topic, named so it fits any topic
 filter=topic=memo
 -- facets/instructions --
 Memos load by what the work in front of you is about, described with two
-attribute names whose values are yours to choose as the work comes up:
-
-- `topic`: the subject matter, a system, a tool or a kind of artifact. Its
-  memos hold facts and conventions about it. It seldom changes within a
-  session.
-- `activity`: the kind of work done within a topic, named so it fits any
-  topic. Its memos say how to do that work wherever it comes up. It can
-  change several times within one task.
+attribute names whose values are yours to choose as the work comes up.
+`topic` is the subject matter, a system, a tool or a kind of artifact. Its
+memos hold facts and conventions about it, and it seldom changes within a
+session. `activity` is the kind of work done within a topic, named so it
+fits any topic. Its memos say how to do that work wherever it comes up, and
+it can change several times within one task.
 -- facets-filters/pragmas --
 filter=topic=memo
 after=facets

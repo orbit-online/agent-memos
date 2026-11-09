@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
   "name": "memo",
-  "display_name": "memo",
+  "display_name": "Agent memos",
   "version": "0.0.0",
   "description": "Gives the agent the instructions for the work in front of it, and only those.",
   "long_description": "memo keeps instructions in memos, each with filters that name the work it is for. The agent names its work and gets the memos that match. Ask the agent to set memo up with you to create your first store.",

@@ -74,7 +74,7 @@ OK
 
 activity # The kind of work done within a topic, named so it fits any topic
 activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
-activity=auditing # Checking existing work against its rules, without changing it unasked
+activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
