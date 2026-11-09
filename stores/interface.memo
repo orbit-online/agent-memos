@@ -4,6 +4,7 @@ name=memo/interface
 description=How an agent uses memo, through the command line or the Model Context Protocol.
 -- store/docs --
 topic=memo # Using memo itself
+topic=memos # Memos and the stores that hold them
 activity=self-diagnostic # Checking that the agent's setup works as its config says
 -- reading/pragmas --
 filter=topic=memo
@@ -33,7 +34,10 @@ Reading an answer:
     part of it. A line marked `matching=glob` stands for any value it
     matches. Every other line, without its comment, can be copied unchanged
     into a lookup. An attribute name without a `type=` has the type `string`.
-
+-- docs-pointer/pragmas --
+filter=topic=memo
+after=reading
+-- docs-pointer/instructions --
 memo's documentation: memo:list:doc lists its sections, memo:get:doc=VALUE
 gets one.
 -- cli/pragmas --
@@ -60,7 +64,10 @@ A lookup in an instruction is a tool call:
 
 What memo can find out about you is added to every call, so pass only what
 the lookup names.
-
+-- mcp-editing/pragmas --
+filter=topic={memo,memos} transport=mcp
+after=mcp
+-- mcp-editing/instructions --
 To change a store's memos, `show` it, then `write_memo`, `delete_memo` or
 `set_store` with the hash `show` gave. The tools edit only the stores memo
 loads; for a new store, ask the user to create its file and add it to
@@ -75,8 +82,8 @@ reach memo.
 filter=activity=self-diagnostic topic=memo transport=cli
 after=self-diagnostic
 -- self-diagnostic-cli/instructions --
-`memo check` exits 0, `memo lint` has nothing new to say about the
-configured stores, and `memo show injected` lists the injected values.
+`memo check` exits 0, `memo lint` says nothing about the configured
+stores beyond warnings the user already knows of, and `memo show injected` lists the injected values.
 -- self-diagnostic-mcp/pragmas --
 filter=activity=self-diagnostic topic=memo transport=mcp
 after=self-diagnostic

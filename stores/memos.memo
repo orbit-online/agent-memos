@@ -6,51 +6,131 @@ description=Writing, changing, auditing and cleaning up memos.
 topic=memos          # Memos and the stores that hold them
 activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts
 activity=auditing    # Checking existing work against its rules, without changing it unasked
--- writing/pragmas --
+-- writing-filters/pragmas --
 filter=activity={authoring,auditing} topic=memos
--- writing/instructions --
-Writing a memo:
-
-- Filters decide when a memo loads. Pick values from memo:list:NAME; a new
-  value is fine when none fits.
-- An instruction never lists the values of an attribute name. A memo that
-  says when to load others names the lookups: memo:list:NAME, then
-  memo:get:NAME=VALUE for the values that fit.
-- State the rule in general terms. No quoted wording and no sample replies:
-  readers match the quote and miss the general case. Notation (a command, a
-  path, a format) is fine.
-- No references to other memos. When an instruction needs another memo, the
-  same lookup has to bring it in.
-- Don't restate what the filters select on: the memo only loads where they
-  hold.
-- Keep memos terse. To change a behaviour, reword the lines that already
-  cover it, stale ones included; add a line only when none do.
-- Document every attribute name and value a store's filters use.
-- To switch a memo off without deleting it, give it the pragma
-  `state=disabled`.
-- `memo check` and `memo lint` pass before a store is saved for good.
--- writing/annotations --
+-- writing-filters/instructions --
+Filters decide when a memo loads. Pick values from memo:list:NAME; a new
+value is fine when none fits.
+-- writing-no-value-lists/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-filters
+-- writing-no-value-lists/instructions --
+An instruction never lists the values of an attribute name. A memo that
+says when to load others names the lookups: memo:list:NAME, then
+memo:get:NAME=VALUE for the values that fit.
+-- writing-general/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-no-value-lists
+-- writing-general/annotations --
 rationale=<<EOF
 Quotes and examples in a rule make readers fixate on them and miss the
 general case, while general wording covers the whole class with fewer rules.
 EOF
+-- writing-general/instructions --
+State the rule in general terms. No quoted wording and no sample replies:
+readers match the quote and miss the general case. Notation (a command, a
+path, a format) is fine.
+-- writing-no-references/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-general
+-- writing-no-references/instructions --
+No references to other memos. When an instruction needs another memo, the
+same lookup has to bring it in.
+-- writing-atomic/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-no-references
+-- writing-atomic/instructions --
+A memo holds one instruction that stands on its own: no lead-in, no context
+its filters already describe, no ties to other lines. Never grow a memo into
+a guide for a whole task. Where an instruction holds in more places, give it
+another filter (a memo loads when any one of its filters matches) instead of
+copying it or folding it into a larger memo, so each improvement to it
+reaches every place it loads.
+-- writing-terse/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-atomic
+-- writing-terse/instructions --
+Keep memos terse.
+-- writing-documented/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-terse
+-- writing-documented/instructions --
+Document every attribute name and value a store's filters use.
+-- writing-disable/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-documented
+-- writing-disable/instructions --
+To switch a memo off without deleting it, give it the pragma
+`state=disabled`.
+-- writing-checks/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-disable
+-- writing-checks/instructions --
+`memo check` and `memo lint` pass before a store is saved for good.
+-- writing-slugs/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-checks
+-- writing-slugs/instructions --
+Memo slugs start with a theme prefix that groups related memos. Reuse a
+prefix the store already has (memo's `show` tool lists its slugs), add one
+only when none fits. When a memo's theme changes, rename it and migrate its
+references (`before=`/`after=` lines).
+-- writing-store-order/pragmas --
+filter=activity=authoring topic=memos
+after=writing-slugs
+-- writing-store-order/annotations --
+rationale=<<EOF
+Stores can load through a glob in file name order, which invites naming
+files so they sort a certain way. Pragmas keep the order explicit, checked
+and independent of names.
+EOF
+-- writing-store-order/instructions --
+A store's file name says what the store holds. When a memo has to come
+before or after one in another store, say so with `before=`/`after=` and
+the other store in `store/imports`, never by naming files so they sort
+that way.
+-- writing-filter-reach/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-store-order
+-- writing-filter-reach/instructions --
+An instruction about writing memos usually holds when auditing or cleaning
+them up too. When picking its activity filter, go through the related
+activities and include every one where it applies.
 -- changing/pragmas --
 filter=activity=authoring topic=memos
-after=writing
+after=writing-filter-reach
 -- changing/instructions --
-Changing the instructions: find the memos that already cover the change and
-reword them, in their voice; write a new memo only when none do. Ask first
-only when the change is ambiguous or conflicts with an existing memo.
+Find the memos that already cover a change and reword them, in their voice,
+stale lines included; write a new memo only when none do. Ask first only
+when the change is ambiguous or conflicts with an existing memo.
+-- changing-amend/pragmas --
+filter=activity={auditing,authoring} topic=memos
+after=changing
+-- changing-amend/instructions --
+Before amending a memo, read its filters and check that the amended
+instruction still holds under each of them. Where it doesn't, split the memo
+or duplicate the instruction under narrower filters instead.
+-- changing-unasked/pragmas --
+filter=activity=authoring topic=memos
+after=changing-amend
+-- changing-unasked/instructions --
 Don't add or propose instructions the user didn't ask for, unless they
 have seen the agent get that behaviour wrong.
+-- cleanup-fresh/pragmas --
+filter=activity=auditing topic=memos
+after=writing-filter-reach
+-- cleanup-fresh/annotations --
+rationale=<<EOF
+Instructions rot: a newer model does unprompted what an old line had to
+force, and notes collect detail nobody needs.
+EOF
+-- cleanup-fresh/instructions --
+Run a cleanup of memos in a fresh session, so it isn't anchored on the
+memos it judges.
 -- cleanup/pragmas --
 filter=activity=auditing topic=memos
-after=writing
+after=cleanup-fresh
 -- cleanup/instructions --
-Cleaning up memos. Instructions rot: a newer model does unprompted what an old
-line had to force, and notes collect detail nobody needs. Run a cleanup in a
-fresh session, so it isn't anchored on the memos it judges.
-
 1. Read every memo of the stores in scope in full, and run `memo lint`.
 2. For each line: would you do this without it? Is it stale? Is it detail
    that changes no behaviour? Is it said twice, or in the wrong memo? Can
@@ -59,8 +139,8 @@ fresh session, so it isn't anchored on the memos it judges.
 3. A line that records a correction exists because a model got it wrong.
    Drop one only when you are sure you wouldn't repeat the mistake, and say
    why.
-4. Fix typos, exact duplicates and dead links right away.
+4. Fix typos without putting them up for review.
 5. Summarise the rest for review, one short line each, naming the memo, the
    change and the reason: drops, rewrites, merges and moves, corrections
-   you'd drop. End with one line listing the fixes from 4.
+   you'd drop. End with one line listing the typo fixes.
 6. Apply what the user approves, then run `memo check` and `memo lint`.
