@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	agentmemos "github.com/orbit-online/agent-memos"
 )
 
 func TestMCP(t *testing.T) {
@@ -108,6 +110,35 @@ func TestMCPInjectorEnvironment(t *testing.T) {
 	}
 }
 
+// dump gives an embedded store as memo ships it; any other name is a tool
+// error.
+func TestMCPDump(t *testing.T) {
+	ctx := context.Background()
+	st, ct := mcp.NewInMemoryTransports()
+	if _, err := NewMCP(New(nil, nil)).Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	want, _ := agentmemos.Store("core")
+	for _, c := range []struct {
+		store string
+		ok    bool
+	}{{"embed:core", true}, {"core", true}, {"embed:nope", false}, {"/etc/passwd", false}} {
+		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "dump", Arguments: map[string]any{"store": c.store}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := res.Content[0].(*mcp.TextContent).Text
+		if res.IsError == c.ok || c.ok && got != string(want) {
+			t.Errorf("dump %s: error %v, %.40q", c.store, res.IsError, got)
+		}
+	}
+}
+
 // check and lint report what the command line does, for every store or
 // one, and an edit's result carries the store's lint findings.
 func TestMCPCheckLint(t *testing.T) {
@@ -158,7 +189,11 @@ func TestMCPCheckLint(t *testing.T) {
 		t.Errorf("lint of b: %v, want only b's finding", fs)
 	}
 	w := call("write_memo", map[string]any{"store": "a", "memo": "go", "pragmas": []any{map[string]any{"key": "filter", "value": "topic=go"}}, "instructions": "Wrap errors."})
-	if count(w["warnings"], "no-filter") != 1 {
-		t.Errorf("write_memo: %v, want a's remaining no-filter finding", w)
+	// The edit adds an undocumented topic; a's no-filter was there before.
+	if ws := w["warnings"]; len(ws.([]any)) != 1 || count(ws, "undocumented: a go:") != 1 {
+		t.Errorf("write_memo: %v, want only the finding it added", w)
+	}
+	if fs := call("injected", nil); count(fs["attributes"], "transport=mcp") != 0 || len(fs["problems"].([]any)) != 0 {
+		t.Errorf("injected: %v, want no attributes from these stores and no problems", fs)
 	}
 }

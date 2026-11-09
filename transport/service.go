@@ -197,17 +197,17 @@ func (s Service) Lint(format Format) (report []byte, ok bool) {
 	return format.lines("warning", ws), len(ws) == 0
 }
 
-// Report returns the problems Check reports (lint false) or the likely
-// mistakes Lint reports (lint true), as their text lines: all of them, or
-// those of the store arg names when it isn't "" (see resolve).
-func (s Service) Report(lint bool, arg string) ([]string, error) {
+// Findings returns the problems Check reports (lint false) or the likely
+// mistakes Lint reports (lint true): all of them, or those of the store
+// arg names when it isn't "" (see resolve).
+func (s Service) Findings(lint bool, arg string) ([]store.Problem, error) {
 	s = s.Current()
-	level, ps := "warning", []store.Problem(nil)
+	var ps []store.Problem
 	if lint {
 		ps = s.Warnings()
 	} else {
 		c := s.call(nil)
-		level, ps = "error", append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
+		ps = append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
 	}
 	if arg != "" {
 		path, err := s.resolve(arg)
@@ -216,13 +216,23 @@ func (s Service) Report(lint bool, arg string) ([]string, error) {
 		}
 		ps = slices.DeleteFunc(ps, func(p store.Problem) bool { return p.Source != path && p.Store != path })
 	}
+	return ps, nil
+}
+
+// TextLines formats findings as Check (lint false) and Lint (lint true)
+// print them, a line each without its line feed.
+func TextLines(lint bool, ps []store.Problem) []string {
+	level := "error"
+	if lint {
+		level = "warning"
+	}
 	var lines []string
 	for _, l := range strings.SplitAfter(string(Text.lines(level, ps)), "\n") {
 		if l != "" {
 			lines = append(lines, strings.TrimSuffix(l, "\n"))
 		}
 	}
-	return lines, nil
+	return lines
 }
 
 // Warnings returns the likely mistakes in the stores.

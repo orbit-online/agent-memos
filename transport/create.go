@@ -35,10 +35,8 @@ var storeFile = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 // CreateStore writes a new store file named file.memo, with the store
 // name and description given, in dir, an existing directory, or next to
 // the config file when dir is "". It never writes the config, and refuses
-// when the file exists, or when the stores of the call would have problems
-// they didn't have, should they load it: the user lists the store in the
-// config unless it loads the file already, and edits change it from then
-// on.
+// when the file exists: the user lists the store in the config unless it
+// loads the file already, and edits change it from then on.
 func (s Service) CreateStore(file, name, description, dir string) (Created, error) {
 	if s.Config == "" {
 		return Created{}, errors.New("There is no config file to list the store in")
@@ -91,9 +89,6 @@ func (s Service) CreateStore(file, name, description, dir string) (Created, erro
 		}
 	}
 	path := filepath.Join(filepath.Clean(dir), file)
-	// A glob in the config matches only files that exist, so whether it
-	// loads the store shows once it's written.
-	before := s.editProblems(nil)
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if errors.Is(err, os.ErrExist) {
 		return Created{}, fmt.Errorf("%s exists; create_store never replaces a file", path)
@@ -109,17 +104,10 @@ func (s Service) CreateStore(file, name, description, dir string) (Created, erro
 	if err := f.Close(); err != nil {
 		return Created{}, fmt.Errorf("Can't write %s: %s", path, cause(err))
 	}
+	// A glob in the config matches only files that exist, so whether it
+	// loads the store shows once it's written.
 	out := Created{Path: path, Config: s.Config, Hash: Hash(src)}
 	if out.Loaded = slices.Contains(s.Current().Stores, path); out.Loaded {
-		if added := newProblems(before, s.editProblems(nil)); len(added) > 0 {
-			os.Remove(path)
-			var b strings.Builder
-			b.WriteString("The config loads the file, and the stores would have problems with it, so it isn't written:")
-			for _, p := range added {
-				b.WriteString("\n" + p.Name + ": " + p.Detail())
-			}
-			return Created{}, errors.New(b.String())
-		}
 		return out, nil
 	}
 	out.Entry = path

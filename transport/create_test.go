@@ -86,12 +86,10 @@ func TestCreateStoreDir(t *testing.T) {
 	if err != nil || !c.Loaded || c.Entry != "" || c.Path != filepath.Join(shared, "team.memo") {
 		t.Errorf("create in the glob's directory: %+v, %v; want it loaded", c, err)
 	}
-	// A second store of the same name would be a duplicate the config loads.
-	if _, err := s.CreateStore("team2", "org/team", "", shared); err == nil || !strings.Contains(err.Error(), "duplicate-store") {
-		t.Errorf("create a duplicate: %v, want a refusal", err)
-	}
-	if _, err := os.Stat(filepath.Join(shared, "team2.memo")); !os.IsNotExist(err) {
-		t.Errorf("the refused store stays: %v", err)
+	// A second store of the same name is written, and the duplicate is for
+	// the user to settle.
+	if c, err := s.CreateStore("team2", "org/team", "", shared); err != nil || !c.Loaded {
+		t.Errorf("create a duplicate: %+v, %v; want it written and loaded", c, err)
 	}
 	if c, err := s.CreateStore("x", "u/x", "", other); err != nil || c.Loaded || c.Entry != "other/x.memo" {
 		t.Errorf("create beside the glob: %+v, %v; want the entry other/x.memo", c, err)

@@ -3,9 +3,13 @@ package transport
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"runtime/debug"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	agentmemos "github.com/orbit-online/agent-memos"
 )
 
 type getInput struct {
@@ -38,6 +42,16 @@ type deleteMemoInput struct {
 	Hash  string `json:"hash,omitempty" jsonschema:"the hash show gave; the edit is refused when the file changed since"`
 }
 
+type dumpInput struct {
+	Store string `json:"store" jsonschema:"an embedded store, embed:NAME or NAME"`
+}
+
+// injected is the result of the injected tool.
+type injected struct {
+	Attributes []string `json:"attributes" jsonschema:"the attributes a get call injects here, NAME=VALUE each"`
+	Problems   []string `json:"problems" jsonschema:"the problems memo check reports, a line each; empty when there are none"`
+}
+
 type reportInput struct {
 	Store string `json:"store,omitempty" jsonschema:"a store, by its name or its path as the config or --store names it, to report only its findings; leave it out for every store of the call"`
 }
@@ -62,7 +76,7 @@ type setStoreInput struct {
 // written is the result of an edit.
 type written struct {
 	Hash     string   `json:"hash" jsonschema:"SHA-256 of the file as written, for the next edit"`
-	Warnings []string `json:"warnings,omitempty" jsonschema:"what memo lint finds in the store after the edit, a line per finding"`
+	Warnings []string `json:"warnings,omitempty" jsonschema:"what memo lint finds in the store after the edit that it didn't before, a line per finding"`
 }
 
 // report is the result of check and lint.
@@ -70,14 +84,17 @@ type report struct {
 	Findings []string `json:"findings" jsonschema:"a line per finding, as the command line prints it: LEVEL: NAME: DETAIL; empty when there are none"`
 }
 
-// afterEdit is an edit's result, with the store's lint findings once it
-// is written.
-func afterEdit(svc Service, arg, hash string, err error) (*mcp.CallToolResult, written, error) {
+// linted runs an edit of the store arg names and adds to its result the
+// lint findings in the store that the edit added, compared without their
+// lines, which an edit moves.
+func linted(svc Service, arg string, edit func() (string, error)) (*mcp.CallToolResult, written, error) {
+	before, _ := svc.Findings(true, arg)
+	h, err := edit()
 	if err != nil {
 		return nil, written{}, err
 	}
-	ws, _ := svc.Report(true, arg)
-	return nil, written{hash, ws}, nil
+	after, _ := svc.Findings(true, arg)
+	return nil, written{h, TextLines(true, newProblems(before, after))}, nil
 }
 
 func text(b []byte) *mcp.CallToolResult {
@@ -133,18 +150,40 @@ func NewMCP(svc Service) *mcp.Server {
 		Name:        "check",
 		Description: "Reports the problems of the stores and their injectors, as memo check does: what makes memo leave memos out or a store unusable.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in reportInput) (*mcp.CallToolResult, report, error) {
-		ls, err := svc.Report(false, in.Store)
-		return nil, report{append([]string{}, ls...)}, err
+		ps, err := svc.Findings(false, in.Store)
+		return nil, report{append([]string{}, TextLines(false, ps)...)}, err
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "lint",
 		Description: "Reports the likely mistakes in the stores, as memo lint does: things that load but probably don't do what the author meant.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in reportInput) (*mcp.CallToolResult, report, error) {
-		ls, err := svc.Report(true, in.Store)
-		return nil, report{append([]string{}, ls...)}, err
+		ps, err := svc.Findings(true, in.Store)
+		return nil, report{append([]string{}, TextLines(true, ps)...)}, err
+	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "injected",
+		Description: "Shows what memo adds to every get and list call here without being asked: the injected attributes, as memo show injected prints them, with the problems that keep stores from injecting.",
+	}, func(_ context.Context, req *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, injected, error) {
+		attrs, ps := mcpCall(svc, req).Injected()
+		out := injected{Attributes: []string{}, Problems: append([]string{}, TextLines(false, ps)...)}
+		for _, a := range attrs {
+			out.Attributes = append(out.Attributes, a.Name+"="+a.Value)
+		}
+		return nil, out, nil
+	})
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "dump",
+		Description: "Gives an embedded store as memo ships it, as memo dump prints it: to read it whole, or to save a copy the user lists in the config in its place, which edits can then change.",
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in dumpInput) (*mcp.CallToolResult, any, error) {
+		name := strings.TrimPrefix(in.Store, Embed)
+		src, ok := agentmemos.Store(name)
+		if !ok {
+			return nil, nil, errors.New("memo ships no store " + Embed + name)
+		}
+		return text(src), nil, nil
 	})
 	edits := "Every edit keeps the rest of the file byte for byte, is refused when the stores would have problems they didn't have, and never changes store/values/dynamic or store/bin/: no edit makes memo run something else."
-	lints := "The result lists what memo lint finds in the store after the edit."
+	lints := "The result lists what memo lint finds in the store after the edit that it didn't before."
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "show",
 		Description: "Shows a store's sections an edit may change, with its memos' slugs, or one memo: its pragmas, annotations and instructions. Items are the lines that read; comments and broken lines are left out and edits keep them. The hash is for the next edit.",
@@ -156,23 +195,24 @@ func NewMCP(svc Service) *mcp.Server {
 		Name:        "write_memo",
 		Description: "Creates or replaces a memo of a store file: its pragmas, annotations and instructions, as show gives them. Memo order decides the order of answers where pragmas don't: a new memo goes last, a replaced one keeps its place, and before_memo or after_memo moves either next to another memo. Lines that stay keep their bytes. " + edits + " " + lints,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in writeMemoInput) (*mcp.CallToolResult, written, error) {
-		h, err := svc.WriteMemo(in.Store, in.Hash, MemoEdit{Slug: in.Memo, Pragmas: in.Pragmas, Annotations: in.Annotations, Instructions: in.Instructions,
-			BeforeMemo: in.BeforeMemo, AfterMemo: in.AfterMemo})
-		return afterEdit(svc, in.Store, h, err)
+		return linted(svc, in.Store, func() (string, error) {
+			return svc.WriteMemo(in.Store, in.Hash, MemoEdit{Slug: in.Memo, Pragmas: in.Pragmas, Annotations: in.Annotations, Instructions: in.Instructions,
+				BeforeMemo: in.BeforeMemo, AfterMemo: in.AfterMemo})
+		})
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "delete_memo",
 		Description: "Removes a memo from a store file, every entry of it. " + edits + " " + lints,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in deleteMemoInput) (*mcp.CallToolResult, written, error) {
-		h, err := svc.DeleteMemo(in.Store, in.Hash, in.Memo)
-		return afterEdit(svc, in.Store, h, err)
+		return linted(svc, in.Store, func() (string, error) { return svc.DeleteMemo(in.Store, in.Hash, in.Memo) })
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "set_store",
 		Description: "Sets sections of a store file to the items given, as show gives them: a section left out stays as it is, an empty one is removed. Lines that stay keep their bytes. " + edits + " " + lints,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in setStoreInput) (*mcp.CallToolResult, written, error) {
-		h, err := svc.SetStore(in.Store, in.Hash, StoreEdit{Properties: in.Properties, Imports: in.Imports, Types: in.Types, Docs: in.Docs, Static: in.Static})
-		return afterEdit(svc, in.Store, h, err)
+		return linted(svc, in.Store, func() (string, error) {
+			return svc.SetStore(in.Store, in.Hash, StoreEdit{Properties: in.Properties, Imports: in.Imports, Types: in.Types, Docs: in.Docs, Static: in.Static})
+		})
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "create_store",
