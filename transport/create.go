@@ -110,7 +110,7 @@ func (s Service) CreateStore(file, name, description, dir string) (Created, erro
 	if out.Loaded = slices.Contains(s.Current().Stores, path); out.Loaded {
 		return out, nil
 	}
-	out.Entry = path
+	out.Entry = filepath.ToSlash(path)
 	if rel, ok := under(configDir, path); ok {
 		out.Entry = rel
 	} else if rel, ok := under(home, path); ok && home != "" {
