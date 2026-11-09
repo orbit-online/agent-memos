@@ -2576,7 +2576,7 @@ A value that the `value` rule matches is in **filter notation**.
   - a line feed is never part of a filter;
   - `=`, `!`, `<` and `>` form operators;
   - `\`, `,`, `{`, `}`, `*` and `?` have a meaning in values;
-  - `[` and `]` have no meaning yet, so a value escapes them.
+  - `[` and `]` are kept for a later version.
 
   Every other byte, control characters included, is literal.
 - An attribute name has no escapes, so it contains none of the reserved bytes
@@ -2611,6 +2611,8 @@ type has them, its order and its globs.
 
 In a call, every attribute name has exactly one type. The store model specifies
 how types are assigned ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing), [Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).
+A filter that is valid in its own store may therefore be a problem when a later
+store types its attribute name differently.
 
 A value **fits** a type when, as read ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)), it has the form the
 section of the type defines. A value in a filter that doesn't fit the type of
@@ -2703,11 +2705,13 @@ Every value fits `version`. Two `version` values are ordered in parts:
 
    When every pair of runs is equal, the component with fewer runs sorts first
    (`5` before `5a`).
-4. Two releases are compared component by component. A missing component counts
-   as `0`, so `5.5` equals `5.5.0`.
+4. Two releases are compared component by component. The shorter release is
+   compared as if it ended in `0` components, and an empty component counts as
+   `0`, so `5.5`, `5.5.0` and `5.5.` are equal.
 5. When two values have equal releases, one with a pre-release sorts first. Two
-   pre-releases are compared component by component as in 3. In a pre-release, a
-   missing component sorts first (`rc` before `rc.1`).
+   pre-releases are compared component by component as in 3. When the longer
+   pre-release starts with the components of the shorter one, the shorter one
+   sorts first (`rc` before `rc.1`).
 
 Two `version` values are equal when neither sorts before the other.
 -- spec.memo.date-and-time-types/pragmas --
@@ -2801,15 +2805,19 @@ filter=doc=spec/memo/covers
    that keep exactly one of its attributes for each attribute name. A filter
    covers a notification when it covers one of them.
 4. A single-valued notification satisfies a constraint when:
-   - `NAME=VALUE`: its attribute NAME has VALUE.
-   - `NAME!=VALUE`: it has an attribute NAME, and its value isn't VALUE.
-   - `NAME={A,B}`: its attribute NAME has one of the values in the set.
-   - `NAME!={A,B}`: it has an attribute NAME, and its value is none of the
-     values in the set.
+   - `NAME=VALUE`: the value of its attribute NAME equals VALUE or, when VALUE
+     is a glob, matches it.
+   - `NAME!=VALUE`: it has an attribute NAME, and it doesn't satisfy
+     `NAME=VALUE`.
+   - `NAME={A,B}`: it satisfies `NAME=A` or `NAME=B`.
+   - `NAME!={A,B}`: it has an attribute NAME, and it satisfies `NAME!=A` and
+     `NAME!=B`.
    - `NAME<VALUE`, `NAME<=VALUE`, `NAME>VALUE`, `NAME>=VALUE`, for ordered
      types: its attribute NAME compares so with VALUE.
 
    `NAME={A,B}` and `NAME!={A,B}` are **set constraints**.
+
+For example, `topic!=a` covers `topic=a topic=b`, since `topic=b` satisfies it.
 -- spec.memo.overlaps/pragmas --
 filter=doc=spec/memo/overlaps
 -- spec.memo.overlaps/instructions --
@@ -2822,7 +2830,7 @@ filter=doc=spec/memo/overlaps
    notification when any of its filters does.
 3. The implementation may limit the work of checking whether a filter overlaps a
    notification. A filter whose check exceeds that limit isn't listed, and the
-   answer has the problem `overlaps`.
+   answer has the problem `overlap-limit`.
 
 For example, the filter `topic=memos activity=coding` overlaps the notification
 `topic=memos`, and the filter `topic=nix activity=coding` doesn't.
@@ -2859,9 +2867,9 @@ Only text in an instruction that matches `lookup` is a lookup.
    names for N.
 4. The **listed filters** are the filters that overlap the notification whose
    attributes are the injected attributes of the call.
-5. The values a filter names for N are the values of its constraints on N,
-   whatever their operator. A set constraint names its members. A glob is listed
-   as a pattern: any value it matches can be passed.
+5. A filter names every attribute name it constrains. The values a filter
+   names for N are the values of its constraints on N, whatever their operator.
+   A set constraint names its members. A glob names itself, as a pattern.
 -- spec.memo.extensions/pragmas --
 filter=doc=spec/memo/extensions
 -- spec.memo.extensions/instructions --
@@ -2930,7 +2938,7 @@ filter=doc=spec/memo/store-properties
 | documentation | no | Documentation of attribute names and values ([Documentation](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#documentation)). |
 | static values | no | Zero or more attributes ([Value sources](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#value-sources)). |
 | injectors | no | Zero or more of the injectors `linux`, `darwin`, `windows`, `unix` and `default` ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). |
-| scripts | no | Zero or more named files an injector can run ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). |
+| scripts | no | Zero or more named programs an injector can run ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). |
 -- spec.memo.name/pragmas --
 filter=doc=spec/memo/name
 -- spec.memo.name/instructions --
@@ -2999,7 +3007,7 @@ system.
 1. An injector names its program. When the store has a script with that program
    name, the program is the script. Otherwise it is the program the operating
    system finds for that name as a command. A store has zero or more scripts,
-   each a named file.
+   each a named program.
 
    The implementation runs the program without a shell. It runs in the working
    directory of the implementation, with standard input empty.
@@ -3194,23 +3202,33 @@ by where the implementation found it.
 filter=doc=spec/memo/linting
 -- spec.memo.linting/instructions --
 Linters may check for the following cases, which are valid but likely
-unintended:
+unintended. A linter reports a case under its name. Cases a linter checks
+beyond these have names the linter defines. A case is checked against all the
+stores of the implementation, so a store can have a case alongside some stores
+and not alongside others.
 
-1. A memo with no filter, which covers no notification.
-2. A memo whose instructions make it absent ([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)).
-3. A memo reference that resolves to no memo.
-4. An attribute name or value with empty documentation.
-5. Documentation of an attribute name or value no filter uses, unless the store
-   that documents it types the attribute name ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)), and an
-   attribute name or value used by a filter that no store documents.
-6. A store whose version is older than that of a store it imports.
-7. An injector that runs on no operating system ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).
-8. A `version` value in a store, in a filter, documentation or a static value,
-   whose release components don't all start with a digit
-   ([`version`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#version)).
-9. A memo whose `before` or `after` pragma refers to itself.
-10. Documentation of a value that would be a problem as the value of an `=`
-    constraint on its attribute name ([Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types)).
+| Case | Rule |
+|---|---|
+| `no-filter` | A memo with no filter, which covers no notification. |
+| `empty` | A memo whose instructions make it absent ([Absent memos](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos)). |
+| `dangling-reference` | A memo reference that resolves to no memo. |
+| `empty-documentation` | An attribute name or value with empty documentation. |
+| `unused-documentation` | Documentation of an attribute name or value no filter uses, unless the store that documents it types the attribute name ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)). |
+| `undocumented` | An attribute name that is used by a filter but is not documented in any store. |
+| `version-mismatch` | A store whose version is older than that of a store it imports. |
+| `unused-injector` | An injector that runs on no operating system ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). |
+| `bad-version` | A `version` value in a store, in a filter, documentation or a static value, whose release components don't all start with a digit ([`version`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#version)). |
+| `circular-reference` | A memo whose `before` or `after` pragma refers to itself. |
+| `unfit-documentation` | Documentation of a value that doesn't fit the type of its attribute name, or that is a glob of a type without globs ([Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types)). |
+| `unclaimed-documentation` | Documentation of an attribute name, or of a value of it, that neither the documenting store nor a store before it claims ([Merging stores 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). Attribute names that start with `@` are exempt. |
+| `unsatisfiable` | A filter that overlaps no notification, so it covers none. A filter that constrains an attribute name that starts with `@` is exempt. |
+| `overlap-limit` | A filter whose check whether it overlaps the empty notification exceeds the limit of the implementation ([Overlaps 3](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)), so whether it covers any notification is unknown. A filter that constrains an attribute name that starts with `@` is exempt. |
+
+An encoding may define lint directives: comments that ignore cases by name. A
+linter doesn't report a case a lint directive ignores. A name in a lint
+directive that names no case, or that ignores none, is the case
+`unused-ignore`, which no lint directive ignores. An encoding may let a lint
+directive mark a name that is allowed to ignore none.
 -- spec.memo.output/pragmas --
 filter=doc=spec/memo/output
 -- spec.memo.output/instructions --
@@ -3457,8 +3475,8 @@ Only the listed filters of the memos in the result count.
    `type=TYPE` when its type isn't `string` (TYPE as in [Types](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#types)). The
    line of an attribute has the tag `matching=glob` when its value is a glob. A
    space follows the brackets when documentation follows. The rest of the
-   comment is documentation. Documentation that starts with `[` is printed with
-   a `\` before it.
+   comment is documentation. Documentation that starts with `[` or `\` is
+   printed with a `\` before it.
 5. An attribute name is listed with its documentation. An attribute is listed
    with the documentation of its value. Both are the documentation that remains
    after merging stores ([Merging stores](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)). The documentation
@@ -3534,8 +3552,8 @@ instruction for reading them. The instruction conveys:
    it.
 9. `OK` as the first line signals that there is nothing to report.
 10. In a `list` answer, ` # ` starts the comment of a line: tags in brackets,
-    then documentation. A `\` before the leading `[` of documentation is not
-    part of it. A line marked `matching=glob` represents any value it matches.
+    then documentation. A leading `\` is not part of the documentation. A line
+    marked `matching=glob` represents any value it matches.
     Every other line, without its comment, can be copied unchanged into a
     lookup. An attribute name without a `type=` has the type `string`.
 -- spec.memo.versions/pragmas --
@@ -3674,7 +3692,7 @@ v0.52.0.
 2. An entry starts at its marker line and runs to the next marker line or the
    end of the file. The lines in between are its content.
 3. Text before the first marker line is the comment of the file. An
-   implementation ignores it.
+   implementation ignores it, except for lint directives ([Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting)).
 4. A file that doesn't end in a line feed is read as if it did.
 -- spec.txtar.entry-names/pragmas --
 filter=doc=spec/txtar/entry-names
@@ -3691,8 +3709,8 @@ filter=doc=spec/txtar/entry-names
 4. An entry whose first element is `store` contains properties of the store.
    Every other entry named `SLUG/SECTION` contains properties of the memo SLUG.
 5. Every other entry is a problem unless this spec defines it.
-6. Beyond the rules of [store model, Slug](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#slug), a slug doesn't end
-   in a space (0x20) or tab (0x09).
+6. Beyond the rules of [store model, Slug](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#slug), a slug neither
+   starts nor ends with white space as in [Layout 1](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout).
 
 Entries may appear in any order.
 -- spec.txtar.syntaxes/pragmas --
@@ -3990,7 +4008,7 @@ the problem `duplicate-property` ([Key-value 4](https://github.com/orbit-online/
 
 The detail of a problem also names the entry the problem is in, if there is one.
 When no store has the name imported on line 7 of [Example](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#example), the report
-line of the problem reads:
+line of the problem can read:
 
 ```
 BROKEN: import: github.com/example/notes/go.memo store/imports:7 imports github.com/example/team/conventions.memo
@@ -4001,9 +4019,27 @@ filter=doc=spec/txtar/linting
 Besides the cases in [store model, Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting), linters may
 check for the following cases, which are valid but likely unintended:
 
-1. A blank line in a key-value section.
-2. A memo whose entries are not adjacent.
-3. A file that starts with a byte order mark (0xEF 0xBB 0xBF).
+| Case | Rule |
+|---|---|
+| `blank-line` | A blank line in a key-value section. |
+| `scattered-memo` | A memo whose entries are not adjacent. |
+| `bom` | A file that starts with a byte order mark (0xEF 0xBB 0xBF). |
+
+A **lint directive** ([store model, Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting)) is a line
+that starts with `#`, in the comment of the file or among the comment lines of
+a key-value section or `store/docs` ([Syntaxes](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#syntaxes), [`store/docs`
+1](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs)). After the `#` and optional spaces or tabs come a word from the
+table, spaces or tabs, and the names of cases separated by `,`. Spaces and tabs
+around a name are not part of it. A name followed by `?` is allowed to ignore
+none: `# lint-ignore-memo undocumented?`.
+
+| Lint directive | Where | Ignores the cases |
+|---|---|---|
+| `lint-ignore` | a key-value section or `store/docs` | on the next line of the entry that doesn't start with `#` |
+| `lint-ignore-memo` | a memo's `pragmas` or `annotations` | of the memo, on a line of one of its entries or on none |
+| `lint-ignore-file` | the comment of the file ([Layout 3](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout)) | of the file |
+
+A lint directive outside the place its row names is the case `unused-ignore`.
 -- spec.txtar.example/pragmas --
 filter=doc=spec/txtar/example
 -- spec.txtar.example/instructions --

@@ -76,7 +76,7 @@ and Show draws the instance.
 | `listing_lines.als` | Output | Listings 4: splitting a listing line into text, tags and documentation |
 | `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `store/docs` split |
 | `globs.als` | Query language | String and path globs against the examples in Types |
-| `merging.als` | Store model, Output | Merging stores 1 to 6 and its ownership sentence, Documentation 1 and 3 to 5, Linting 10, Listings 5 |
+| `merging.als` | Store model, Output | Merging stores 1 to 6 and its ownership sentence, Documentation 1 and 3 to 5, Linting (unfit-documentation), Listings 5 |
 | `value_order.als` | Query language | The order and equality of `number` and `version` as total preorders, and their examples |
 
 `lines.als` holds the marker-line and escape rules the models share. It
@@ -184,7 +184,7 @@ encoding changes.
    test the matcher, and are there for an implementation to reuse.
 11. `merging` `lastClaimantDecides`, `oneTypeEach`,
    `noRetypedMeansOneType` and `brokenIsListed` restate how the model
-   encodes Merging stores 2, 3 and 6 and Linting 10.
+   encodes Merging stores 2, 3 and 6 and Linting (unfit-documentation).
 12. `value_order` `numberOrderIsTotalPreorder` and `numberExamples`: a
    `number` value is the Int of its hundredths, so its order is Int's.
 13. `store_model` `importAliasUsable` restates `store/imports` 2.

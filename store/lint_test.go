@@ -8,7 +8,8 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Linting 6 to 10.
+// older-than-import, unused-injector, version-release, self-reference and
+// unfit-documentation (Linting).
 func TestLint(t *testing.T) {
 	a := typed("a", "v", "version")
 	a.Version = store.Version{Major: 1, Minor: 0}
@@ -42,7 +43,7 @@ func TestLint(t *testing.T) {
 	}
 }
 
-// Linting 5: documentation of a name the documenting store types isn't
+// unused-documentation (Linting): documentation of a name the documenting store types isn't
 // unused, nor is that of its values.
 func TestLintUnusedDocumentation(t *testing.T) {
 	a := typed("a", "t", "string")

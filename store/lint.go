@@ -14,11 +14,8 @@ var LintNames = []string{"no-filter", "empty", "dangling-reference", "empty-docu
 	"unclaimed-documentation", "unsatisfiable", "overlaps", "unknown-lookup"}
 
 // Lint returns likely mistakes in the loaded stores, as problems that
-// omit nothing: Linting 1 to 10, `unclaimed-documentation`
-// and three of memo's own, `unsatisfiable`
-// (a filter that overlaps no notification), `overlaps` (a filter for which
-// that can't be decided) and `unknown-lookup` (a lookup naming an
-// attribute name no loaded filter constrains).
+// omit nothing: the cases of Linting and one of memo's own, `unknown-lookup`
+// (a lookup naming an attribute name no loaded filter constrains).
 func (set *Set) Lint(env ql.Env) []Problem {
 	var out []Problem
 	warn := func(name string, s *Store, where string, loc Loc, msg string) {
@@ -117,7 +114,7 @@ func (set *Set) Lint(env ql.Env) []Problem {
 		}
 	}
 	// A store documents the names it types and their values for whoever
-	// filters on them later (Linting 5).
+	// filters on them later (unused-documentation).
 	types := func(s *Store, n string) bool {
 		return slices.ContainsFunc(s.Types, func(t Typing) bool { return t.Name == n })
 	}

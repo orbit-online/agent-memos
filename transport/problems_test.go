@@ -143,7 +143,8 @@ var probNotification = rapid.SampledFrom([]string{
 // specProblems are the problem names the spec defines (memo.md, Store
 // problems, Types `home`, Notifications 3 `injected`; txtar.md,
 // Problems), and the names the implementation adds:
-// `transport` for Transport 3, `overlaps`, `config` and `read`.
+// `transport` for Transport 3, `overlaps`
+// (Overlaps 3), `config` and `read`.
 var specProblems = []string{
 	"store", "duplicate-store", "pragmas", "property", "import", "unknown-type", "untyped", "retyped",
 	"redocumented", "injector", "refused", "cycle", "version", "home", "injected",
@@ -354,7 +355,7 @@ func TestReportLinesOrdered(t *testing.T) {
 
 // Every problem an answer reports is one `memo check` reports too, so a
 // check that passes means answers without BROKEN lines (Reports 3), the
-// `overlaps` give-up aside.
+// `overlaps` give-up of Overlaps 3 aside.
 func TestCheckReportsWhatAnswersReport(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)

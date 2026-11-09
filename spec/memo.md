@@ -149,7 +149,7 @@ A value that the `value` rule matches is in **filter notation**.
   - a line feed is never part of a filter;
   - `=`, `!`, `<` and `>` form operators;
   - `\`, `,`, `{`, `}`, `*` and `?` have a meaning in values;
-  - `[` and `]` have no meaning yet, so a value escapes them.
+  - `[` and `]` are kept for a later version.
 
   Every other byte, control characters included, is literal.
 - An attribute name has no escapes, so it contains none of the reserved bytes
@@ -400,7 +400,7 @@ For example, `topic!=a` covers `topic=a topic=b`, since `topic=b` satisfies it.
    notification when any of its filters does.
 3. The implementation may limit the work of checking whether a filter overlaps a
    notification. A filter whose check exceeds that limit isn't listed, and the
-   answer has the problem `overlaps`.
+   answer has the problem `overlap-limit`.
 
 For example, the filter `topic=memos activity=coding` overlaps the notification
 `topic=memos`, and the filter `topic=nix activity=coding` doesn't.
@@ -496,7 +496,7 @@ is valid. The rules of an encoding reject only on the same grounds.
 | documentation | no | Documentation of attribute names and values ([Documentation](#documentation)). |
 | static values | no | Zero or more attributes ([Value sources](#value-sources)). |
 | injectors | no | Zero or more of the injectors `linux`, `darwin`, `windows`, `unix` and `default` ([Injectors](#injectors)). |
-| scripts | no | Zero or more named files an injector can run ([Injectors](#injectors)). |
+| scripts | no | Zero or more named programs an injector can run ([Injectors](#injectors)). |
 
 #### Name
 
@@ -565,7 +565,7 @@ system.
 1. An injector names its program. When the store has a script with that program
    name, the program is the script. Otherwise it is the program the operating
    system finds for that name as a command. A store has zero or more scripts,
-   each a named file.
+   each a named program.
 
    The implementation runs the program without a shell. It runs in the working
    directory of the implementation, with standard input empty.
@@ -760,23 +760,33 @@ by where the implementation found it.
 ### Linting
 
 Linters may check for the following cases, which are valid but likely
-unintended:
+unintended. A linter reports a case under its name. Cases a linter checks
+beyond these have names the linter defines. A case is checked against all the
+stores of the implementation, so a store can have a case alongside some stores
+and not alongside others.
 
-1. A memo with no filter, which covers no notification.
-2. A memo whose instructions make it absent ([Absent memos](#absent-memos)).
-3. A memo reference that resolves to no memo.
-4. An attribute name or value with empty documentation.
-5. Documentation of an attribute name or value no filter uses, unless the store
-   that documents it types the attribute name ([Typing](#typing)), and an
-   attribute name or value used by a filter that no store documents.
-6. A store whose version is older than that of a store it imports.
-7. An injector that runs on no operating system ([Injectors](#injectors)).
-8. A `version` value in a store, in a filter, documentation or a static value,
-   whose release components don't all start with a digit
-   ([`version`](#version)).
-9. A memo whose `before` or `after` pragma refers to itself.
-10. Documentation of a value that would be a problem as the value of an `=`
-    constraint on its attribute name ([Types](#types)).
+| Case | Rule |
+|---|---|
+| `no-filter` | A memo with no filter, which covers no notification. |
+| `empty` | A memo whose instructions make it absent ([Absent memos](#absent-memos)). |
+| `dangling-reference` | A memo reference that resolves to no memo. |
+| `empty-documentation` | An attribute name or value with empty documentation. |
+| `unused-documentation` | Documentation of an attribute name or value no filter uses, unless the store that documents it types the attribute name ([Typing](#typing)). |
+| `undocumented` | An attribute name that is used by a filter but is not documented in any store. |
+| `version-mismatch` | A store whose version is older than that of a store it imports. |
+| `unused-injector` | An injector that runs on no operating system ([Injectors](#injectors)). |
+| `bad-version` | A `version` value in a store, in a filter, documentation or a static value, whose release components don't all start with a digit ([`version`](#version)). |
+| `circular-reference` | A memo whose `before` or `after` pragma refers to itself. |
+| `unfit-documentation` | Documentation of a value that doesn't fit the type of its attribute name, or that is a glob of a type without globs ([Types](#types)). |
+| `unclaimed-documentation` | Documentation of an attribute name, or of a value of it, that neither the documenting store nor a store before it claims ([Merging stores 1](#merging-stores)). Attribute names that start with `@` are exempt. |
+| `unsatisfiable` | A filter that overlaps no notification, so it covers none. A filter that constrains an attribute name that starts with `@` is exempt. |
+| `overlap-limit` | A filter whose check whether it overlaps the empty notification exceeds the limit of the implementation ([Overlaps 3](#overlaps)), so whether it covers any notification is unknown. A filter that constrains an attribute name that starts with `@` is exempt. |
+
+An encoding may define lint directives: comments that ignore cases by name. A
+linter doesn't report a case a lint directive ignores. A name in a lint
+directive that names no case, or that ignores none, is the case
+`unused-ignore`, which no lint directive ignores. An encoding may let a lint
+directive mark a name that is allowed to ignore none.
 
 ## Output
 

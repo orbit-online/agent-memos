@@ -179,7 +179,7 @@ func TestListingLinesCopyIntoCalls(t *testing.T) {
 			for range rapid.IntRange(1, 2).Draw(r, "filters") {
 				f := ql.Filter{Constraints: rapid.SliceOfN(gen.Constraint, 1, 2).Draw(r, "constraints")}
 				// A txtar store is UTF-8, and has no form for a carriage
-				// return.
+				// return before a line feed (Layout).
 				if g, ds := ql.ParseFilter([]byte(f.String())); len(ds) > 0 || len(ql.Check(g, ql.DefaultTypes)) > 0 ||
 					!utf8.ValidString(f.String()) || strings.Contains(f.String(), "\r") {
 					continue

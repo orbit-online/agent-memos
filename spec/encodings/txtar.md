@@ -67,7 +67,7 @@ v0.52.0.
 2. An entry starts at its marker line and runs to the next marker line or the
    end of the file. The lines in between are its content.
 3. Text before the first marker line is the comment of the file. An
-   implementation ignores it.
+   implementation ignores it, except for lint directives ([Linting](#linting)).
 4. A file that doesn't end in a line feed is read as if it did.
 
 ### Entry names
@@ -371,7 +371,7 @@ the problem `duplicate-property` ([Key-value 4](#key-value)).
 
 The detail of a problem also names the entry the problem is in, if there is one.
 When no store has the name imported on line 7 of [Example](#example), the report
-line of the problem reads:
+line of the problem can read:
 
 ```
 BROKEN: import: github.com/example/notes/go.memo store/imports:7 imports github.com/example/team/conventions.memo
@@ -382,9 +382,27 @@ BROKEN: import: github.com/example/notes/go.memo store/imports:7 imports github.
 Besides the cases in [store model, Linting](../memo.md#linting), linters may
 check for the following cases, which are valid but likely unintended:
 
-1. A blank line in a key-value section.
-2. A memo whose entries are not adjacent.
-3. A file that starts with a byte order mark (0xEF 0xBB 0xBF).
+| Case | Rule |
+|---|---|
+| `blank-line` | A blank line in a key-value section. |
+| `scattered-memo` | A memo whose entries are not adjacent. |
+| `bom` | A file that starts with a byte order mark (0xEF 0xBB 0xBF). |
+
+A **lint directive** ([store model, Linting](../memo.md#linting)) is a line
+that starts with `#`, in the comment of the file or among the comment lines of
+a key-value section or `store/docs` ([Syntaxes](#syntaxes), [`store/docs`
+1](#storedocs)). After the `#` and optional spaces or tabs come a word from the
+table, spaces or tabs, and the names of cases separated by `,`. Spaces and tabs
+around a name are not part of it. A name followed by `?` is allowed to ignore
+none: `# lint-ignore-memo undocumented?`.
+
+| Lint directive | Where | Ignores the cases |
+|---|---|---|
+| `lint-ignore` | a key-value section or `store/docs` | on the next line of the entry that doesn't start with `#` |
+| `lint-ignore-memo` | a memo's `pragmas` or `annotations` | of the memo, on a line of one of its entries or on none |
+| `lint-ignore-file` | the comment of the file ([Layout 3](#layout)) | of the file |
+
+A lint directive outside the place its row names is the case `unused-ignore`.
 
 ## Example
 

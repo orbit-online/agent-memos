@@ -1,6 +1,6 @@
 /*
- * spec/memo.md Merging stores 1 to 6, Documentation 1 to 5, Linting 10,
- * Listings 5:
+ * spec/memo.md Merging stores 1 to 6, Documentation 1 to 5, Linting
+ * (unfit-documentation), Listings 5:
  * what a call's notification, types and documentation are when several
  * stores type, inject and document the same attribute names.
  *
@@ -230,10 +230,10 @@ fact merge {
 }
 fun keptAll: set Line { so/last.kept }
 
-// Linting 10: "Documentation of a value that would be a problem as the
-// value of an `=` constraint on its attribute name (Types)" is valid,
-// only likely unintended. Types: a value that doesn't fit, or a glob of
-// a type other than `string` and `path`. The `unknown-type` row omits
+// Linting, unfit-documentation: "Documentation of a value that doesn't
+// fit the type of its attribute name, or that is a glob of a type without
+// globs (Types)" is valid, only likely unintended. Types: the types with
+// globs are `string` and `path`. The `unknown-type` row omits
 // the documentation of the values of an omitted name. Listings 5: "The
 // documentation of an attribute name that starts with `@`, and of its
 // values, is listed only through an extension that defines it".
@@ -288,7 +288,7 @@ assert sameTypeKeepsValueDocs {
 }
 check sameTypeKeepsValueDocs for 3 but 3 Line
 
-// Linting 10: broken documentation is valid, so no rule omits it: it
+// Linting, unfit-documentation: broken documentation is valid, so no rule omits it: it
 // is listed like any other, and it replaces earlier documentation.
 assert brokenIsListed {
   all l: keptAll | broken[l] and l.ln not in omittedNames + (At - Ext.defines) implies l in listedLines

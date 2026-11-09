@@ -223,7 +223,7 @@ func TestRetypeIgnoresEarlier(t *testing.T) {
 	})
 }
 
-// Linting 10: the documentation of a value that doesn't fit the type of
+// unfit-documentation (Linting): the documentation of a value that doesn't fit the type of
 // its attribute name, or of a glob of a type that has none, is kept and
 // linted, once per documentation line.
 func TestBrokenValueDocsLinted(t *testing.T) {

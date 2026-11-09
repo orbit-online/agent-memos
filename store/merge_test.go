@@ -170,7 +170,7 @@ func TestDocumentation(t *testing.T) {
 		t.Error("p keeps the documentation from before the retype")
 	}
 
-	// Linting 10: a value that isn't a valid = constraint value is kept.
+	// unfit-documentation (Linting): a value that isn't a valid = constraint value is kept.
 	a = typed("a", "priority", "number")
 	a.ValueDocs = []store.Documentation{vdoc("priority", "high", "H"), vdoc("priority", "*", "Any"), vdoc("priority", "3", "Three")}
 	set = store.Load([]*store.Store{a}, nil)

@@ -30,10 +30,10 @@ Reading an answer:
    user needs to fix, so instructions may be missing.
 9. `OK` as the first line means there is nothing to report.
 10. In a `list` answer, ` # ` starts the comment of a line: tags in brackets,
-    then documentation. A `\` before the leading `[` of documentation is not
-    part of it. A line marked `matching=glob` stands for any value it
-    matches. Every other line, without its comment, can be copied unchanged
-    into a lookup. An attribute name without a `type=` has the type `string`.
+    then documentation. A leading `\` is not part of the documentation. A
+    line marked `matching=glob` stands for any value it matches. Every other
+    line, without its comment, can be copied unchanged into a lookup. An
+    attribute name without a `type=` has the type `string`.
 -- docs-pointer/pragmas --
 filter=topic=memo
 after=reading
