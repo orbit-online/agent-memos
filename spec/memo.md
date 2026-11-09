@@ -583,11 +583,14 @@ system.
 3. The injector writes its attributes to standard output, one line each, in raw
    form ([Notifications](#notifications)). A line ending ([Store
    terminology](#store-terminology)) is not part of the attribute. A blank line
-   ([Store terminology](#store-terminology)) is skipped.
-4. A line without `=`, or with an attribute name the query language can't read
-   ([Filters](#filters), `name`), is the problem `injector`, with the line as
-   its detail. Without an extension that defines its attribute name, a line
-   whose attribute name starts with `@` is ignored and not reported.
+   ([Store terminology](#store-terminology)) is skipped. A line that starts with
+   `UNSCOPED:` and a space, followed by one or more attribute names separated by
+   single spaces, is an **unscoped line** ([Scope 1](#scope)).
+4. A line without `=` other than an unscoped line, or with an attribute name the
+   query language can't read ([Filters](#filters), `name`), is the problem
+   `injector`, with the line as its detail. Without an extension that defines
+   its attribute name, a line whose attribute name starts with `@` is ignored
+   and not reported.
 5. A line on standard error is a **problem line** when it is `NAME=PROBLEM`,
    optionally followed by a space and DETAIL. NAME is an attribute name
    ([Filters](#filters), `name`). PROBLEM is one or more bytes other than space
@@ -844,7 +847,9 @@ A scope informs the reader of what a block applies to.
 1. The scope of a memo is built from its filters that cover the notification of
    the call. Each becomes a **clause**: the constraints of the filter, written
    as in the filter, without those on attribute names whose attributes in the
-   notification are all injected.
+   notification are all injected and each come from a static value or from an
+   injector that lists the attribute name in an unscoped line ([Value
+   sources](#value-sources)).
 2. A scope is **narrower** than another, and the other **broader**, when it
    applies only where the other applies too. The formal name is
    subsumption.[^subsumption] The words narrower and broader are those of a
@@ -1096,8 +1101,9 @@ instruction for reading them. The instruction conveys:
    `>=` for ordered values.
 4. A space joins constraints that must all be satisfied. ` | ` joins clauses of
    which one must be satisfied.
-5. Values the implementation injects, and the caller doesn't pass, never appear
-   in a scope.
+5. Values the implementation injects, and the caller doesn't pass, appear in a
+   scope, unless they are static values or their injector lists them on an
+   `UNSCOPED:` line.
 6. Scopes form a tree of broader and narrower ones. The output is ordered by
    that tree, like sections and subsections, except where memos set their own
    order. Apart from that, blocks follow the order of their stores, and of their
