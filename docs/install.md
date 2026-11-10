@@ -117,3 +117,6 @@ $ memo check
 $ echo $?
 0
 ```
+
+To connect an agent, register `memo mcp` as an MCP server in it ([Connecting a
+client](mcp.md#connecting-a-client)).

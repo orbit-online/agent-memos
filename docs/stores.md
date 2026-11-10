@@ -50,15 +50,30 @@ names:
 
 | Name | Type | Example |
 |---|---|---|
-| `agent` | `string` | `agent=claude-code`, `codex`, `gemini-cli`, `opencode`, `crush`, `cline`, `roo-code`, `goose` |
-| `model` | `string` | `model=claude-opus-5-5`, when the agent makes it known |
+| `agent` | `string` | `agent=claude-code`, `claude-desktop`, `codex`, `gemini-cli`, `opencode`, `crush`, `cline`, `roo-code`, `goose` |
+| `model` | `string` | `model=claude-opus-5.5`, when the agent makes it known |
+| `model-vendor` | `string` | `model-vendor=anthropic`, `openai` or `google` |
+| `model-name` | `string` | `model-name=opus`, `gpt-sol`, `gemini-flash` |
+| `model-version` | `version` | `model-version=5.5`, `3.1-preview`, `4+20250514` |
 | `transport` | `string` | `transport=cli` or `transport=mcp` |
 | `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line, and none through MCP |
 
-The injector recognises an agent by the environment variables that the agent
-sets. It finds the model only for Claude Code on Linux, from the `--model=`
-option on the command line of Claude Code. On Windows, the injector runs in
-PowerShell.
+`agent` is the program the model runs in. It also documents `agent=claude-ai`,
+which a caller on claude.ai passes, since nothing runs there to inject it.
+
+The injector recognises an agent by the environment variables it sets, by the
+client info of an MCP call, or by the name of one of memo's ancestor processes.
+It finds the model in the `--model` option on the command line of the agent,
+and for Codex in the metadata of each MCP call.
+
+`model` is the model's API id with a dot in its version (`claude-opus-5-5`
+becomes `claude-opus-5.5`). For a model of Anthropic, OpenAI or Google the
+injector splits the id: `model-name` is the model's line without the vendor's
+name, and `model-version` its version, with a preview in the pre-release and a
+snapshot date in the build metadata. A memo for Opus 5 and later has the filter
+`model-name=opus model-version>=5`.
+
+On Windows, the injector runs in PowerShell.
 
 ## `embed:facets`
 

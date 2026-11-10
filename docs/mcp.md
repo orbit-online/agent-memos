@@ -30,6 +30,32 @@ The instructions of the server tell the agent to start with the lookup
 `memo:get:topic=memo`. They also name the lookup for
 [Setting up memo](setup.md).
 
+### Other agents
+
+Each agent registers `memo mcp` in its own config. An agent run from a
+terminal finds `memo` on `PATH`; an editor extension started from a desktop
+launcher may not have the `PATH` of your shell, so give it the full path to
+the binary.
+
+| Agent | Command or config | Config file |
+|---|---|---|
+| Codex | `codex mcp add memo -- memo mcp` | `~/.codex/config.toml` |
+| Gemini CLI | `gemini mcp add -s user memo memo mcp` | `~/.gemini/settings.json` |
+| opencode | `opencode mcp add memo -- memo mcp` | `~/.config/opencode/opencode.json` |
+| Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
+| Cline | the Claude Code entry above | `~/.cline/data/settings/cline_mcp_settings.json` |
+| Roo Code | the Claude Code entry above | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
+| Goose | `goose configure`, **Add Extension**, the command `memo mcp` | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows) |
+
+- Gemini CLI connects no MCP server in a folder it doesn't trust: run
+  `gemini trust` there.
+- Codex reads a project's `.codex/config.toml` only in a trusted project.
+- Cline and Roo Code don't give the instructions of a server to the model. Add
+  this to their custom instructions: "Before anything else, call memo's get
+  tool with the notification topic=memo and follow what it returns."
+- Most agents ask before each tool call until you allow memo's tools in their
+  settings.
+
 ## Lookups
 
 ### `get`

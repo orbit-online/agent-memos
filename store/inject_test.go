@@ -2,6 +2,8 @@ package store_test
 
 import (
 	"os"
+	"os/exec"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -180,19 +182,100 @@ func TestCoreDatetime(t *testing.T) {
 // The agent store injects the transport of the call, a shell for a call
 // from a command line, and the agent, on every operating system.
 func TestAgentTransport(t *testing.T) {
-	src, _ := agentmemos.Store("agent")
-	s, problems := txtar.Decode(src, "agent")
-	set := store.Load([]*store.Store{s}, problems)
+	set := agentStore(t)
+	t.Setenv("CLAUDE_CODE_CHILD_SESSION", "1")
 	t.Setenv("CLAUDECODE", "1")
-	t.Setenv("CLAUDE_PID", "") // no model
 	for _, c := range []struct{ transport, want string }{
 		{"cli", "memo/agent agent=claude-code,memo/agent capability.shell=true,memo/agent transport=cli"},
 		{"mcp", "memo/agent agent=claude-code,memo/agent transport=mcp"},
 	} {
-		got := attrs(set.Inject(store.Caller{Transport: c.transport}))
-		slices.Sort(got)
-		if got := strings.Join(got, ","); got != c.want || len(set.Problems) > 0 {
+		got := agentAttrs(set, store.Caller{Transport: c.transport}, "model")
+		if got != c.want || len(set.Problems) > 0 {
 			t.Errorf("%s: injected %q, want %q; problems %q", c.transport, got, c.want, details(set.Problems))
+		}
+	}
+}
+
+// Through MCP, the agent store finds the agent in the client info of a
+// call and Codex's model in its turn metadata.
+func TestAgentMCPMeta(t *testing.T) {
+	set := agentStore(t)
+	for _, c := range []struct{ meta, drop, want string }{
+		{`{"io.modelcontextprotocol/clientInfo":{"name":"Cline","version":"4.1.26"}}`, "model",
+			"memo/agent agent=cline,memo/agent transport=mcp"},
+		{`{"x-codex-turn-metadata":{"turn":3,"model":"gpt-6.1-sol"},"io.modelcontextprotocol/clientInfo":{"name":"codex-mcp-client"}}`, "",
+			"memo/agent agent=codex,memo/agent model-name=gpt-sol,memo/agent model-vendor=openai,memo/agent model-version=6.1,memo/agent model=gpt-6.1-sol,memo/agent transport=mcp"},
+	} {
+		got := agentAttrs(set, store.Caller{Transport: "mcp", MCPMeta: c.meta}, c.drop)
+		if got != c.want || len(set.Problems) > 0 {
+			t.Errorf("%s: injected %q, want %q; problems %q", c.meta, got, c.want, details(set.Problems))
+		}
+	}
+}
+
+// agentStore loads embed:agent with the markers of every agent unset.
+func agentStore(t *testing.T) *store.Set {
+	t.Helper()
+	for _, v := range []string{"CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE", "CLAUDE_PID", "CODEX_THREAD_ID", "GEMINI_CLI", "OPENCODE_SESSION_ID", "CRUSH", "CLINE_ACTIVE", "ROO_ACTIVE"} {
+		t.Setenv(v, "")
+	}
+	src, _ := agentmemos.Store("agent")
+	s, problems := txtar.Decode(src, "agent")
+	return store.Load([]*store.Store{s}, problems)
+}
+
+// agentAttrs injects for c and returns the attributes sorted, without
+// those whose name starts with drop: an ancestor of the test may be an
+// agent that names a model.
+func agentAttrs(set *store.Set, c store.Caller, drop string) string {
+	var got []string
+	for _, a := range attrs(set.Inject(c)) {
+		if drop == "" || !strings.HasPrefix(strings.TrimPrefix(a, "memo/agent "), drop) {
+			got = append(got, a)
+		}
+	}
+	slices.Sort(got)
+	return strings.Join(got, ",")
+}
+
+// The agent store's program model splits a model id into its vendor, name
+// and version, in sh and in PowerShell alike.
+func TestAgentModel(t *testing.T) {
+	src, _ := agentmemos.Store("agent")
+	s, _ := txtar.Decode(src, "agent")
+	dir := t.TempDir()
+	prog, args := filepath.Join(dir, "model"), []string{}
+	if runtime.GOOS == "windows" {
+		prog, args = "powershell", []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(dir, "model.ps1")}
+	}
+	for name, text := range s.Scripts {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct{ id, want string }{
+		{"claude-opus-5-5", "model=claude-opus-5.5,model-vendor=anthropic,model-name=opus,model-version=5.5"},
+		{"claude-opus-5-5[1m]", "model=claude-opus-5.5,model-vendor=anthropic,model-name=opus,model-version=5.5"},
+		{"claude-sonnet-4-20250514", "model=claude-sonnet-4-20250514,model-vendor=anthropic,model-name=sonnet,model-version=4+20250514"},
+		{"claude-sonnet-4-5-20250929", "model=claude-sonnet-4.5-20250929,model-vendor=anthropic,model-name=sonnet,model-version=4.5+20250929"},
+		{"claude-3-5-sonnet-20241022", "model=claude-3.5-sonnet-20241022,model-vendor=anthropic,model-name=sonnet,model-version=3.5+20241022"},
+		{"claude-3-haiku", "model=claude-3-haiku,model-vendor=anthropic,model-name=haiku,model-version=3"},
+		{"sonnet[1m]", "model-vendor=anthropic,model-name=sonnet"},
+		{"us.anthropic.claude-opus-5-5-v1:0", "model=claude-opus-5.5,model-vendor=anthropic,model-name=opus,model-version=5.5"},
+		{"anthropic/claude-haiku-5-5", "model=claude-haiku-5.5,model-vendor=anthropic,model-name=haiku,model-version=5.5"},
+		{"gpt-6.1-sol", "model=gpt-6.1-sol,model-vendor=openai,model-name=gpt-sol,model-version=6.1"},
+		{"gpt-4o-2024-08-06", "model=gpt-4o-2024-08-06,model-vendor=openai,model-name=gpt,model-version=4o+2024-08-06"},
+		{"o4-mini", "model=o4-mini,model-vendor=openai,model-name=o4-mini"},
+		{"gpt-realtime-2.1-mini", "model=gpt-realtime-2.1-mini,model-vendor=openai,model-name=gpt-realtime-mini,model-version=2.1"},
+		{"gemini-3.1-pro-preview", "model=gemini-3.1-pro-preview,model-vendor=google,model-name=gemini-pro,model-version=3.1-preview"},
+		{"gemini-2.5-flash-preview-09-2025", "model=gemini-2.5-flash-preview-09-2025,model-vendor=google,model-name=gemini-flash,model-version=2.5-preview+09-2025"},
+		{"llama-4", "model=llama-4"},
+		{"", ""},
+	} {
+		out, err := exec.Command(prog, append(args, c.id)...).Output()
+		got := strings.Join(strings.Fields(string(out)), ",")
+		if err != nil || got != c.want {
+			t.Errorf("%q: got %q, want %q (%v)", c.id, got, c.want, err)
 		}
 	}
 }

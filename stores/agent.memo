@@ -5,49 +5,274 @@ description=The AI agent making a call, its model, and how it reaches memo.
 -- store/types --
 agent=string
 model=string
+model-vendor=string
+model-name=string
+model-version=version
 transport=string
 capability.shell=boolean
 -- store/docs --
-agent                 # The AI agent making the call
-agent=claude-code     # Claude Code
-agent=codex           # OpenAI's Codex CLI
-agent=gemini-cli      # Google's Gemini CLI
-agent=opencode        # opencode
-agent=crush           # Charm's Crush
-agent=cline           # Cline, in a VS Code terminal
-agent=roo-code        # Roo Code
-agent=goose           # Block's Goose
-model                 # The model answering, as its API id, when the agent makes it known
-transport             # How the call reaches memo
-transport=cli         # From a command line
-transport=mcp         # Through the Model Context Protocol
-capability.shell      # Whether the agent can run shell commands
+agent                  # The program the model runs in and that calls memo, whichever model it runs
+agent=claude-code      # Claude Code, in a terminal, an IDE or the Code tab of Claude Desktop
+agent=claude-desktop   # The Chat tab and Cowork in Claude Desktop
+agent=claude-ai        # The claude.ai web and mobile apps
+agent=codex            # Codex CLI, by OpenAI
+agent=gemini-cli       # Gemini CLI, by Google
+agent=opencode         # opencode
+agent=crush            # Crush, by Charm
+agent=cline            # Cline
+agent=roo-code         # Roo Code
+agent=goose            # Goose, by Block
+model                  # The model answering, by its API id
+model-vendor           # Who makes the model, whichever agent runs it
+model-vendor=anthropic # Anthropic
+model-vendor=openai    # OpenAI
+model-vendor=google    # Google
+model-name             # The line the model belongs to, across versions
+model-version          # The version of the model within that line
+transport              # How the call reaches memo
+transport=cli          # From a command line
+transport=mcp          # Through the Model Context Protocol
+capability.shell       # Whether the agent can run shell commands
 -- store/values/dynamic --
 unix=agent
-windows=powershell -NoProfile -NonInteractive -Command 'transport='+$env:MEMO_TRANSPORT; if($env:MEMO_TRANSPORT -eq 'cli'){'capability.shell=true'}; foreach($p in 'CLAUDECODE=claude-code','CODEX_THREAD_ID=codex','GEMINI_CLI=gemini-cli','OPENCODE=opencode','CRUSH=crush','CLINE_ACTIVE=cline','ROO_ACTIVE=roo-code','AGENT_SESSION_ID=goose'){$v,$a=$p.Split('='); if([Environment]::GetEnvironmentVariable($v)){'agent='+$a; break}}
+windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &(Join-Path $env:MEMO_BIN agent.ps1)
 -- store/bin/agent --
 #!/bin/sh
 echo "transport=$MEMO_TRANSPORT"
 [ "$MEMO_TRANSPORT" = cli ] && echo capability.shell=true
-if [ -n "$CLAUDECODE" ]; then
-  echo agent=claude-code
+json() { printf '%s\n' "$MEMO_MCP_META" | sed -n "s#.*\"$1\":{[^}]*\"$2\":\"\\([^\"]*\\)\".*#\\1#p"; }
+# The markers the agents set for their shell commands and MCP servers. Claude
+# Code's IDE extensions also set CLAUDECODE in terminals.
+agent=''
+if [ -n "$CLAUDE_CODE_CHILD_SESSION" ] || { [ -n "$CLAUDECODE" ] && [ "$MEMO_TRANSPORT" = mcp ]; }; then
+  agent=claude-code
 elif [ -n "$CODEX_THREAD_ID" ]; then
-  echo agent=codex
+  agent=codex
 elif [ -n "$GEMINI_CLI" ]; then
-  echo agent=gemini-cli
-elif [ -n "$OPENCODE" ]; then
-  echo agent=opencode
+  agent=gemini-cli
+elif [ -n "$OPENCODE_SESSION_ID" ]; then
+  agent=opencode
 elif [ -n "$CRUSH" ]; then
-  echo agent=crush
+  agent=crush
 elif [ -n "$CLINE_ACTIVE" ]; then
-  echo agent=cline
+  agent=cline
 elif [ -n "$ROO_ACTIVE" ]; then
-  echo agent=roo-code
-elif [ -n "$AGENT_SESSION_ID" ]; then
-  echo agent=goose
+  agent=roo-code
+else
+  case $(json io.modelcontextprotocol/clientInfo name) in
+  claude-code) agent=claude-code ;;
+  codex-mcp-client) agent=codex ;;
+  opencode) agent=opencode ;;
+  crush) agent=crush ;;
+  Cline | @cline/core) agent=cline ;;
+  'Roo Code') agent=roo-code ;;
+  esac
 fi
-# Claude Code passes the model on its command line only.
-if [ -r "/proc/$CLAUDE_PID/cmdline" ]; then
-  tr '\0' '\n' <"/proc/$CLAUDE_PID/cmdline" | sed -n 's/^--model=/model=/p'
-fi
+# memo's ancestors up to the agent: the agent when nothing above names it
+# (Goose's AGENT_SESSION_ID also reaches shells it doesn't run), and the
+# model when the agent's command line names it.
+model='' pid=$PPID n=0
+while [ "$pid" -gt 1 ] && [ $n -lt 8 ]; do
+  read -r ppid comm <<EOF
+$(ps -o ppid= -o comm= -p "$pid" 2>/dev/null)
+EOF
+  [ -n "$ppid" ] || break
+  case ${comm##*/} in
+  claude) found=claude-code ;;
+  codex) found=codex ;;
+  opencode) found=opencode ;;
+  crush) found=crush ;;
+  goose | goosed) found=goose ;;
+  claude-desktop | Claude) found=claude-desktop ;;
+  *) found='' ;;
+  esac
+  [ -n "$model" ] || model=$(ps -o args= -p "$pid" 2>/dev/null | tr ' ' '\n' |
+    sed -n -e 's/^--model=//p' -e '/^--model$/{n;p;}' | head -n 1)
+  if [ -n "$found" ] || [ "$pid" = "$CLAUDE_PID" ]; then
+    [ -n "$agent" ] || agent=$found
+    break
+  fi
+  pid=$ppid n=$((n + 1))
+done
+[ -z "$agent" ] || echo "agent=$agent"
+# Codex sends the model of the turn with every tool call.
+meta=$(json x-codex-turn-metadata model)
+[ -z "$meta" ] || model=$meta
+case $agent:$model in
+gemini-cli:auto* | gemini-cli:pro | gemini-cli:flash*) model='' ;; # aliases
+esac
+[ -z "$model" ] || "$MEMO_BIN/model" "$model"
 exit 0
+-- store/bin/agent.ps1 --
+"transport=$env:MEMO_TRANSPORT"
+if ($env:MEMO_TRANSPORT -eq 'cli') { 'capability.shell=true' }
+$meta = if ($env:MEMO_MCP_META) { try { $env:MEMO_MCP_META | ConvertFrom-Json } catch { $null } }
+# The markers the agents set for their shell commands and MCP servers. Claude
+# Code's IDE extensions also set CLAUDECODE in terminals.
+$agent = ''
+if ($env:CLAUDE_CODE_CHILD_SESSION -or ($env:CLAUDECODE -and $env:MEMO_TRANSPORT -eq 'mcp')) { $agent = 'claude-code' }
+elseif ($env:CODEX_THREAD_ID) { $agent = 'codex' }
+elseif ($env:GEMINI_CLI) { $agent = 'gemini-cli' }
+elseif ($env:OPENCODE_SESSION_ID) { $agent = 'opencode' }
+elseif ($env:CRUSH) { $agent = 'crush' }
+elseif ($env:CLINE_ACTIVE) { $agent = 'cline' }
+elseif ($env:ROO_ACTIVE) { $agent = 'roo-code' }
+elseif ($meta) {
+  $agent = switch -CaseSensitive ($meta.'io.modelcontextprotocol/clientInfo'.name) {
+    'claude-code' { 'claude-code' }
+    'codex-mcp-client' { 'codex' }
+    'opencode' { 'opencode' }
+    'crush' { 'crush' }
+    { $_ -in 'Cline', '@cline/core' } { 'cline' }
+    'Roo Code' { 'roo-code' }
+  }
+}
+# memo's ancestors up to the agent: the agent when nothing above names it
+# (Goose's AGENT_SESSION_ID also reaches shells it doesn't run), and the
+# model when the agent's command line names it.
+$model = ''
+$p = Get-CimInstance Win32_Process -Filter "ProcessId=$PID"
+for ($n = 0; $p -and $n -lt 8; $n++) {
+  $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($p.ParentProcessId)"
+  if (-not $p) { break }
+  $found = switch -CaseSensitive ($p.Name -replace '\.exe$', '') {
+    'claude' { 'claude-code' }
+    'codex' { 'codex' }
+    'opencode' { 'opencode' }
+    'crush' { 'crush' }
+    { $_ -in 'goose', 'goosed' } { 'goose' }
+    'Claude' { 'claude-desktop' }
+  }
+  if (-not $model -and $p.CommandLine -match '(?:^|\s)--model[=\s]+"?([^\s"]+)') { $model = $Matches[1] }
+  if ($found -or "$($p.ProcessId)" -eq $env:CLAUDE_PID) {
+    if (-not $agent) { $agent = $found }
+    break
+  }
+}
+if ($agent) { "agent=$agent" }
+# Codex sends the model of the turn with every tool call.
+if ($meta.'x-codex-turn-metadata'.model) { $model = $meta.'x-codex-turn-metadata'.model }
+if ($agent -eq 'gemini-cli' -and $model -match '^(auto.*|pro|flash.*)$') { $model = '' } # aliases
+if ($model) { & (Join-Path $PSScriptRoot model.ps1) $model }
+-- store/bin/model --
+#!/bin/sh
+# Prints the attributes of the model id $1: model, normalised, and model-vendor,
+# model-name and model-version where the vendor's naming is known.
+id=${1%%\[*}             # Claude Code's context suffix: opus[1m]
+id=${id#*anthropic.}     # Bedrock: us.anthropic.claude-opus-5-5-v1:0
+id=${id%-v[0-9]*:[0-9]*}
+id=${id##*/}             # provider prefix: anthropic/claude-opus-5-5
+[ -n "$id" ] || exit 0
+ere() { printf '%s\n' "$id" | sed -nE "s/$1/$2/p"; }
+name='' version='' vendor=''
+case $id in
+opus | sonnet | haiku | fable | mythos)
+  echo model-vendor=anthropic
+  echo "model-name=$id"
+  exit 0
+  ;;
+claude-*)
+  vendor=anthropic
+  # claude-opus-5-5, claude-sonnet-4-20250514; legacy claude-3-5-sonnet-20241022
+  parts=$(ere '^claude-([a-z]+)-([0-9]+)(-([0-9]{1,2}))?(-([0-9]{8}))?$' '\1 \2 .\4 \6')
+  [ -n "$parts" ] || parts=$(ere '^claude-([0-9]+)(-([0-9]{1,2}))?-([a-z]+)(-([0-9]{8}))?$' '\4 \1 .\3 \6 legacy')
+  # shellcheck disable=SC2086 # split into fields
+  [ -z "$parts" ] || set -- $parts
+  if [ -n "$parts" ]; then
+    name=$1 version=$2
+    [ "$3" = . ] || version=$2$3
+    shift 3
+    date=
+    case $1 in [0-9]*) date=$1 ;; esac
+    case $* in
+    *legacy) id=claude-$version-$name ;;
+    *) id=claude-$name-$version ;;
+    esac
+    [ -z "$date" ] || id=$id-$date version=$version+$date
+  fi
+  ;;
+gpt-* | chatgpt-* | codex-* | o[0-9]*) vendor=openai ;;
+gemini-* | gemma-*) vendor=google ;;
+esac
+echo "model=$id"
+[ -n "$vendor" ] || exit 0
+echo "model-vendor=$vendor"
+if [ -z "$name" ]; then
+  # LINE[-WORD...]-VERSION[-WORD...]: a trailing date or 3-digit revision goes
+  # in the build metadata, preview and exp in the pre-release, other words in
+  # the name.
+  parts=$(ere '^([a-z][a-z0-9]*(-[a-z][a-z0-9]*)*)-([0-9][0-9a-z.]*)(-(.*))?$' '\1 \3 \5')
+  if [ -n "$parts" ]; then
+    # shellcheck disable=SC2086 # split into fields
+    set -- $parts
+    name=$1 version=$2 rest=$3 build='' pre=''
+    for d in '[0-9]{4}-[0-9]{2}-[0-9]{2}' '[0-9]{2}-[0-9]{4}' '[0-9]{2}-[0-9]{2}' '[0-9]{3}'; do
+      build=$(printf '%s\n' "$rest" | sed -nE "s/^(.*-)?($d)\$/\\2/p")
+      [ -z "$build" ] || { rest=${rest%"$build"}; break; }
+    done
+    for w in $(printf '%s\n' "$rest" | tr - ' '); do
+      case $w in
+      preview | exp | experimental) pre=$w ;;
+      *) name=$name-$w ;;
+      esac
+    done
+    version=$version${pre:+-$pre}${build:++$build}
+  else
+    name=$id
+  fi
+fi
+echo "model-name=$name"
+[ -z "$version" ] || echo "model-version=$version"
+-- store/bin/model.ps1 --
+# Prints the attributes of the model id $args[0]: model, normalised, and
+# model-vendor, model-name and model-version where the vendor's naming is known.
+$id = "$($args[0])" -replace '\[.*$', ''
+$id = $id -replace '^.*anthropic\.', '' -replace '-v\d+:\d+$', '' -replace '^.*/', ''
+if (-not $id) { exit 0 }
+$vendor = $name = $version = ''
+if ($id -cmatch '^(opus|sonnet|haiku|fable|mythos)$') {
+  'model-vendor=anthropic'
+  "model-name=$id"
+  exit 0
+}
+if ($id -clike 'claude-*') {
+  $vendor = 'anthropic'
+  if ($id -cmatch '^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-(\d{8}))?$') {
+    $name, $version, $date = $Matches[1], $Matches[2], $Matches[4]
+    if ($Matches[3]) { $version += ".$($Matches[3])" }
+    $id = "claude-$name-$version"
+  } elseif ($id -cmatch '^claude-(\d+)(?:-(\d{1,2}))?-([a-z]+)(?:-(\d{8}))?$') {
+    $name, $version, $date = $Matches[3], $Matches[1], $Matches[4]
+    if ($Matches[2]) { $version += ".$($Matches[2])" }
+    $id = "claude-$version-$name"
+  }
+  if ($date) { $id += "-$date"; $version += "+$date" }
+} elseif ($id -cmatch '^(gpt|chatgpt|codex)-|^o\d') {
+  $vendor = 'openai'
+} elseif ($id -cmatch '^(gemini|gemma)-') {
+  $vendor = 'google'
+}
+"model=$id"
+if (-not $vendor) { exit 0 }
+"model-vendor=$vendor"
+if (-not $name) {
+  # LINE[-WORD...]-VERSION[-WORD...]: a trailing date or 3-digit revision goes
+  # in the build metadata, preview and exp in the pre-release, other words in
+  # the name.
+  if ($id -cmatch '^([a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*)-(\d[0-9a-z.]*)(?:-(.*))?$') {
+    $name, $version, $rest = $Matches[1], $Matches[2], "$($Matches[3])"
+    $build = $pre = ''
+    if ($rest -cmatch '^(?:(.*?)-)??(\d{4}-\d{2}-\d{2}|\d{2}-\d{4}|\d{2}-\d{2}|\d{3})$') {
+      $rest, $build = "$($Matches[1])", $Matches[2]
+    }
+    foreach ($w in $rest -split '-' | Where-Object { $_ }) {
+      if ($w -cmatch '^(preview|exp|experimental)$') { $pre = $w } else { $name += "-$w" }
+    }
+    if ($pre) { $version += "-$pre" }
+    if ($build) { $version += "+$build" }
+  } else {
+    $name = $id
+  }
+}
+"model-name=$name"
+if ($version) { "model-version=$version" }
