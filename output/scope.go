@@ -90,12 +90,12 @@ func absorb(cs []Clause) Scope {
 
 // scopeOf builds a memo's scope from the filters that cover the call's
 // notification, without constraints on injected attribute names.
-func scopeOf(covering []ql.Filter, injected map[string]bool) Scope {
+func scopeOf(covering []ql.Filter, unscoped map[string]bool) Scope {
 	var cs []Clause
 	for _, f := range covering {
 		c := Clause{}
 		for _, k := range f.Constraints {
-			if !injected[k.Name] {
+			if !unscoped[k.Name] {
 				c = append(c, k)
 			}
 		}

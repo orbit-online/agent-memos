@@ -23,7 +23,8 @@ const (
 	PTransport = "transport"
 	PInjected  = "injected"
 	PHome      = "home"
-	POverlaps  = "overlaps"
+	PRelative  = "relative-path"
+	POverlaps  = "overlap-limit"
 )
 
 type answer struct {
@@ -97,6 +98,15 @@ func CallProblems(c Call) []store.Problem {
 	if home {
 		ps = append(ps, store.Problem{Name: PHome, Msg: "the home directory " + c.Env.Home + " can't expand ~"})
 	}
+	relative := c.Read.RelativePath
+	for _, s := range c.Set.Stores {
+		for _, m := range s.Memos {
+			relative = relative || slices.ContainsFunc(m.Filters, c.Env.LeadsNowhere)
+		}
+	}
+	if relative {
+		ps = append(ps, store.Problem{Name: PRelative, Msg: "a relative path leads from no store directory or above /"})
+	}
 	return ps
 }
 
@@ -138,13 +148,13 @@ func Answer(c Call) ([]Block, []byte) {
 		var covering []ql.Filter
 		for _, f := range e.Memo.Filters {
 			if c.Env.Compile(f).Covers(c.Read.Notification) {
-				covering = append(covering, f)
+				covering = append(covering, c.Env.Resolve(f))
 			}
 		}
 		if len(covering) == 0 {
 			continue
 		}
-		s := scopeOf(covering, c.Read.InjectedNames)
+		s := scopeOf(covering, c.Read.UnscopedNames)
 		text := normalize(e.Memo.Instructions)
 		if !a.transmits(text) || !a.transmits(s.String()) {
 			a.problem(PTransport, e.Store.Label()+" "+e.Memo.Slug+": can't transmit the block")
@@ -175,7 +185,7 @@ func Answer(c Call) ([]Block, []byte) {
 // listed returns the listed filters of the present memos, in store order
 // and filter order: those that overlap the notification of the call's
 // injected attributes. A filter for which that can't be decided is left
-// out, with the problem `overlaps`.
+// out, with the problem `overlap-limit`.
 func (a *answer) listed() []ql.Filter {
 	c := a.c
 	var inj []ql.Attr
@@ -193,7 +203,7 @@ func (a *answer) listed() []ql.Filter {
 				a.problem(POverlaps, e.Store.Label()+" "+e.Memo.Slug+": can't decide whether filter "+f.String()+" overlaps")
 			}
 			if ok {
-				out = append(out, f)
+				out = append(out, c.Env.Resolve(f))
 			}
 		}
 	}
@@ -213,7 +223,7 @@ func (a *answer) line(text string, tags []string, doc string) {
 		a.problem(PTransport, "can't transmit the documentation of "+text)
 		doc = ""
 	}
-	if strings.HasPrefix(doc, "[") {
+	if strings.HasPrefix(doc, "[") || strings.HasPrefix(doc, `\`) {
 		doc = `\` + doc
 	}
 	l := text

@@ -20,7 +20,7 @@ os=windows # Windows
 os=unix    # Every operating system but Windows
 -- store/values/dynamic --
 unix=core
-windows=powershell -NoProfile -NonInteractive -Command 'date='+(Get-Date -Format yyyy-MM-dd); 'time='+(Get-Date -Format 'HH\:mm\:ss'); 'datetime='+(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH\:mm\:ssZ'); 'os=windows'
+windows=powershell -NoProfile -NonInteractive -Command 'date='+(Get-Date -Format yyyy-MM-dd); 'time='+(Get-Date -Format 'HH\:mm\:ss'); 'datetime='+(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH\:mm\:ssZ'); 'os=windows'; 'UNSCOPED: os'
 -- store/bin/core --
 #!/bin/sh
 date '+date=%Y-%m-%d%ntime=%H:%M:%S'
@@ -31,3 +31,4 @@ case $(uname -s) in
   Darwin) echo os=darwin ;;
 esac
 echo os=unix
+echo 'UNSCOPED: os'

@@ -82,16 +82,17 @@ func (set *Set) Static() []ql.Injected { return set.inject(nil) }
 func (set *Set) inject(c *Caller) []ql.Injected {
 	var out []ql.Injected
 	for _, s := range set.Stores {
-		attrs := make([]ql.Attr, 0, len(s.Static))
+		attrs := make([]ql.Injected, 0, len(s.Static))
 		for _, a := range s.Static {
-			attrs = append(attrs, a.Attr)
+			attrs = append(attrs, ql.Injected{Attr: a.Attr, Unscoped: true, Dir: s.Dir, Static: true})
 		}
 		if c != nil {
 			attrs = append(attrs, set.runInjector(s, *c)...)
 		}
 		for _, a := range attrs {
 			if !set.Omitted(a.Name) {
-				out = append(out, ql.Injected{Attr: a, Store: s.Label(), Last: set.LastClaimant(a.Name) == s})
+				a.Store, a.Last = s.Label(), set.LastClaimant(a.Name) == s
+				out = append(out, a)
 			}
 		}
 	}
@@ -116,8 +117,9 @@ func injectorFor(goos string, injectors map[string]Injector) string {
 	return ""
 }
 
-// runInjector runs the injector of a store and returns its attributes.
-func (set *Set) runInjector(s *Store, c Caller) []ql.Attr {
+// runInjector runs the injector of a store and returns its attributes,
+// those it lists on an unscoped line marked.
+func (set *Set) runInjector(s *Store, c Caller) []ql.Injected {
 	name := injectorFor(runtime.GOOS, s.Injectors)
 	if name == "" {
 		return nil
@@ -144,24 +146,44 @@ func (set *Set) runInjector(s *Store, c Caller) []ql.Attr {
 		p(PInjector, name, err.Error())
 		return nil
 	}
-	var out []ql.Attr
+	var out []ql.Injected
+	unscoped := map[string]bool{}
 	for _, l := range lines(stdout) {
 		n, v, ok := strings.Cut(l, "=")
+		names, unscopedLine := unscopedNames(l)
 		switch {
 		case strings.Trim(l, " \t") == "":
+		case unscopedLine:
+			for _, n := range names {
+				unscoped[n] = true
+			}
 		case !ok || !isName(n):
 			p(PInjector, name, l)
 		case ext(n):
 		case !typed(s, n):
 			p(PUntyped, name, "injects "+n+", which the store doesn't type")
 		default:
-			out = append(out, ql.Attr{Name: n, Value: v})
+			out = append(out, ql.Injected{Attr: ql.Attr{Name: n, Value: v}})
 		}
+	}
+	for i := range out {
+		out[i].Unscoped = unscoped[out[i].Name]
 	}
 	return out
 }
 
-// run runs an injector's program, its scripts in a directory of their
+// unscopedNames reads an unscoped line: `UNSCOPED:` and a space, then one
+// or more attribute names separated by single spaces.
+func unscopedNames(l string) ([]string, bool) {
+	rest, ok := strings.CutPrefix(l, "UNSCOPED: ")
+	if !ok {
+		return nil, false
+	}
+	names := strings.Split(rest, " ")
+	return names, !slices.ContainsFunc(names, func(n string) bool { return !isName(n) })
+}
+
+// run runs an injector's program, the store's programs in a directory of their
 // own, and returns what it wrote. The error says why it failed.
 func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	bin, err := os.MkdirTemp("", "memo-bin-")
@@ -169,13 +191,13 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 		return nil, nil, err
 	}
 	defer os.RemoveAll(bin)
-	for name, text := range s.Scripts {
+	for name, text := range s.Programs {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(text), 0o755); err != nil {
 			return nil, nil, err
 		}
 	}
 	prog := argv[0]
-	if _, ok := s.Scripts[prog]; ok {
+	if _, ok := s.Programs[prog]; ok {
 		prog = filepath.Join(bin, prog)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), InjectTimeout)

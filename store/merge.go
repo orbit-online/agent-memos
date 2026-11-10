@@ -142,6 +142,7 @@ func (set *Set) checkFilters(s *Store, m *Memo) {
 	var fs []ql.Filter
 	var locs []Loc
 	for i, f := range m.Filters {
+		f.Dir = s.Dir
 		loc := filterLoc(m, i)
 		if slices.ContainsFunc(f.Constraints, func(c ql.Constraint) bool { return set.Omitted(c.Name) }) {
 			continue

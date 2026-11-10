@@ -24,6 +24,13 @@ type Injected struct {
 	// name (memo.md, Merging stores 2): only then is the attribute part
 	// of the notification.
 	Last bool
+	// Unscoped is whether it is a static value or its injector lists its
+	// name on an unscoped line (memo.md, Injectors 3).
+	Unscoped bool
+	// Static is whether it is a static value, which is in a store and may
+	// be a relative path leading from Dir, the store directory.
+	Static bool
+	Dir    string
 }
 
 // Notification is a set of attributes, kept in the order first given.
@@ -95,9 +102,13 @@ type Call struct {
 	Malformed    []Malformed // malformed explicit attributes, in order, once each
 	Injected     []Injected  // malformed injected attributes
 	Home         bool        // the `home` problem
+	RelativePath bool        // the `relative-path` problem
 	// InjectedNames are the attribute names whose attributes in the
 	// notification are all injected.
 	InjectedNames map[string]bool
+	// UnscopedNames are those of InjectedNames whose attributes are all
+	// unscoped, so a scope leaves their constraints out (Scope 1).
+	UnscopedNames map[string]bool
 }
 
 // Read reads the written notification of a call and merges the injected
@@ -106,7 +117,8 @@ type Call struct {
 // out without a report, since the problem `unknown-type` gives the
 // cause; one that is malformed by transport or syntax still is.
 func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool) Call {
-	call := Call{InjectedNames: map[string]bool{}}
+	call := Call{InjectedNames: map[string]bool{}, UnscopedNames: map[string]bool{}}
+	scoped := map[string]bool{}
 	var explicit []Attr
 	replaced := map[string]bool{}
 	seen := map[string]bool{}
@@ -138,6 +150,13 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 			continue
 		}
 		v, ok := e.typed(a.Name, a.Value, &call.Home)
+		if !ok && a.Static && e.TypeOf(a.Name) == Path && IsRelativePathForm(a.Value) {
+			// A relative static value leads from its store directory; one
+			// that leads nowhere stays and satisfies no constraint.
+			if v, ok = ResolvePath(a.Dir, a.Value); !ok {
+				v, ok, call.RelativePath = a.Value, true, true
+			}
+		}
 		if !ok {
 			call.Injected = append(call.Injected, a)
 			continue
@@ -145,7 +164,11 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		if a.Last && !replaced[a.Name] {
 			call.Notification.add(Attr{a.Name, v})
 			call.InjectedNames[a.Name] = true
+			scoped[a.Name] = scoped[a.Name] || !a.Unscoped
 		}
+	}
+	for name := range call.InjectedNames {
+		call.UnscopedNames[name] = !scoped[name]
 	}
 	for _, a := range explicit {
 		call.Notification.add(a)

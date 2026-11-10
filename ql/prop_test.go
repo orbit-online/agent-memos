@@ -451,13 +451,19 @@ func versionParts(v string) (rel, pre [][]string, hasPre bool) {
 	if hasPre {
 		pre = comps(p)
 	}
-	return comps(v), pre, hasPre
+	rel = comps(v)
+	for i, c := range rel {
+		if len(c) == 0 {
+			rel[i] = []string{"d"} // an empty release component counts as 0
+		}
+	}
+	return rel, pre, hasPre
 }
 
 // models/value_order.als versionEqualityIsPartwise: two version values
 // are equal, neither sorting before the other, exactly when their
-// releases are equal component by component, a missing component
-// counting as 0, and both have no pre-release or equal ones.
+// releases are equal component by component, a missing or empty
+// component counting as 0, and both have no pre-release or equal ones.
 func TestVersionEqualityIsPartwise(t *testing.T) {
 	zero := []string{"d"}
 	rapid.Check(t, func(r *rapid.T) {

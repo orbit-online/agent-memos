@@ -22,7 +22,7 @@ import (
 
 // Edits change the store files of a call, never an embedded store and
 // never a new file. An edit may change anything in a store but its
-// injectors and scripts (store/values/dynamic, store/bin/NAME), since
+// injectors and programs (store/values/dynamic, store/bin/NAME), since
 // memo runs those: an agent that may edit memos can't make memo run
 // code. Every edit goes through the txtar setters, which write text so
 // that it forges no structure and keep every other byte of the file; it
@@ -60,7 +60,7 @@ type Shown struct {
 	Docs       []DocItem `json:"docs,omitempty"`
 	Static     []Item    `json:"static,omitempty"`
 	Memos      []string  `json:"memos,omitempty" jsonschema:"the slugs of the store's memos, in memo order"`
-	Locked     []string  `json:"locked,omitempty" jsonschema:"entries no edit changes: the injectors and scripts"`
+	Locked     []string  `json:"locked,omitempty" jsonschema:"entries no edit changes: the injectors and programs"`
 
 	Memo         string `json:"memo,omitempty" jsonschema:"the slug of the memo shown"`
 	Pragmas      []Item `json:"pragmas,omitempty"`

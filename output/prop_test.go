@@ -109,7 +109,7 @@ func TestOrderRespectsPragmas(t *testing.T) {
 		for i := range n {
 			fmt.Fprintf(&b, "-- m%d/pragmas --\n%s\n-- m%d/instructions --\nM%d\n", i, strings.Join(lines[i], "\n"), i, i)
 		}
-		out := answerLookup(load([]string{b.String()}, env), env, "memo:get:"+everyShortValue, nil)
+		out := answerLookup(load([]string{b.String()}, env), env, "memo:get:"+everyShortValue, nil, nil)
 		pos := map[int]int{}
 		for i := range n {
 			c := strings.Count(out, fmt.Sprintf("\nM%d\n", i))
@@ -189,14 +189,14 @@ func TestListingLinesCopyIntoCalls(t *testing.T) {
 			fmt.Fprintf(&b, "-- m%d/instructions --\nx\n", i)
 		}
 		set := load([]string{b.String()}, env)
-		names := strings.Split(strings.TrimSuffix(answerLookup(set, env, "memo:list", nil), "\n"), "\n")
+		names := strings.Split(strings.TrimSuffix(answerLookup(set, env, "memo:list", nil, nil), "\n"), "\n")
 		if names[0] != "OK" {
 			r.Fatalf("report lines in %q", names)
 		}
 		for _, nl := range names[min(2, len(names)):] {
 			name := listedText(nl)
 			// OK, an empty line, N's line, then its values.
-			lines := strings.Split(strings.TrimSuffix(answerLookup(set, env, "memo:list:"+name, nil), "\n"), "\n")
+			lines := strings.Split(strings.TrimSuffix(answerLookup(set, env, "memo:list:"+name, nil, nil), "\n"), "\n")
 			if lines[0] != "OK" {
 				r.Fatalf("report lines in %q", lines)
 			}
@@ -484,7 +484,7 @@ func TestListingCommentSplit(t *testing.T) {
 				r.Fatalf("%q: tags %v, want %v", l, got, tags)
 			}
 			doc := docs[text]
-			if strings.HasPrefix(doc, "[") {
+			if strings.HasPrefix(doc, "[") || strings.HasPrefix(doc, `\`) {
 				doc = `\` + doc
 			}
 			if tags {

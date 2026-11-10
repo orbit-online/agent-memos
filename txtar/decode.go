@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -17,7 +18,7 @@ const (
 )
 
 // storeSections are the sections whose first element is `store`, besides
-// the scripts `store/bin/NAME`.
+// the programs `store/bin/NAME`.
 var storeSections = map[string]bool{
 	"store/properties": true, "store/imports": true, "store/types": true, "store/docs": true,
 	"store/values/static": true, "store/values/dynamic": true,
@@ -89,11 +90,11 @@ func (d *decoder) decode(src []byte) *store.Store {
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(entries)) {
-		if script, ok := strings.CutPrefix(name, "store/bin/"); ok {
-			if d.s.Scripts == nil {
-				d.s.Scripts = map[string]string{}
+		if prog, ok := strings.CutPrefix(name, "store/bin/"); ok {
+			if d.s.Programs == nil {
+				d.s.Programs = map[string]string{}
 			}
-			d.s.Scripts[script] = FreeForm(entries[name].Content) + "\n"
+			d.s.Programs[prog] = FreeForm(entries[name].Content) + "\n"
 		}
 	}
 	d.memos(entries)
@@ -112,7 +113,7 @@ func reserved(name string) bool {
 }
 
 // entries checks entry names and returns the entries that name sections
-// or scripts, by name, the last of each name. It records memo order in
+// or programs, by name, the last of each name. It records memo order in
 // d.order.
 func (d *decoder) entries(f File) map[string]*Entry {
 	byName := map[string]*Entry{}
@@ -144,8 +145,8 @@ func (d *decoder) entries(f File) map[string]*Entry {
 			d.problem(PEntry, n, e.Line, "names no store section")
 			continue
 		case len(els) == 2 && memoSections[els[1]]:
-			if strings.HasSuffix(els[0], " ") || strings.HasSuffix(els[0], "\t") || strings.Contains(els[0], "\r") {
-				d.problem(PEntry, n, e.Line, "slug ends in white space or contains a carriage return")
+			if strings.TrimFunc(els[0], unicode.IsSpace) != els[0] || strings.Contains(els[0], "\r") {
+				d.problem(PEntry, n, e.Line, "slug starts or ends with white space or contains a carriage return")
 				continue
 			}
 		default:

@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,7 +25,7 @@ func script(t *testing.T, sh string, types ...string) *store.Store {
 	}
 	s := typed("s", types...)
 	s.Injectors = map[string]store.Injector{"default": {Argv: []string{"x", "arg 1"}, Loc: store.Loc{Line: 3}}}
-	s.Scripts = map[string]string{"x": "#!/bin/sh\n" + sh + "\n"}
+	s.Programs = map[string]string{"x": "#!/bin/sh\n" + sh + "\n"}
 	return s
 }
 
@@ -42,6 +43,29 @@ func details(ps []store.Problem) []string {
 		out = append(out, p.Name+": "+p.Detail())
 	}
 	return out
+}
+
+// An unscoped line marks the names it lists, wherever it is in the
+// output; one not of its form is the problem injector. Static values are
+// unscoped too.
+func TestInjectUnscoped(t *testing.T) {
+	s := script(t, `printf 'a=1\nUNSCOPED: a c\nb=2\nUNSCOPED:  b\nUNSCOPED: b!\nUNSCOPED:\n'`, "a", "string", "b", "string", "c", "string")
+	s.Static = []store.Static{{Attr: ql.Attr{Name: "c", Value: "3"}}}
+	set := store.Load([]*store.Store{s}, nil)
+	var got []string
+	for _, a := range set.Inject(store.Caller{}) {
+		got = append(got, fmt.Sprintf("%s %t", a.Raw(), a.Unscoped))
+	}
+	if want := []string{"c=3 true", "a=1 true", "b=2 false"}; !slices.Equal(got, want) {
+		t.Errorf("injected %q, want %q", got, want)
+	}
+	if got, want := details(set.Problems), []string{
+		"injector: s default:3: UNSCOPED:  b",
+		"injector: s default:3: UNSCOPED: b!",
+		"injector: s default:3: UNSCOPED:",
+	}; !slices.Equal(got, want) {
+		t.Errorf("problems %q, want %q", got, want)
+	}
 }
 
 func TestInjectStdout(t *testing.T) {
@@ -248,7 +272,7 @@ func TestAgentModel(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		prog, args = "powershell", []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(dir, "model.ps1")}
 	}
-	for name, text := range s.Scripts {
+	for name, text := range s.Programs {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o755); err != nil {
 			t.Fatal(err)
 		}

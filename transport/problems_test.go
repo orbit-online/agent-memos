@@ -143,13 +143,13 @@ var probNotification = rapid.SampledFrom([]string{
 // specProblems are the problem names the spec defines (memo.md, Store
 // problems, Types `home`, Notifications 3 `injected`; txtar.md,
 // Problems), and the names the implementation adds:
-// `transport` for Transport 3, `overlaps`
+// `transport` for Transport 3, `overlap-limit`
 // (Overlaps 3), `config` and `read`.
 var specProblems = []string{
 	"store", "duplicate-store", "pragmas", "property", "import", "unknown-type", "untyped", "retyped",
 	"redocumented", "injector", "refused", "cycle", "version", "home", "injected",
 	"utf-8", "entry", "duplicate-entry", "duplicate-property",
-	"transport", "overlaps", "config", "read",
+	"transport", "overlap-limit", "config", "read",
 }
 
 var brokenLine = regexp.MustCompile(`^BROKEN: ([^:]+): `)
@@ -355,7 +355,7 @@ func TestReportLinesOrdered(t *testing.T) {
 
 // Every problem an answer reports is one `memo check` reports too, so a
 // check that passes means answers without BROKEN lines (Reports 3), the
-// `overlaps` give-up of Overlaps 3 aside.
+// `overlap-limit` give-up of Overlaps 3 aside.
 func TestCheckReportsWhatAnswersReport(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
@@ -366,7 +366,7 @@ func TestCheckReportsWhatAnswersReport(t *testing.T) {
 		}
 		for _, l := range lines(svc.Get(nil)) {
 			p, ok := strings.CutPrefix(l, "BROKEN: ")
-			if ok && !strings.HasPrefix(p, "overlaps: ") && !checked[p] {
+			if ok && !strings.HasPrefix(p, "overlap-limit: ") && !checked[p] {
 				r.Fatalf("the answer reports %q, check doesn't:\n%s", p, report)
 			}
 		}

@@ -83,8 +83,9 @@ doc=problems/duplicate-entry # Problems > Store problems > duplicate-entry
 doc=problems/duplicate-property # Problems > Store problems > duplicate-property
 doc=problems/problems-of-a-call # Problems > Problems of a call
 doc=problems/home # Problems > Problems of a call > home
+doc=problems/relative-path # Problems > Problems of a call > relative-path
 doc=problems/injected # Problems > Problems of a call > injected
-doc=problems/overlaps # Problems > Problems of a call > overlaps
+doc=problems/overlap-limit # Problems > Problems of a call > overlap-limit
 doc=problems/problems-of-the-config # Problems > Problems of the config
 doc=problems/config # Problems > Problems of the config > config
 doc=problems/read # Problems > Problems of the config > read
@@ -93,15 +94,15 @@ doc=problems/warnings # Problems > Warnings
 doc=problems/no-filter # Problems > Warnings > no-filter
 doc=problems/empty # Problems > Warnings > empty
 doc=problems/dangling-reference # Problems > Warnings > dangling-reference
-doc=problems/self-reference # Problems > Warnings > self-reference
+doc=problems/circular-reference # Problems > Warnings > circular-reference
 doc=problems/empty-documentation # Problems > Warnings > empty-documentation
 doc=problems/unused-documentation # Problems > Warnings > unused-documentation
 doc=problems/undocumented # Problems > Warnings > undocumented
 doc=problems/unfit-documentation # Problems > Warnings > unfit-documentation
 doc=problems/unclaimed-documentation # Problems > Warnings > unclaimed-documentation
-doc=problems/older-than-import # Problems > Warnings > older-than-import
+doc=problems/version-mismatch # Problems > Warnings > version-mismatch
 doc=problems/unused-injector # Problems > Warnings > unused-injector
-doc=problems/version-release # Problems > Warnings > version-release
+doc=problems/bad-version # Problems > Warnings > bad-version
 doc=problems/unsatisfiable # Problems > Warnings > unsatisfiable
 doc=problems/unknown-lookup # Problems > Warnings > unknown-lookup
 doc=problems/blank-line # Problems > Warnings > blank-line
@@ -992,7 +993,7 @@ these rules:
 2. No edit changes an embedded store. To edit one, replace it with a copy first
    ([Embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md)). The tool `dump` gives the text of one, as
    [`memo dump`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-dump) prints it.
-3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
+3. No edit changes `store/values/dynamic` or a `store/bin/NAME` program, so an
    agent can't make `memo` run another program.
 4. An edit is refused when it adds a [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) to the stores.
 5. An edit with a `hash` is refused when the file changed since the `show` that
@@ -1018,7 +1019,7 @@ filter=doc=mcp/show
 -- mcp.show/instructions --
 The tool `show` returns the hash of the file, the store sections that an edit
 may change (`properties`, `imports`, `types`, `docs` and `static`), the slugs of
-its memos (`memos`) and the injector and script entries that no edit changes
+its memos (`memos`) and the injector and program entries that no edit changes
 (`locked`):
 
 ```json
@@ -1540,6 +1541,25 @@ filter=topic=go path=~/src/api/**
 $ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
 error: home: the home directory  can't expand ~
 ```
+-- problems.relative-path/pragmas --
+filter=doc=problems/relative-path
+-- problems.relative-path/instructions --
+A relative `path` value leads nowhere: its store wasn't found in a directory,
+as an embedded store isn't, or a `..` leads above `/`. Filters with such a
+value cover no notification, and a static value with one satisfies no
+constraint ([`path`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#path)).
+
+With this memo in `/home/u/.config/agent-memos/go.memo`:
+
+```
+\-- errors/pragmas --
+filter=topic=go path=../../../../../src/**
+```
+
+```console
+$ memo check
+error: relative-path: a relative path leads from no store directory or above /
+```
 -- problems.injected/pragmas --
 filter=doc=problems/injected
 -- problems.injected/instructions --
@@ -1560,9 +1580,9 @@ priority=high
 ```
 error: injected: example/go priority=high
 ```
--- problems.overlaps/pragmas --
-filter=doc=problems/overlaps
--- problems.overlaps/instructions --
+-- problems.overlap-limit/pragmas --
+filter=doc=problems/overlap-limit
+-- problems.overlap-limit/instructions --
 The check whether a filter overlaps the injected attributes of a call exceeded
 its limit. A `list` answer omits the values of that filter
 ([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)).
@@ -1570,7 +1590,7 @@ its limit. A `list` answer omits the values of that filter
 The detail names the memo and the filter:
 
 ```
-BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
+BROKEN: overlap-limit: example/go errors: can't decide whether filter FILTER overlaps
 ```
 -- problems.problems-of-the-config/pragmas --
 filter=doc=problems/problems-of-the-config
@@ -1625,7 +1645,7 @@ A **warning** is something in the stores that is valid but likely unintended.
 `memo lint` prints each as `warning: NAME: DETAIL`, and a `lint-ignore`
 comment ignores an intended one ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)). Most
 warnings are cases of [Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#linting) and [txtar
-Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting). [`overlaps`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#overlaps) is a
+Linting](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#linting). [`overlap-limit`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#overlap-limit) is a
 warning too, for a filter in a store. Each example shows its warning's line;
 `memo lint` can print other warnings for the same file.
 -- problems.no-filter/pragmas --
@@ -1679,9 +1699,9 @@ Write table-driven tests with t.Run.
 ```
 warning: dangling-reference: example/go tests:5: errors resolves to no memo
 ```
--- problems.self-reference/pragmas --
-filter=doc=problems/self-reference
--- problems.self-reference/instructions --
+-- problems.circular-reference/pragmas --
+filter=doc=problems/circular-reference
+-- problems.circular-reference/instructions --
 A memo's `before` or `after` pragma names the memo itself.
 
 ```
@@ -1695,7 +1715,7 @@ Write table-driven tests with t.Run.
 ```
 
 ```
-warning: self-reference: example/go tests:5: tests refers to the memo itself
+warning: circular-reference: example/go tests:5: tests refers to the memo itself
 ```
 -- problems.empty-documentation/pragmas --
 filter=doc=problems/empty-documentation
@@ -1789,9 +1809,9 @@ module # The Go module of the working directory
 ```
 warning: unclaimed-documentation: example/go store/docs:5 module: no store up to this one types module
 ```
--- problems.older-than-import/pragmas --
-filter=doc=problems/older-than-import
--- problems.older-than-import/instructions --
+-- problems.version-mismatch/pragmas --
+filter=doc=problems/version-mismatch
+-- problems.version-mismatch/instructions --
 A store's version is older than the version of a store it imports. memo
 supports only version 1.0 so far, so the versions here are made up:
 
@@ -1804,7 +1824,7 @@ team=example/team
 ```
 
 ```
-warning: older-than-import: example/go store/imports:5: version 1.0 is older than example/team's 1.1
+warning: version-mismatch: example/go store/imports:5: version 1.0 is older than example/team's 1.1
 ```
 -- problems.unused-injector/pragmas --
 filter=doc=problems/unused-injector
@@ -1831,9 +1851,9 @@ exit 0
 ```
 warning: unused-injector: example/go store/values/dynamic:9 default: windows and unix leave no operating system to default
 ```
--- problems.version-release/pragmas --
-filter=doc=problems/version-release
--- problems.version-release/instructions --
+-- problems.bad-version/pragmas --
+filter=doc=problems/bad-version
+-- problems.bad-version/instructions --
 A `version` value, in a filter, documentation or a static value, has a release
 component that doesn't start with a digit.
 
@@ -1848,7 +1868,7 @@ go=v1.22 # Go 1.22
 ```
 
 ```
-warning: version-release: example/go store/docs:7 go=v1.22: a release component of version v1.22 doesn't start with a digit
+warning: bad-version: example/go store/docs:7 go=v1.22: a release component of version v1.22 doesn't start with a digit
 ```
 -- problems.unsatisfiable/pragmas --
 filter=doc=problems/unsatisfiable
@@ -2235,7 +2255,7 @@ editor has the memo's pragmas, annotations and instructions as
 Edits are those of [MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md): memo refuses an edit that gives the stores
 problems they didn't have, or that was made on a file that changed since the
 editor opened it, and shows why. It edits store files only, never an embedded
-store, and never a store's injectors or scripts. When a store file changes
+store, and never a store's injectors or programs. When a store file changes
 while you edit, the page says so; your save will then be refused, so copy your
 text before reloading.
 -- writing-stores.writing-a-store/pragmas --
@@ -2381,7 +2401,7 @@ Run `make generate` after changing the OpenAPI spec.
 `store/types` types `module`. A store has to type every attribute name it
 injects ([`untyped`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#untyped)). `store/values/dynamic` names the
 program per operating system. The injector `unix` runs on every operating
-system but Windows. `store/bin/go-module` is a script that the injector runs. `memo` gives an
+system but Windows. `store/bin/go-module` is the program the injector runs. `memo` gives an
 injector 5 seconds (30 on Windows, where PowerShell can be slow to start the
 first time after boot) and 1 MiB of output per stream. An injector that exceeds
 either fails with the problem [`injector`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#injector).
@@ -2394,19 +2414,22 @@ $ cd ~/src/api
 $ memo get -- 'topic=go activity=coding'
 OK
 
-SCOPE: topic=go
-Run `make generate` after changing the OpenAPI spec.
-
 SCOPE: topic=go activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 
 SCOPE: topic=go activity=coding
 Write table-driven tests with t.Run.
+
+SCOPE: topic=go module=github.com/example/api
+Run `make generate` after changing the OpenAPI spec.
 ```
 
-Scopes show only the attributes the caller passes.
-[Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors) defines the environment and the output of
-an injector.
+The scope shows `module`, so the reader sees why the memo loads. An injector
+whose attribute is the same on every call of a reader, such as the operating
+system, can leave it out of scopes: it writes `UNSCOPED:` and the attribute
+names on a line of its own, `UNSCOPED: os`. Static values never appear in a
+scope. [Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors) defines the environment and the
+output of an injector.
 -- writing-stores.the-whole-store/pragmas --
 filter=doc=writing-stores/the-whole-store
 -- writing-stores.the-whole-store/instructions --

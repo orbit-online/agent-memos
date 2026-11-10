@@ -197,10 +197,10 @@ var genConstraint = rapid.Custom(func(r *rapid.T) Constraint {
 		c.Value = Value{Items: []Item{genValue(r, t, true)}}
 	}
 	return c
-}).Filter(func(c Constraint) bool { return len(Check(Filter{[]Constraint{c}}, types)) == 0 })
+}).Filter(func(c Constraint) bool { return len(Check(Filter{Constraints: []Constraint{c}}, types)) == 0 })
 
 var genFilter = rapid.Custom(func(r *rapid.T) Filter {
-	return Filter{rapid.SliceOfN(genConstraint, 1, 3).Draw(r, "constraints")}
+	return Filter{Constraints: rapid.SliceOfN(genConstraint, 1, 3).Draw(r, "constraints")}
 })
 
 // genAttr is a notification attribute with a value of its name's type.

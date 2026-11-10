@@ -140,7 +140,7 @@ Run `make generate` after changing the OpenAPI spec.
 `store/types` types `module`. A store has to type every attribute name it
 injects ([`untyped`](problems.md#untyped)). `store/values/dynamic` names the
 program per operating system. The injector `unix` runs on every operating
-system but Windows. `store/bin/go-module` is a script that the injector runs. `memo` gives an
+system but Windows. `store/bin/go-module` is the program the injector runs. `memo` gives an
 injector 5 seconds (30 on Windows, where PowerShell can be slow to start the
 first time after boot) and 1 MiB of output per stream. An injector that exceeds
 either fails with the problem [`injector`](problems.md#injector).
@@ -153,19 +153,22 @@ $ cd ~/src/api
 $ memo get -- 'topic=go activity=coding'
 OK
 
-SCOPE: topic=go
-Run `make generate` after changing the OpenAPI spec.
-
 SCOPE: topic=go activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 
 SCOPE: topic=go activity=coding
 Write table-driven tests with t.Run.
+
+SCOPE: topic=go module=github.com/example/api
+Run `make generate` after changing the OpenAPI spec.
 ```
 
-Scopes show only the attributes the caller passes.
-[Injectors](spec/memo.md#injectors) defines the environment and the output of
-an injector.
+The scope shows `module`, so the reader sees why the memo loads. An injector
+whose attribute is the same on every call of a reader, such as the operating
+system, can leave it out of scopes: it writes `UNSCOPED:` and the attribute
+names on a line of its own, `UNSCOPED: os`. Static values never appear in a
+scope. [Injectors](spec/memo.md#injectors) defines the environment and the
+output of an injector.
 
 ## The whole store
 

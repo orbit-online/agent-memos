@@ -90,6 +90,6 @@ editor has the memo's pragmas, annotations and instructions as
 Edits are those of [MCP](mcp.md): memo refuses an edit that gives the stores
 problems they didn't have, or that was made on a file that changed since the
 editor opened it, and shows why. It edits store files only, never an embedded
-store, and never a store's injectors or scripts. When a store file changes
+store, and never a store's injectors or programs. When a store file changes
 while you edit, the page says so; your save will then be refused, so copy your
 text before reloading.

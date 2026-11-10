@@ -130,7 +130,7 @@ func TestAlloyOrder(t *testing.T) {
 		for _, h := range in.Hidden {
 			memo(h, "hidden=x")
 		}
-		answer := answerLookup(load([]string{store.String()}, env), env, "memo:get:"+strings.Join(call, " "), nil)
+		answer := answerLookup(load([]string{store.String()}, env), env, "memo:get:"+strings.Join(call, " "), nil, nil)
 		var got, want []string
 		for _, l := range strings.Split(answer, "\n") {
 			if strings.HasPrefix(l, "Block") {

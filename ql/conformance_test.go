@@ -20,6 +20,7 @@ type qlCase struct {
 	Injected     []string
 	Shadowed     []string
 	Home         *string
+	Dir          string
 	Covers       *bool
 	Overlaps     *bool
 	Problem      *bool
@@ -76,7 +77,7 @@ func (c qlCase) call() Call {
 			if !ok {
 				panic("bad injected attribute " + w)
 			}
-			inj = append(inj, Injected{a, store, last})
+			inj = append(inj, Injected{Attr: a, Store: store, Last: last})
 		}
 	}
 	add("early", false, c.Shadowed)
@@ -114,6 +115,7 @@ func TestConformance(t *testing.T) {
 				if len(ds) > 0 {
 					t.Fatalf("filter has problems: %v", ds)
 				}
+				f.Dir = c.Dir
 				call := c.call()
 				m := c.env().Compile(f)
 				if got := m.Covers(call.Notification); got != *c.Covers {

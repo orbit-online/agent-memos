@@ -21,6 +21,7 @@ type cliCase struct {
 	Args   []string
 	Stdout string
 	Exit   int
+	Unix   bool // only on unix, where store directories and home are path values
 }
 
 // build builds memo and returns the binary's path.
@@ -47,6 +48,9 @@ func TestCLI(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
+			if c.Unix && runtime.GOOS == "windows" {
+				t.Skip("unix only")
+			}
 			dir := t.TempDir()
 			for name, content := range c.Files {
 				p := filepath.Join(dir, name)

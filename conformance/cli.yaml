@@ -5,7 +5,8 @@
 # home/.config/agent-memos/config.yaml. Exit codes are sysexits', as the usage
 # text lists them.
 # date and time are injected as the clock says, so cases only use dates
-# in the past.
+# in the past. A case with `unix: true` runs only on unix, where store
+# directories and the home directory are path values.
 
 - name: get prints the covering memos
   files:
@@ -61,7 +62,7 @@
   stdout: |
     OK
 
-    SCOPE: topic=x
+    SCOPE: date>=2026-10-01 topic=x
     Now.
   exit: 0
 
@@ -123,7 +124,7 @@
   stdout: |
     OK
 
-    SCOPE: general
+    SCOPE: date>=2000-01-01
     Always.
   exit: 0
 
@@ -145,7 +146,7 @@
   stdout: |
     OK
 
-    SCOPE: topic=x
+    SCOPE: date>=2000-01-01 topic=x
     Since 2000.
   exit: 0
 
@@ -506,3 +507,69 @@
   stdout: |
     team=platform
   exit: 1
+
+- name: relative paths in filters and static values lead from the directory of their store
+  files:
+    home/proj/a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- src/pragmas --
+      filter=path=src/**
+      -- src/instructions --
+      In src.
+      -- lib/pragmas --
+      filter=path=../lib/**
+      -- lib/instructions --
+      In lib.
+    home/b.memo: |
+      -- store/properties --
+      version=1.0
+      name=b.memo
+      -- store/types --
+      path=path
+      -- store/values/static --
+      path=proj/src/x
+  args: [get, --store=embed:core, --store=home/proj/a.memo, --store=home/b.memo]
+  unix: true
+  stdout: |
+    OK
+
+    SCOPE: general
+    In src.
+  exit: 0
+
+- name: a relative path that leads above the root is a problem
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- up/pragmas --
+      filter=path=../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../..
+      -- up/instructions --
+      Above the root.
+  args: [get, --store=embed:core, --store=a.memo]
+  unix: true
+  stdout: |
+    BROKEN: relative-path: a relative path leads from no store directory or above /
+  exit: 0
+
+- name: core leaves os out of scopes and keeps date in them
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- a/pragmas --
+      filter=os=unix date>=2000-01-01
+      -- a/instructions --
+      Unix since 2000.
+  args: [get, --store=embed:core, --store=a.memo]
+  unix: true
+  stdout: |
+    OK
+
+    SCOPE: date>=2000-01-01
+    Unix since 2000.
+  exit: 0

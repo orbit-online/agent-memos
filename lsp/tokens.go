@@ -35,7 +35,7 @@ const (
 	kHereBody // inside a here-document
 	kHereEnd  // the line that ends one
 	kFree     // free-form text of instructions
-	kScript   // a line of a store/bin/NAME script
+	kScript   // a line of a store/bin/NAME program
 	kDocs     // a line of store/docs, comment and blank lines included
 )
 

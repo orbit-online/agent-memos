@@ -34,8 +34,10 @@ var (
 		{"store/values/dynamic", "windows"}: "The `windows` injector.",
 	}
 	problemDocs = map[string]string{
+		"bad-version":             "A `version` value, in a filter, documentation or a static value, has a release\ncomponent that doesn't start with a digit.",
 		"blank-line":              "A blank line in a key-value section.",
 		"bom":                     "The file starts with a byte order mark.",
+		"circular-reference":      "A memo's `before` or `after` pragma names the memo itself.",
 		"config":                  "The config file can't be read or parsed, has an unknown key or a malformed glob,\nor has an entry `~` or one starting with `~/` while there is no home directory.\n`memo` loads no store ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md)).",
 		"cycle":                   "A cycle ([Pragmas 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)).",
 		"dangling-reference":      "A memo's `before` or `after` pragma names a memo that doesn't exist or is\n[absent](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos).",
@@ -50,16 +52,15 @@ var (
 		"injected":                "An injected attribute, from an injector or a static value, is malformed: it\ndoesn't fit the type of its attribute name. `memo` omits the attribute\n([Notifications](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)).",
 		"injector":                "An injector fails, writes a line to standard output that isn't an attribute, or writes text to standard error that isn't a problem line ([Injectors 4 to 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).",
 		"no-filter":               "A memo has no filter, so it covers no notification and never loads.",
-		"older-than-import":       "A store's version is older than the version of a store it imports. memo\nsupports only version 1.0 so far, so the versions here are made up:",
-		"overlaps":                "The check whether a filter overlaps the injected attributes of a call exceeded\nits limit. A `list` answer omits the values of that filter\n([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)).",
+		"overlap-limit":           "The check whether a filter overlaps the injected attributes of a call exceeded\nits limit. A `list` answer omits the values of that filter\n([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)).",
 		"pragmas":                 "A broken pragma, including a filter with a problem under the query language ([Query terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)), or a memo property this part doesn't define, other than an extension property.",
 		"property":                "A broken import, documentation, injector, program or annotation, or a type for an `@` attribute name.",
 		"read":                    "A store file can't be read, or an `embed:NAME` names no store that `memo`\nships. `memo` omits the store.",
 		"redocumented":            "Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).",
 		"refused":                 "The implementation refuses to run an injector ([Injectors 7](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).",
+		"relative-path":           "A relative `path` value leads nowhere: its store wasn't found in a directory,\nas an embedded store isn't, or a `..` leads above `/`. Filters with such a\nvalue cover no notification, and a static value with one satisfies no\nconstraint ([`path`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#path)).",
 		"retyped":                 "A store types an attribute name differently from the previous store that claims it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).",
 		"scattered-memo":          "The entries of a memo are not next to each other in the file.",
-		"self-reference":          "A memo's `before` or `after` pragma names the memo itself.",
 		"store":                   "A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extension-properties)).",
 		"unclaimed-documentation": "A store documents an attribute name, or a value of it, and neither that store\nnor any store before it types the name. Type the name in the store that\ndocuments it.",
 		"undocumented":            "A filter uses an attribute name that no loaded store documents.",
@@ -73,6 +74,6 @@ var (
 		"unused-injector":         "A store has a `default` injector beside `windows` and `unix` ones, which leave\nno operating system for it.",
 		"utf-8":                   "The file isn't UTF-8 ([Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout)).",
 		"version":                 "The version of the store is missing, isn't of the form `MAJOR.MINOR`, or is one the implementation doesn't support ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)).",
-		"version-release":         "A `version` value, in a filter, documentation or a static value, has a release\ncomponent that doesn't start with a digit.",
+		"version-mismatch":        "A store's version is older than the version of a store it imports. memo\nsupports only version 1.0 so far, so the versions here are made up:",
 	}
 )

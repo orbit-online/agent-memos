@@ -91,8 +91,8 @@ func entryAt(f File, line int) *Entry {
 
 // memoWarnings are the warnings whose Where is a memo's slug.
 var memoWarnings = map[string]bool{
-	"no-filter": true, "empty": true, "dangling-reference": true, "self-reference": true,
-	"unsatisfiable": true, "overlaps": true, "undocumented": true, "unknown-lookup": true,
+	"no-filter": true, "empty": true, "dangling-reference": true, "circular-reference": true,
+	"unsatisfiable": true, "overlap-limit": true, "undocumented": true, "unknown-lookup": true,
 }
 
 // Every location points at the construct its problem names: a line of
@@ -161,11 +161,11 @@ func TestLocationsPointAtTheirConstruct(t *testing.T) {
 				if !strings.HasPrefix(span, "`memo:") || !strings.HasSuffix(span, "`") {
 					r.Fatalf("%s: %s: %q is no lookup", p.Name, p.Detail(), span)
 				}
-			case "unsatisfiable", "overlaps", "undocumented":
+			case "unsatisfiable", "overlap-limit", "undocumented":
 				if kv.Key != "filter" || span != kv.Value {
 					r.Fatalf("%s: %s: %q isn't the filter of %q", p.Name, p.Detail(), span, text)
 				}
-			case "dangling-reference", "self-reference":
+			case "dangling-reference", "circular-reference":
 				if kv.Key != "before" && kv.Key != "after" || span != kv.Value {
 					r.Fatalf("%s: %s: %q isn't the reference of %q", p.Name, p.Detail(), span, text)
 				}

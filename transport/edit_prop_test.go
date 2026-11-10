@@ -28,7 +28,7 @@ var genEditHostile = rapid.Custom(func(r *rapid.T) string {
 // genOneLineHostile is genEditHostile on one line.
 var genOneLineHostile = rapid.Map(genEditHostile, func(s string) string { return strings.ReplaceAll(s, "\n", " ") })
 
-// genEditStore is a store with injectors and scripts, memos, comments
+// genEditStore is a store with injectors and programs, memos, comments
 // and blank lines, its entries in any order, with LF or CRLF line ends
 // and maybe without the line feed at its end.
 var genEditStore = rapid.Custom(func(r *rapid.T) string {

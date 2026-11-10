@@ -65,6 +65,9 @@ func (c Constraint) Same(o Constraint) bool {
 // Filter is a list of constraints, ANDed.
 type Filter struct {
 	Constraints []Constraint
+	// Dir is the store directory of the filter's store, that its
+	// relative path values lead from; "" when the store has none.
+	Dir string
 }
 
 func (f Filter) String() string {

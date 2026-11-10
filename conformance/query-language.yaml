@@ -15,7 +15,8 @@
 # omitted (`unknown-type`); `injected`, written attributes the last claimant
 # of their names injects, from the store `inj`; `shadowed`, written
 # attributes the store `early` injects, which isn't the last claimant;
-# `home`, the home directory (default /home/u, "" when unknown). With
+# `home`, the home directory (default /home/u, "" when unknown); `dir`,
+# the store directory of the filter (none by default). With
 # `injected_problems`, a notification case also expects the malformed
 # injected attributes ("STORE RAW"). `skip`, with a reason, skips a case
 # the implementation doesn't pass yet.
@@ -107,9 +108,24 @@
   filter: "date<{2026-01-01}"
   problem: true
 - rule: memo#path
-  name: relative path
+  name: a relative path fits in a store
   types: {path: path}
   filter: "path=src/*"
+  problem: false
+- rule: memo#path
+  name: leading dot-dot elements fit
+  types: {path: path}
+  filter: "path=../../lib"
+  problem: false
+- rule: memo#path
+  name: a dot-dot element after another element
+  types: {path: path}
+  filter: "path=src/../lib"
+  problem: true
+- rule: memo#path
+  name: a relative path with a dot element
+  types: {path: path}
+  filter: "path=./src"
   problem: true
 - rule: memo#types
   name: path with a glob has the form
@@ -225,6 +241,51 @@
   notification: "time=22:00:00.0"
   covers: true
   overlaps: true
+- rule: memo#path
+  name: a relative path leads from the store directory
+  types: {path: path}
+  dir: /home/u/proj
+  filter: "path=src/**"
+  notification: "path=/home/u/proj/src/a"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a dot-dot element leads to the parent directory
+  types: {path: path}
+  dir: /home/u/proj
+  filter: "path=../lib"
+  notification: "path=/home/u/lib"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a dot-dot element can lead to the root
+  types: {path: path}
+  dir: /home
+  filter: "path=.."
+  notification: "path=/"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a dot-dot element above the root leads nowhere, != included
+  types: {path: path}
+  dir: /home
+  filter: "path!=../../x"
+  notification: "path=/y"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: without a store directory a relative path leads nowhere
+  types: {path: path}
+  filter: "path=src"
+  notification: "path=/src"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: a relative path doesn't fit in a notification
+  types: {path: path}
+  notification: "path=src topic=a"
+  attrs: ["topic=a"]
+  malformed: ["type path: path=src"]
 - rule: memo#path
   name: tilde expands in filters
   types: {path: path}
@@ -607,10 +668,10 @@
   covers: true
   overlaps: true
 - rule: memo#path
-  name: a relative path glob is a problem
+  name: a relative path glob fits in a store
   types: {path: path}
   filter: "path=foo*"
-  problem: true
+  problem: false
 
 # Notifications
 

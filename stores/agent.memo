@@ -95,6 +95,7 @@ EOF
   pid=$ppid n=$((n + 1))
 done
 [ -z "$agent" ] || echo "agent=$agent"
+echo 'UNSCOPED: agent model model.vendor model.name model.version'
 # Codex sends the model of the turn with every tool call.
 meta=$(json x-codex-turn-metadata model)
 [ -z "$meta" ] || model=$meta
@@ -150,6 +151,7 @@ for ($n = 0; $p -and $n -lt 8; $n++) {
   }
 }
 if ($agent) { "agent=$agent" }
+'UNSCOPED: agent model model.vendor model.name model.version'
 # Codex sends the model of the turn with every tool call.
 if ($meta.'x-codex-turn-metadata'.model) { $model = $meta.'x-codex-turn-metadata'.model }
 if ($agent -eq 'gemini-cli' -and $model -match '^(auto.*|pro|flash.*)$') { $model = '' } # aliases

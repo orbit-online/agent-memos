@@ -15,7 +15,7 @@
 #              order
 #   static     "NAME=VALUE", in order
 #   dynamic    per injector name, its words
-#   scripts    per script name, its text
+#   programs   per program name, its text
 #   memos      the slugs of the memos, in store order
 #   memo       per slug: filters, before, after, disabled, rationale,
 #              instructions, ext (its extension properties, as ext)
@@ -66,7 +66,7 @@
     - "language=go # Go, the language at go.dev"
   dynamic:
     linux: [detect-model]
-  scripts:
+  programs:
     detect-model: "#!/bin/sh\ntr '\\0' '\\n' </proc/\"$CLAUDE_PID\"/cmdline | sed -n 's/^--model=/model=/p'\n"
   memos: [go-errors]
   memo:
@@ -499,6 +499,12 @@
   memos: []
   problems: ["entry a \t/instructions:4"]
 
+- rule: encodings/txtar#entry-names/6
+  name: slug ending in Unicode white space
+  store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- a\u00a0/instructions --\nx\n"
+  memos: []
+  problems: ["entry a\u00a0/instructions:4"]
+
 - rule: encodings/txtar#layout/1
   name: marker name is trimmed
   store: "-- store/properties --\nversion=1.0\nname=x.memo\n--   a/instructions  --\nx\n"
@@ -743,7 +749,7 @@
     echo a=b
 
     -- store/bin/empty --
-  scripts:
+  programs:
     a: "#!/bin/sh\n-- x --\necho a=b\n"
     empty: "\n"
   problems: []

@@ -8,7 +8,7 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// older-than-import, unused-injector, version-release, self-reference and
+// version-mismatch, unused-injector, bad-version, circular-reference and
 // unfit-documentation (Linting).
 func TestLint(t *testing.T) {
 	a := typed("a", "v", "version")
@@ -30,13 +30,13 @@ func TestLint(t *testing.T) {
 		}
 	}
 	want := []string{
-		"version-release: a v={1.x,2-rc}: a release component of version 1.x doesn't start with a digit",
+		"bad-version: a v={1.x,2-rc}: a release component of version 1.x doesn't start with a digit",
 		"unfit-documentation: a v=1*: as the value of an = constraint: glob in a version value",
-		"version-release: a v: a release component of version v1.2 doesn't start with a digit",
+		"bad-version: a v: a release component of version v1.2 doesn't start with a digit",
 		"unused-injector: a default: windows and unix leave no operating system to default",
-		"older-than-import: a: version 1.0 is older than b's 1.1",
-		"self-reference: a m: m refers to the memo itself",
-		"version-release: a m: a release component of version 5.latest+build doesn't start with a digit",
+		"version-mismatch: a: version 1.0 is older than b's 1.1",
+		"circular-reference: a m: m refers to the memo itself",
+		"bad-version: a m: a release component of version 5.latest+build doesn't start with a digit",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("warnings\n%q\nwant\n%q", got, want)

@@ -39,7 +39,7 @@ type txtarCase struct {
 	Docs      []string
 	Static    []string
 	Dynamic   map[string][]string
-	Scripts   map[string]string
+	Programs  map[string]string
 	Memos     []string
 	Memo      map[string]memoCase
 	Problems  []string
@@ -130,8 +130,8 @@ func TestConformance(t *testing.T) {
 					t.Errorf("dynamic %q, want %q", got, c.Dynamic)
 				}
 			}
-			if c.Scripts != nil && !maps.Equal(s.Scripts, c.Scripts) {
-				t.Errorf("scripts %q, want %q", s.Scripts, c.Scripts)
+			if c.Programs != nil && !maps.Equal(s.Programs, c.Programs) {
+				t.Errorf("scripts %q, want %q", s.Programs, c.Programs)
 			}
 			check("memos", strs(s.Memos, func(m *store.Memo) string { return m.Slug }), c.Memos)
 			for slug, want := range c.Memo {

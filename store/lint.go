@@ -10,8 +10,8 @@ import (
 
 // LintNames are the names of the warnings Lint returns.
 var LintNames = []string{"no-filter", "empty", "dangling-reference", "empty-documentation", "unused-documentation",
-	"undocumented", "older-than-import", "unused-injector", "version-release", "self-reference", "unfit-documentation",
-	"unclaimed-documentation", "unsatisfiable", "overlaps", "unknown-lookup"}
+	"undocumented", "version-mismatch", "unused-injector", "bad-version", "circular-reference", "unfit-documentation",
+	"unclaimed-documentation", "unsatisfiable", "overlap-limit", "unknown-lookup"}
 
 // Lint returns likely mistakes in the loaded stores, as problems that
 // omit nothing: the cases of Linting and one of memo's own, `unknown-lookup`
@@ -23,7 +23,7 @@ func (set *Set) Lint(env ql.Env) []Problem {
 	}
 	version := func(s *Store, where string, loc Loc, name, v string) {
 		if set.Types(name) == ql.Version && !releaseDigits(v) {
-			warn("version-release", s, where, loc, "a release component of version "+v+" doesn't start with a digit")
+			warn("bad-version", s, where, loc, "a release component of version "+v+" doesn't start with a digit")
 		}
 	}
 	// Documentation of a name that neither its store nor an earlier one
@@ -75,7 +75,7 @@ func (set *Set) Lint(env ql.Env) []Problem {
 		}
 		for _, im := range s.Imports {
 			if t, ok := set.byName[im.Name]; ok && (s.Version.Major < t.Version.Major || s.Version.Major == t.Version.Major && s.Version.Minor < t.Version.Minor) {
-				warn("older-than-import", s, "", im.Loc, "version "+s.Version.String()+" is older than "+im.Name+"'s "+t.Version.String())
+				warn("version-mismatch", s, "", im.Loc, "version "+s.Version.String()+" is older than "+im.Name+"'s "+t.Version.String())
 			}
 		}
 		for _, m := range s.Memos {
@@ -90,7 +90,7 @@ func (set *Set) Lint(env ql.Env) []Problem {
 				case e == nil:
 					warn("dangling-reference", s, m.Slug, r.Loc, r.String()+" resolves to no memo")
 				case e.Memo == m:
-					warn("self-reference", s, m.Slug, r.Loc, r.String()+" refers to the memo itself")
+					warn("circular-reference", s, m.Slug, r.Loc, r.String()+" refers to the memo itself")
 				}
 			}
 			for i, f := range m.Filters {
@@ -99,7 +99,7 @@ func (set *Set) Lint(env ql.Env) []Problem {
 				switch {
 				case ext:
 				case !decided:
-					warn("overlaps", s, m.Slug, filterLoc(m, i), "can't decide whether filter "+f.String()+" can be satisfied")
+					warn("overlap-limit", s, m.Slug, filterLoc(m, i), "can't decide whether filter "+f.String()+" can be satisfied")
 				case !ok:
 					warn("unsatisfiable", s, m.Slug, filterLoc(m, i), "filter "+f.String()+" can't be satisfied")
 				}

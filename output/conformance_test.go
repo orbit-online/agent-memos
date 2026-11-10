@@ -3,6 +3,7 @@ package output
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,6 +20,8 @@ type outCase struct {
 	Stores   []string
 	Lookup   string
 	Injected []string
+	Unscoped []string
+	Dir      string
 	Answer   string
 }
 
@@ -27,7 +30,7 @@ type outCase struct {
 const header = "-- store/properties --\nversion=1.0\nname=store-%d\n"
 
 // load decodes txtar stores.
-func load(files []string, env ql.Env) *store.Set {
+func load(files []string, env ql.Env, dir ...string) *store.Set {
 	var stores []*store.Store
 	var problems []store.Problem
 	for i, f := range files {
@@ -37,6 +40,9 @@ func load(files []string, env ql.Env) *store.Set {
 		s, ps := txtar.Decode([]byte(f), fmt.Sprintf("store-%d", i+1))
 		problems = append(problems, ps...)
 		if s != nil {
+			if len(dir) > 0 {
+				s.Dir = dir[0]
+			}
 			stores = append(stores, s)
 		}
 	}
@@ -44,12 +50,12 @@ func load(files []string, env ql.Env) *store.Set {
 }
 
 // answerLookup carries out a lookup's text.
-func answerLookup(set *store.Set, env ql.Env, lookup string, injected []string) string {
+func answerLookup(set *store.Set, env ql.Env, lookup string, injected, unscoped []string) string {
 	env = set.Env(env)
 	var inj []ql.Injected
 	for _, w := range injected {
 		k, v, _ := strings.Cut(w, "=")
-		inj = append(inj, ql.Injected{Attr: ql.Attr{Name: k, Value: v}, Last: true})
+		inj = append(inj, ql.Injected{Attr: ql.Attr{Name: k, Value: v}, Last: true, Unscoped: slices.Contains(unscoped, k)})
 	}
 	switch {
 	case strings.HasPrefix(lookup, "memo:get:"):
@@ -80,7 +86,7 @@ func TestConformance(t *testing.T) {
 	env := ql.NewEnv(ql.DefaultTypes, "/home/u")
 	for _, c := range cases {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {
-			got := answerLookup(load(c.Stores, env), env, c.Lookup, c.Injected)
+			got := answerLookup(load(c.Stores, env, c.Dir), env, c.Lookup, c.Injected, c.Unscoped)
 			if got != c.Answer {
 				t.Errorf("answer:\n%s\nwant:\n%s", got, c.Answer)
 			}

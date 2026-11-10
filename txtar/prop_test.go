@@ -170,7 +170,7 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 		s.Injectors[n] = store.Injector{Argv: rapid.SliceOfN(genInjWord, 1, 3).Draw(r, "argv")}
 	}
 	for range rapid.IntRange(0, 1).Draw(r, "scripts") {
-		s.Scripts = map[string]string{genSlug.Draw(r, "script"): printed(genText.Draw(r, "text")) + "\n"}
+		s.Programs = map[string]string{genSlug.Draw(r, "script"): printed(genText.Draw(r, "text")) + "\n"}
 	}
 	for _, slug := range rapid.SliceOfNDistinct(genSlug, 0, 3, rapid.ID[string]).Draw(r, "slugs") {
 		m := &store.Memo{Slug: slug, Disabled: rapid.Bool().Draw(r, "disabled")}
@@ -319,8 +319,8 @@ func canon(s *store.Store) string {
 			fmt.Fprintf(&b, "injector %s %q\n", n, inj.Argv)
 		}
 	}
-	for _, n := range slices.Sorted(maps.Keys(s.Scripts)) {
-		fmt.Fprintf(&b, "script %q %q\n", n, s.Scripts[n])
+	for _, n := range slices.Sorted(maps.Keys(s.Programs)) {
+		fmt.Fprintf(&b, "program %q %q\n", n, s.Programs[n])
 	}
 	for _, m := range s.Memos {
 		fmt.Fprintf(&b, "memo %q disabled=%v %q %q\n", m.Slug, m.Disabled, m.Rationale, m.Instructions)

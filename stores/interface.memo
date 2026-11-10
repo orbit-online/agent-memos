@@ -18,7 +18,8 @@ Reading an answer:
    ordered values.
 4. A space joins constraints that must all hold. ` | ` joins clauses of which
    one must hold.
-5. Values memo injects, and you don't pass, never appear in a scope.
+5. A scope also shows values memo injects and you don't pass, unless the
+   store that injects them leaves them out.
 6. Scopes form a tree of broader and narrower ones. The answer is ordered by
    that tree, like sections and subsections, except where memos set their own
    order. Apart from that, blocks follow the order of their stores, and of

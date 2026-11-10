@@ -3,7 +3,9 @@
 # Every case has a `rule` (see query-language.yaml), `stores` (txtar
 # files in store order), a `lookup` (the text inside the backticks:
 # `memo:get:N`, `memo:list`, `memo:list:N`), optional `injected`
-# attributes (written), and the expected `answer`, byte for byte.
+# attributes (written), optional `unscoped` names among them (from a
+# static value or an unscoped line), an optional `dir`, the store
+# directory of every store, and the expected `answer`, byte for byte.
 #
 # A store without a store/properties section gets one prepended:
 # version 1.0, named store-N.
@@ -36,6 +38,7 @@
     State each rule in general terms.
   lookup: "memo:get:activity=coding language=go topic=memos activity=authoring"
   injected: ["arch=arm64"]
+  unscoped: [arch]
   answer: |
     OK
 
@@ -54,7 +57,31 @@
     State each rule in general terms.
 
 - rule: memo#scope/1
-  name: injected attributes never appear in a scope
+  name: unscoped injected attributes don't appear in a scope
+  stores:
+  - |
+    -- a/pragmas --
+    filter=arch=arm64
+    -- a/instructions --
+    On arm64.
+    -- b/pragmas --
+    filter=arch=arm64 topic=memos
+    -- b/instructions --
+    Memos on arm64.
+  lookup: "memo:get:topic=memos"
+  injected: ["arch=arm64"]
+  unscoped: [arch]
+  answer: |
+    OK
+
+    SCOPE: general
+    On arm64.
+
+    SCOPE: topic=memos
+    Memos on arm64.
+
+- rule: memo#scope/1
+  name: other injected attributes appear in a scope
   stores:
   - |
     -- a/pragmas --
@@ -70,11 +97,30 @@
   answer: |
     OK
 
-    SCOPE: general
+    SCOPE: arch=arm64
     On arm64.
 
-    SCOPE: topic=memos
+    SCOPE: arch=arm64 topic=memos
     Memos on arm64.
+
+- rule: memo#scope/1
+  name: a relative path is written as the path it leads to
+  stores:
+  - |
+    -- store/types --
+    path=path
+    -- a/pragmas --
+    filter=path=src/** topic=x
+    -- a/instructions --
+    In src.
+  dir: /p
+  lookup: "memo:get:topic=x"
+  injected: ["path=/p/src/a"]
+  answer: |
+    OK
+
+    SCOPE: path=/p/src/** topic=x
+    In src.
 
 - rule: memo#scope/4
   name: absorption drops the narrower clause
@@ -660,6 +706,23 @@
     topic
     topic=a # \[draft] what it's about
 
+- rule: memo#listings/4
+  name: documentation starting with a backslash
+  stores:
+  - |
+    -- store/docs --
+    topic=a # \draft, what it's about
+    -- a/pragmas --
+    filter=topic=a
+    -- a/instructions --
+    x
+  lookup: "memo:list:topic"
+  answer: |
+    OK
+
+    topic
+    topic=a # \\draft, what it's about
+
 - rule: memo#lookups/4
   name: listed filters exclude what injected attributes rule out
   stores:
@@ -772,7 +835,7 @@
   answer: |
     OK
 
-    SCOPE: general
+    SCOPE: a!=x
     x
 
 - rule: memo#listings/2

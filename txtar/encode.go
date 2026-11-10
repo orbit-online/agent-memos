@@ -81,9 +81,9 @@ func Encode(s *store.Store) []byte {
 			}
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(s.Scripts)) {
+	for _, name := range slices.Sorted(maps.Keys(s.Programs)) {
 		open("store/bin/" + name)
-		free(strings.TrimSuffix(s.Scripts[name], "\n"))
+		free(strings.TrimSuffix(s.Programs[name], "\n"))
 	}
 	for _, m := range s.Memos {
 		if len(m.Filters)+len(m.Before)+len(m.After)+len(m.Ext) > 0 || m.Disabled {
@@ -278,13 +278,13 @@ func Writable(s *store.Store) string {
 			return "injector " + name + " has an empty word or one that spans lines"
 		}
 	}
-	for name, text := range s.Scripts {
+	for name, text := range s.Programs {
 		if name == "" || name == "." || name == ".." || strings.Contains(name, "/") || strings.HasPrefix(name, "@") ||
 			strings.ContainsAny(name, "\n") || strings.TrimRightFunc(name, unicode.IsSpace) != name {
-			return "script name " + name + " has no txtar form"
+			return "program name " + name + " has no txtar form"
 		}
 		if t, ok := strings.CutSuffix(text, "\n"); !ok || !freeForm(t) {
-			return "script " + name + " doesn't read back from a free-form entry"
+			return "program " + name + " doesn't read back from a free-form entry"
 		}
 	}
 	for _, m := range s.Memos {

@@ -76,6 +76,52 @@ func IsPathForm(s string) bool {
 	return true
 }
 
+// IsRelativePathForm reports whether s has the form of a relative path
+// value, which fits the path type only in a store: elements separated by
+// `/`, none empty or `.`, and only leading ones `..`.
+func IsRelativePathForm(s string) bool {
+	if s == "" || strings.HasPrefix(s, "/") || s == "~" || strings.HasPrefix(s, "~/") {
+		return false
+	}
+	lead := true
+	for _, e := range strings.Split(s, "/") {
+		switch {
+		case e == "" || e == ".":
+			return false
+		case e == "..":
+			if !lead {
+				return false
+			}
+		default:
+			lead = false
+		}
+	}
+	return true
+}
+
+// ResolvePath returns the path a relative path value leads to from dir,
+// an absolute directory, and false when dir isn't one or a `..` would
+// lead above `/`.
+func ResolvePath(dir, rel string) (string, bool) {
+	if !strings.HasPrefix(dir, "/") || !IsPathForm(dir) {
+		return "", false
+	}
+	for {
+		r, ok := strings.CutPrefix(rel, "..")
+		if !ok || r != "" && !strings.HasPrefix(r, "/") {
+			break
+		}
+		if dir == "/" {
+			return "", false
+		}
+		dir = dir[:max(strings.LastIndex(dir, "/"), 1)]
+		if rel = strings.TrimPrefix(r, "/"); rel == "" {
+			return dir, true
+		}
+	}
+	return strings.TrimSuffix(dir, "/") + "/" + rel, true
+}
+
 var (
 	numberRe      = regexp.MustCompile(`^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$`)
 	fullDateRe    = regexp.MustCompile(`^(\d{4})-(\d{2})-(\d{2})$`)
@@ -212,10 +258,10 @@ func compareVersion(a, b string) int {
 	rb, pb := splitVersion(b)
 	for i := range max(len(ra), len(rb)) {
 		x, y := "0", "0"
-		if i < len(ra) {
+		if i < len(ra) && ra[i] != "" {
 			x = ra[i]
 		}
-		if i < len(rb) {
+		if i < len(rb) && rb[i] != "" {
 			y = rb[i]
 		}
 		if r := compareComponent(x, y); r != 0 {

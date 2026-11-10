@@ -77,15 +77,14 @@ check numberExamples for 2 but 8 int, 1 Comp, 1 Run, 0 Version, 0 Pre
 // ---------------------------------------------------------------------
 // `version`
 //
-// 3: "A component is a sequence of runs, each a longest sequence of
-// digits (`0` to `9`) or of other bytes. Two components are compared
-// run by run, from the start:
-// - two digit runs are compared as integers, leading zeros ignored;
-// - two other runs are compared byte by byte, and a run that is a
-//   prefix of the other sorts first;
-// - a digit run sorts before any other run (`5` before `latest`).
-// When every pair of runs is equal, the component with fewer runs
-// sorts first (`5` before `5a`)."
+// 3: "Each component is split into integers and texts wherever a digit
+// (`0` to `9`) meets another byte. Two components are compared from the
+// start, an integer or text at a time:
+// - two integers by value, leading zeros ignored;
+// - two texts byte by byte, a prefix of the other first;
+// - an integer before a text (`5` before `latest`).
+// A component that ends before the other sorts first (`5` before `5a`)."
+// An integer is a DRun here, a text a TRun.
 
 abstract sig Run {}
 sig DRun extends Run { val: one Int }
@@ -123,11 +122,12 @@ pred compEqual[c, d: Comp] {
   #c.runs = #d.runs and (all j: c.runs.inds | runEqual[c.runs[j], d.runs[j]])
 }
 
-// 4: "Two releases are compared component by component. A missing
-// component counts as `0`, so `5.5` equals `5.5.0`."
+// 4: "Two releases are compared component by component. The shorter
+// release is compared as if it ended in `0` components, and an empty
+// component counts as `0`, so `5.5`, `5.5.0` and `5.5.` are equal."
 one sig Zero in Comp {}
 fact zero { #Zero.runs = 1 and Zero.runs[0] in DRun and Zero.runs[0].val = 0 }
-fun compAt[r: seq Comp, i: Int]: Comp { (i in r.inds) implies r[i] else Zero }
+fun compAt[r: seq Comp, i: Int]: Comp { (i in r.inds and some r[i].runs) implies r[i] else Zero }
 fun width[r, s: seq Comp]: set Int { r.inds + s.inds }
 pred relLess[r, s: seq Comp] {
   some i: width[r, s] | compLess[compAt[r, i], compAt[s, i]]
@@ -139,8 +139,8 @@ pred relEqual[r, s: seq Comp] {
 
 // 5: "When two values have equal releases, one with a pre-release sorts
 // first. Two pre-releases are compared component by component as in 3.
-// In a pre-release, a missing component sorts first (`rc` before
-// `rc.1`)."
+// When the longer pre-release starts with the components of the shorter
+// one, the shorter one sorts first (`rc` before `rc.1`)."
 pred preLess[p, q: seq Comp] {
   (some i: p.inds & q.inds | compLess[p[i], q[i]]
      and (all j: p.inds | j < i implies compEqual[p[j], q[j]]))
@@ -186,8 +186,8 @@ assert versionOrderIsTotalPreorder {
 check versionOrderIsTotalPreorder for 3 but 0 Number, 3 Comp, 3 Run, 2 seq, 3 int
 
 // "Two `version` values are equal when neither sorts before the other"
-// against the equality the parts state: runs "equal" (3), "`5.5`
-// equals `5.5.0`" (4), equal releases (5) and pre-releases compared "as
+// against the equality the parts state: integers and texts equal (3),
+// "`5.5`, `5.5.0` and `5.5.` are equal" (4), equal releases (5) and pre-releases compared "as
 // in 3".
 assert versionEqualityIsPartwise {
   all a, b: Version | verEqual[a, b] iff
@@ -199,15 +199,15 @@ check versionEqualityIsPartwise for 3 but 0 Number, 3 Comp, 3 Run, 2 seq, 3 int
 // The examples. Byte codes stand for letters, so `latest`, `a` and
 // `rc` are any non-digit runs, and `5` any digit run.
 
-// 3: "a digit run sorts before any other run (`5` before `latest`)".
+// 3: "an integer before a text (`5` before `latest`)".
 assert digitRunFirst {
   all c, d: Comp |
     (#c.runs = 1 and c.runs[0] in DRun and #d.runs = 1 and d.runs[0] in TRun) implies compLess[c, d]
 }
 check digitRunFirst for 3 but 0 Number, 0 Version, 0 Pre, 2 seq, 3 int
 
-// 3: "When every pair of runs is equal, the component with fewer runs
-// sorts first (`5` before `5a`)."
+// 3: "A component that ends before the other sorts first (`5` before
+// `5a`)."
 assert fewerRunsFirst {
   all c, d: Comp |
     (#c.runs = 1 and c.runs[0] in DRun and #d.runs = 2 and runEqual[c.runs[0], d.runs[0]])
@@ -215,7 +215,8 @@ assert fewerRunsFirst {
 }
 check fewerRunsFirst for 3 but 0 Number, 0 Version, 0 Pre, 2 seq, 3 int
 
-// 4: "A missing component counts as `0`, so `5.5` equals `5.5.0`."
+// 4: "The shorter release is compared as if it ended in `0` components",
+// "so `5.5` [and] `5.5.0` [...] are equal."
 assert missingIsZero {
   all a, b: Version |
     (no a.pre and no b.pre and #a.rel = 2 and #b.rel = 3
@@ -224,8 +225,8 @@ assert missingIsZero {
 }
 check missingIsZero for 2 but 0 Number, 0 Pre, 4 Comp, 4 Run, 3 seq, 3 int
 
-// 5: "In a pre-release, a missing component sorts first (`rc` before
-// `rc.1`)."
+// 5: "When the longer pre-release starts with the components of the
+// shorter one, the shorter one sorts first (`rc` before `rc.1`)."
 assert missingPreFirst {
   all a, b: Version |
     (relEqual[a.rel, b.rel] and some a.pre and some b.pre
@@ -234,10 +235,11 @@ assert missingPreFirst {
 }
 check missingPreFirst for 2 but 0 Number, 4 Comp, 4 Run, 2 seq, 3 int
 
-// An empty component has no runs, so it sorts before the `0` a missing
-// component counts as (3, 4): `5.` sorts before `5`, which equals
-// `5.0`. The spec doesn't say so; the run shows the order reaches it.
-run emptyComponentBeforeZero {
-  some a, b: Version | no a.pre and no b.pre and #a.rel = 2 and no a.rel[1].runs
-    and #b.rel = 1 and compEqual[a.rel[0], b.rel[0]] and verLess[a, b]
-} for 3 but 0 Number, 3 Comp, 3 Run, 2 seq, 3 int
+// 4: "an empty component counts as `0`, so `5.5` [and] `5.5.` [...] are
+// equal."
+assert emptyIsZero {
+  all a, b: Version |
+    (no a.pre and no b.pre and #a.rel = 2 and no a.rel[1].runs
+     and #b.rel = 1 and compEqual[a.rel[0], b.rel[0]]) implies verEqual[a, b]
+}
+check emptyIsZero for 3 but 0 Number, 3 Comp, 3 Run, 2 seq, 3 int

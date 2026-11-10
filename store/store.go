@@ -49,6 +49,7 @@ type Loc struct {
 // Store is a store as the model defines it.
 type Store struct {
 	Source      string // where the store was found, to name it while its name is missing or broken
+	Dir         string // the store directory, that relative path values lead from; "" when it has none
 	Loc         Loc    // of the store's own properties
 	Name        string // "" when missing or broken, which omits the store
 	Description string
@@ -59,7 +60,7 @@ type Store struct {
 	ValueDocs   []Documentation // documentation of values
 	Static      []Static
 	Injectors   map[string]Injector // by injector name
-	Scripts     map[string]string   // by script name, the text of each
+	Programs    map[string]string   // by program name, the text of each
 	Memos       []*Memo             // in store order
 	Ext         []Property          // extension properties
 }

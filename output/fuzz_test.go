@@ -17,7 +17,7 @@ func FuzzAnswer(f *testing.F) {
 		if !strings.HasPrefix(lookup, "memo:get:") && lookup != "memo:list" && !strings.HasPrefix(lookup, "memo:list:") {
 			return
 		}
-		answer := answerLookup(load(strings.Split(stores, "\x00"), env), env, lookup, nil)
+		answer := answerLookup(load(strings.Split(stores, "\x00"), env), env, lookup, nil, nil)
 		if !strings.HasSuffix(answer, "\n") {
 			t.Fatalf("answer doesn't end in a line feed: %q", answer)
 		}

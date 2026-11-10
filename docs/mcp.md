@@ -103,7 +103,7 @@ these rules:
 2. No edit changes an embedded store. To edit one, replace it with a copy first
    ([Embedded stores](stores.md)). The tool `dump` gives the text of one, as
    [`memo dump`](cli.md#memo-dump) prints it.
-3. No edit changes `store/values/dynamic` or a `store/bin/NAME` script, so an
+3. No edit changes `store/values/dynamic` or a `store/bin/NAME` program, so an
    agent can't make `memo` run another program.
 4. An edit is refused when it adds a [problem](problems.md) to the stores.
 5. An edit with a `hash` is refused when the file changed since the `show` that
@@ -129,7 +129,7 @@ pragmas: example/go tests/pragmas:24: filter: unknown operator == at byte 18
 
 The tool `show` returns the hash of the file, the store sections that an edit
 may change (`properties`, `imports`, `types`, `docs` and `static`), the slugs of
-its memos (`memos`) and the injector and script entries that no edit changes
+its memos (`memos`) and the injector and program entries that no edit changes
 (`locked`):
 
 ```json

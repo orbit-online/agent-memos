@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -99,6 +100,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 		st, ps := txtar.Decode(src, source)
 		problems = append(problems, ps...)
 		if st != nil {
+			st.Dir = storeDir(source)
 			stores = append(stores, st)
 			sources[st] = src
 		}
@@ -311,3 +313,20 @@ func cause(err error) string {
 }
 
 func oneLine(s string) string { return strings.ReplaceAll(s, "\n", `\n`) }
+
+// storeDir returns the store directory of a store found at path, with
+// forward slashes, or "" for an embedded store or one whose directory
+// isn't an absolute path value (memo.md, `path`).
+func storeDir(path string) string {
+	if strings.HasPrefix(path, Embed) {
+		return ""
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return ""
+	}
+	if dir := filepath.ToSlash(filepath.Dir(abs)); ql.IsPathForm(dir) && strings.HasPrefix(dir, "/") {
+		return dir
+	}
+	return ""
+}

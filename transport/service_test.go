@@ -22,7 +22,7 @@ func TestEmbed(t *testing.T) {
 	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	want := "OK\n\nSCOPE: topic=x\nSince 2000.\n"
+	want := "OK\n\nSCOPE: date>=2000-01-01 topic=x\nSince 2000.\n"
 	if got := string(New([]string{Embed + "core", path}, nil).Get([]byte("topic=x"))); got != want {
 		t.Errorf("get %q, want %q", got, want)
 	}

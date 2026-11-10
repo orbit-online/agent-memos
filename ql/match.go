@@ -77,7 +77,7 @@ func Check(f Filter, types Types) []parse.Diag {
 			switch {
 			case it.IsGlob() && !t.globs():
 				bad("glob in a " + t.String() + " value")
-			case !Fits(t, it.Bytes):
+			case !Fits(t, it.Bytes) && !(t == Path && IsRelativePathForm(it.Bytes)):
 				bad("value " + it.String() + " doesn't fit " + t.String())
 			}
 		}
@@ -94,8 +94,8 @@ type cons struct {
 }
 
 func (c cons) sat(v string) bool {
-	if c.t == Path && strings.HasPrefix(v, "~") {
-		return false // no usable home directory (memo.md, `path`)
+	if c.t == Path && !strings.HasPrefix(v, "/") {
+		return false // no usable home directory or store directory (memo.md, `path`)
 	}
 	if c.op.Ordering() {
 		r, ok := compare(c.t, v, c.ord)
@@ -134,8 +134,52 @@ type Matcher struct {
 	never bool
 }
 
+// relative reports whether a path value is relative.
+func relative(it Item) bool { return !strings.HasPrefix(it.Bytes, "/") && !tilde(it) }
+
+// Resolve replaces the relative path values of a filter with the paths
+// they lead to from its store directory (memo.md, `path`), so it can be
+// matched and written in a scope. Those that lead nowhere stay.
+func (e Env) Resolve(f Filter) Filter {
+	out := Filter{Dir: f.Dir, Constraints: slices.Clone(f.Constraints)}
+	for i, c := range out.Constraints {
+		if e.TypeOf(c.Name) != Path || !slices.ContainsFunc(c.Value.Items, relative) {
+			continue
+		}
+		c.Value.Items = slices.Clone(c.Value.Items)
+		for j, it := range c.Value.Items {
+			if !relative(it) {
+				continue
+			}
+			if p, ok := ResolvePath(f.Dir, it.Bytes); ok {
+				r := Item{Bytes: p}
+				if it.Special != nil {
+					r.Special = append(make([]bool, len(p)-len(it.Bytes)), it.Special...)
+				}
+				c.Value.Items[j] = r
+			}
+		}
+		c.Text = "" // written as the path it leads to (Scope 1)
+		out.Constraints[i] = c
+	}
+	return out
+}
+
+// LeadsNowhere reports whether a filter has a relative path value that
+// leads nowhere: its store has no store directory, or a `..` leads
+// above `/`.
+func (e Env) LeadsNowhere(f Filter) bool {
+	for _, c := range e.Resolve(f).Constraints {
+		if e.TypeOf(c.Name) == Path && slices.ContainsFunc(c.Value.Items, relative) {
+			return true
+		}
+	}
+	return false
+}
+
 // Compile prepares a checked filter for matching.
 func (e Env) Compile(f Filter) Matcher {
+	f = e.Resolve(f)
 	m := Matcher{cons: map[string][]cons{}}
 	for _, c := range f.Constraints {
 		t := e.TypeOf(c.Name)
@@ -149,6 +193,9 @@ func (e Env) Compile(f Filter) Matcher {
 					m.never = true // the `home` problem omits the filter
 				}
 				it = e.expand(it)
+			}
+			if t == Path && relative(it) {
+				m.never = true // the `relative-path` problem omits the filter
 			}
 			k.items = append(k.items, it)
 			var n *nfa
@@ -388,9 +435,12 @@ func versionsBetween(lo, hi string, hasLo, hasHi bool, n int) []string {
 			cands = append(cands, rel+strings.Repeat(".0", m)+".1")
 		}
 	case hasHi:
-		// Empty components after hi's release sort before it: 5., 5..
-		for m := 1; m <= n; m++ {
-			cands = append(cands, release(hi)+strings.Repeat(".", m))
+		// Pre-releases of empty components sort before hi's release and
+		// before 0's: 5-, 5-., 5-.., and 0-, 0-., 0-.., the least versions.
+		for _, rel := range []string{release(hi), "0"} {
+			for m := range n {
+				cands = append(cands, rel+"-"+strings.Repeat(".", m))
+			}
 		}
 	default:
 		for j := range n {

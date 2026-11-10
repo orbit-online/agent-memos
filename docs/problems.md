@@ -331,6 +331,25 @@ $ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
 error: home: the home directory  can't expand ~
 ```
 
+### `relative-path`
+
+A relative `path` value leads nowhere: its store wasn't found in a directory,
+as an embedded store isn't, or a `..` leads above `/`. Filters with such a
+value cover no notification, and a static value with one satisfies no
+constraint ([`path`](spec/memo.md#path)).
+
+With this memo in `/home/u/.config/agent-memos/go.memo`:
+
+```
+-- errors/pragmas --
+filter=topic=go path=../../../../../src/**
+```
+
+```console
+$ memo check
+error: relative-path: a relative path leads from no store directory or above /
+```
+
 ### `injected`
 
 An injected attribute, from an injector or a static value, is malformed: it
@@ -351,7 +370,7 @@ priority=high
 error: injected: example/go priority=high
 ```
 
-### `overlaps`
+### `overlap-limit`
 
 The check whether a filter overlaps the injected attributes of a call exceeded
 its limit. A `list` answer omits the values of that filter
@@ -360,7 +379,7 @@ its limit. A `list` answer omits the values of that filter
 The detail names the memo and the filter:
 
 ```
-BROKEN: overlaps: example/go errors: can't decide whether filter FILTER overlaps
+BROKEN: overlap-limit: example/go errors: can't decide whether filter FILTER overlaps
 ```
 
 ## Problems of the config
@@ -412,7 +431,7 @@ A **warning** is something in the stores that is valid but likely unintended.
 `memo lint` prints each as `warning: NAME: DETAIL`, and a `lint-ignore`
 comment ignores an intended one ([`memo lint`](cli.md#memo-lint)). Most
 warnings are cases of [Linting](spec/memo.md#linting) and [txtar
-Linting](spec/encodings/txtar.md#linting). [`overlaps`](#overlaps) is a
+Linting](spec/encodings/txtar.md#linting). [`overlap-limit`](#overlap-limit) is a
 warning too, for a filter in a store. Each example shows its warning's line;
 `memo lint` can print other warnings for the same file.
 
@@ -467,7 +486,7 @@ Write table-driven tests with t.Run.
 warning: dangling-reference: example/go tests:5: errors resolves to no memo
 ```
 
-### `self-reference`
+### `circular-reference`
 
 A memo's `before` or `after` pragma names the memo itself.
 
@@ -482,7 +501,7 @@ Write table-driven tests with t.Run.
 ```
 
 ```
-warning: self-reference: example/go tests:5: tests refers to the memo itself
+warning: circular-reference: example/go tests:5: tests refers to the memo itself
 ```
 
 ### `empty-documentation`
@@ -577,7 +596,7 @@ module # The Go module of the working directory
 warning: unclaimed-documentation: example/go store/docs:5 module: no store up to this one types module
 ```
 
-### `older-than-import`
+### `version-mismatch`
 
 A store's version is older than the version of a store it imports. memo
 supports only version 1.0 so far, so the versions here are made up:
@@ -591,7 +610,7 @@ team=example/team
 ```
 
 ```
-warning: older-than-import: example/go store/imports:5: version 1.0 is older than example/team's 1.1
+warning: version-mismatch: example/go store/imports:5: version 1.0 is older than example/team's 1.1
 ```
 
 ### `unused-injector`
@@ -619,7 +638,7 @@ exit 0
 warning: unused-injector: example/go store/values/dynamic:9 default: windows and unix leave no operating system to default
 ```
 
-### `version-release`
+### `bad-version`
 
 A `version` value, in a filter, documentation or a static value, has a release
 component that doesn't start with a digit.
@@ -635,7 +654,7 @@ go=v1.22 # Go 1.22
 ```
 
 ```
-warning: version-release: example/go store/docs:7 go=v1.22: a release component of version v1.22 doesn't start with a digit
+warning: bad-version: example/go store/docs:7 go=v1.22: a release component of version v1.22 doesn't start with a digit
 ```
 
 ### `unsatisfiable`

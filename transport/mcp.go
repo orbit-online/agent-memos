@@ -116,7 +116,7 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 
 // NewMCP returns an MCP server with the tools get and list over svc,
 // and show, write_memo, delete_memo and set_store, which edit its store
-// files but never their injectors or scripts (see Locked). It loads the
+// files but never their injectors or programs (see Locked). It loads the
 // stores on every call, so edits show up without a restart.
 // JSON strings carry only UTF-8, which txtar stores and the calls they
 // arrive in already are, so no byte of an answer is changed.

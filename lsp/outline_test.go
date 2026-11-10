@@ -34,7 +34,7 @@ func outline(syms []protocol.DocumentSymbol) string {
 	return strings.Join(out, "; ")
 }
 
-// The outline is the store sections and scripts, and the memos with
+// The outline is the store sections and programs, and the memos with
 // their entries, in document order; a memo whose entries aren't adjacent
 // spans them all.
 func TestOutline(t *testing.T) {
