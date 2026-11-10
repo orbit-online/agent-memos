@@ -60,8 +60,8 @@ Attributes also differ in their source:
 The store model specifies which attributes are injected into a call and how they
 combine with its explicit attributes ([Merging stores](#merging-stores)).
 
-The two distinctions are independent: an attribute of either kind may be
-explicit or injected.
+The two distinctions are independent: a classification or situation attribute
+may be explicit or injected.
 
 ### Deviations from the literature
 
