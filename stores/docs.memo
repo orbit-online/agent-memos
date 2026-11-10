@@ -2705,16 +2705,14 @@ Every value fits `version`. Two `version` values are ordered in parts:
    **pre-release**. A value without a `-` there has no pre-release.
 2. The release and the pre-release are each split at every `.` into
    **components**.
-3. A component is a sequence of **runs**, each a longest sequence of digits (`0`
-   to `9`) or of other bytes. Two components are compared run by run, from the
-   start:
-   - two digit runs are compared as integers, leading zeros ignored;
-   - two other runs are compared byte by byte, and a run that is a prefix of the
-     other sorts first;
-   - a digit run sorts before any other run (`5` before `latest`).
+3. Each component is split into integers and texts wherever a digit (`0` to
+   `9`) meets another byte. Two components are compared from the start, an
+   integer or text at a time:
+   - two integers by value, leading zeros ignored;
+   - two texts byte by byte, a prefix of the other first;
+   - an integer before a text (`5` before `latest`).
 
-   When every pair of runs is equal, the component with fewer runs sorts first
-   (`5` before `5a`).
+   A component that ends before the other sorts first (`5` before `5a`).
 4. Two releases are compared component by component. The shorter release is
    compared as if it ended in `0` components, and an empty component counts as
    `0`, so `5.5`, `5.5.0` and `5.5.` are equal.
