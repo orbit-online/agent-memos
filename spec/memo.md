@@ -348,10 +348,10 @@ wchar      = %x00-08 / %x0B-1F / %x21-29 / %x2B / %x2D-3E / %x40-5A
            ; any byte but HTAB LF SP * , ? [ \ ] ` { }
 ```
 
-The **written attributes** of a written notification are its longest sequences
-of bytes without an unescaped space or tab. In a value, a backslash makes the
-next byte literal. Reading a written attribute consumes its escapes and yields
-an attribute: the attribute name and the bytes of its value, every byte literal.
+A written notification is a sequence of **written attributes** separated by
+unescaped spaces and tabs. In a value, a backslash makes the next byte literal.
+Reading a written attribute consumes its escapes and yields an attribute: the
+attribute name and the bytes of its value, every byte literal.
 
 The **raw form** of an attribute is its attribute name, `=`, and the bytes of
 its value, every byte literal.
