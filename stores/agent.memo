@@ -5,9 +5,9 @@ description=The AI agent making a call, its model, and how it reaches memo.
 -- store/types --
 agent=string
 model=string
-model-vendor=string
-model-name=string
-model-version=version
+model.vendor=string
+model.name=string
+model.version=version
 transport=string
 capability.shell=boolean
 -- store/docs --
@@ -23,12 +23,12 @@ agent=cline            # Cline
 agent=roo-code         # Roo Code
 agent=goose            # Goose, by Block
 model                  # The model answering, by its API id
-model-vendor           # Who makes the model, whichever agent runs it
-model-vendor=anthropic # Anthropic
-model-vendor=openai    # OpenAI
-model-vendor=google    # Google
-model-name             # The line the model belongs to, across versions
-model-version          # The version of the model within that line
+model.vendor           # Who makes the model, whichever agent runs it
+model.vendor=anthropic # Anthropic
+model.vendor=openai    # OpenAI
+model.vendor=google    # Google
+model.name             # The line the model belongs to, across versions
+model.version          # The version of the model within that line
 transport              # How the call reaches memo
 transport=cli          # From a command line
 transport=mcp          # Through the Model Context Protocol
@@ -156,8 +156,8 @@ if ($agent -eq 'gemini-cli' -and $model -match '^(auto.*|pro|flash.*)$') { $mode
 if ($model) { & (Join-Path $PSScriptRoot model.ps1) $model }
 -- store/bin/model --
 #!/bin/sh
-# Prints the attributes of the model id $1: model, normalised, and model-vendor,
-# model-name and model-version where the vendor's naming is known.
+# Prints the attributes of the model id $1: model, normalised, and model.vendor,
+# model.name and model.version where the vendor's naming is known.
 id=${1%%\[*}             # Claude Code's context suffix: opus[1m]
 id=${id#*anthropic.}     # Bedrock: us.anthropic.claude-opus-5-5-v1:0
 id=${id%-v[0-9]*:[0-9]*}
@@ -167,8 +167,8 @@ ere() { printf '%s\n' "$id" | sed -nE "s/$1/$2/p"; }
 name='' version='' vendor=''
 case $id in
 opus | sonnet | haiku | fable | mythos)
-  echo model-vendor=anthropic
-  echo "model-name=$id"
+  echo model.vendor=anthropic
+  echo "model.name=$id"
   exit 0
   ;;
 claude-*)
@@ -196,7 +196,7 @@ gemini-* | gemma-*) vendor=google ;;
 esac
 echo "model=$id"
 [ -n "$vendor" ] || exit 0
-echo "model-vendor=$vendor"
+echo "model.vendor=$vendor"
 if [ -z "$name" ]; then
   # LINE[-WORD...]-VERSION[-WORD...]: a trailing date or 3-digit revision goes
   # in the build metadata, preview and exp in the pre-release, other words in
@@ -221,18 +221,18 @@ if [ -z "$name" ]; then
     name=$id
   fi
 fi
-echo "model-name=$name"
-[ -z "$version" ] || echo "model-version=$version"
+echo "model.name=$name"
+[ -z "$version" ] || echo "model.version=$version"
 -- store/bin/model.ps1 --
 # Prints the attributes of the model id $args[0]: model, normalised, and
-# model-vendor, model-name and model-version where the vendor's naming is known.
+# model.vendor, model.name and model.version where the vendor's naming is known.
 $id = "$($args[0])" -replace '\[.*$', ''
 $id = $id -replace '^.*anthropic\.', '' -replace '-v\d+:\d+$', '' -replace '^.*/', ''
 if (-not $id) { exit 0 }
 $vendor = $name = $version = ''
 if ($id -cmatch '^(opus|sonnet|haiku|fable|mythos)$') {
-  'model-vendor=anthropic'
-  "model-name=$id"
+  'model.vendor=anthropic'
+  "model.name=$id"
   exit 0
 }
 if ($id -clike 'claude-*') {
@@ -254,7 +254,7 @@ if ($id -clike 'claude-*') {
 }
 "model=$id"
 if (-not $vendor) { exit 0 }
-"model-vendor=$vendor"
+"model.vendor=$vendor"
 if (-not $name) {
   # LINE[-WORD...]-VERSION[-WORD...]: a trailing date or 3-digit revision goes
   # in the build metadata, preview and exp in the pre-release, other words in
@@ -274,5 +274,5 @@ if (-not $name) {
     $name = $id
   }
 }
-"model-name=$name"
-if ($version) { "model-version=$version" }
+"model.name=$name"
+if ($version) { "model.version=$version" }

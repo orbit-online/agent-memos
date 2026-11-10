@@ -204,7 +204,7 @@ func TestAgentMCPMeta(t *testing.T) {
 		{`{"io.modelcontextprotocol/clientInfo":{"name":"Cline","version":"4.1.26"}}`, "model",
 			"memo/agent agent=cline,memo/agent transport=mcp"},
 		{`{"x-codex-turn-metadata":{"turn":3,"model":"gpt-6.1-sol"},"io.modelcontextprotocol/clientInfo":{"name":"codex-mcp-client"}}`, "",
-			"memo/agent agent=codex,memo/agent model-name=gpt-sol,memo/agent model-vendor=openai,memo/agent model-version=6.1,memo/agent model=gpt-6.1-sol,memo/agent transport=mcp"},
+			"memo/agent agent=codex,memo/agent model.name=gpt-sol,memo/agent model.vendor=openai,memo/agent model.version=6.1,memo/agent model=gpt-6.1-sol,memo/agent transport=mcp"},
 	} {
 		got := agentAttrs(set, store.Caller{Transport: "mcp", MCPMeta: c.meta}, c.drop)
 		if got != c.want || len(set.Problems) > 0 {
@@ -254,21 +254,21 @@ func TestAgentModel(t *testing.T) {
 		}
 	}
 	for _, c := range []struct{ id, want string }{
-		{"claude-opus-5-5", "model=claude-opus-5.5,model-vendor=anthropic,model-name=opus,model-version=5.5"},
-		{"claude-opus-5-5[1m]", "model=claude-opus-5.5,model-vendor=anthropic,model-name=opus,model-version=5.5"},
-		{"claude-sonnet-4-20250514", "model=claude-sonnet-4-20250514,model-vendor=anthropic,model-name=sonnet,model-version=4+20250514"},
-		{"claude-sonnet-4-5-20250929", "model=claude-sonnet-4.5-20250929,model-vendor=anthropic,model-name=sonnet,model-version=4.5+20250929"},
-		{"claude-3-5-sonnet-20241022", "model=claude-3.5-sonnet-20241022,model-vendor=anthropic,model-name=sonnet,model-version=3.5+20241022"},
-		{"claude-3-haiku", "model=claude-3-haiku,model-vendor=anthropic,model-name=haiku,model-version=3"},
-		{"sonnet[1m]", "model-vendor=anthropic,model-name=sonnet"},
-		{"us.anthropic.claude-opus-5-5-v1:0", "model=claude-opus-5.5,model-vendor=anthropic,model-name=opus,model-version=5.5"},
-		{"anthropic/claude-haiku-5-5", "model=claude-haiku-5.5,model-vendor=anthropic,model-name=haiku,model-version=5.5"},
-		{"gpt-6.1-sol", "model=gpt-6.1-sol,model-vendor=openai,model-name=gpt-sol,model-version=6.1"},
-		{"gpt-4o-2024-08-06", "model=gpt-4o-2024-08-06,model-vendor=openai,model-name=gpt,model-version=4o+2024-08-06"},
-		{"o4-mini", "model=o4-mini,model-vendor=openai,model-name=o4-mini"},
-		{"gpt-realtime-2.1-mini", "model=gpt-realtime-2.1-mini,model-vendor=openai,model-name=gpt-realtime-mini,model-version=2.1"},
-		{"gemini-3.1-pro-preview", "model=gemini-3.1-pro-preview,model-vendor=google,model-name=gemini-pro,model-version=3.1-preview"},
-		{"gemini-2.5-flash-preview-09-2025", "model=gemini-2.5-flash-preview-09-2025,model-vendor=google,model-name=gemini-flash,model-version=2.5-preview+09-2025"},
+		{"claude-opus-5-5", "model=claude-opus-5.5,model.vendor=anthropic,model.name=opus,model.version=5.5"},
+		{"claude-opus-5-5[1m]", "model=claude-opus-5.5,model.vendor=anthropic,model.name=opus,model.version=5.5"},
+		{"claude-sonnet-4-20250514", "model=claude-sonnet-4-20250514,model.vendor=anthropic,model.name=sonnet,model.version=4+20250514"},
+		{"claude-sonnet-4-5-20250929", "model=claude-sonnet-4.5-20250929,model.vendor=anthropic,model.name=sonnet,model.version=4.5+20250929"},
+		{"claude-3-5-sonnet-20241022", "model=claude-3.5-sonnet-20241022,model.vendor=anthropic,model.name=sonnet,model.version=3.5+20241022"},
+		{"claude-3-haiku", "model=claude-3-haiku,model.vendor=anthropic,model.name=haiku,model.version=3"},
+		{"sonnet[1m]", "model.vendor=anthropic,model.name=sonnet"},
+		{"us.anthropic.claude-opus-5-5-v1:0", "model=claude-opus-5.5,model.vendor=anthropic,model.name=opus,model.version=5.5"},
+		{"anthropic/claude-haiku-5-5", "model=claude-haiku-5.5,model.vendor=anthropic,model.name=haiku,model.version=5.5"},
+		{"gpt-6.1-sol", "model=gpt-6.1-sol,model.vendor=openai,model.name=gpt-sol,model.version=6.1"},
+		{"gpt-4o-2024-08-06", "model=gpt-4o-2024-08-06,model.vendor=openai,model.name=gpt,model.version=4o+2024-08-06"},
+		{"o4-mini", "model=o4-mini,model.vendor=openai,model.name=o4-mini"},
+		{"gpt-realtime-2.1-mini", "model=gpt-realtime-2.1-mini,model.vendor=openai,model.name=gpt-realtime-mini,model.version=2.1"},
+		{"gemini-3.1-pro-preview", "model=gemini-3.1-pro-preview,model.vendor=google,model.name=gemini-pro,model.version=3.1-preview"},
+		{"gemini-2.5-flash-preview-09-2025", "model=gemini-2.5-flash-preview-09-2025,model.vendor=google,model.name=gemini-flash,model.version=2.5-preview+09-2025"},
 		{"llama-4", "model=llama-4"},
 		{"", ""},
 	} {

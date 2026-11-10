@@ -52,9 +52,9 @@ names:
 |---|---|---|
 | `agent` | `string` | `agent=claude-code`, `claude-desktop`, `codex`, `gemini-cli`, `opencode`, `crush`, `cline`, `roo-code`, `goose` |
 | `model` | `string` | `model=claude-opus-5.5`, when the agent makes it known |
-| `model-vendor` | `string` | `model-vendor=anthropic`, `openai` or `google` |
-| `model-name` | `string` | `model-name=opus`, `gpt-sol`, `gemini-flash` |
-| `model-version` | `version` | `model-version=5.5`, `3.1-preview`, `4+20250514` |
+| `model.vendor` | `string` | `model.vendor=anthropic`, `openai` or `google` |
+| `model.name` | `string` | `model.name=opus`, `gpt-sol`, `gemini-flash` |
+| `model.version` | `version` | `model.version=5.5`, `3.1-preview`, `4+20250514` |
 | `transport` | `string` | `transport=cli` or `transport=mcp` |
 | `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line, and none through MCP |
 
@@ -68,10 +68,10 @@ and for Codex in the metadata of each MCP call.
 
 `model` is the model's API id with a dot in its version (`claude-opus-5-5`
 becomes `claude-opus-5.5`). For a model of Anthropic, OpenAI or Google the
-injector splits the id: `model-name` is the model's line without the vendor's
-name, and `model-version` its version, with a preview in the pre-release and a
+injector splits the id: `model.name` is the model's line without the vendor's
+name, and `model.version` its version, with a preview in the pre-release and a
 snapshot date in the build metadata. A memo for Opus 5 and later has the filter
-`model-name=opus model-version>=5`.
+`model.name=opus model.version>=5`.
 
 On Windows, the injector runs in PowerShell.
 
