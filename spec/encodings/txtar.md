@@ -16,7 +16,7 @@ meaning in this spec.
 - **Entry**: a named part of a file ([Layout](#layout)).
 - **Section**: an entry that contains one group of the properties of the store
   or of a memo ([Store sections](#store-sections), [Memo
-  sections](#memo-sections)). A script is an entry, not a section
+  sections](#memo-sections)). Each program has an entry of its own
   ([`store/bin/NAME`](#storebinname)). Every section but `store/properties` is
   optional.
 
@@ -29,7 +29,7 @@ meaning in this spec.
 | documentation | `store/docs` section |
 | static values | `store/values/static` section |
 | injectors | `store/values/dynamic` section |
-| scripts | `store/bin/NAME` entries |
+| programs | `store/bin/NAME` entries |
 | a memo | the entries `SLUG/SECTION` |
 | pragmas | `SLUG/pragmas` |
 | annotations | `SLUG/annotations` |
@@ -263,17 +263,16 @@ Injectors](../memo.md#injectors)).
 | `unix` | no | The `unix` injector. |
 | `default` | no | The `default` injector. |
 
-A value is a command line: the injector's program and its arguments, as words.
+A value is a command line: the arguments of the injector ([store model,
+Injectors 1](../memo.md#injectors)), the first of which is the name of its
+program.
 
-1. The words are the longest sequences of bytes without an unescaped space
-   (0x20) or tab (0x09).
+1. The arguments are separated by unescaped spaces (0x20) and tabs (0x09).
+   Spaces and tabs around an argument are not part of it.
 2. A `\` before a space, a tab or another `\` makes that byte literal and is
    removed. Every other `\` is literal, and so is every other byte:
-   `C:\ProgramData\x` is one word with its backslashes.
-3. A value with no word is broken.
-4. The first word names the program: the script `store/bin/WORD` when the store
-   has one ([`store/bin/NAME`](#storebinname)), otherwise what the operating
-   system finds for WORD as a command. The other words are its arguments.
+   `C:\ProgramData\x` is one argument with its backslashes.
+3. A value with no argument is broken.
 
 ```
 -- store/values/dynamic --
@@ -283,9 +282,10 @@ windows=json-injector C:\ProgramData\memo\machine\ name.json machine=.name
 
 ### `store/bin/NAME`
 
-[Free-form](#free-form): a script an injector can run ([store model, Injectors
-1](../memo.md#injectors)). NAME is one element ([Entry names 1](#entry-names)).
-The script is the text of the entry, followed by a line feed.
+[Free-form](#free-form): the program of the store named NAME ([store model,
+Injectors 1](../memo.md#injectors)). NAME is one element ([Entry
+names 1](#entry-names)). The program is the text of the entry, followed by a
+line feed.
 
 ```
 -- store/bin/detect-model --
@@ -358,7 +358,7 @@ with these additions.
 |---|---|---|
 | `utf-8` | The file isn't UTF-8 ([Layout](#layout)). | The store. |
 | `version` | The `store/properties` section is missing. | The store. |
-| `entry` | An entry name names neither a section nor a script ([`store/bin/NAME`](#storebinname)), or breaks [Layout](#layout) other than by appearing more than once. | The entry. |
+| `entry` | An entry name names neither a section nor a program ([`store/bin/NAME`](#storebinname)), or breaks [Layout](#layout) other than by appearing more than once. | The entry. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
 | `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](#storedocs)). | Nothing. |
 

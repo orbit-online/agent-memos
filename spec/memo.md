@@ -506,7 +506,7 @@ is valid. The rules of an encoding reject only on the same grounds.
 | documentation | no | Documentation of attribute names and values ([Documentation](#documentation)). |
 | static values | no | Zero or more attributes ([Value sources](#value-sources)). |
 | injectors | no | Zero or more of the injectors `linux`, `darwin`, `windows`, `unix` and `default` ([Injectors](#injectors)). |
-| scripts | no | Zero or more named programs an injector can run ([Injectors](#injectors)). |
+| programs | no | Zero or more named programs ([Injectors](#injectors)). |
 
 #### Name
 
@@ -572,10 +572,10 @@ system but Windows), then `default` (any operating system). The implementation
 runs the most specific injector the store has that applies to its operating
 system.
 
-1. An injector names its program. When the store has a script with that program
-   name, the program is the script. Otherwise it is the program the operating
-   system finds for that name as a command. A store has zero or more scripts,
-   each a named program.
+1. The injector is a program and its arguments, the first of which is the name
+   of the program. The program is the one of the store with that name or, when
+   the store has none, the one the operating system finds for that name as a
+   command.
 
    The implementation runs the program without a shell. It runs in the working
    directory of the implementation, with standard input empty.
@@ -588,8 +588,8 @@ system.
      version 2026-07-28 or later, the `_meta` object of the call as JSON, when
      the call has one. Otherwise the environment of the injector has no
      `MEMO_MCP_META`.
-   - `MEMO_BIN`: the directory that holds the scripts of the store, each as an
-     executable file named by the name of the script.
+   - `MEMO_BIN`: the directory that holds the programs of the store, each as an
+     executable file with the name of the program.
 3. The injector writes its attributes to standard output, one line each, in raw
    form ([Notifications](#notifications)). A line ending ([Store
    terminology](#store-terminology)) is not part of the attribute. A blank line
@@ -753,7 +753,7 @@ properties](#extension-properties)).
 | `store` | A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one after it in store order ([Memo order](#memo-order)). | The earlier store. |
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since the filters of a memo are alternatives. |
-| `property` | A broken import, documentation, injector, script or annotation, or a type for an `@` attribute name. | The property. |
+| `property` | A broken import, documentation, injector, program or annotation, or a type for an `@` attribute name. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `unknown-type` | A type that isn't one of the types of the query language ([Typing](#typing)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
 | `untyped` | An attribute from the value sources of a store whose attribute name the store doesn't type ([Typing](#typing)). | The attribute. |
