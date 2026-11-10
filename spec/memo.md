@@ -55,7 +55,7 @@ Attributes also differ in their source:
 - **Explicit**: passed by the caller (`topic=memos`, `hook=startup`,
   `path=~/src/app`).
 - **Injected**: added by the implementation, without the caller naming them
-  (`date=2026-10-25`, `model=claude-opus-5-5`).
+  (`date=2026-10-25`, `model=claude-opus-5.5`).
 
 The store model specifies which attributes are injected into a call and how they
 combine with its explicit attributes ([Merging stores](#merging-stores)).
