@@ -2643,10 +2643,12 @@ special `?` matches one byte.
 -- spec.memo.path/pragmas --
 filter=doc=spec/memo/path
 -- spec.memo.path/instructions --
-A `path` value is absolute: it starts with `/`, or is `~` or starts with `~/`.
-It has no trailing `/` (except `/` itself) and no empty, `.` or `..` elements.
-Symlinks aren't resolved. Special bytes count as literal bytes when a filter
-value is checked against this form: `~/src/**` fits `path`, `src/*` doesn't.
+A `path` value is a sequence of elements separated by `/`. It is **absolute**
+when it starts with `/` or with the element `~`, and otherwise **relative**. A
+relative value fits `path` only in a store. No element is empty or `.`, and
+only the leading elements of a relative value are `..`. Symlinks aren't
+resolved. Special bytes count as literal bytes when a filter value is checked
+against this form.
 
 A leading `~` denotes the home directory of the environment the implementation
 runs in. The home directory is used as found, with every trailing `/` removed.
@@ -2659,6 +2661,14 @@ with `~` has the problem `home`. In such a call, a filter with a `path` value
 starting with `~` covers and overlaps no notification, and a single-valued
 notification with such an attribute satisfies no constraint on its attribute
 name.
+
+A store found in a directory has that directory as its **store directory**.
+Reading a relative value ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)) also replaces it with the path
+it leads to from the store directory. A `..` leads to the parent directory.
+When its store has no store directory, or a `..` would lead above `/`, a call
+with a relative value has the problem `relative-path`. A filter with such a
+value covers and overlaps no notification. A single-valued notification with
+an attribute of such a value satisfies no constraint on its attribute name.
 
 Two `path` values are equal when their bytes are.
 
@@ -3291,7 +3301,8 @@ A scope informs the reader of what a block applies to.
    as in the filter, without those on attribute names whose attributes in the
    notification are all injected and each come from a static value or from an
    injector that lists the attribute name in an unscoped line ([Value
-   sources](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#value-sources)).
+   sources](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#value-sources)). A relative `path` value in a clause is written as
+   the path it leads to ([`path`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#path)).
 2. A scope is **narrower** than another, and the other **broader**, when it
    applies only where the other applies too. The formal name is
    subsumption.[^subsumption] The words narrower and broader are those of a
