@@ -11,7 +11,8 @@ filter=topic=memo
 -- reading/instructions --
 Reading an answer:
 
-1. A scope line applies to the blocks below it, up to the next one.
+1. A scope line applies to the blocks below it, up to the next one, and
+   only to work with the values it names.
 2. `general` applies to all work.
 3. Constraints are written as in filters: `=` for that value, `!=` for any
    other value, `{a,b}` for any of them, globs, and `<`, `<=`, `>`, `>=` for
