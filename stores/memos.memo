@@ -51,9 +51,16 @@ filter=activity={authoring,auditing} topic=memos
 after=writing-atomic
 -- writing-terse/instructions --
 Keep memos terse.
+-- writing-prose/pragmas --
+filter=activity={authoring,auditing} model.vendor=anthropic topic=memos
+after=writing-terse
+-- writing-prose/instructions --
+Write a memo's instructions as paragraphs. Use a list only for content
+that is a list in its own right, such as steps in order or a set of
+items; several instructions in one memo are separate paragraphs.
 -- writing-documented/pragmas --
 filter=activity={authoring,auditing} topic=memos
-after=writing-terse
+after=writing-prose
 -- writing-documented/annotations --
 rationale=<<EOF
 Documentation that summarises the memos helps someone reading the store,
