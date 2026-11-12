@@ -269,7 +269,7 @@ user to create, the [built-in config](config.md) followed by the new store:
   "path": "/home/u/.config/agent-memos/go.memo",
   "config": "/home/u/.config/agent-memos/config.yaml",
   "entry": "go.memo",
-  "config_text": "stores:\n- embed:core\n- embed:agent\n- embed:facets\n- embed:interface\n- embed:memos\n- embed:docs\n- go.memo\n",
+  "config_text": "stores:\n- embed:core\n- embed:agent\n- embed:facets\n- embed:interface\n- embed:memos\n- embed:conventions\n- embed:docs\n- go.memo\n",
   "hash": "…"
 }
 ```

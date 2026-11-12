@@ -85,17 +85,9 @@ filter=activity={authoring,auditing} topic=memos
 after=writing-disable
 -- writing-checks/instructions --
 A store passes memo's check and lint before it's saved for good.
--- writing-slugs/pragmas --
-filter=activity={authoring,auditing} topic=memos
-after=writing-checks
--- writing-slugs/instructions --
-Memo slugs start with a theme prefix that groups related memos. Reuse a
-prefix the store already has (memo's `show` tool lists its slugs), add one
-only when none fits. When a memo's theme changes, rename it and migrate its
-references (`before=`/`after=` lines).
 -- writing-store-order/pragmas --
 filter=activity=authoring topic=memos
-after=writing-slugs
+after=writing-checks
 -- writing-store-order/annotations --
 rationale=<<EOF
 Stores can load through a glob in file name order, which invites naming

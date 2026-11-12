@@ -11,6 +11,7 @@ stores:
   - embed:facets
   - embed:interface
   - embed:memos
+  - embed:conventions
   - embed:docs
   - go.memo
 ```
@@ -35,9 +36,9 @@ $ memo check --config=/home/u/src/team/config.yaml
 
 ## Built-in default
 
-Without a file at the default path, `memo` loads the six
+Without a file at the default path, `memo` loads the seven
 [embedded stores](stores.md) in this order: `embed:core`, `embed:agent`,
-`embed:facets`, `embed:interface`, `embed:memos`, `embed:docs`. A config file
+`embed:facets`, `embed:interface`, `embed:memos`, `embed:conventions`, `embed:docs`. A config file
 replaces this list, so list the embedded stores you want to keep.
 
 ## Keys

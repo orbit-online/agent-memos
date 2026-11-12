@@ -1,7 +1,7 @@
 # Embedded stores
 
-`memo` ships six stores. A config names one as `embed:NAME`. Without a config
-file, `memo` loads all six ([Built-in default](config.md#built-in-default)).
+`memo` ships seven stores. A config names one as `embed:NAME`. Without a config
+file, `memo` loads all seven ([Built-in default](config.md#built-in-default)).
 `memo dump embed:NAME` prints the source of one.
 
 An embedded store is built into `memo` and can't be edited. To change one, dump
@@ -18,6 +18,7 @@ stores:
   - embed:facets
   - embed:interface
   - memos.memo
+  - embed:conventions
   - embed:docs
 ```
 
@@ -116,6 +117,17 @@ memos load for `topic=memos`:
 
 ```console
 $ memo get -- 'topic=memos activity=authoring'
+```
+
+## `embed:conventions`
+
+The store `memo/conventions` holds the naming conventions that keep stores
+comparable: how slugs, attribute names and terms are written. It documents
+`topic=memos` and the activities `authoring` and `auditing`, and its memos load
+for `activity=authoring` or `activity=auditing` with `topic=memos`.
+
+```console
+$ memo get -- 'activity=authoring topic=memos'
 ```
 
 ## `embed:docs`

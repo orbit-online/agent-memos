@@ -1,0 +1,31 @@
+-- store/properties --
+version=1.0
+name=memo/conventions
+description=Naming conventions that keep memo stores comparable.
+-- store/docs --
+topic=memos          # Memos and the stores that hold them
+activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts
+activity=auditing    # Checking existing work against its rules
+-- convention-slug-case/pragmas --
+filter=activity={authoring,auditing} topic=memos
+-- convention-slug-case/instructions --
+Memo slugs are kebab-case.
+-- convention-slug-prefix/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=convention-slug-case
+-- convention-slug-prefix/instructions --
+Memo slugs start with a theme prefix that groups related memos. Reuse a
+prefix the store already has (memo's `show` tool lists its slugs), add one
+only when none fits. When a memo's theme changes, rename it and migrate its
+references (`before=`/`after=` lines).
+-- convention-attribute-names/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=convention-slug-prefix
+-- convention-attribute-names/instructions --
+Attribute names are dotted: a name that narrows another adds a part after
+a dot. Join words within a part with hyphens only when no single word fits.
+-- convention-terms/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=convention-attribute-names
+-- convention-terms/instructions --
+Terms are kebab-case.

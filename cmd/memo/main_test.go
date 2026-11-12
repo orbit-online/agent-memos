@@ -102,7 +102,7 @@ func unixOutput(out []byte, files map[string]string) []byte {
 // dump prints every store memo ships byte for byte.
 func TestDump(t *testing.T) {
 	bin := build(t)
-	for _, name := range []string{"core", "agent", "facets", "interface", "memos", "docs"} {
+	for _, name := range []string{"core", "agent", "facets", "interface", "memos", "conventions", "docs"} {
 		out, err := exec.Command(bin, "dump", "embed:"+name).Output()
 		want, ok := agentmemos.Store(name)
 		if err != nil || !ok || string(out) != string(want) {

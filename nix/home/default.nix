@@ -31,6 +31,7 @@ in
         "facets"
         "interface"
         "memos"
+        "conventions"
         "docs"
       ];
       description = "The embedded stores to load, by name, put first in `settings.stores` (`mkBefore`). The default is every store memo ships, as in its built-in config.";
