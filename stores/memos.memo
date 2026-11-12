@@ -52,7 +52,8 @@ after=writing-atomic
 -- writing-terse/instructions --
 Keep memos terse.
 -- writing-prose/pragmas --
-filter=activity={authoring,auditing} model.vendor=anthropic topic=memos
+filter=activity=authoring model.vendor=anthropic topic=memos
+filter=activity=auditing topic=memos
 after=writing-terse
 -- writing-prose/instructions --
 Write a memo's instructions as paragraphs. Use a list only for content
