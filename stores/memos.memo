@@ -11,9 +11,15 @@ filter=activity={authoring,auditing} topic=memos
 -- writing-filters/instructions --
 Filters decide when a memo loads. Pick values from memo:list:NAME; a new
 value is fine when none fits.
--- writing-no-value-lists/pragmas --
+-- writing-filter-facets/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=writing-filters
+-- writing-filter-facets/instructions --
+A memo can filter on one facet, or on several when its instruction only
+holds where they meet.
+-- writing-no-value-lists/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-filter-facets
 -- writing-no-value-lists/instructions --
 An instruction never lists the values of an attribute name. A memo that
 says when to load others names the lookups: memo:list:NAME, then

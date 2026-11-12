@@ -78,16 +78,17 @@ On Windows, the injector runs in PowerShell.
 
 ## `embed:facets`
 
-The store `memo/facets` types and documents the two attribute names that a
-caller passes to describe its work:
+The store `memo/facets` types and documents the facets that a caller passes to
+describe its work:
 
-- `topic`: the system, tool or kind of artifact the work is about, such as
-  `topic=go`.
-- `activity`: the kind of work within a topic, named to fit any topic, such as
-  `activity=coding`.
+- `topic`: the subject matter of the work, such as `topic=go`.
+- `activity`: the kind of work being done, such as `activity=coding`.
+- `aspect`: a quality or concern of the work, such as `aspect=security`.
+- `component`: a part of a system, such as `component=parser`.
 
-Its memo `facets` loads for `topic=memo`. It tells the agent to list both names
-and to look up the memos for the values that fit its work.
+Its memos load for `topic=memo`. They tell the agent that `memo:list:NAME`
+says what a facet and its values stand for, and to look up the memos for the
+values that fit its work, one facet or several at a time.
 
 ## `embed:interface`
 

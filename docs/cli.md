@@ -60,8 +60,8 @@ caller can pass, with their documentation.
 $ memo list
 OK
 
-topic # A system, a tool or a kind of artifact the work is about
-activity # The kind of work done within a topic, named so it fits any topic
+topic # The subject matter of the work
+activity # The kind of work being done
 doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
 ```
 
@@ -72,7 +72,7 @@ the values that filters name for NAME.
 $ memo list -- activity
 OK
 
-activity # The kind of work done within a topic, named so it fits any topic
+activity # The kind of work being done
 activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
 activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code

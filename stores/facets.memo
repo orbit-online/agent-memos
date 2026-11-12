@@ -1,36 +1,29 @@
 -- store/properties --
 version=1.0
 name=memo/facets
-description=Topic and activity: the two attribute names a caller passes to say what the work is.
+description=The facets a caller passes to say what the work is about.
 -- store/types --
 topic=string
 activity=string
+aspect=string
+component=string
 -- store/docs --
-topic    # A system, a tool or a kind of artifact the work is about
-activity # The kind of work done within a topic, named so it fits any topic
+topic     # The subject matter of the work
+activity  # The kind of work being done
+aspect    # A quality or concern of the work
+component # A part of a system
 -- facets/pragmas --
 filter=topic=memo
 -- facets/instructions --
-Memos load by what the work in front of you is about, described with two
-attribute names whose values are yours to choose as the work comes up.
-`topic` is the subject matter, a system, a tool or a kind of artifact. Its
-memos hold facts and conventions about it, and it seldom changes within a
-session. `activity` is the kind of work done within a topic, named so it
-fits any topic. Its memos say how to do that work wherever it comes up, and
-it can change several times within one task.
--- facets-filters/pragmas --
-filter=topic=memo
-after=facets
--- facets-filters/instructions --
-A memo can filter on a topic, an activity, or both when its instruction only
-holds where they meet.
+Memos load by what the work in front of you is about, described with
+facets whose values are yours to choose as the work comes up.
+memo:list:NAME says what a facet and each of its values stands for.
 -- facets-lookup/pragmas --
 filter=topic=memo
-after=facets-filters
+after=facets
 -- facets-lookup/instructions --
-Once you know what kind of work a request involves and which field it is in,
-run `memo:list:activity` and `memo:list:topic`, then
-`memo:get:activity=VALUE topic=VALUE` with every value that fits, all in one
-call: an attribute with several values is repeated, once per value
-(`activity=A activity=B`). Again when the work turns to another kind or
-field.
+As you learn what the work involves, list a facet's values with
+memo:list:NAME and get the memos for those that fit with
+memo:get:NAME=VALUE. A lookup can name one facet or several; an attribute
+with several values is repeated, once per value (`activity=A activity=B`).
+Look up again when the work turns or you can tell more about it.

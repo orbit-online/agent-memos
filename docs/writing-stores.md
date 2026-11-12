@@ -78,14 +78,14 @@ activity=reviewing # Reviewing someone else's change
 $ memo list -- activity
 OK
 
-activity # The kind of work done within a topic, named so it fits any topic
+activity # The kind of work being done
 activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
 activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
 
-`topic` and `activity` themselves are documented by `embed:facets`.
+`topic`, `activity`, `aspect` and `component` themselves are documented by `embed:facets`.
 
 ## Order memos
 
