@@ -38,11 +38,11 @@ func TestInjectorFailureReasons(t *testing.T) {
 
 func injectorFailures(t *testing.T, children, signals bool) {
 	defer func(d time.Duration) { store.InjectTimeout = d }(store.InjectTimeout)
-	// Longer than the second exec.Cmd.WaitDelay gives a child to let go
-	// of standard output, as the default 5 seconds is.
-	store.InjectTimeout = 200 * time.Millisecond
-	if children {
-		store.InjectTimeout = 2 * time.Second
+	// With children, the default limit: it must outlast the second
+	// exec.Cmd.WaitDelay gives a child to let go of standard output, with
+	// room for a loaded builder.
+	if !children {
+		store.InjectTimeout = 200 * time.Millisecond
 	}
 	rapid.Check(t, func(r *rapid.T) {
 		var sh []string
