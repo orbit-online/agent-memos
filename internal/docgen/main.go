@@ -121,11 +121,12 @@ type section struct {
 }
 
 var (
-	headingRE = regexp.MustCompile(`^(#{1,6}) +(.*?)[ \t]*$`)
-	linkRE    = regexp.MustCompile(`\]\(([^)\s]+)\)`)
-	codeRE    = regexp.MustCompile("^`([^`]+)`$")
-	dashRE    = regexp.MustCompile(`[-\s]+`)
-	schemeRE  = regexp.MustCompile(`^[a-z]+:`)
+	headingRE  = regexp.MustCompile(`^(#{1,6}) +(.*?)[ \t]*$`)
+	linkRE     = regexp.MustCompile(`\]\(([^)\s]+)\)`)
+	codeRE     = regexp.MustCompile("^`([^`]+)`$")
+	dashRE     = regexp.MustCompile(`[-\s]+`)
+	nonKebabRE = regexp.MustCompile(`[^a-z0-9]+`)
+	schemeRE   = regexp.MustCompile(`^[a-z]+:`)
 )
 
 // sections splits a page at its headings, outside fenced code blocks.
@@ -161,6 +162,12 @@ func slugify(title string) string {
 	}
 	s := strings.ToLower(strings.TrimSpace(b.String()))
 	return dashRE.ReplaceAllString(s, "-")
+}
+
+// memoSlug turns a doc value into a kebab-case memo slug: page and anchor
+// joined by a hyphen, anything but lowercase letters and digits a hyphen.
+func memoSlug(value string) string {
+	return strings.Trim(nonKebabRE.ReplaceAllString(strings.ToLower(value), "-"), "-")
 }
 
 // unique numbers a repeated anchor of a page as the toc extension does.
@@ -299,7 +306,7 @@ func generate(pages []Page) (memo, hover []byte, err error) {
 			}
 			f := ql.Filter{Constraints: []ql.Constraint{{Name: "doc", Op: ql.Eq, Value: ql.Value{Items: []ql.Item{ql.Lit(value)}}}}}
 			s.Memos = append(s.Memos, &store.Memo{
-				Slug:         strings.ReplaceAll(value, "/", "."),
+				Slug:         memoSlug(value),
 				Filters:      []ql.Filter{f},
 				Instructions: defuse(absolute(text, p.Path)),
 			})

@@ -27,6 +27,19 @@ func TestSlugify(t *testing.T) {
 	}
 }
 
+func TestMemoSlug(t *testing.T) {
+	for _, c := range [][2]string{
+		{"cli/memo-lint", "cli-memo-lint"},
+		{"cli/-format", "cli-format"},
+		{"mcp/write_memo", "mcp-write-memo"},
+		{"spec/query-language/versions_1", "spec-query-language-versions-1"},
+	} {
+		if got := memoSlug(c[0]); got != c[1] {
+			t.Errorf("%s: %q, want %q", c[0], got, c[1])
+		}
+	}
+}
+
 var pages = []Page{
 	{"cli.md", "# Command line\n\nSee [config](config.md#keys) and [txtar](spec/encodings/txtar.md#storedocs).\n\n" +
 		"## `memo lint`\n\nLints.\n\n```\n# not a heading\n-- a/instructions --\n```\n\nRun `memo:list:N` and `memo:get:topic=x`.\n"},
