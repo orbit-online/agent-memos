@@ -5,7 +5,7 @@ protocols and serves a web page. The examples on this page use the config of [Co
 the store `example/go` of [Writing a store](writing-stores.md).
 
 ```
-memo get [options] [--store=PATH]... [--] [NOTIFICATION]
+memo get [options] [--store=PATH]... [--] [NOTIFICATION...]
 memo list [options] [--store=PATH]... [--] [NAME]
 memo check [options] [--store=PATH]... [--format=FMT]
 memo lint [options] [--store=PATH]... [--format=FMT]
@@ -25,9 +25,10 @@ build from source. Every command but `dump` loads the stores of the config file.
 
 ## `memo get`
 
-`memo get` carries out the lookup `memo:get:N`, with N as one argument. It
-prints the memos that cover the notification N. Put `--` before it, since a
-notification can start with `-`.
+`memo get` carries out the lookup `memo:get:N`. It prints the memos that cover
+the notification N. N is one argument, or several that are joined with
+spaces, which reads the same since a space in a value is written `\ `. Put
+`--` before it, since a notification can start with `-`.
 
 ```console
 $ memo get -- 'topic=go activity=coding'

@@ -25,7 +25,7 @@ import (
 const usage = `memo - instructions selected by what the work is about
 
 Usage:
-  memo get [options] [--store=PATH]... [--] [NOTIFICATION]
+  memo get [options] [--store=PATH]... [--] [NOTIFICATION...]
   memo list [options] [--store=PATH]... [--] [NAME]
   memo check [options] [--store=PATH]... [--format=FMT]
   memo lint [options] [--store=PATH]... [--format=FMT]
@@ -127,8 +127,11 @@ func main() {
 	}
 	switch {
 	case opts["get"] == true:
-		n, _ := opts["NOTIFICATION"].(string)
-		os.Stdout.Write(svc.Get([]byte(n)))
+		// Several arguments are one notification, joined by spaces: they
+		// read the same as the quoted form, since a space in a value is
+		// written escaped.
+		n, _ := opts["NOTIFICATION"].([]string)
+		os.Stdout.Write(svc.Get([]byte(strings.Join(n, " "))))
 	case opts["list"] == true:
 		name, _ := opts["NAME"].(string)
 		if err := transport.CheckName(name); err != nil {

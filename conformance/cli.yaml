@@ -94,9 +94,27 @@
     From a.
   exit: 0
 
-- name: a second argument is a usage error
+- name: several arguments are one notification, joined by spaces
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- go/pragmas --
+      filter=topic=go activity=coding
+      -- go/instructions --
+      Wrap errors.
+  args: [get, --store=a.memo, --, topic=go, activity=coding]
+  stdout: |
+    OK
+
+    SCOPE: topic=go activity=coding
+    Wrap errors.
+  exit: 0
+
+- name: a second NAME is a usage error
   files: {}
-  args: [get, topic=go, activity=coding]
+  args: [list, topic, activity]
   stdout: ""
   exit: 64
 
