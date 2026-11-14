@@ -142,9 +142,8 @@ var probNotification = rapid.SampledFrom([]string{
 
 // specProblems are the problem names the spec defines (memo.md, Store
 // problems, Types `home`, Notifications 3 `injected`; txtar.md,
-// Problems), and the names the implementation adds:
-// `transport` for Transport 3, `overlap-limit`
-// (Overlaps 3), `config` and `read`.
+// Problems), and the names the implementation adds: `transport` for
+// Transport 3, `overlap-limit` (Overlaps 3), `config` and `read`.
 var specProblems = []string{
 	"store", "duplicate-store", "pragmas", "property", "import", "unknown-type", "untyped", "retyped",
 	"redocumented", "injector", "refused", "cycle", "version", "home", "injected",
