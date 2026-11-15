@@ -217,38 +217,41 @@ special `?` matches one byte.
 #### `path`
 
 A `path` value is a sequence of elements separated by `/`. It is **absolute**
-when it starts with `/` or with the element `~`, and otherwise **relative**. A
-relative value fits `path` only in a store. No element is empty or `.`, and
+when it starts with `/`, with the element `~` or, on Windows, with a **drive**:
+a letter (`A` to `Z` or `a` to `z`), `:` and `/`. Otherwise it is **relative**.
+A relative value fits `path` only in a store. No element is empty or `.`, and
 only the leading elements of a relative value are `..`. Symlinks aren't
 resolved. Special bytes count as literal bytes when a filter value is checked
-against this form.
+against this form. On Windows, reading a `path` value ([Filters](#filters)) also
+replaces every `\` with `/`: `C:\Users\u` reads as `C:/Users/u`.
 
 A leading `~` denotes the home directory of the environment the implementation
-runs in. The home directory is used as found, with every trailing `/` removed.
-Before matching, the implementation replaces the leading `~` of every `path`
-value in a filter or notification, as read ([Filters](#filters)), with the home
-directory: `~/src` becomes `/home/u/src`, and `~` becomes `/home/u`. When the
-implementation finds no home directory, or one that doesn't start with `/` or
-doesn't have the form of the `path` type, a call with a `path` value starting
-with `~` has the problem `home`. In such a call, a filter with a `path` value
-starting with `~` covers and overlaps no notification, and a single-valued
-notification with such an attribute satisfies no constraint on its attribute
-name.
+runs in. The home directory, as found, is read as a `path` value with every byte
+literal, and every trailing `/` is removed. Before matching, the implementation
+replaces the leading `~` of every `path` value in a filter or notification, as
+read ([Filters](#filters)), with the home directory: `~/src` becomes
+`/home/u/src` or, on Windows, `C:/Users/u/src`, and `~` becomes `/home/u` or
+`C:/Users/u`. When the implementation finds no home directory, or one that
+doesn't fit `path`, a call with a `path` value starting with `~` has the problem
+`home`. In such a call, a filter with a `path` value starting with `~` covers
+and overlaps no notification, and a single-valued notification with such an
+attribute satisfies no constraint on its attribute name.
 
-A store found in a directory has that directory as its **store directory**.
-Reading a relative value ([Filters](#filters)) also replaces it with the path
-it leads to from the store directory. A `..` leads to the parent directory.
-When its store has no store directory, or a `..` would lead above `/`, a call
-with a relative value has the problem `relative-path`. A filter with such a
-value covers and overlaps no notification. A single-valued notification with
-an attribute of such a value satisfies no constraint on its attribute name.
+A store found in a directory has that directory, read the same way, as its
+**store directory**. Reading a relative value ([Filters](#filters)) also
+replaces it with the path it leads to from the store directory. A `..` leads to
+the parent directory. When its store has no store directory, or a `..` would
+lead above `/` or a drive, a call with a relative value has the problem
+`relative-path`. A filter with such a value covers and overlaps no notification.
+A single-valued notification with an attribute of such a value satisfies no
+constraint on its attribute name.
 
 Two `path` values are equal when their bytes are.
 
 A special `*` or `?` matches as in a `string` value but never matches `/`. A
-trailing `/**` matches the directory itself (`/` for `/**`) and everything
-inside it, at any depth. `/**/` matches zero or more directories. Any other `**`
-is two `*`. A leading `.` is matched like any other byte.
+trailing `/**` matches the directory itself (`/` for `/**`, `C:/` for `C:/**`)
+and everything inside it, at any depth. `/**/` matches zero or more directories.
+Any other `**` is two `*`. A leading `.` is matched like any other byte.
 
 #### `boolean`
 

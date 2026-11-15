@@ -12,7 +12,7 @@ os=string
 date       # The local date of the call
 time       # The local time of the call
 datetime   # The date and time of the call in UTC
-path       # The working directory of the implementation, unset when the call comes through the Model Context Protocol or runs on Windows
+path       # The working directory of the implementation, unset when the call comes through the Model Context Protocol
 os         # The operating system the implementation runs on, by name and by family
 os=linux   # Linux
 os=darwin  # macOS
@@ -20,7 +20,7 @@ os=windows # Windows
 os=unix    # Every operating system but Windows
 -- store/values/dynamic --
 unix=core
-windows=powershell -NoProfile -NonInteractive -Command 'date='+(Get-Date -Format yyyy-MM-dd); 'time='+(Get-Date -Format 'HH\:mm\:ss'); 'datetime='+(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH\:mm\:ssZ'); 'os=windows'; 'UNSCOPED: os'
+windows=powershell -NoProfile -NonInteractive -Command 'date='+(Get-Date -Format yyyy-MM-dd); 'time='+(Get-Date -Format 'HH\:mm\:ss'); 'datetime='+(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH\:mm\:ssZ'); 'os=windows'; if ($env:MEMO_TRANSPORT -ne 'mcp') {'path='+(Get-Location).ProviderPath}; 'UNSCOPED: os'
 -- store/bin/core --
 #!/bin/sh
 date '+date=%Y-%m-%d%ntime=%H:%M:%S'
