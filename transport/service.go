@@ -314,9 +314,9 @@ func cause(err error) string {
 
 func oneLine(s string) string { return strings.ReplaceAll(s, "\n", `\n`) }
 
-// storeDir returns the store directory of a store found at path, with
-// forward slashes, or "" for an embedded store or one whose directory
-// isn't an absolute path value (memo.md, `path`).
+// storeDir returns the store directory of a store found at path, read as
+// a path value, or "" for an embedded store or one whose directory isn't
+// an absolute path value (memo.md, `path`).
 func storeDir(path string) string {
 	if strings.HasPrefix(path, Embed) {
 		return ""
@@ -325,7 +325,7 @@ func storeDir(path string) string {
 	if err != nil {
 		return ""
 	}
-	if dir := filepath.ToSlash(filepath.Dir(abs)); ql.IsPathForm(dir) && strings.HasPrefix(dir, "/") {
+	if dir := ql.ReadPath(filepath.Dir(abs)); ql.IsPathForm(dir) {
 		return dir
 	}
 	return ""

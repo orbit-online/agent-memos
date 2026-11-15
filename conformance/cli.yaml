@@ -5,8 +5,7 @@
 # home/.config/agent-memos/config.yaml. Exit codes are sysexits', as the usage
 # text lists them.
 # date and time are injected as the clock says, so cases only use dates
-# in the past. A case with `unix: true` runs only on unix, where store
-# directories and the home directory are path values.
+# in the past. A case with `unix: true` runs only on unix.
 
 - name: get prints the covering memos
   files:
@@ -549,7 +548,6 @@
       -- store/values/static --
       path=proj/src/x
   args: [get, --store=embed:core, --store=home/proj/a.memo, --store=home/b.memo]
-  unix: true
   stdout: |
     OK
 
@@ -568,7 +566,6 @@
       -- up/instructions --
       Above the root.
   args: [get, --store=embed:core, --store=a.memo]
-  unix: true
   stdout: |
     BROKEN: relative-path: a relative path leads from no store directory or above /
   exit: 0

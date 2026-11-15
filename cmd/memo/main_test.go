@@ -21,7 +21,7 @@ type cliCase struct {
 	Args   []string
 	Stdout string
 	Exit   int
-	Unix   bool // only on unix, where store directories and home are path values
+	Unix   bool // only on unix
 }
 
 // build builds memo and returns the binary's path.

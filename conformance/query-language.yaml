@@ -16,7 +16,8 @@
 # of their names injects, from the store `inj`; `shadowed`, written
 # attributes the store `early` injects, which isn't the last claimant;
 # `home`, the home directory (default /home/u, "" when unknown); `dir`,
-# the store directory of the filter (none by default). With
+# the store directory of the filter (none by default); `windows`, true
+# when the implementation runs on Windows. With
 # `injected_problems`, a notification case also expects the malformed
 # injected attributes ("STORE RAW"). `skip`, with a reason, skips a case
 # the implementation doesn't pass yet.
@@ -653,6 +654,173 @@
   types: {path: path}
   filter: "path=/a**"
   notification: "path=/ab/c"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: on Windows a drive starts an absolute value
+  types: {path: path}
+  windows: true
+  filter: "path=C:/Users/u/src"
+  notification: "path=C:/Users/u/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: on Windows a filter with a drive overlaps a notification without a path
+  types: {path: path}
+  windows: true
+  filter: "path=C:/src"
+  notification: "topic=a"
+  covers: false
+  overlaps: true
+- rule: memo#path
+  name: elsewhere a value with a drive is relative
+  types: {path: path}
+  filter: "path=C:/src"
+  notification: "topic=a"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: elsewhere a value with a drive doesn't fit in a notification
+  types: {path: path}
+  notification: "path=C:/src"
+  attrs: []
+  malformed: ["type path: path=C:/src"]
+- rule: memo#path
+  name: on Windows reading a filter value replaces backslashes
+  types: {path: path}
+  windows: true
+  filter: 'path=C:\\Users\\u'
+  notification: "path=C:/Users/u"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: on Windows reading a notification value replaces backslashes
+  types: {path: path}
+  windows: true
+  notification: 'path=C:\\src'
+  attrs: ["path=C:/src"]
+  malformed: []
+- rule: memo#path
+  name: on Windows reading an injected value replaces backslashes
+  types: {path: path}
+  windows: true
+  notification: "topic=a"
+  injected: ['path=C:\\Users\\u']
+  attrs: ["path=C:/Users/u", "topic=a"]
+  malformed: []
+  injected_problems: []
+- rule: memo#path
+  name: elsewhere backslashes stay
+  types: {path: path}
+  notification: 'path=/a\\b'
+  attrs: ['path=/a\\b']
+  malformed: []
+- rule: memo#path
+  name: on Windows a network share fits no form
+  types: {path: path}
+  windows: true
+  notification: 'path=\\\\server\\share'
+  attrs: []
+  malformed: ['type path: path=\\\\server\\share']
+- rule: memo#path
+  name: on Windows a drive letter without a slash is relative
+  types: {path: path}
+  windows: true
+  notification: "path=C:src"
+  attrs: []
+  malformed: ["type path: path=C:src"]
+- rule: memo#path
+  name: the case of a drive letter is kept
+  types: {path: path}
+  windows: true
+  filter: "path=c:/x"
+  notification: "path=C:/x"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: on Windows the home directory is read as a path value
+  types: {path: path}
+  windows: true
+  home: 'C:\Users\u'
+  filter: "path=~/src"
+  notification: "path=C:/Users/u/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: on Windows tilde alone is the home directory
+  types: {path: path}
+  windows: true
+  home: 'C:\Users\u\'
+  filter: "path=C:/Users/u"
+  notification: "path=~"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a home directory that doesn't fit path is the home problem
+  types: {path: path}
+  windows: true
+  home: '\\server\share\u'
+  notification: "path=~/src"
+  attrs: ["path=~/src"]
+  malformed: []
+  home_problem: true
+- rule: memo#path
+  name: elsewhere a home directory with a drive is the home problem
+  types: {path: path}
+  home: "C:/Users/u"
+  notification: "path=~/src"
+  attrs: ["path=~/src"]
+  malformed: []
+  home_problem: true
+- rule: memo#path
+  name: on Windows a relative value leads from a store directory on a drive
+  types: {path: path}
+  windows: true
+  dir: C:/s/proj
+  filter: "path=../lib"
+  notification: "path=C:/s/lib"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a dot-dot element can lead to a drive
+  types: {path: path}
+  windows: true
+  dir: C:/s
+  filter: "path=.."
+  notification: "path=C:/"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a dot-dot element above a drive leads nowhere
+  types: {path: path}
+  windows: true
+  dir: C:/
+  filter: "path!=../x"
+  notification: "path=C:/y"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: a drive followed by ** matches the drive itself
+  types: {path: path}
+  windows: true
+  filter: "path=C:/**"
+  notification: "path=C:/"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a drive followed by ** matches everything inside it
+  types: {path: path}
+  windows: true
+  filter: "path=C:/**"
+  notification: "path=C:/a/b"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a drive followed by ** doesn't match another drive
+  types: {path: path}
+  windows: true
+  filter: "path=C:/**"
+  notification: "path=D:/a"
   covers: false
   overlaps: false
 - rule: memo#overlaps/1

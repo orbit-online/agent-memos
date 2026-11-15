@@ -3,6 +3,7 @@ package ql
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -28,6 +29,7 @@ type qlCase struct {
 	Malformed    []string
 	InjectedBad  []string `yaml:"injected_problems"`
 	HomeProblem  bool     `yaml:"home_problem"`
+	Windows      bool
 	Lookups      []string
 	Skip         string
 }
@@ -91,6 +93,8 @@ func TestConformance(t *testing.T) {
 			if c.Skip != "" {
 				t.Skip(c.Skip)
 			}
+			Windows = c.Windows
+			defer func() { Windows = runtime.GOOS == "windows" }()
 			switch {
 			case c.Text != nil:
 				got := []string{}

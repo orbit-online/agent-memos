@@ -1,15 +1,17 @@
 /*
  * spec/memo.md Types, `path`; Notifications 3.
  *
- * A path is a root (`/` or `~`) and a sequence of elements. The home
- * directory is `/home/u`. `path`: "A leading `~` denotes the home
+ * A path is a root (`/` or `~`) and a sequence of elements. On Windows
+ * a drive is a root too, which the model leaves out: it behaves as `/`
+ * does. The home directory is `/home/u`. `path`: "A leading `~` denotes the home
  * directory ... Before matching, the implementation replaces the
  * leading `~` of every `path` value in a filter or notification, as
  * read (Filters), with the home directory".
  *
  * Path globs here are a literal path, optionally followed by a trailing
  * `/**`. `path`: "A trailing `/**` matches the directory itself (`/`
- * for `/**`) and everything inside it, at any depth." A pattern is an
+ * for `/**`, `C:/` for `C:/**`) and everything inside it, at any
+ * depth." A pattern is an
  * `=` or a `!=` constraint on `path`.
  */
 // RENDER: Home=home/ U=u/ Src=src/
@@ -62,7 +64,7 @@ assert globAboveHomeSeesHome {
 check globAboveHomeSeesHome for 3 but 5 seq
 
 // `path`: "A trailing `/**` matches the directory itself (`/` for
-// `/**`)".
+// `/**`, `C:/` for `C:/**`)".
 assert starStarMatchesItself {
   all g: Pattern, p: Path |
     (some g.starStar and p.root = g.proot and p.els = g.pels) implies matchesExp[g, p]

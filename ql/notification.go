@@ -150,11 +150,12 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 			continue
 		}
 		v, ok := e.typed(a.Name, a.Value, &call.Home)
-		if !ok && a.Static && e.TypeOf(a.Name) == Path && IsRelativePathForm(a.Value) {
+		if !ok && a.Static && e.TypeOf(a.Name) == Path && IsRelativePathForm(v) {
 			// A relative static value leads from its store directory; one
 			// that leads nowhere stays and satisfies no constraint.
-			if v, ok = ResolvePath(a.Dir, a.Value); !ok {
-				v, ok, call.RelativePath = a.Value, true, true
+			rel := v
+			if v, ok = ResolvePath(a.Dir, rel); !ok {
+				v, ok, call.RelativePath = rel, true, true
 			}
 		}
 		if !ok {
@@ -176,11 +177,14 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 	return call
 }
 
-// typed checks v against the type of name and expands a path's `~`.
-// Without a usable home directory the `~` stays, which sets home and
-// satisfies no constraint (memo.md, `path`).
+// typed reads v as the type of name, checks that it fits, and expands a
+// path's `~`. Without a usable home directory the `~` stays, which sets
+// home and satisfies no constraint (memo.md, `path`).
 func (e Env) typed(name, v string, home *bool) (string, bool) {
 	t := e.TypeOf(name)
+	if t == Path {
+		v = ReadPath(v)
+	}
 	if t == Path && IsPathForm(v) && strings.HasPrefix(v, "~") {
 		if !e.HomeOK() {
 			*home = true

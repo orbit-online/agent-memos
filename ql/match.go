@@ -15,18 +15,19 @@ type Env struct {
 	// Omitted reports the attribute names whose type is omitted
 	// (memo.md, Store problems, `unknown-type`); nil means none.
 	Omitted func(name string) bool
-	// Home is the home directory with trailing slashes removed, or "" when
-	// it can't be determined.
+	// Home is the home directory read as a path value, with trailing
+	// slashes removed, or "" when it can't be determined.
 	Home string
 }
 
 // NewEnv returns an Env for home as found.
 func NewEnv(types Types, home string) Env {
-	return Env{Types: types, Home: strings.TrimRight(home, "/")}
+	return Env{Types: types, Home: strings.TrimRight(ReadPath(home), "/")}
 }
 
-// HomeOK reports whether `~` can be expanded.
-func (e Env) HomeOK() bool { return strings.HasPrefix(e.Home, "/") && IsPathForm(e.Home) }
+// HomeOK reports whether `~` can be expanded: the home directory fits
+// `path`.
+func (e Env) HomeOK() bool { return IsPathForm(e.Home) }
 
 func (e Env) omitted(name string) bool { return e.Omitted != nil && e.Omitted(name) }
 
@@ -74,6 +75,9 @@ func Check(f Filter, types Types) []parse.Diag {
 			}
 		}
 		for _, it := range c.Value.Items {
+			if t == Path {
+				it.Bytes = ReadPath(it.Bytes)
+			}
 			switch {
 			case it.IsGlob() && !t.globs():
 				bad("glob in a " + t.String() + " value")
@@ -94,7 +98,7 @@ type cons struct {
 }
 
 func (c cons) sat(v string) bool {
-	if c.t == Path && !strings.HasPrefix(v, "/") {
+	if c.t == Path && rootLen(v) == 0 {
 		return false // no usable home directory or store directory (memo.md, `path`)
 	}
 	if c.op.Ordering() {
@@ -135,18 +139,26 @@ type Matcher struct {
 }
 
 // relative reports whether a path value is relative.
-func relative(it Item) bool { return !strings.HasPrefix(it.Bytes, "/") && !tilde(it) }
+func relative(it Item) bool { return rootLen(it.Bytes) == 0 && !tilde(it) }
 
-// Resolve replaces the relative path values of a filter with the paths
-// they lead to from its store directory (memo.md, `path`), so it can be
-// matched and written in a scope. Those that lead nowhere stay.
+// Resolve reads the path values of a filter (memo.md, `path`): on Windows
+// every `\` becomes `/`, and a relative value becomes the path it leads
+// to from the store directory, so the filter can be matched and written
+// in a scope. Relative values that lead nowhere stay.
 func (e Env) Resolve(f Filter) Filter {
 	out := Filter{Dir: f.Dir, Constraints: slices.Clone(f.Constraints)}
 	for i, c := range out.Constraints {
-		if e.TypeOf(c.Name) != Path || !slices.ContainsFunc(c.Value.Items, relative) {
+		if e.TypeOf(c.Name) != Path {
 			continue
 		}
 		c.Value.Items = slices.Clone(c.Value.Items)
+		for j := range c.Value.Items {
+			c.Value.Items[j].Bytes = ReadPath(c.Value.Items[j].Bytes)
+		}
+		out.Constraints[i] = c
+		if !slices.ContainsFunc(c.Value.Items, relative) {
+			continue
+		}
 		for j, it := range c.Value.Items {
 			if !relative(it) {
 				continue
@@ -463,6 +475,13 @@ func pathForm() *nfa {
 		n.add(from, edge{lo: '/' + 1, hi: 255, to: to})
 	}
 	n.add(start, lit('/', root))
+	if Windows { // a drive: a letter, `:` and `/`
+		letter, colon := n.state(), n.state()
+		n.add(start, edge{lo: 'A', hi: 'Z', to: letter})
+		n.add(start, edge{lo: 'a', hi: 'z', to: letter})
+		n.add(letter, lit(':', colon))
+		n.add(colon, lit('/', root))
+	}
 	for _, s := range []int{root, slash} {
 		n.add(s, lit('.', dot))
 		other(s, seg)

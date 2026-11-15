@@ -89,7 +89,7 @@ fact pathMatching {
 pred pmatches[g: PG] { let a = #g.ppat, b = #g.pval | a -> b in g.pm }
 
 // `path`: "A trailing `/**` matches the directory itself (`/` for
-// `/**`) and everything inside it, at any depth."
+// `/**`, `C:/` for `C:/**`) and everything inside it, at any depth."
 assert trailingStarStar {
   all g: PG, e: El | g.ppat = 0 -> e + 1 -> PDStar implies
     (pmatches[g] iff (some g.pval and g.pval[0] = e))

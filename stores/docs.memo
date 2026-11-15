@@ -2075,8 +2075,9 @@ system of every call. It types and documents these attribute names:
 | `path` | `path` | `path=/home/u/src/api` |
 | `os` | `string` | `os=linux`, `os=darwin`, `os=windows`, and `os=unix` on every OS but Windows |
 
-A call through MCP has no `path`, and neither has any call on Windows. A filter
-on these names selects by time or place:
+A call through MCP has no `path`. On Windows a `path` value starts with the
+drive and takes `/` or `\` between directories, so `C:\Users\u\src\api` is
+`path=C:/Users/u/src/api`. A filter on these names selects by time or place:
 
 ```
 filter=topic=go path=~/src/api/**

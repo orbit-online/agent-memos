@@ -3,9 +3,34 @@ package ql
 import (
 	"math/big"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 )
+
+// Windows makes path values read and start as they do on Windows
+// (memo.md, `path`). Tests set it.
+var Windows = runtime.GOOS == "windows"
+
+// ReadPath reads a path value: on Windows every `\` becomes `/`.
+func ReadPath(s string) string {
+	if Windows {
+		return strings.ReplaceAll(s, `\`, "/")
+	}
+	return s
+}
+
+// rootLen returns the length of the `/` or, on Windows, the drive that s
+// starts with, and 0 when it starts with neither.
+func rootLen(s string) int {
+	switch {
+	case strings.HasPrefix(s, "/"):
+		return 1
+	case Windows && len(s) >= 3 && (s[0]|0x20 >= 'a' && s[0]|0x20 <= 'z') && s[1:3] == ":/":
+		return 3
+	}
+	return 0
+}
 
 // Type is the type of an attribute name's values.
 type Type uint8
@@ -55,14 +80,14 @@ func DefaultTypes(name string) Type {
 }
 
 // IsPathForm reports whether s has the form of the path type: absolute
-// (`/`, `~`, or starting with `/` or `~/`), no trailing `/` but for `/`,
-// no empty, `.` or `..` elements.
+// (`~`, or starting with `/`, a drive or `~/`), no trailing `/` but for
+// `/` or a drive, no empty, `.` or `..` elements.
 func IsPathForm(s string) bool {
-	switch {
-	case s == "/" || s == "~":
+	switch n := rootLen(s); {
+	case s == "~" || n == len(s) && n > 0:
 		return true
-	case strings.HasPrefix(s, "/"):
-		s = s[1:]
+	case n > 0:
+		s = s[n:]
 	case strings.HasPrefix(s, "~/"):
 		s = s[2:]
 	default:
@@ -80,7 +105,7 @@ func IsPathForm(s string) bool {
 // value, which fits the path type only in a store: elements separated by
 // `/`, none empty or `.`, and only leading ones `..`.
 func IsRelativePathForm(s string) bool {
-	if s == "" || strings.HasPrefix(s, "/") || s == "~" || strings.HasPrefix(s, "~/") {
+	if s == "" || rootLen(s) > 0 || s == "~" || strings.HasPrefix(s, "~/") {
 		return false
 	}
 	lead := true
@@ -101,9 +126,10 @@ func IsRelativePathForm(s string) bool {
 
 // ResolvePath returns the path a relative path value leads to from dir,
 // an absolute directory, and false when dir isn't one or a `..` would
-// lead above `/`.
+// lead above `/` or a drive.
 func ResolvePath(dir, rel string) (string, bool) {
-	if !strings.HasPrefix(dir, "/") || !IsPathForm(dir) {
+	root := rootLen(dir)
+	if root == 0 || !IsPathForm(dir) {
 		return "", false
 	}
 	for {
@@ -111,10 +137,10 @@ func ResolvePath(dir, rel string) (string, bool) {
 		if !ok || r != "" && !strings.HasPrefix(r, "/") {
 			break
 		}
-		if dir == "/" {
+		if len(dir) == root {
 			return "", false
 		}
-		dir = dir[:max(strings.LastIndex(dir, "/"), 1)]
+		dir = dir[:max(strings.LastIndex(dir, "/"), root)]
 		if rel = strings.TrimPrefix(r, "/"); rel == "" {
 			return dir, true
 		}
