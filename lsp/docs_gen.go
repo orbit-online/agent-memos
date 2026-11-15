@@ -56,7 +56,7 @@ var (
 		"pragmas":                 "A broken pragma, including a filter with a problem under the query language ([Query terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)), or a memo property this part doesn't define, other than an extension property.",
 		"property":                "A broken import, documentation, injector, program or annotation.",
 		"read":                    "A store file can't be read, or an `embed:NAME` names no store that `memo`\nships. `memo` omits the store.",
-		"redocumented":            "Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).",
+		"redocumented":            "Documentation differs from the documentation it replaces ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).",
 		"refused":                 "The implementation refuses to run an injector ([Injectors 7](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).",
 		"relative-path":           "A relative `path` value leads nowhere: its store wasn't found in a directory,\nas an embedded store isn't, or a `..` leads above `/`. Filters with such a\nvalue cover no notification, and a static value with one satisfies no\nconstraint ([`path`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#path)).",
 		"retyped":                 "A store types an attribute name differently from the previous store that claims it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).",

@@ -275,79 +275,51 @@ assert brokenIsListed {
 check brokenIsListed for 3 but 3 Line
 
 // ---------------------------------------------------------------------
-// `redocumented`. 6: "Documentation that replaces documentation in an
-// earlier store (5) and differs from it in any byte is a problem
-// (`redocumented`)." Store problems: "For a `retyped` or `redocumented`
-// problem, it names both stores." Two readings of which earlier
-// documentation a store's replaces:
-//
-// Stepwise: the documentation in effect before the store, which a
-// store between them may already have replaced.
-fun redocStepwise: Store -> Store {
+// `redocumented`. 6: "Documentation that differs in any byte from the
+// documentation it replaces (5) is a problem (`redocumented`)." Store
+// problems: "For a `retyped` or `redocumented` problem, it names both
+// stores." What a store's documentation of a value replaces is the
+// documentation of that value in effect before the store, which a store
+// between them may already have replaced.
+fun redocumented: Store -> Store {
   { p, s: Store | some l, m: Line | m.st = s and l.st = p
       and some so/prev[s].kept[l] & m.members
       and not resets[s, m.ln] and l.ln = m.ln and l.doc != m.doc }
 }
-// Every earlier: the documentation of every earlier store that reads
-// the same and that no retype has made ignored.
-fun redocEvery: Store -> Store {
-  { p, s: Store | some l, m: Line | m.st = s and l.st = p and p in so/prevs[s]
-      and l.ln = m.ln and some l.members & m.members and l.doc != m.doc
-      and no r: so/nexts[p] & (s + so/prevs[s]) | resets[r, l.ln] }
-}
-// 6: "Documentation that replaces documentation in an earlier store
-// (5) and differs from it in any byte is a problem
-// (`redocumented`)." The stepwise and every-earlier readings report the
-// same pairs of stores.
-//
-// KNOWN: with `a` documented as X, then Y, then Y, the stepwise
-// reading reports the first two stores, and the other also the first
-// and the last.
-assert redocumentedReadingsAgree { redocStepwise = redocEvery }
-check redocumentedReadingsAgree for 3 but 3 Line expect 1
-
-// The same two readings for the documentation of an attribute name.
-// Stepwise: the documentation of the name in effect before the store,
-// that of the last earlier store that documents it, unless a retype
-// since has made it ignored.
+// The same for the documentation of an attribute name: what it replaces
+// is that of the last earlier store that documents the name, unless a
+// retype since has made it ignored.
 fun nameDocBefore[s: Store, n: Name]: lone Store {
   so/max[{ t: so/prevs[s] | some t.nameDoc[n]
            and no r: so/nexts[t] & so/prevs[s] | resets[r, n] }]
 }
-fun redocNameStepwise: Store -> Store {
+fun redocumentedName: Store -> Store {
   { p, s: Store | some n: Name | some s.nameDoc[n] and p = nameDocBefore[s, n]
       and not resets[s, n] and p.nameDoc[n] != s.nameDoc[n] }
 }
-// Every earlier: every earlier store's documentation of the name that
-// no retype has made ignored.
-fun redocNameEvery: Store -> Store {
-  { p, s: Store | some n: Name | p in so/prevs[s] and some s.nameDoc[n]
-      and some p.nameDoc[n] and p.nameDoc[n] != s.nameDoc[n]
-      and no r: so/nexts[p] & (s + so/prevs[s]) | resets[r, n] }
-}
-// KNOWN: as redocumentedReadingsAgree: with the name documented as X,
-// then Y, then Y, the stepwise reading reports the first two stores,
-// and the other also the first and the last.
-assert redocumentedNameReadingsAgree { redocNameStepwise = redocNameEvery }
-check redocumentedNameReadingsAgree for 3 but 0 Line expect 1
 
-// Names disagree the way values do: the every-earlier reading reports
-// each pair the stepwise one does, and its other pairs are those with a
-// store between them that documents the same name or value, which the
-// stepwise reading takes as the one replaced instead.
-assert redocumentedReadingsDifferAlike {
-  redocStepwise in redocEvery
-  redocNameStepwise in redocNameEvery
-  all p, s: Store | p -> s in redocEvery - redocStepwise implies
-    some l, m: Line, q: so/nexts[p] & so/prevs[s] | l.st = p and m.st = s
-      and l.ln = m.ln and l.doc != m.doc
-      and some v: l.members & m.members, k: Line | k.st = q and k.ln = l.ln and v in k.members
-  all p, s: Store | p -> s in redocNameEvery - redocNameStepwise implies
-    some n: Name, q: so/nexts[p] & so/prevs[s] |
-      some p.nameDoc[n] and some s.nameDoc[n] and p.nameDoc[n] != s.nameDoc[n]
-      and some q.nameDoc[n]
+// 6: one report per change. With `a` documented as X, then Y, then Y,
+// only the first two stores are reported: the third replaces Y with Y.
+run oneReportPerChange {
+  some disj p, q, s: Store, disj l, m, k: Line, v: Value |
+    q in so/nexts[p] and s in so/nexts[q] and l.st = p and m.st = q and k.st = s
+    and l.ln = m.ln and m.ln = k.ln and l.members = v and m.members = v and k.members = v
+    and l.doc != m.doc and m.doc = k.doc and no retyped
+    and redocumented = p -> q
+} for 3 but 3 Line
+
+// 6 with 5: without a `redocumented` or `retyped` problem, every
+// store's documentation of a value or of a name is the merged one, so
+// comparing each store with the one it replaces misses no difference.
+assert noRedocumentedMeansOneDoc {
+  (no redocumented and no redocumentedName and no retyped) implies {
+    all l: Line, v: l.members | l -> v in so/last.kept or
+      (some m: Line | m.ln = l.ln and v in m.members and m.doc = l.doc and m -> v in so/last.kept)
+    all s: Store, n: Name | some s.nameDoc[n] implies
+      s.nameDoc[n] = so/max[{ t: Store | some t.nameDoc[n] }].nameDoc[n]
+  }
 }
-check redocumentedReadingsDifferAlike for 3 but 3 Line
+check noRedocumentedMeansOneDoc for 3 but 3 Line
 
 // ---------------------------------------------------------------------
 // Documentation of attribute names. 5: the documentation of an
