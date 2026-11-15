@@ -57,7 +57,7 @@ names:
 | `model.name` | `string` | `model.name=opus`, `gpt-sol`, `gemini-flash` |
 | `model.version` | `version` | `model.version=5.5`, `3.1-preview`, `4+20250514` |
 | `transport` | `string` | `transport=cli` or `transport=mcp` |
-| `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line, and none through MCP |
+| `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line or from the Code and Cowork sessions of Claude Desktop through MCP, otherwise none |
 
 `agent` is the program the model runs in. It also documents `agent=claude-ai`,
 which a caller on claude.ai passes, since nothing runs there to inject it.

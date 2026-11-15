@@ -41,6 +41,12 @@ windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &
 echo "transport=$MEMO_TRANSPORT"
 [ "$MEMO_TRANSPORT" = cli ] && echo capability.shell=true
 json() { printf '%s\n' "$MEMO_MCP_META" | sed -n "s#.*\"$1\":{[^}]*\"$2\":\"\\([^\"]*\\)\".*#\\1#p"; }
+# Claude Desktop serves Code and Cowork sessions from one MCP client pool,
+# named local-agent-mode-SERVER. Both kinds of session have a shell, but
+# the name doesn't say which kind calls, so it gives no agent.
+case $(json io.modelcontextprotocol/clientInfo name) in
+local-agent-mode-*) echo capability.shell=true ;;
+esac
 # The markers the agents set for their shell commands and MCP servers. Claude
 # Code's IDE extensions also set CLAUDECODE in terminals.
 agent=''
@@ -108,6 +114,10 @@ exit 0
 "transport=$env:MEMO_TRANSPORT"
 if ($env:MEMO_TRANSPORT -eq 'cli') { 'capability.shell=true' }
 $meta = if ($env:MEMO_MCP_META) { try { $env:MEMO_MCP_META | ConvertFrom-Json } catch { $null } }
+# Claude Desktop serves Code and Cowork sessions from one MCP client pool,
+# named local-agent-mode-SERVER. Both kinds of session have a shell, but
+# the name doesn't say which kind calls, so it gives no agent.
+if ($meta -and $meta.'io.modelcontextprotocol/clientInfo'.name -clike 'local-agent-mode-*') { 'capability.shell=true' }
 # The markers the agents set for their shell commands and MCP servers. Claude
 # Code's IDE extensions also set CLAUDECODE in terminals.
 $agent = ''

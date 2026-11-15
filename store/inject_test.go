@@ -237,6 +237,21 @@ func TestAgentMCPMeta(t *testing.T) {
 	}
 }
 
+// Claude Desktop serves Code and Cowork sessions from one MCP client
+// pool: its client info gives a shell and no agent.
+func TestAgentDesktopPool(t *testing.T) {
+	set := agentStore(t)
+	meta := `{"io.modelcontextprotocol/clientInfo":{"name":"local-agent-mode-memo","version":"1.0.0"}}`
+	got := agentAttrs(set, store.Caller{Transport: "mcp", MCPMeta: meta}, "model")
+	if !strings.Contains(got, "memo/agent capability.shell=true") || len(set.Problems) > 0 {
+		t.Errorf("injected %q, want capability.shell=true; problems %q", got, details(set.Problems))
+	}
+	got = agentAttrs(set, store.Caller{Transport: "mcp", MCPMeta: `{"io.modelcontextprotocol/clientInfo":{"name":"claude-ai","version":"0.1.0"}}`}, "model")
+	if strings.Contains(got, "capability.shell") {
+		t.Errorf("claude-ai: injected %q, want no capability.shell", got)
+	}
+}
+
 // agentStore loads embed:agent with the markers of every agent unset.
 func agentStore(t *testing.T) *store.Set {
 	t.Helper()
