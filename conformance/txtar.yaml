@@ -649,7 +649,7 @@
   docs: [topic=a]
   problems: ["property store/docs:5"]
 
-- rule: memo#documentation/2
+- rule: memo#documentation/1
   name: documentation with a carriage return is broken
   store: "-- store/properties --\nversion=1.0\nname=x.memo\n-- store/docs --\ntopic # a\rb\n"
   docs: []
@@ -671,8 +671,8 @@
   docs: ["topic # Second", "topic=a # Only a", "topic=c # C", "topic=b # Only b"]
   problems: ["duplicate-property store/docs:5", "duplicate-property store/docs:7"]
 
-- rule: memo#documentation/4
-  name: a later line replaces only the set members it documents
+- rule: encodings/txtar#storedocs/4
+  name: a later line replaces a set with a member it documents
   store: |
     -- store/properties --
     version=1.0
@@ -680,11 +680,11 @@
     -- store/docs --
     topic={a,b,c} # All
     topic=b # Only b
-  docs: ["topic={a,c} # All", "topic=b # Only b"]
+  docs: ["topic=b # Only b"]
   problems: ["duplicate-property store/docs:5"]
 
-- rule: memo#documentation/4
-  name: the members a later line doesn't document are checked
+- rule: encodings/txtar#storedocs/4
+  name: a set that a later line replaces isn't checked
   store: |
     -- store/properties --
     version=1.0
@@ -693,7 +693,7 @@
     topic={a,b} #A
     topic=b # Only b
   docs: ["topic=b # Only b"]
-  problems: ["duplicate-property store/docs:5", "property store/docs:5"]
+  problems: ["duplicate-property store/docs:5"]
 
 - rule: encodings/txtar#storevaluesstatic
   name: static values

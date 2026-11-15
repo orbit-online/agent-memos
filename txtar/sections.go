@@ -232,23 +232,22 @@ func (d *decoder) docs(e *Entry) {
 				continue
 			}
 			c := f.Constraints[0]
-			var keep, dups []ql.Item
+			// A set is each of its members (memo.md, Documentation 2): a
+			// line with a member a later line documents isn't used.
+			var dups []ql.Item
 			var these []ql.Constraint
 			for _, it := range c.Value.Items {
 				one := ql.Constraint{Name: name, Value: ql.Value{Items: []ql.Item{it}}}
 				if slices.ContainsFunc(items, one.Same) {
 					dups = append(dups, it)
-				} else {
-					keep = append(keep, it)
 				}
 				these = append(these, one)
 			}
 			items = append(items, these...)
-			if len(dups) > 0 {
+			if dup = len(dups) > 0; dup {
 				d.problem(PDuplicateProperty, e.Name, l.Num, name+"="+ql.Value{Items: dups, Set: len(dups) > 1}.String()+" is documented more than once")
 			}
-			dup = len(keep) == 0
-			doc.Name, doc.Value = name, &ql.Value{Items: keep, Set: c.Value.Set}
+			doc.Name, doc.Value = name, &c.Value
 		} else if !ql.IsName(token) {
 			bad("not an attribute name: " + token)
 			continue

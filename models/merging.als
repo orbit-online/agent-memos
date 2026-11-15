@@ -50,8 +50,9 @@ sig Store {
   // Documentation 2: "A store documents an attribute name at most
   // once".
   nameDoc: Name -> lone Doc,
-  // The value documentation in effect after the store (`merge`).
-  kept: set Line
+  // The value documentation in effect after the store (`merge`), by
+  // line and member.
+  kept: Line -> Value
 }
 // Stores whose injector failed or was refused (Injectors 6, 7).
 sig Failed in Store {}
@@ -67,8 +68,9 @@ sig Line { st: one Store, ln: one Name, members: set Value, doc: one Doc }
 one sig Call { explicit: Name -> Value, prefixed: set Name }
 
 fact setup {
-  // Documentation 2: "values that read the same at most once".
-  all disj a, b: Line | a.st = b.st and a.ln = b.ln implies a.members != b.members
+  // Documentation 2: "a value at most once. Values that read the same
+  // ... are one value, and a set is each of its members".
+  all disj a, b: Line | a.st = b.st and a.ln = b.ln implies no a.members & b.members
   // A notification has no globs.
   no (Store.(static + written) + Call.explicit).Glob
 }
@@ -191,23 +193,24 @@ check noRetypedMeansOneType for 3 but 2 Line
 // Documentation of values, merged store by store.
 //
 // 5: "Documenting doesn't make a store claim the attribute name. The
-// documentation of an attribute name, and of each value of it, is that
-// of the last store that documents it; values that read the same
-// ([Filters](#filters)) are one value. When a store claims an attribute
-// name with a type other than that of the previous store that claims
-// it, the documentation of the name and its values in the earlier
-// stores is ignored." Documenting claims nothing by construction:
-// `claimants` looks only at `types`.
+// documentation of an attribute name, and of each value of it
+// ([Documentation 2](#documentation)), is that of the last store that
+// documents it. When a store claims an attribute name with a type other
+// than that of the previous store that claims it, the documentation of
+// the name and its values in the earlier stores is ignored."
+// Documenting claims nothing by construction: `claimants` looks only at
+// `types`.
 //
-// `kept` is the documentation in effect after each store: its own lines
-// and the earlier ones it neither replaces nor ignores.
+// `kept` is the documentation in effect after each store, value by
+// value: its own lines, and of the earlier ones the members it neither
+// documents nor ignores.
 pred resets[s: Store, n: Name] { some p: Store | p -> s -> n in retyped }
 fact merge {
-  all s: Store | s.kept = { l: Line |
-    l.st = s or (l in so/prev[s].kept and not resets[s, l.ln]
-                 and no m: Line | m.st = s and m.ln = l.ln and m.members = l.members) }
+  all s: Store | s.kept = { l: Line, v: Value | v in l.members and
+    (l.st = s or (l -> v in so/prev[s].kept and not resets[s, l.ln]
+                  and no m: Line | m.st = s and m.ln = l.ln and v in m.members)) }
 }
-fun keptAll: set Line { so/last.kept }
+fun keptAll: Line -> Value { so/last.kept }
 
 // Linting, unfit-documentation: "Documentation of a value that doesn't
 // fit the type of its attribute name, or that is a glob of a type without
@@ -217,58 +220,57 @@ fun keptAll: set Line { so/last.kept }
 pred broken[l: Line] {
   some v: l.members | typeOf[l.ln] not in v.fits or (v in Glob and typeOf[l.ln] != Str)
 }
-fun listedLines: set Line {
-  { l: keptAll | l.ln not in omittedNames }
+fun listedLines: Line -> Value {
+  { l: Line, v: Value | l -> v in keptAll and l.ln not in omittedNames }
 }
 // Listings 5: "An attribute is listed with the documentation of its
 // value. ... The documentation of a value applies to every value that
 // reads the same". Documentation 3: "The documentation of a set
 // documents each of its members separately." Documentation 4: the
 // documentation of a glob documents the glob, here its own atom.
-fun valueDocs[n: Name, v: Value]: set Doc { { l: listedLines | l.ln = n and v in l.members }.doc }
+fun valueDocs[n: Name, v: Value]: set Doc { { l: listedLines.v | l.ln = n }.doc }
 
-// Documentation 2: "A store documents ... values that read the same at
-// most once." Listings 5 lists an attribute "with the documentation of
-// its value", one.
-//
-// KNOWN: `{a,b}` and `a` don't read the same (Filters), so one store
-// may document both, and Documentation 3 makes both document `a`.
+// Documentation 2: "A store documents ... a value at most once. ... a
+// set is each of its members". Listings 5 lists an attribute "with the
+// documentation of its value", one: a store that documents `{a,b}`
+// doesn't document `a` again.
 assert oneDocPerValueInStore {
   all s: Store, n: Name, v: Value | lone { l: Line | l.st = s and l.ln = n and v in l.members }.doc
 }
-check oneDocPerValueInStore for 2 but 2 Line expect 1
+check oneDocPerValueInStore for 2 but 2 Line
 
-// The same after merging: in 5 "values that read the same ... are one
-// value", so a later store's `a` keeps an earlier store's `{a,b}`, and
-// `a` has two documentations to list.
-//
-// KNOWN: as oneDocPerValueInStore, across stores.
+// The same after merging (5): a later store's `a` replaces an earlier
+// store's `{a,b}` for `a` only, and `b` keeps the set's documentation.
 assert oneDocPerValueMerged {
   all n: Name, v: Value | lone valueDocs[n, v]
-    or some s: Store | #{ l: Line | l.st = s and l.ln = n and v in l.members } > 1
 }
-check oneDocPerValueMerged for 3 but 2 Line expect 1
+check oneDocPerValueMerged for 3 but 2 Line
+run laterValueReplacesSetMember {
+  some disj l, m: Line, disj a, b: Value | l.members = a + b and m.members = a
+    and l.ln = m.ln and m.st in so/nexts[l.st] and l.ln not in omittedNames
+    and valueDocs[l.ln, a] = m.doc and valueDocs[l.ln, b] = l.doc and l.doc != m.doc
+} for 3 but 2 Line
 
 // 5: a retype ignores the earlier stores' documentation, so what
 // remains comes from the last store that changed the type, or later.
 assert retypeIgnoresEarlier {
-  all l: keptAll, s: Store | resets[s, l.ln] implies l.st in s + so/nexts[s]
+  all l: keptAll.Value, s: Store | resets[s, l.ln] implies l.st in s + so/nexts[s]
 }
 check retypeIgnoresEarlier for 3 but 3 Line
 
 // 5: a claim with the type of the previous claimant clears nothing. A
 // store's documentation of a value stays in effect when no later store
-// documents a value that reads the same and none retypes the name.
+// documents that value and none retypes the name.
 assert sameTypeKeepsValueDocs {
-  all l: Line | (no m: Line | m.st in so/nexts[l.st] and m.ln = l.ln and m.members = l.members)
-    and (no r: so/nexts[l.st] | resets[r, l.ln]) implies l in keptAll
+  all l: Line, v: l.members | (no m: Line | m.st in so/nexts[l.st] and m.ln = l.ln and v in m.members)
+    and (no r: so/nexts[l.st] | resets[r, l.ln]) implies l -> v in keptAll
 }
 check sameTypeKeepsValueDocs for 3 but 3 Line
 
 // Linting, unfit-documentation: broken documentation is valid, so no rule omits it: it
 // is listed like any other, and it replaces earlier documentation.
 assert brokenIsListed {
-  all l: keptAll | broken[l] and l.ln not in omittedNames implies l in listedLines
+  all l: keptAll.Value | broken[l] and l.ln not in omittedNames implies l in listedLines.Value
 }
 check brokenIsListed for 3 but 3 Line
 
@@ -282,14 +284,15 @@ check brokenIsListed for 3 but 3 Line
 // Stepwise: the documentation in effect before the store, which a
 // store between them may already have replaced.
 fun redocStepwise: Store -> Store {
-  { p, s: Store | some l, m: Line | m.st = s and l.st = p and l in so/prev[s].kept
-      and not resets[s, m.ln] and l.ln = m.ln and l.members = m.members and l.doc != m.doc }
+  { p, s: Store | some l, m: Line | m.st = s and l.st = p
+      and some so/prev[s].kept[l] & m.members
+      and not resets[s, m.ln] and l.ln = m.ln and l.doc != m.doc }
 }
 // Every earlier: the documentation of every earlier store that reads
 // the same and that no retype has made ignored.
 fun redocEvery: Store -> Store {
   { p, s: Store | some l, m: Line | m.st = s and l.st = p and p in so/prevs[s]
-      and l.ln = m.ln and l.members = m.members and l.doc != m.doc
+      and l.ln = m.ln and some l.members & m.members and l.doc != m.doc
       and no r: so/nexts[p] & (s + so/prevs[s]) | resets[r, l.ln] }
 }
 // 6: "Documentation that replaces documentation in an earlier store
@@ -337,8 +340,8 @@ assert redocumentedReadingsDifferAlike {
   redocNameStepwise in redocNameEvery
   all p, s: Store | p -> s in redocEvery - redocStepwise implies
     some l, m: Line, q: so/nexts[p] & so/prevs[s] | l.st = p and m.st = s
-      and l.ln = m.ln and l.members = m.members and l.doc != m.doc
-      and some k: Line | k.st = q and k.ln = l.ln and k.members = l.members
+      and l.ln = m.ln and l.doc != m.doc
+      and some v: l.members & m.members, k: Line | k.st = q and k.ln = l.ln and v in k.members
   all p, s: Store | p -> s in redocNameEvery - redocNameStepwise implies
     some n: Name, q: so/nexts[p] & so/prevs[s] |
       some p.nameDoc[n] and some s.nameDoc[n] and p.nameDoc[n] != s.nameDoc[n]

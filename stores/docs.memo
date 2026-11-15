@@ -1513,7 +1513,7 @@ error: duplicate-entry: example/go errors/instructions:6: entry appears more tha
 -- problems-duplicate-property/pragmas --
 filter=doc=problems/duplicate-property
 -- problems-duplicate-property/instructions --
-A key that doesn't repeat appears on more than one line ([Key-value 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs)).
+A key that doesn't repeat appears on more than one line ([Key-value 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storeimports)), or two `store/docs` lines document the same attribute name or the same value ([`store/docs` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs)).
 
 **Omitted**: Nothing. ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems))
 
@@ -3073,8 +3073,9 @@ filter=doc=spec/memo/documentation
 A store documents an attribute name or a value of one with one line of prose.
 
 1. Documentation contains no line feed (0x0A) or carriage return (0x0D).
-2. A store documents an attribute name at most once, and values that read the
-   same ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)) at most once.
+2. A store documents an attribute name at most once, and a value at most once.
+   Values that read the same ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)) are one value, and a set is
+   each of its members (3).
 3. A value is in filter notation ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)), so it may be a glob or a
    set. The documentation of a set documents each of its members separately.
 4. The documentation of a value documents the value it is written as
@@ -3249,11 +3250,11 @@ attribute name are either all injected by exactly one store or all explicit.
    malformed explicit attribute whose written attribute starts with an attribute
    name ([Notifications 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#notifications)) and then `=` replaces them too.
 5. Documenting doesn't make a store claim the attribute name. The documentation
-   of an attribute name, and of each value of it, is that of the last store that
-   documents it; values that read the same ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)) are one value.
-   When a store claims an attribute name with a type other than that of the
-   previous store that claims it, the documentation of the name and its values
-   in the earlier stores is ignored.
+   of an attribute name, and of each value of it ([Documentation
+   2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#documentation)), is that of the last store that documents it. When a
+   store claims an attribute name with a type other than that of the previous
+   store that claims it, the documentation of the name and its values in the
+   earlier stores is ignored.
 6. A store that claims an attribute name with a type other than that of the
    previous store that claims it is a problem (`retyped`). Documentation that
    replaces documentation in an earlier store (5) and differs from it in any
@@ -3958,10 +3959,10 @@ repo=example/*       # The team's open-source repos
    The documentation starts at the first byte after the `#` that is neither a
    space nor a tab, and every byte of it is literal. A line without them, or one
    that ends after the `#`, has empty documentation.
-4. A store documents an attribute name, and values that read the same, on one
-   line. When it does so on several lines, the implementation uses the last of
-   them ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems), `duplicate-property`). Earlier lines are not
-   checked.
+4. A store documents an attribute name, and a value ([store model,
+   Documentation 2](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#documentation)), on one line. When it does so on
+   several lines, the implementation uses the last of them
+   ([Problems](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#problems), `duplicate-property`). Earlier lines are not checked.
 -- spec-txtar-storevaluesstatic/pragmas --
 filter=doc=spec/txtar/storevaluesstatic
 -- spec-txtar-storevaluesstatic/instructions --
@@ -4097,7 +4098,7 @@ with these additions.
 | `version` | The `store/properties` section is missing. | The store. |
 | `entry` | An entry name names neither a section nor a program ([`store/bin/NAME`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storebinname)), or breaks [Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout) other than by appearing more than once. | The entry. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
-| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs)). | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storeimports)), or two `store/docs` lines document the same attribute name or the same value ([`store/docs` 4](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs)). | Nothing. |
 
 A line that breaks [Syntaxes](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#syntaxes) or [`store/docs`](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#storedocs) is a
 broken property. The problem is `store` in `store/properties`, `pragmas` in

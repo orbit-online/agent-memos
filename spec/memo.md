@@ -541,8 +541,9 @@ problem ([Store problems](#store-problems), `untyped`).
 A store documents an attribute name or a value of one with one line of prose.
 
 1. Documentation contains no line feed (0x0A) or carriage return (0x0D).
-2. A store documents an attribute name at most once, and values that read the
-   same ([Filters](#filters)) at most once.
+2. A store documents an attribute name at most once, and a value at most once.
+   Values that read the same ([Filters](#filters)) are one value, and a set is
+   each of its members (3).
 3. A value is in filter notation ([Filters](#filters)), so it may be a glob or a
    set. The documentation of a set documents each of its members separately.
 4. The documentation of a value documents the value it is written as
@@ -717,11 +718,11 @@ attribute name are either all injected by exactly one store or all explicit.
    malformed explicit attribute whose written attribute starts with an attribute
    name ([Notifications 1](#notifications)) and then `=` replaces them too.
 5. Documenting doesn't make a store claim the attribute name. The documentation
-   of an attribute name, and of each value of it, is that of the last store that
-   documents it; values that read the same ([Filters](#filters)) are one value.
-   When a store claims an attribute name with a type other than that of the
-   previous store that claims it, the documentation of the name and its values
-   in the earlier stores is ignored.
+   of an attribute name, and of each value of it ([Documentation
+   2](#documentation)), is that of the last store that documents it. When a
+   store claims an attribute name with a type other than that of the previous
+   store that claims it, the documentation of the name and its values in the
+   earlier stores is ignored.
 6. A store that claims an attribute name with a type other than that of the
    previous store that claims it is a problem (`retyped`). Documentation that
    replaces documentation in an earlier store (5) and differs from it in any

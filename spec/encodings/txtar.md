@@ -225,10 +225,10 @@ repo=example/*       # The team's open-source repos
    The documentation starts at the first byte after the `#` that is neither a
    space nor a tab, and every byte of it is literal. A line without them, or one
    that ends after the `#`, has empty documentation.
-4. A store documents an attribute name, and values that read the same, on one
-   line. When it does so on several lines, the implementation uses the last of
-   them ([Problems](#problems), `duplicate-property`). Earlier lines are not
-   checked.
+4. A store documents an attribute name, and a value ([store model,
+   Documentation 2](../memo.md#documentation)), on one line. When it does so on
+   several lines, the implementation uses the last of them
+   ([Problems](#problems), `duplicate-property`). Earlier lines are not checked.
 
 ### `store/values/static`
 
@@ -360,7 +360,7 @@ with these additions.
 | `version` | The `store/properties` section is missing. | The store. |
 | `entry` | An entry name names neither a section nor a program ([`store/bin/NAME`](#storebinname)), or breaks [Layout](#layout) other than by appearing more than once. | The entry. |
 | `duplicate-entry` | An entry name appears more than once. | Nothing. |
-| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/docs` lines document the same attribute name or values that read the same ([`store/docs` 4](#storedocs)). | Nothing. |
+| `duplicate-property` | A key that doesn't repeat appears on more than one line ([Key-value 4](#key-value)), two `store/imports` lines share an alias ([`store/imports` 4](#storeimports)), or two `store/docs` lines document the same attribute name or the same value ([`store/docs` 4](#storedocs)). | Nothing. |
 
 A line that breaks [Syntaxes](#syntaxes) or [`store/docs`](#storedocs) is a
 broken property. The problem is `store` in `store/properties`, `pragmas` in
