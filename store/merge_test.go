@@ -107,9 +107,10 @@ func TestUntyped(t *testing.T) {
 	a.ValueDocs = []store.Documentation{{Name: "q", Value: value(t, "q", "1"), Text: "one"}}
 	a.Static = []store.Static{{Attr: ql.Attr{Name: "p", Value: "1"}}, {Attr: ql.Attr{Name: "q", Value: "1"}}, {Attr: ql.Attr{Name: "@e", Value: "1"}}}
 	set := store.Load([]*store.Store{a}, nil)
-	// The @x type is a property problem; q's static value is untyped;
-	// documentation never is, and neither is anything of an @ name.
-	wantProblems(t, set, store.PProperty, store.PUntyped)
+	// q's static value is untyped; documentation never is. The rules
+	// cover nothing of an @ name (memo.md, Principle), so its type and
+	// static value are no problem.
+	wantProblems(t, set, store.PUntyped)
 	if _, ok := set.NameDoc("@e"); !ok {
 		t.Error("@e's documentation is dropped")
 	}

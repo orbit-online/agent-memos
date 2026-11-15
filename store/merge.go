@@ -59,8 +59,7 @@ func (set *Set) merge() {
 		retyped[s] = map[string]bool{}
 		s.Types = slices.DeleteFunc(s.Types, func(t Typing) bool {
 			if ext(t.Name) {
-				p(PProperty, s, t.Name, t.Loc, "a type for an extension's attribute name")
-				return true
+				return true // not covered (memo.md, Principle)
 			}
 			typ, ok := parseType(t.Type)
 			if !ok {

@@ -946,8 +946,8 @@
     topic
     topic=a
 
-- rule: memo#listings/5
-  name: documentation of an @ name is listed only through an extension
+- rule: memo#principle
+  name: documentation of an @ name isn't listed
   stores:
   - |
     -- store/docs --

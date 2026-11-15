@@ -54,7 +54,7 @@ var (
 		"no-filter":               "A memo has no filter, so it covers no notification and never loads.",
 		"overlap-limit":           "The check whether a filter overlaps the injected attributes of a call exceeded\nits limit. A `list` answer omits the values of that filter\n([Overlaps](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#overlaps)).",
 		"pragmas":                 "A broken pragma, including a filter with a problem under the query language ([Query terminology](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#query-terminology)), or a memo property this part doesn't define, other than an extension property.",
-		"property":                "A broken import, documentation, injector, program or annotation, or a type for an `@` attribute name.",
+		"property":                "A broken import, documentation, injector, program or annotation.",
 		"read":                    "A store file can't be read, or an `embed:NAME` names no store that `memo`\nships. `memo` omits the store.",
 		"redocumented":            "Documentation replaces an earlier store's documentation that differs from it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).",
 		"refused":                 "The implementation refuses to run an injector ([Injectors 7](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).",

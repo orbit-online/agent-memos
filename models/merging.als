@@ -1,5 +1,5 @@
 /*
- * spec/memo.md Merging stores 1 to 6, Documentation 1 to 5, Linting
+ * spec/memo.md Merging stores 1 to 6, Documentation 1 to 4, Linting
  * (unfit-documentation), Listings 5:
  * what a call's notification, types and documentation are when several
  * stores type, inject and document the same attribute names.
@@ -18,17 +18,18 @@
  * notification has none, since every byte of its values is literal.
  *
  * What a store has is what remains after the problems the model doesn't
- * cover: a broken type or one for an `@` attribute name (`property`) is
- * gone, and so is a static value with a broken value.
+ * cover: a broken type (`property`) is gone, and so is a static value
+ * with a broken value.
+ *
+ * Every attribute name here is one that doesn't start with `@`.
+ * Principle: "The rules of this part cover no attribute name that starts
+ * with `@` ([Extensions](#extensions)), except where a rule names one."
  */
 // HIDE: Doc Type Str Num
 module merging
 open util/ordering[Store] as so
 
-abstract sig Name {}
-sig Plain extends Name {}
-// An attribute name that starts with `@` (Extensions).
-sig At extends Name {}
+sig Name {}
 
 abstract sig Type {}
 one sig Str, Num extends Type {}
@@ -41,13 +42,12 @@ fact { all v: Value | Str in v.fits }
 sig Doc {}
 
 sig Store {
-  // Typing: "A store types an attribute name at most once." Typing:
-  // "An attribute name that starts with `@` has no type in a store".
-  types: Plain -> lone Type,
+  // Typing: "A store types an attribute name at most once."
+  types: Name -> lone Type,
   static: Name -> Value,
   // What the injector writes, as attributes (Injectors 3 and 4).
   written: Name -> Value,
-  // Documentation 3: "A store documents an attribute name at most
+  // Documentation 2: "A store documents an attribute name at most
   // once".
   nameDoc: Name -> lone Doc,
   // The value documentation in effect after the store (`merge`).
@@ -57,12 +57,8 @@ sig Store {
 sig Failed in Store {}
 
 // A line of value documentation: the attribute name, the value as a
-// set of members (Documentation 4), the documentation.
+// set of members (Documentation 3), the documentation.
 sig Line { st: one Store, ln: one Name, members: set Value, doc: one Doc }
-
-// The extension the implementation has, by the `@` attribute names it
-// defines.
-one sig Ext { defines: set At }
 
 // The call: its well-formed explicit attributes, and the attribute
 // names of its malformed explicit attributes whose written attribute
@@ -71,7 +67,7 @@ one sig Ext { defines: set At }
 one sig Call { explicit: Name -> Value, prefixed: set Name }
 
 fact setup {
-  // Documentation 3: "values that read the same at most once".
+  // Documentation 2: "values that read the same at most once".
   all disj a, b: Line | a.st = b.st and a.ln = b.ln implies a.members != b.members
   // A notification has no globs.
   no (Store.(static + written) + Call.explicit).Glob
@@ -81,16 +77,13 @@ fact setup {
 // Merging, as the rules say it.
 
 // Injectors 6, 7: "A failed injector injects no attributes, not even
-// those it wrote." "A refused injector injects no attributes." Injectors
-// 4: "Without an extension that defines its attribute name, a line
-// whose attribute name starts with `@` is ignored".
+// those it wrote." "A refused injector injects no attributes."
 fun sourced[s: Store]: Name -> Value {
-  s.static + ((s in Failed) implies none -> none else (Plain + Ext.defines) <: s.written)
+  s.static + ((s in Failed) implies none -> none else s.written)
 }
 // Typing: an attribute with a name the store doesn't type is
-// `untyped`, omitted, except for an `@` attribute name. Documentation is
-// never `untyped`.
-fun own[s: Store]: Name -> Value { (s.types.Type + At) <: sourced[s] }
+// `untyped`, omitted. Documentation is never `untyped`.
+fun own[s: Store]: Name -> Value { s.types.Type <: sourced[s] }
 
 // 1: "A store claims each attribute name it types".
 fun claimants[n: Name]: set Store { { s: Store | some s.types[n] } }
@@ -124,10 +117,8 @@ fun explicitN: Name -> Value { fitting[Call.explicit] }
 
 // 2: "its injected attributes are those of the last claimant. When the
 // last claimant has no attribute with that attribute name, the
-// notification has none from any store". For an attribute name no
-// store claims, the rules say nothing: no rule omits a store's
-// attribute with it, so each store's counts. Only an `@` attribute
-// name gets that far, since Typing makes any other `untyped`.
+// notification has none from any store". An attribute name no store
+// claims has no injected attribute: Typing makes each `untyped`.
 fun injectedN: Store -> Name -> Value {
   { s: Store, n: Name - passed, v: Value |
       n -> v in fitting[own[s]] and (some claimants[n] implies s = lastClaimant[n]) }
@@ -140,23 +131,11 @@ fun notification: Name -> Value { explicitN + Store.injectedN }
 // Ownership. Merging stores: "Stores are merged per attribute name: in
 // a notification, the attributes with one attribute name are either all
 // injected by exactly one store or all explicit."
-//
-// KNOWN: an `@` attribute name is never claimed (Typing; a type for one
-// is `property`), so 2 and 4 don't decide its injected attributes. Two
-// stores with a static value for one `@` attribute name both inject it,
-// and an explicit attribute with that name doesn't replace them.
 assert ownership {
   all n: Name | let by = { s: Store | some s.injectedN[n] } |
     (no explicitN[n] or no by) and lone by
 }
-check ownership for 3 but 2 Line expect 1
-
-// The same, for the attribute names a store can type.
-assert ownershipWithoutAt {
-  all n: Plain | let by = { s: Store | some s.injectedN[n] } |
-    (no explicitN[n] or no by) and lone by
-}
-check ownershipWithoutAt for 3 but 2 Line
+check ownership for 3 but 2 Line
 
 // Types: "In a call, every attribute name has exactly one type." With
 // `unknown-type` (1, "still claims the attribute name") the type is none
@@ -175,15 +154,15 @@ check oneTypeEach for 3 but 2 Line
 // store's attribute is in a notification, whatever the last claimant
 // has. Follows from 2 by construction.
 assert lastClaimantDecides {
-  all n: Plain, s: Store | some claimants[n] and some s.injectedN[n] implies s = lastClaimant[n]
+  all n: Name, s: Store | some claimants[n] and some s.injectedN[n] implies s = lastClaimant[n]
 }
 check lastClaimantDecides for 3 but 2 Line
 
 // 3: "An attribute name that no store claims has the type `string`":
 // every explicit attribute with it is in the notification, and, with
-// Typing's `untyped`, no injected one unless it starts with `@`.
+// Typing's `untyped`, no injected one.
 assert unclaimedIsString {
-  all n: Plain | no claimants[n] implies
+  all n: Name | no claimants[n] implies
     (notification[n] = Call.explicit[n] and no Store.injectedN[n])
 }
 check unclaimedIsString for 3 but 2 Line
@@ -204,7 +183,7 @@ fun retyped: Store -> Store -> Name {
   { p, s: Store, n: Name | s in claimants[n] and p = prevClaimant[s, n] and p.types[n] != s.types[n] }
 }
 assert noRetypedMeansOneType {
-  all n: Plain | no retyped.n implies (all s: claimants[n] | s.types[n] = typeOf[n])
+  all n: Name | no retyped.n implies (all s: claimants[n] | s.types[n] = typeOf[n])
 }
 check noRetypedMeansOneType for 3 but 2 Line
 
@@ -234,28 +213,26 @@ fun keptAll: set Line { so/last.kept }
 // fit the type of its attribute name, or that is a glob of a type without
 // globs (Types)" is valid, only likely unintended. Types: the types with
 // globs are `string` and `path`. The `unknown-type` row omits
-// the documentation of the values of an omitted name. Listings 5: "The
-// documentation of an attribute name that starts with `@`, and of its
-// values, is listed only through an extension that defines it".
+// the documentation of the values of an omitted name.
 pred broken[l: Line] {
   some v: l.members | typeOf[l.ln] not in v.fits or (v in Glob and typeOf[l.ln] != Str)
 }
 fun listedLines: set Line {
-  { l: keptAll | l.ln not in omittedNames and l.ln not in At - Ext.defines }
+  { l: keptAll | l.ln not in omittedNames }
 }
 // Listings 5: "An attribute is listed with the documentation of its
 // value. ... The documentation of a value applies to every value that
-// reads the same". Documentation 4: "The documentation of a set
-// documents each of its members separately." Documentation 5: the
+// reads the same". Documentation 3: "The documentation of a set
+// documents each of its members separately." Documentation 4: the
 // documentation of a glob documents the glob, here its own atom.
 fun valueDocs[n: Name, v: Value]: set Doc { { l: listedLines | l.ln = n and v in l.members }.doc }
 
-// Documentation 3: "A store documents ... values that read the same at
+// Documentation 2: "A store documents ... values that read the same at
 // most once." Listings 5 lists an attribute "with the documentation of
 // its value", one.
 //
 // KNOWN: `{a,b}` and `a` don't read the same (Filters), so one store
-// may document both, and Documentation 4 makes both document `a`.
+// may document both, and Documentation 3 makes both document `a`.
 assert oneDocPerValueInStore {
   all s: Store, n: Name, v: Value | lone { l: Line | l.st = s and l.ln = n and v in l.members }.doc
 }
@@ -291,7 +268,7 @@ check sameTypeKeepsValueDocs for 3 but 3 Line
 // Linting, unfit-documentation: broken documentation is valid, so no rule omits it: it
 // is listed like any other, and it replaces earlier documentation.
 assert brokenIsListed {
-  all l: keptAll | broken[l] and l.ln not in omittedNames + (At - Ext.defines) implies l in listedLines
+  all l: keptAll | broken[l] and l.ln not in omittedNames implies l in listedLines
 }
 check brokenIsListed for 3 but 3 Line
 
@@ -373,26 +350,13 @@ check redocumentedReadingsDifferAlike for 3 but 3 Line
 // Documentation of attribute names. 5: the documentation of an
 // attribute name is that of the last store that documents it, unless a
 // later store retypes the name. The `unknown-type` row omits the
-// documentation of an omitted name. Documentation 1: "A store may
-// document an attribute name that starts with `@` ... like any other."
-// Listings 5: it "is listed only through an extension that defines it".
+// documentation of an omitted name.
 fun nameDocStore[n: Name]: lone Store {
   so/max[{ s: Store | some s.nameDoc[n] and no r: so/nexts[s] | resets[r, n] }]
 }
 fun nameDocOf[n: Name]: lone Doc {
   (n in omittedNames) implies none else nameDocStore[n].nameDoc[n]
 }
-fun listedNameDoc[n: Name]: lone Doc {
-  (n in At - Ext.defines) implies none else nameDocOf[n]
-}
-
-// An `@` attribute name documented by a store, with an extension that
-// defines it, is listed with that documentation.
-assert atNameDocListed {
-  all n: At & Ext.defines | some Store.nameDoc[n] implies some listedNameDoc[n]
-}
-check atNameDocListed for 2 but 1 Line
-
 // 5: "Documenting doesn't make a store claim the attribute name", and
 // the last store that documents it decides: a store that documents a
 // name without typing it still gives it its documentation, unless a
@@ -425,6 +389,6 @@ check retypeClearsNameDoc for 3 but 1 Line
 // The retype runs: a name documented by its first claimant and retyped
 // by a later store that documents nothing has no documentation.
 run retypeLeavesNoNameDoc {
-  some n: Plain, s, t: Store | s in claimants[n] & so/prevs[t] and some s.nameDoc[n]
+  some n: Name, s, t: Store | s in claimants[n] & so/prevs[t] and some s.nameDoc[n]
     and resets[t, n] and no t.nameDoc[n] and no nameDocOf[n]
 } for 3 but 1 Line

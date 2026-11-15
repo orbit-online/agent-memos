@@ -76,7 +76,7 @@ and Show draws the instance.
 | `listing_lines.als` | Output | Listings 4: splitting a listing line into text, tags and documentation |
 | `key_value.als` | encodings/txtar.md | Key-value lines: the key escape, comments, marker lines; the `store/docs` split |
 | `globs.als` | Query language | String and path globs against the examples in Types |
-| `merging.als` | Store model, Output | Merging stores 1 to 6 and its ownership sentence, Documentation 1 and 3 to 5, Linting (unfit-documentation), Listings 5 |
+| `merging.als` | Store model, Output | Merging stores 1 to 6 and its ownership sentence, Documentation 2 to 4, Linting (unfit-documentation), Listings 5 |
 | `value_order.als` | Query language | The order and equality of `number` and `version` as total preorders, and their examples |
 
 `lines.als` holds the marker-line and escape rules the models share. It
@@ -193,7 +193,7 @@ encoding changes.
 
 1. output Order over five blocks or more: one check ran into a
    15-minute timeout.
-2. store-model Absent memos, and Documentation 2: line feeds are bytes
+2. store-model Absent memos, and Documentation 1: line feeds are bytes
    the merging model doesn't have.
 3. txtar here-documents beyond the WORD line and the marker-line escape.
 4. Globs mixed into an element (`a*b/c`), and `?` against multi-byte

@@ -492,6 +492,9 @@ The rules of this part reject a store, or a part of one, only for what is
 ambiguous or harmful. What is merely pointless, such as a memo with no filters,
 is valid. The rules of an encoding reject only on the same grounds.
 
+The rules of this part cover no attribute name that starts with `@`
+([Extensions](#extensions)), except where a rule names one.
+
 ### Store properties
 
 | Property | Required | Value |
@@ -533,22 +536,16 @@ When the value sources of a store ([Value sources](#value-sources)) yield an
 attribute with an attribute name the store doesn't type, that attribute is a
 problem ([Store problems](#store-problems), `untyped`).
 
-An attribute name that starts with `@` has no type in a store: an extension that
-defines it may assign one ([Extensions](#extensions)). An attribute with such an
-attribute name is never `untyped`.
-
 #### Documentation
 
 A store documents an attribute name or a value of one with one line of prose.
 
-1. A store may document an attribute name that starts with `@`
-   ([Extensions](#extensions)), or its values, like any other.
-2. Documentation contains no line feed (0x0A) or carriage return (0x0D).
-3. A store documents an attribute name at most once, and values that read the
+1. Documentation contains no line feed (0x0A) or carriage return (0x0D).
+2. A store documents an attribute name at most once, and values that read the
    same ([Filters](#filters)) at most once.
-4. A value is in filter notation ([Filters](#filters)), so it may be a glob or a
+3. A value is in filter notation ([Filters](#filters)), so it may be a glob or a
    set. The documentation of a set documents each of its members separately.
-5. The documentation of a value documents the value it is written as
+4. The documentation of a value documents the value it is written as
    ([Filters](#filters)): the documentation of `repo=example/*` documents the
    glob, not the repos it matches.
 
@@ -751,7 +748,7 @@ properties](#extension-properties)).
 | `store` | A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](#extension-properties)). | The property. For a missing or broken name, the store as a whole. |
 | `duplicate-store` | A store has the same name as one after it in store order ([Memo order](#memo-order)). | The earlier store. |
 | `pragmas` | A broken pragma, including a filter with a problem under the query language ([Query terminology](#query-terminology)), or a memo property this part doesn't define, other than an extension property. | The memo. For a broken filter, only that filter is omitted, since the filters of a memo are alternatives. |
-| `property` | A broken import, documentation, injector, program or annotation, or a type for an `@` attribute name. | The property. |
+| `property` | A broken import, documentation, injector, program or annotation. | The property. |
 | `import` | An import of a name no store has ([Imports](#imports)). | Nothing. A qualified memo reference to a store of that name resolves to nothing. |
 | `unknown-type` | A type that isn't one of the types of the query language ([Typing](#typing)). | When the store is the last claimant of the attribute name ([Merging stores 2](#merging-stores)): the attribute name, that is, every filter that constrains it, every attribute with it, and the documentation of it and of its values. Otherwise nothing. |
 | `untyped` | An attribute from the value sources of a store whose attribute name the store doesn't type ([Typing](#typing)). | The attribute. |
@@ -789,7 +786,7 @@ and not alongside others.
 | `bad-version` | A `version` value in a store, in a filter, documentation or a static value, whose release components don't all start with a digit ([`version`](#version)). |
 | `circular-reference` | A memo whose `before` or `after` pragma refers to itself. |
 | `unfit-documentation` | Documentation of a value that doesn't fit the type of its attribute name, or that is a glob of a type without globs ([Types](#types)). |
-| `unclaimed-documentation` | Documentation of an attribute name, or of a value of it, that neither the documenting store nor a store before it claims ([Merging stores 1](#merging-stores)). Attribute names that start with `@` are exempt. |
+| `unclaimed-documentation` | Documentation of an attribute name, or of a value of it, that neither the documenting store nor a store before it claims ([Merging stores 1](#merging-stores)). |
 | `unsatisfiable` | A filter that overlaps no notification, so it covers none. A filter that constrains an attribute name that starts with `@` is exempt. |
 | `overlap-limit` | A filter whose check whether it overlaps the empty notification exceeds the limit of the implementation ([Overlaps 3](#overlaps)), so whether it covers any notification is unknown. A filter that constrains an attribute name that starts with `@` is exempt. |
 
@@ -1053,9 +1050,7 @@ Only the listed filters of the memos in the result count.
    with the documentation of its value. Both are the documentation that remains
    after merging stores ([Merging stores](#merging-stores)). The documentation
    of a value applies to every value that reads the same ([Filters](#filters)).
-   The documentation of an attribute name that starts with `@`, and of its
-   values, is listed only through an extension that defines it
-   ([Extensions](#extensions)). Empty documentation isn't listed.
+   Empty documentation isn't listed.
 
 ```
 OK

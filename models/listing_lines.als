@@ -12,7 +12,7 @@
  * print it: every space in it is escaped (`\ `), since space is reserved
  * (query language, Filters), and so is every `#` (Listings 2).
  * Documentation is prose: any bytes but line feeds and carriage returns
- * (store model, Documentation 2). The model calls it `def`.
+ * (store model, Documentation 1). The model calls it `def`.
  */
 // RENDER: L=a Sp=␣ Hash=# LBr=[ RBr=] Bs=\\ Eq==
 // HIDE: Ch L Sp Hash LBr RBr Bs Eq

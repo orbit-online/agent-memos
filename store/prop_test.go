@@ -121,7 +121,7 @@ func (m merged) got(n string) []string {
 	return slices.Compact(vs)
 }
 
-// ownershipWithoutAt: the attributes with one attribute name are all
+// ownership: the attributes with one attribute name are all
 // explicit, or all injected by one store, its last claimant
 // (lastClaimantDecides): every attribute of a passed name is one the
 // call passed, and every other is the last claimant's.
