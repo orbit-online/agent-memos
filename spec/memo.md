@@ -580,12 +580,11 @@ system.
    - `MEMO_TRANSPORT`: the transport the call came through ([Query
      terminology](#query-terminology)), `cli` for a command line and `mcp` for
      the Model Context Protocol. The implementation names any other transport.
-   - `MEMO_MCP_META`: for a call through the Model Context Protocol at protocol
-     version 2026-07-28 or later, the `_meta` object of the call as JSON, when
-     the call has one. Otherwise the environment of the injector has no
-     `MEMO_MCP_META`.
    - `MEMO_BIN`: the directory that holds the programs of the store, each as an
      executable file with the name of the program.
+
+   The implementation may add variables that describe the call for its
+   transport.
 3. The injector writes its attributes to standard output, one line each, in raw
    form ([Notifications](#notifications)). A line ending ([Store
    terminology](#store-terminology)) is not part of the attribute. A blank line

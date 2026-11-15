@@ -105,9 +105,9 @@ func text(b []byte) *mcp.CallToolResult {
 // `_meta` from protocol version 2026-07-28 on. Before that version a
 // client names itself only once, in initialize, so its injectors see a
 // `_meta` holding that client info under the key the later versions put
-// it in. That departs from the spec, which passes no `_meta` before
-// 2026-07-28: Claude Desktop starts every server it doesn't run on its
-// own Node at the earlier version.
+// it in: Claude Desktop starts every server it doesn't run on its own
+// Node at the earlier version. docs/mcp.md defines it; the spec leaves
+// such variables to the implementation (memo.md, Injectors 2).
 func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	svc.Caller.Transport = "mcp"
 	if req == nil {
