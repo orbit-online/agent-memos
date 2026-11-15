@@ -124,9 +124,10 @@ $ memo get -- 'topic=memos activity=authoring'
 ## `embed:conventions`
 
 The store `memo/conventions` holds the naming conventions that keep stores
-comparable: how slugs, attribute names and terms are written. It documents
-`topic=memos` and the activities `authoring` and `auditing`, and its memos load
-for `activity=authoring` or `activity=auditing` with `topic=memos`.
+comparable: how slugs, attribute names and terms are written, and which types
+attribute names take. It documents `topic=memos` and the activities `authoring`
+and `auditing`, and its memos load for `activity=authoring` or
+`activity=auditing` with `topic=memos`.
 
 ```console
 $ memo get -- 'activity=authoring topic=memos'

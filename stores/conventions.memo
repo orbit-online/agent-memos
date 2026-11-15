@@ -24,8 +24,26 @@ after=convention-slug-prefix
 -- convention-attribute-names/instructions --
 Attribute names are dotted: a name that narrows another adds a part after
 a dot. Join words within a part with hyphens only when no single word fits.
--- convention-terms/pragmas --
+-- convention-attribute-members/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=convention-attribute-names
+-- convention-attribute-members/annotations --
+rationale=<<EOF
+No operator tests for the absence of a value, so a filter can't ask for a
+member that a repeated attribute lacks. A boolean per member can be false.
+EOF
+-- convention-attribute-members/instructions --
+A property that holds several members at once is one `boolean` attribute
+name per member: the name of the property, a dot, and the member.
+-- convention-terms/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=convention-attribute-members
 -- convention-terms/instructions --
 Terms are kebab-case.
+-- convention-facet-type/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=convention-terms
+-- convention-facet-type/annotations --
+rationale=Terms name categories, which have no order to compare by.
+-- convention-facet-type/instructions --
+A facet has the type `string`.

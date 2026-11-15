@@ -87,6 +87,27 @@ activity=reviewing # Reviewing someone else's change
 
 `topic`, `activity`, `aspect` and `component` themselves are documented by `embed:facets`.
 
+## Choose attribute names
+
+Before adding an attribute name, look for one that exists. `memo list` prints
+the names the loaded stores use, and the [embedded stores](stores.md) type and
+document the common ones, such as `path`, `os`, `agent` and `model.version`. A
+name that another store already uses for the same thing keeps the two stores
+comparable.
+
+A new name follows the conventions of
+[`embed:conventions`](stores.md#embedconventions):
+
+- A name that narrows another adds a part after a dot: `model.version` narrows
+  `model`.
+- A property that holds several members at once is one `boolean` name per
+  member, such as `capability.shell`. A filter can then ask for a member that is
+  missing (`capability.shell=false`), which no operator does for an attribute
+  that repeats.
+- A name that says what the work is about, a facet such as `topic` or
+  `activity`, has the type `string`. Its values are categories, which have no
+  order.
+
 ## Order memos
 
 An answer orders memos by scope, broader scopes first, then in store order.

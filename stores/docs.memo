@@ -131,6 +131,7 @@ doc=writing-stores/writing-a-store # Writing a store
 doc=writing-stores/create-the-file # Writing a store > Create the file
 doc=writing-stores/add-a-memo # Writing a store > Add a memo
 doc=writing-stores/document-the-values # Writing a store > Document the values
+doc=writing-stores/choose-attribute-names # Writing a store > Choose attribute names
 doc=writing-stores/order-memos # Writing a store > Order memos
 doc=writing-stores/inject-an-attribute # Writing a store > Inject an attribute
 doc=writing-stores/the-whole-store # Writing a store > The whole store
@@ -2164,9 +2165,10 @@ $ memo get -- 'topic=memos activity=authoring'
 filter=doc=stores/embedconventions
 -- stores-embedconventions/instructions --
 The store `memo/conventions` holds the naming conventions that keep stores
-comparable: how slugs, attribute names and terms are written. It documents
-`topic=memos` and the activities `authoring` and `auditing`, and its memos load
-for `activity=authoring` or `activity=auditing` with `topic=memos`.
+comparable: how slugs, attribute names and terms are written, and which types
+attribute names take. It documents `topic=memos` and the activities `authoring`
+and `auditing`, and its memos load for `activity=authoring` or
+`activity=auditing` with `topic=memos`.
 
 ```console
 $ memo get -- 'activity=authoring topic=memos'
@@ -2371,6 +2373,27 @@ activity=reviewing # Reviewing someone else's change
 ```
 
 `topic`, `activity`, `aspect` and `component` themselves are documented by `embed:facets`.
+-- writing-stores-choose-attribute-names/pragmas --
+filter=doc=writing-stores/choose-attribute-names
+-- writing-stores-choose-attribute-names/instructions --
+Before adding an attribute name, look for one that exists. `memo list` prints
+the names the loaded stores use, and the [embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) type and
+document the common ones, such as `path`, `os`, `agent` and `model.version`. A
+name that another store already uses for the same thing keeps the two stores
+comparable.
+
+A new name follows the conventions of
+[`embed:conventions`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedconventions):
+
+- A name that narrows another adds a part after a dot: `model.version` narrows
+  `model`.
+- A property that holds several members at once is one `boolean` name per
+  member, such as `capability.shell`. A filter can then ask for a member that is
+  missing (`capability.shell=false`), which no operator does for an attribute
+  that repeats.
+- A name that says what the work is about, a facet such as `topic` or
+  `activity`, has the type `string`. Its values are categories, which have no
+  order.
 -- writing-stores-order-memos/pragmas --
 filter=doc=writing-stores/order-memos
 -- writing-stores-order-memos/instructions --
