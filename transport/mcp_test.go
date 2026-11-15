@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -107,6 +108,42 @@ func TestMCPInjectorEnvironment(t *testing.T) {
 				t.Errorf("meta %v: %q, want the memos %v", c.meta, got, c.want)
 			}
 		}
+	}
+}
+
+// Before protocol version 2026-07-28 an MCP call's injectors see a _meta
+// that holds only the client info of initialize, under the key the later
+// versions use: the call's own _meta stays out.
+func TestMCPInjectorClientInfo(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("scripts are shell scripts")
+	}
+	path := filepath.Join(t.TempDir(), "a.memo")
+	src := "-- store/properties --\nversion=1.0\nname=a.memo\n-- store/types --\nclient=string\nown=string\n" +
+		"-- store/values/dynamic --\ndefault=x\n-- store/bin/x --\n#!/bin/sh\n" +
+		"case \"$MEMO_MCP_META\" in *'\"io.modelcontextprotocol/clientInfo\":{\"name\":\"probe\"'*) echo client=probe;; esac\n" +
+		"case \"$MEMO_MCP_META\" in *'\"k\":\"v\"'*) echo own=yes;; esac\n" +
+		"-- client/pragmas --\nfilter=client=probe\n-- client/instructions --\nClient.\n" +
+		"-- own/pragmas --\nfilter=own=yes\n-- own/instructions --\nOwn.\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	st, ct := mcp.NewInMemoryTransports()
+	if _, err := NewMCP(New([]string{path}, nil)).Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "probe", Version: "1.0"}, nil).Connect(ctx, ct, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	res, err := cs.CallTool(ctx, &mcp.CallToolParams{Meta: mcp.Meta{"k": "v"}, Name: "get", Arguments: map[string]any{"notification": ""}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Content[0].(*mcp.TextContent).Text; !strings.Contains(got, "Client.") || strings.Contains(got, "Own.") {
+		t.Errorf("get %q, want the client memo and not the one for the call's own _meta", got)
 	}
 }
 

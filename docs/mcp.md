@@ -279,4 +279,9 @@ user to create, the [built-in config](config.md) followed by the new store:
 Through MCP, `embed:core` injects no `path`, and `embed:agent` injects
 `transport=mcp`. An injector of a call through MCP runs with
 `MEMO_TRANSPORT=mcp`. From protocol version 2026-07-28 on, a tool call with a
-`_meta` object also passes it to the injector as JSON in `MEMO_MCP_META`. [Injectors](spec/memo.md#injectors) defines `MEMO_TRANSPORT` and `MEMO_MCP_META`.
+`_meta` object also passes it to the injector as JSON in `MEMO_MCP_META`.
+Before that version a client names itself only in `initialize`, so memo passes
+that client info in `MEMO_MCP_META` instead, under the key the later versions
+use, `io.modelcontextprotocol/clientInfo`, and nothing else of the call's
+`_meta`. The spec passes nothing before 2026-07-28; Claude Desktop starts its
+servers at the earlier version. [Injectors](spec/memo.md#injectors) defines `MEMO_TRANSPORT` and `MEMO_MCP_META`.

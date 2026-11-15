@@ -102,13 +102,31 @@ func text(b []byte) *mcp.CallToolResult {
 }
 
 // mcpCall is svc for one call through MCP: its injectors see the call's
-// `_meta` from protocol version 2026-07-28 on.
+// `_meta` from protocol version 2026-07-28 on. Before that version a
+// client names itself only once, in initialize, so its injectors see a
+// `_meta` holding that client info under the key the later versions put
+// it in. That departs from the spec, which passes no `_meta` before
+// 2026-07-28: Claude Desktop starts every server it doesn't run on its
+// own Node at the earlier version.
 func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	svc.Caller.Transport = "mcp"
-	if req == nil || req.Params == nil || req.Params.GetMeta() == nil || req.ProtocolVersion() < "2026-07-28" {
+	if req == nil {
 		return svc
 	}
-	if b, err := json.Marshal(req.Params.GetMeta()); err == nil {
+	var meta map[string]any
+	if req.ProtocolVersion() >= "2026-07-28" {
+		if req.Params != nil {
+			meta = req.Params.GetMeta()
+		}
+	} else if req.Session != nil {
+		if p := req.Session.InitializeParams(); p != nil && p.ClientInfo != nil {
+			meta = map[string]any{mcp.MetaKeyClientInfo: p.ClientInfo}
+		}
+	}
+	if meta == nil {
+		return svc
+	}
+	if b, err := json.Marshal(meta); err == nil {
 		svc.Caller.MCPMeta = string(b)
 	}
 	return svc
