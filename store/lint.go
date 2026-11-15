@@ -34,7 +34,7 @@ func (set *Set) Lint(env ql.Env) []Problem {
 			claimed[t.Name] = true
 		}
 		unclaimed := func(d Documentation, where string) {
-			if !claimed[d.Name] && !strings.HasPrefix(d.Name, "@") {
+			if !claimed[d.Name] {
 				warn("unclaimed-documentation", s, where, d.Loc, "no store up to this one types "+d.Name)
 			}
 		}

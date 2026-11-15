@@ -229,6 +229,9 @@ repo=example/*       # The team's open-source repos
    Documentation 2](../memo.md#documentation)), on one line. When it does so on
    several lines, the implementation uses the last of them
    ([Problems](#problems), `duplicate-property`). Earlier lines are not checked.
+5. A line whose attribute name starts with `@` (0x40) is reserved for
+   extensions. An implementation ignores it, unless an extension it supports
+   defines it.
 
 ### `store/values/static`
 

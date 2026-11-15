@@ -695,6 +695,20 @@
   docs: ["topic=b # Only b"]
   problems: ["duplicate-property store/docs:5"]
 
+- rule: encodings/txtar#storedocs/5
+  name: a line for an @ name is ignored, broken or not
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- store/docs --
+    topic # The topic
+    @kind # An extension's name
+    @kind=fact # A fact
+    @kind={ broken
+  docs: ["topic # The topic"]
+  problems: []
+
 - rule: encodings/txtar#storevaluesstatic
   name: static values
   store: |

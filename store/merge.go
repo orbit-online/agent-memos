@@ -76,7 +76,8 @@ func (set *Set) merge() {
 	}
 	// Untyped and omitted parts of each store.
 	for _, s := range set.Stores {
-		omitted := func(d Documentation) bool { return set.Omitted(d.Name) }
+		// Documentation of an @ name isn't covered (memo.md, Principle).
+		omitted := func(d Documentation) bool { return ext(d.Name) || set.Omitted(d.Name) }
 		s.NameDocs = slices.DeleteFunc(s.NameDocs, omitted)
 		s.ValueDocs = slices.DeleteFunc(s.ValueDocs, omitted)
 		s.Static = slices.DeleteFunc(s.Static, func(a Static) bool {

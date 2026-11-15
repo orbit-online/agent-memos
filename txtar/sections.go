@@ -222,6 +222,9 @@ func (d *decoder) docs(e *Entry) {
 			continue
 		}
 		token, rest := text(l.Node.Kid(KSubject)), text(l.Node.Kid(KChars))
+		if strings.HasPrefix(token, "@") {
+			continue // an extension's (`store/docs` 5)
+		}
 		bad := func(msg string) { d.problem(store.PProperty, e.Name, l.Num, msg) }
 		doc := store.Documentation{Name: token, Loc: store.Loc{Entry: e.Name, Line: l.Num}}
 		var dup bool

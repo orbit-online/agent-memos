@@ -246,7 +246,7 @@ func (a *answer) nameLine(name string) {
 		tags = append(tags, "type="+t.String())
 	}
 	var doc string
-	if d, ok := a.c.Set.NameDoc(name); ok && !strings.HasPrefix(name, "@") {
+	if d, ok := a.c.Set.NameDoc(name); ok {
 		doc = d.Text
 	}
 	a.line(name, tags, doc)
@@ -293,7 +293,7 @@ func List(c Call, name string) []byte {
 			tags = append(tags, "matching=glob")
 		}
 		var doc string
-		if d, ok := c.Set.ValueDoc(name, it); ok && !strings.HasPrefix(name, "@") {
+		if d, ok := c.Set.ValueDoc(name, it); ok {
 			doc = d.Text
 		}
 		a.line(name+"="+it.Escape(escapeListed), tags, doc)
