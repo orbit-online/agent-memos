@@ -1,14 +1,84 @@
 # agent-memos
 
+**Your agent's instructions, as a database you own.**
+
 `memo` gives an AI agent the instructions for the work in front of it, and
 only those. Instructions live in memos, each with filters that name the work
 it is for; the agent names its work, and `memo` prints the memos that match.
-One static binary, plain text files, no service.
+Any agent, one static binary, plain text files in git.
 
-The [docs](docs/index.md) cover installing, the config, the command line, MCP
-and writing stores. The [specification](spec/memo.md) defines every rule.
+<!-- screenshot: memo serve, an answer with the per-store token bar -->
 
-## Setting it up
+## Why memos
+
+Each point links to a longer explanation in [Why memos](docs/why.md).
+
+### You own it
+
+- **[Any agent](docs/why.md#any-agent)**: Claude, Codex, Gemini CLI,
+  opencode and more read the same memos, over MCP or the command line.
+- **[An open format](docs/why.md#an-open-format)**: a public specification,
+  a conformance suite and formal models. Nothing ties your instructions to a
+  vendor, or to this implementation.
+- **[Local and private](docs/why.md#local-and-private)**: plain text files
+  and one binary. No service, no account.
+- **[In sync everywhere](docs/why.md#in-sync-everywhere)**: stores are files
+  in git, so every machine, every agent and everyone in an organization loads
+  the same memos.
+
+### Less context, more instructions
+
+- **[A small start](docs/why.md#a-small-start)**: the instruction file
+  shrinks to one line, and the agent loads only the memos for its work.
+- **[Room for detail](docs/why.md#room-for-detail)**: a memo costs nothing
+  until its work comes up, so you can write instructions for every scenario.
+- **[Short memos](docs/why.md#short-memos)**: the filter says when a memo
+  applies, so its text doesn't have to.
+- **[Reusable memos](docs/why.md#reusable-memos)**: one small memo serves
+  every piece of work its filter covers.
+- **[Any combination](docs/why.md#any-combination)**: filters combine freely,
+  for work areas that overlap.
+- **[Per model and agent](docs/why.md#per-model-and-agent)**: a fix for one
+  model's habit loads for that model only.
+
+### Knowledge and processes
+
+- **[Knowledge](docs/why.md#knowledge)**: facts in memos grow into a wiki
+  that agents query.
+- **[Processes](docs/why.md#processes)**: memos encode procedures, and link
+  to other memos the agent follows.
+- **[Retrieval](docs/why.md#retrieval)**: a query language with typed
+  values: dates, versions, numbers and paths with globs.
+- **[Keyed to context](docs/why.md#keyed-to-context)**: a path, a repo, a
+  machine, or anything else a program can report.
+- **[Dated](docs/why.md#dated)**: memos that start or stop on a date, for a
+  queue, a code freeze or a reminder.
+- **[Discoverable](docs/why.md#discoverable)**: `memo list` documents every
+  name and value an agent can ask for.
+- **[Lighter than skills](docs/why.md#lighter-than-skills)**: a memo loads on
+  a precise condition, and can be a single line.
+
+### Instructions that last
+
+- **[Rationale](docs/why.md#rationale)**: a memo says why it exists.
+- **[Provenance](docs/why.md#provenance)**: a memo says where it came from.
+- **[Metadata](docs/why.md#metadata)**: a memo carries its conditions, its
+  order and annotations of your own.
+- **[Readable diffs](docs/why.md#readable-diffs)**: the txtar format reads
+  naturally in git.
+- **[Checked like code](docs/why.md#checked-like-code)**: `memo check`,
+  `memo lint`, a language server and a GitHub action.
+- **[Explainable](docs/why.md#explainable)**: the web page shows why a memo
+  loaded or didn't.
+- **[Layered](docs/why.md#layered)**: organization, team and personal stores
+  stack, and a later store adds to the ones before it.
+- **[Edited in place](docs/why.md#edited-in-place)**: an agent corrects the
+  memo a correction belongs in, through MCP.
+
+## Quick start
+
+<!-- TODO: a CLI route next to the Claude Desktop one: install, bootstrap
+line, first memo, memo get -->
 
 1. Install `memo` and connect it to your agent app as an MCP server. For
    Claude Desktop on macOS and Windows, download
@@ -27,3 +97,178 @@ and writing stores. The [specification](spec/memo.md) defines every rule.
 
 An agent with a shell and no MCP server reads the same guide with
 `memo get -- 'doc=setup/setting-up-memo'`.
+
+## Examples
+
+Each example is a memo, the lookup, and the answer: what the agent reads.
+
+### A memo for one checkout
+
+```
+-- api/pragmas --
+filter=path=~/src/shop/**
+-- api/instructions --
+Run `make generate` after changing `api/openapi.yaml`.
+```
+
+The working directory is injected, so the agent doesn't have to name it:
+
+```console
+$ cd ~/src/shop/api
+$ memo get -- 'activity=coding'
+OK
+
+SCOPE: path=~/src/shop/**
+Run `make generate` after changing `api/openapi.yaml`.
+```
+
+### A memo for one model
+
+```
+-- opus/pragmas --
+filter=activity=coding model.name=opus model.version>=5
+-- opus/instructions --
+Don't add a compatibility shim for an API you changed: change the callers.
+```
+
+`memo` recognises the agent and its model. Opus 5.5 gets the memo, other
+models never see it:
+
+```console
+$ memo get -- 'activity=coding'
+OK
+
+SCOPE: activity=coding
+Don't add a compatibility shim for an API you changed: change the callers.
+```
+
+### A dated memo
+
+```
+-- freeze/pragmas --
+filter=topic=release date>=2026-12-15 date<=2027-01-05
+-- freeze/instructions --
+Code freeze: only fixes for the release go in. Ask before merging anything else.
+```
+
+On 2026-12-20:
+
+```console
+$ memo get -- 'topic=release'
+OK
+
+SCOPE: topic=release
+1. Run memo:get:topic=release activity=changelog and follow it.
+2. Tag with `git tag -s vX.Y.Z`.
+3. Run memo:get:topic=release activity=announcing.
+
+SCOPE: topic=release date>=2026-12-15 date<=2027-01-05
+Code freeze: only fixes for the release go in. Ask before merging anything else.
+```
+
+### A process with a rationale
+
+```
+-- release/pragmas --
+filter=topic=release
+-- release/annotations --
+rationale=v2.3.0 went out without a changelog entry and broke two integrators.
+-- release/instructions --
+1. Run memo:get:topic=release activity=changelog and follow it.
+2. Tag with `git tag -s vX.Y.Z`.
+3. Run memo:get:topic=release activity=announcing.
+```
+
+Each `memo:get:` line is a lookup the agent makes when it gets there. The
+rationale stays out of the answer, next to the memo in its file and on the web page.
+
+<!-- TODO: provenance on this memo once its syntax is settled -->
+<!-- TODO: an injector example (machine= from the hostname) -->
+<!-- screenshot: an agent session running memo list, then memo get -->
+<!-- screenshot: memo serve explaining why a memo didn't load -->
+
+## How it works
+
+<!-- TODO: diagram: agent → lookup → stores (+ injectors) → answer -->
+
+A **memo** is a piece of instructions with the filters that select it. A
+**store** is a named set of memos in a file. The agent describes its work as a
+**notification**, such as `topic=go activity=coding`; stores add **injected**
+attributes such as the date, the working directory and the model. `memo`
+prints every memo with a filter that covers the result. The
+[docs](docs/index.md) explain each part, and the
+[specification](spec/memo.md) defines every rule.
+
+To start an agent on memo, its instruction file needs one line:
+
+```
+Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
+```
+
+## Components
+
+| Component | What it does | Install |
+|---|---|---|
+| `memo` | Lookups, checks, MCP server, language server, web page | [Installing](docs/install.md): Claude Desktop extension, release archive, Nix and Home Manager, Go |
+| MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): Claude Code, Claude Desktop, Codex, Gemini CLI, opencode, Crush, Cline, Roo Code, Goose |
+| Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
+| Web page (`memo serve`) | Browse stores, explain answers, edit memos | [Web page](docs/web.md) |
+| GitHub action | `memo check` and `memo lint` with annotations on PRs | [actions/check](actions/check/README.md) |
+
+## Sharing stores
+
+<!-- TODO: an organization's store repo, the config that layers org, team and
+personal stores -->
+
+## Compared to
+
+<!-- TODO: verify every cell against each vendor's own docs before publishing -->
+
+| | Loads only what the work needs | Any agent | Your files | Typed conditions | Rationale and provenance |
+|---|---|---|---|---|---|
+| `AGENTS.md`, `CLAUDE.md` | no | mostly | yes | no | no |
+| Skills | by description match | TODO | yes | no | no |
+| Claude and ChatGPT memory | TODO | no | no | no | no |
+| Cursor rules | by glob or description | no | yes | globs | no |
+| Copilot instructions | by glob | no | yes | globs | no |
+| agent-memos | by filter | yes | yes | yes | yes |
+
+## Status
+
+<!-- TODO: spec version, what is stable, how versions move -->
+
+## Documentation
+
+- [What agent-memos is](docs/index.md)
+- [Why memos](docs/why.md)
+- [Installing](docs/install.md) and [setting up with an agent](docs/setup.md)
+- [Config](docs/config.md), [command line](docs/cli.md), [MCP](docs/mcp.md)
+- [Writing a store](docs/writing-stores.md) and the
+  [embedded stores](docs/stores.md)
+- [Editors](docs/editors.md), [web page](docs/web.md),
+  [problems](docs/problems.md)
+- Specification: [memo](spec/memo.md) and the
+  [txtar encoding](spec/encodings/txtar.md)
+
+## Development
+
+`nix develop` has every tool below.
+
+```console
+$ go test -race ./...         # Go tests, conformance suites included
+$ go tool staticcheck ./...
+$ go generate ./...           # stores/docs.memo from docs/ and spec/
+$ models/check                # Alloy models of the spec
+$ editors/test "$(which memo)" # Neovim, Helix and Zed setups
+$ nix flake check             # the package and the docs site
+```
+
+<!-- TODO: layout (cmd, internal, ql, store, output, transport, lsp, web,
+conformance, models), and how releases are cut -->
+
+The specification in `spec/` changes only on purpose. Where the
+implementation departs from it, or work turns up a fix, open an issue.
+
+## License
+
+MIT
