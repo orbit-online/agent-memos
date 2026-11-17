@@ -8,6 +8,7 @@
   "author": { "name": "secoya" },
   "repository": { "type": "git", "url": "https://github.com/orbit-online/agent-memos" },
   "homepage": "https://github.com/orbit-online/agent-memos",
+  "license": "MIT",
   "server": {
     "type": "binary",
     "entry_point": "server/memo",

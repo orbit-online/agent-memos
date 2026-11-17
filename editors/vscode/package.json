@@ -4,7 +4,7 @@
   "description": "Language support for memo stores in the txtar encoding: diagnostics, highlighting, completion, hover, go-to-definition, references and an outline, from `memo lsp`.",
   "version": "0.1.0",
   "publisher": "andsens",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "repository": {
     "type": "git",
