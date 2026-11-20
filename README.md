@@ -9,6 +9,49 @@ Any agent, one static binary, plain text files in git.
 
 <!-- screenshot: memo serve, an answer with the per-store token bar -->
 
+## What a memo is
+
+A memo is a few lines of instructions with a filter. Memos live in store
+files:
+
+```
+-- store/properties --
+version=1.0
+name=example/team
+-- errors/pragmas --
+filter=topic=go
+-- errors/instructions --
+Wrap errors with fmt.Errorf("...: %w", err).
+-- review/pragmas --
+filter=activity=reviewing
+-- review/instructions --
+Ask for missing tests before commenting on style.
+```
+
+The agent says what the work is about, and gets the memos whose filters
+match:
+
+```console
+$ memo get -- 'topic=go'
+OK
+
+SCOPE: topic=go
+Wrap errors with fmt.Errorf("...: %w", err).
+```
+
+Reviewing Go code gets both memos:
+
+```console
+$ memo get -- 'topic=go activity=reviewing'
+OK
+
+SCOPE: topic=go
+Wrap errors with fmt.Errorf("...: %w", err).
+
+SCOPE: activity=reviewing
+Ask for missing tests before commenting on style.
+```
+
 ## Why memos
 
 Each point links to a longer explanation in [Why memos](docs/why.md).
