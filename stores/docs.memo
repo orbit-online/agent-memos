@@ -2368,7 +2368,7 @@ filter=doc=why/a-small-start
 -- why-a-small-start/instructions --
 An instruction file is read in full at the start of every session. With memo
 it shrinks to one line that tells the agent to make its first lookup. The rest
-loads when the work calls for it, and the [web page](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) shows what each
+loads when the work calls for it, and the [UI](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) shows what each
 answer costs in bytes and tokens.
 -- why-room-for-detail/pragmas --
 filter=doc=why/room-for-detail
@@ -2459,10 +2459,16 @@ for more only as the work turns.
 -- why-lighter-than-skills/pragmas --
 filter=doc=why/lighter-than-skills
 -- why-lighter-than-skills/instructions --
-An agent loads a skill when the model decides its description matches. A memo
-loads when its filter covers the lookup, a condition you can read and test.
-A memo can be one line, it can load beside others, and a skill's worth of
-steps can be split into memos that other work reuses.
+An agent loads a skill when the model decides a request matches the
+description of the skill. Claude Code also loads one for files that match the
+`paths` globs of the skill. The description stays in context for the whole
+session, whether the skill loads or not.
+
+A memo loads when a filter of the memo covers the lookup: any combination of
+the date, the model, the agent, the path, the machine or whatever an injector
+reports, a condition you can read and test. Until then it costs nothing. A
+memo can be one line and loads beside others, and the steps of a skill can be
+split into memos that other work reuses.
 -- why-instructions-that-last/pragmas --
 filter=doc=why/instructions-that-last
 -- why-instructions-that-last/instructions --
@@ -2478,7 +2484,7 @@ filter=doc=why/instructions-that-last
 filter=doc=why/rationale
 -- why-rationale/instructions --
 A memo's `rationale` says why it exists: the mistake it fixes, the decision
-behind it. It stays out of answers, next to the memo in its file and on the web page.
+behind it. It stays out of answers, next to the memo in its file and in the UI.
 Months later, the rationale tells you whether the memo still matters.
 -- why-provenance/pragmas --
 filter=doc=why/provenance
@@ -2492,7 +2498,7 @@ filter=doc=why/metadata
 A line in an instruction file is only its text. A memo carries its filters,
 its order relative to other memos (`before`, `after`), whether it's enabled,
 its rationale and provenance, and `@` properties that extensions define. The
-web page groups memos by an `@` annotation.
+UI groups memos by an `@` annotation.
 -- why-readable-diffs/pragmas --
 filter=doc=why/readable-diffs
 -- why-readable-diffs/instructions --
@@ -2510,7 +2516,7 @@ Neovim, Helix and Zed, and the GitHub action annotates them on a pull request.
 -- why-explainable/pragmas --
 filter=doc=why/explainable
 -- why-explainable/instructions --
-When a memo doesn't load, the [web page](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) checks each constraint of
+When a memo doesn't load, the [UI](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) checks each constraint of
 each filter against the notification and shows which one failed. A lookup
 in a memo's text is a link to its answer.
 -- why-layered/pragmas --

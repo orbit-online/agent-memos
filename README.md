@@ -99,7 +99,7 @@ Each point links to a longer explanation in [Why memos](docs/why.md).
 - **[Discoverable](docs/why.md#discoverable)**: `memo list` documents every
   name and value an agent can ask for.
 - **[Lighter than skills](docs/why.md#lighter-than-skills)**: a memo loads on
-  a precise condition, and can be a single line.
+  any context memo knows, costs nothing until then, and can be a single line.
 
 ### Instructions that last
 
@@ -111,7 +111,7 @@ Each point links to a longer explanation in [Why memos](docs/why.md).
   naturally in git.
 - **[Checked like code](docs/why.md#checked-like-code)**: `memo check`,
   `memo lint`, a language server and a GitHub action.
-- **[Explainable](docs/why.md#explainable)**: the web page shows why a memo
+- **[Explainable](docs/why.md#explainable)**: the UI shows why a memo
   loaded or didn't.
 - **[Layered](docs/why.md#layered)**: organization, team and personal stores
   stack, and a later store adds to the ones before it.
@@ -223,7 +223,7 @@ rationale=v2.3.0 went out without a changelog entry and broke two integrators.
 ```
 
 Each `memo:get:` line is a lookup the agent makes when it gets there. The
-rationale stays out of the answer, next to the memo in its file and on the web page.
+rationale stays out of the answer, next to the memo in its file and in the UI.
 
 <!-- TODO: provenance on this memo once its syntax is settled -->
 <!-- TODO: an injector example (machine= from the hostname) -->
@@ -252,10 +252,10 @@ Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
 
 | Component | What it does | Install |
 |---|---|---|
-| `memo` | Lookups, checks, MCP server, language server, web page | [Installing](docs/install.md): Claude Desktop extension, release archive, Nix and Home Manager, Go |
+| `memo` | Lookups, checks, MCP server, language server, UI | [Installing](docs/install.md): Claude Desktop extension, release archive, Nix and Home Manager, Go |
 | MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): Claude Code, Claude Desktop, Codex, Gemini CLI, opencode, Crush, Cline, Roo Code, Goose |
 | Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
-| Web page (`memo serve`) | Browse stores, explain answers, edit memos | [Web page](docs/web.md) |
+| UI (`memo serve`) | Browse stores, explain answers, edit memos | [UI](docs/web.md) |
 | GitHub action | `memo check` and `memo lint` with annotations on PRs | [actions/check](actions/check/README.md) |
 
 ## Sharing stores
@@ -270,7 +270,7 @@ personal stores -->
 | | Loads only what the work needs | Any agent | Your files | Typed conditions | Rationale and provenance |
 |---|---|---|---|---|---|
 | `AGENTS.md`, `CLAUDE.md` | no | mostly | yes | no | no |
-| Skills | by description match | TODO | yes | no | no |
+| Skills | by description, or path globs in Claude Code | TODO | yes | no | no |
 | Claude and ChatGPT memory | TODO | no | no | no | no |
 | Cursor rules | by glob or description | no | yes | globs | no |
 | Copilot instructions | by glob | no | yes | globs | no |
@@ -288,7 +288,7 @@ personal stores -->
 - [Config](docs/config.md), [command line](docs/cli.md), [MCP](docs/mcp.md)
 - [Writing a store](docs/writing-stores.md) and the
   [embedded stores](docs/stores.md)
-- [Editors](docs/editors.md), [web page](docs/web.md),
+- [Editors](docs/editors.md), [UI](docs/web.md),
   [problems](docs/problems.md)
 - Specification: [memo](spec/memo.md) and the
   [txtar encoding](spec/encodings/txtar.md)

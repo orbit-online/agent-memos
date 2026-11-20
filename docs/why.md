@@ -39,7 +39,7 @@ repository of stores, in everyone's config.
 
 An instruction file is read in full at the start of every session. With memo
 it shrinks to one line that tells the agent to make its first lookup. The rest
-loads when the work calls for it, and the [web page](web.md) shows what each
+loads when the work calls for it, and the [UI](web.md) shows what each
 answer costs in bytes and tokens.
 
 ### Room for detail
@@ -122,17 +122,23 @@ for more only as the work turns.
 
 ### Lighter than skills
 
-An agent loads a skill when the model decides its description matches. A memo
-loads when its filter covers the lookup, a condition you can read and test.
-A memo can be one line, it can load beside others, and a skill's worth of
-steps can be split into memos that other work reuses.
+An agent loads a skill when the model decides a request matches the
+description of the skill. Claude Code also loads one for files that match the
+`paths` globs of the skill. The description stays in context for the whole
+session, whether the skill loads or not.
+
+A memo loads when a filter of the memo covers the lookup: any combination of
+the date, the model, the agent, the path, the machine or whatever an injector
+reports, a condition you can read and test. Until then it costs nothing. A
+memo can be one line and loads beside others, and the steps of a skill can be
+split into memos that other work reuses.
 
 ## Instructions that last
 
 ### Rationale
 
 A memo's `rationale` says why it exists: the mistake it fixes, the decision
-behind it. It stays out of answers, next to the memo in its file and on the web page.
+behind it. It stays out of answers, next to the memo in its file and in the UI.
 Months later, the rationale tells you whether the memo still matters.
 
 ### Provenance
@@ -146,7 +152,7 @@ it still applies and that it fixed what it was written for.
 A line in an instruction file is only its text. A memo carries its filters,
 its order relative to other memos (`before`, `after`), whether it's enabled,
 its rationale and provenance, and `@` properties that extensions define. The
-web page groups memos by an `@` annotation.
+UI groups memos by an `@` annotation.
 
 ### Readable diffs
 
@@ -164,7 +170,7 @@ Neovim, Helix and Zed, and the GitHub action annotates them on a pull request.
 
 ### Explainable
 
-When a memo doesn't load, the [web page](web.md) checks each constraint of
+When a memo doesn't load, the [UI](web.md) checks each constraint of
 each filter against the notification and shows which one failed. A lookup
 in a memo's text is a link to its answer.
 
