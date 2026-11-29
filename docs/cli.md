@@ -189,12 +189,18 @@ one. A value that doesn't fit its type is such a problem, and isn't printed.
 
 `memo show disabled` prints the memos the config disables
 ([Disabling memos](config.md#disabling-memos)), one per line: the store as
-loaded, a space and the slug, in store order. It prints the problems of the
-stores to standard error, and exits 1 when there is one:
+loaded, a space and the slug, in store order. After each, it prints to standard
+error a line starting with `# ` for every `before` or `after` pragma of a
+present memo that refers to it, since that pragma now resolves to nothing. It
+prints the problems of the stores to standard error too, and exits 1 when there
+is one:
 
 ```console
 $ memo show disabled
+embed:memos writing-filter-facets
+# writing-term-fit orders after it
 embed:memos writing-general
+# writing-no-references orders after it
 ```
 
 ## `memo dump`

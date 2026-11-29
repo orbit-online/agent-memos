@@ -165,20 +165,63 @@ func (s Service) Injected() ([]ql.Attr, []store.Problem) {
 	return c.Read.Notification.Attrs(), append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
 }
 
-// Disabled returns the memos the config disables, a line each with the
-// store as loaded and the slug, in store order, and the stores' problems.
-func (s Service) Disabled() ([]string, []store.Problem) {
+// DisabledMemo is a memo the config disables, with what that changes: a
+// note per before or after pragma of a present memo that refers to it.
+type DisabledMemo struct {
+	Store, Slug string // the store as loaded
+	Notes       []string
+}
+
+// Disabled returns the memos the config disables, in store order, and the
+// stores' problems.
+func (s Service) Disabled() ([]DisabledMemo, []store.Problem) {
 	s = s.Current()
 	set := s.load().set
-	var out []string
+	var out []DisabledMemo
+	at := map[[2]string]int{}
 	for _, st := range set.Stores {
 		for _, m := range st.Memos {
 			if s.Disables(st.Source, m.Slug) {
-				out = append(out, st.Source+" "+m.Slug)
+				at[[2]string{st.Source, m.Slug}] = len(out)
+				out = append(out, DisabledMemo{Store: st.Source, Slug: m.Slug})
 			}
 		}
 	}
+	s.disabledRefs(set, func(st *store.Store, m *store.Memo, r store.Ref, after bool, to *store.Store) {
+		i, ok := at[[2]string{to.Source, r.Slug}]
+		if !ok || m.Absent() {
+			return
+		}
+		who := m.Slug
+		if st != to {
+			who = st.Source + " " + who
+		}
+		how := "before"
+		if after {
+			how = "after"
+		}
+		out[i].Notes = append(out[i].Notes, who+" orders "+how+" it")
+	})
 	return out, set.Problems
+}
+
+// disabledRefs calls f for each before (after false) and after pragma that
+// is in a memo the config disables or refers to one, with the store it
+// refers into.
+func (s Service) disabledRefs(set *store.Set, f func(st *store.Store, m *store.Memo, r store.Ref, after bool, to *store.Store)) {
+	if len(s.Disable) == 0 {
+		return
+	}
+	for _, st := range set.Stores {
+		for _, m := range st.Memos {
+			from := s.Disables(st.Source, m.Slug)
+			for i, r := range append(slices.Clone(m.Before), m.After...) {
+				if to := set.Target(st, r); to != nil && (from || s.Disables(to.Source, r.Slug)) {
+					f(st, m, r, i >= len(m.Before), to)
+				}
+			}
+		}
+	}
 }
 
 // Get answers `memo:get:N` for the written notification N.
@@ -259,6 +302,20 @@ func (s Service) Warnings() []store.Problem { return s.warnings(s.load()) }
 
 func (s Service) warnings(l loaded) []store.Problem {
 	ws := l.set.Lint(l.set.Env(s.Env))
+	// A reference to or from a memo the config disables dangles by the
+	// user's choice, in a store they may not be able to change: memo show
+	// disabled shows it instead.
+	type at struct {
+		source string
+		loc    store.Loc
+	}
+	chosen := map[at]bool{}
+	s.disabledRefs(l.set, func(st *store.Store, _ *store.Memo, r store.Ref, _ bool, _ *store.Store) {
+		chosen[at{st.Source, r.Loc}] = true
+	})
+	ws = slices.DeleteFunc(ws, func(p store.Problem) bool {
+		return p.Name == "dangling-reference" && chosen[at{p.Source, p.Loc}]
+	})
 	for _, st := range l.set.Stores {
 		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label())...)
 	}

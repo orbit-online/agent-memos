@@ -143,20 +143,34 @@ func TestConfigDisables(t *testing.T) {
 	dir := t.TempDir()
 	st := filepath.Join(dir, "a.memo")
 	src := "-- store/properties --\nversion=1.0\nname=a\n-- one/pragmas --\nfilter=topic=x\n-- one/instructions --\nOne.\n" +
-		"-- two/pragmas --\nfilter=topic=x\n-- two/instructions --\nTwo.\n"
+		"-- two/pragmas --\nfilter=topic=x\n-- two/instructions --\nTwo.\n" +
+		"-- three/pragmas --\nfilter=topic=y\nafter=one\nbefore=gone\n-- three/instructions --\nThree.\n" +
+		"-- four/pragmas --\nfilter=topic=y\nafter=nothing\n-- four/instructions --\nFour.\n"
 	if err := os.WriteFile(st, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	config := filepath.Join(dir, "config.yaml")
-	if err := os.WriteFile(config, []byte("stores:\n- store: a.memo\n  disable: [one]\n"), 0o644); err != nil {
+	if err := os.WriteFile(config, []byte("stores:\n- store: a.memo\n  disable: [one, four]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	svc := New(Stores(nil, config))
 	if got, want := string(svc.Get([]byte("topic=x"))), "OK\n\nSCOPE: topic=x\nTwo.\n"; got != want {
 		t.Errorf("Get %q, want %q", got, want)
 	}
-	if got, ps := svc.Disabled(); !slices.Equal(got, []string{st + " one"}) || len(ps) > 0 {
-		t.Errorf("Disabled %q, %v", got, ps)
+	want := []DisabledMemo{{Store: st, Slug: "one", Notes: []string{"three orders after it"}}, {Store: st, Slug: "four"}}
+	if got, ps := svc.Disabled(); !reflect.DeepEqual(got, want) || len(ps) > 0 {
+		t.Errorf("Disabled %+v, %v", got, ps)
+	}
+	// Lint keeps the dangling reference to a memo that doesn't exist, and
+	// drops the one to a memo the config disables.
+	var dangling []string
+	for _, w := range svc.Warnings() {
+		if w.Name == "dangling-reference" {
+			dangling = append(dangling, w.Msg)
+		}
+	}
+	if !slices.Equal(dangling, []string{"gone resolves to no memo"}) {
+		t.Errorf("dangling references %q", dangling)
 	}
 	if got := string(New(Stores([]string{st}, config)).Get([]byte("topic=x"))); !strings.Contains(got, "One.") {
 		t.Errorf("Get with --store %q lacks One.", got)

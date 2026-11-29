@@ -166,9 +166,12 @@ func main() {
 			os.Exit(1)
 		}
 	case opts["show"] == true && opts["disabled"] == true:
-		lines, ps := svc.Disabled()
-		for _, l := range lines {
-			fmt.Println(l)
+		ms, ps := svc.Disabled()
+		for _, m := range ms {
+			fmt.Println(m.Store + " " + m.Slug)
+			for _, n := range m.Notes {
+				fmt.Fprintln(os.Stderr, "# "+n)
+			}
 		}
 		if len(ps) > 0 {
 			os.Stderr.Write(transport.Text.Lines("error", ps))

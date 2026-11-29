@@ -76,19 +76,24 @@ func (set *Set) problem(p Problem) { set.Problems = append(set.Problems, p) }
 
 // Resolve returns the present memo r refers to from store s, or nil.
 func (set *Set) Resolve(s *Store, r Ref) *Entry {
-	target := s
-	if r.Alias != "" {
-		target = nil
-		for _, im := range s.Imports {
-			if im.Alias == r.Alias {
-				target = set.byName[im.Name]
-			}
-		}
-		if target == nil {
-			return nil
+	if t := set.Target(s, r); t != nil {
+		return set.bySlug[t][r.Slug]
+	}
+	return nil
+}
+
+// Target returns the loaded store r refers into from store s, or nil.
+func (set *Set) Target(s *Store, r Ref) *Store {
+	if r.Alias == "" {
+		return s
+	}
+	var target *Store
+	for _, im := range s.Imports {
+		if im.Alias == r.Alias {
+			target = set.byName[im.Name]
 		}
 	}
-	return set.bySlug[target][r.Slug]
+	return target
 }
 
 // Edges returns, for each present memo, the memos its pragmas order after

@@ -110,7 +110,9 @@ stores:
 
 A disabled memo is [absent](spec/memo.md#absent-memos), as if the store gave it
 `state=disabled`: no answer has it, and a `before` or `after` pragma that refers
-to it resolves to nothing. It is still checked for problems. A slug that
+to it resolves to nothing. It is still checked for problems. [`memo lint`](cli.md#memo-lint)
+doesn't report a `before` or `after` pragma that refers to a disabled memo, or
+that a disabled memo has, as the case `dangling-reference`. A slug that
 matches no memo disables nothing. [`memo show disabled`](cli.md#memo-show)
 prints the memos the config disables.
 

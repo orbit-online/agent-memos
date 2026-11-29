@@ -526,12 +526,18 @@ one. A value that doesn't fit its type is such a problem, and isn't printed.
 
 `memo show disabled` prints the memos the config disables
 ([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)), one per line: the store as
-loaded, a space and the slug, in store order. It prints the problems of the
-stores to standard error, and exits 1 when there is one:
+loaded, a space and the slug, in store order. After each, it prints to standard
+error a line starting with `# ` for every `before` or `after` pragma of a
+present memo that refers to it, since that pragma now resolves to nothing. It
+prints the problems of the stores to standard error too, and exits 1 when there
+is one:
 
 ```console
 $ memo show disabled
+embed:memos writing-filter-facets
+# writing-term-fit orders after it
 embed:memos writing-general
+# writing-no-references orders after it
 ```
 -- cli-memo-dump/pragmas --
 filter=doc=cli/memo-dump
@@ -683,7 +689,9 @@ stores:
 
 A disabled memo is [absent](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos), as if the store gave it
 `state=disabled`: no answer has it, and a `before` or `after` pragma that refers
-to it resolves to nothing. It is still checked for problems. A slug that
+to it resolves to nothing. It is still checked for problems. [`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)
+doesn't report a `before` or `after` pragma that refers to a disabled memo, or
+that a disabled memo has, as the case `dangling-reference`. A slug that
 matches no memo disables nothing. [`memo show disabled`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-show)
 prints the memos the config disables.
 -- config-store-order/pragmas --
