@@ -60,7 +60,7 @@ func navServer(t *testing.T) (s *Server, u uri.URI, where func([]protocol.Locati
 	if err := os.WriteFile(teamPath, []byte(navTeam), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s = &Server{svc: transport.Service{Stores: []string{teamPath}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+	s = &Server{svc: transport.Service{Setup: transport.Setup{Stores: []string{teamPath}}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	u = uri.File(filepath.Join(dir, "doc.memo"))
 	text := navDoc
 	s.set(u, &text)

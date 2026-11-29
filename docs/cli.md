@@ -13,6 +13,7 @@ memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
 memo serve [options] [--no-open] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
+memo show disabled [options]
 memo dump STORE
 memo -h | --help
 memo --version
@@ -185,6 +186,16 @@ The values of the last store that claims a name are the ones printed
 ([Store order](config.md#store-order)). It prints the problems
 [`memo check`](#memo-check) prints to standard error, and exits 1 when there is
 one. A value that doesn't fit its type is such a problem, and isn't printed.
+
+`memo show disabled` prints the memos the config disables
+([Disabling memos](config.md#disabling-memos)), one per line: the store as
+loaded, a space and the slug, in store order. It prints the problems of the
+stores to standard error, and exits 1 when there is one:
+
+```console
+$ memo show disabled
+embed:memos writing-general
+```
 
 ## `memo dump`
 

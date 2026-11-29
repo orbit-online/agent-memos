@@ -31,11 +31,10 @@ const Embed = "embed:"
 
 // Service answers calls over stores.
 type Service struct {
-	Stores   []string        // store files and embedded stores, in store order
-	Problems []store.Problem // found before loading, such as the config's
-	// Resolve, when set, gives Stores and Problems anew for every call,
-	// so a server picks up a changed config or a new file a glob matches.
-	Resolve func() ([]string, []store.Problem)
+	Setup
+	// Resolve, when set, gives the Setup anew for every call, so a server
+	// picks up a changed config or a new file a glob matches.
+	Resolve func() Setup
 	// Config is the config file of the call, given or default; "" when
 	// there is no config directory. CreateStore writes next to it.
 	Config string
@@ -47,14 +46,14 @@ type Service struct {
 	Transmits func(byte) bool
 }
 
-// New returns a Service for command-line calls over stores with the
+// New returns a Service for command-line calls over a setup with the
 // environment's home directory.
-func New(stores []string, problems []store.Problem) Service {
+func New(setup Setup) Service {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = ""
 	}
-	return Service{Stores: stores, Problems: problems, Env: ql.NewEnv(nil, home),
+	return Service{Setup: setup, Env: ql.NewEnv(nil, home),
 		Caller: store.Caller{Transport: "cli"}}
 }
 
@@ -82,11 +81,10 @@ func (s Service) Analyze(overlay map[string][]byte) Analysis {
 
 func (s Service) load() loaded { return s.loadWith(nil) }
 
-// Current returns the service with Stores and Problems as Resolve gives
-// them now.
+// Current returns the service with the Setup as Resolve gives it now.
 func (s Service) Current() Service {
 	if s.Resolve != nil {
-		s.Stores, s.Problems = s.Resolve()
+		s.Setup = s.Resolve()
 	}
 	return s
 }
@@ -100,6 +98,9 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 		st, ps := txtar.Decode(src, source)
 		problems = append(problems, ps...)
 		if st != nil {
+			for _, m := range st.Memos {
+				m.Disabled = m.Disabled || s.Disables(source, m.Slug)
+			}
 			st.Dir = storeDir(source)
 			stores = append(stores, st)
 			sources[st] = src
@@ -162,6 +163,22 @@ func (s Service) editProblems(overlay map[string][]byte) []store.Problem {
 func (s Service) Injected() ([]ql.Attr, []store.Problem) {
 	c := s.call(nil)
 	return c.Read.Notification.Attrs(), append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
+}
+
+// Disabled returns the memos the config disables, a line each with the
+// store as loaded and the slug, in store order, and the stores' problems.
+func (s Service) Disabled() ([]string, []store.Problem) {
+	s = s.Current()
+	set := s.load().set
+	var out []string
+	for _, st := range set.Stores {
+		for _, m := range st.Memos {
+			if s.Disables(st.Source, m.Slug) {
+				out = append(out, st.Source+" "+m.Slug)
+			}
+		}
+	}
+	return out, set.Problems
 }
 
 // Get answers `memo:get:N` for the written notification N.

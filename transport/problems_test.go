@@ -133,7 +133,7 @@ func probService(r *rapid.T) Service {
 		stores = append(stores, path)
 	}
 	home := rapid.SampledFrom([]string{"/home/u", ""}).Draw(r, "home")
-	return Service{Stores: stores, Env: ql.NewEnv(ql.DefaultTypes, home), Caller: store.Caller{Transport: "cli"}}
+	return Service{Setup: Setup{Stores: stores}, Env: ql.NewEnv(ql.DefaultTypes, home), Caller: store.Caller{Transport: "cli"}}
 }
 
 var probNotification = rapid.SampledFrom([]string{
@@ -198,7 +198,7 @@ func TestProblemNamesAreDefined(t *testing.T) {
 
 // A store file that can't be read is reported under a recorded name.
 func TestUnreadableStoreProblemName(t *testing.T) {
-	svc := Service{Stores: []string{filepath.Join(t.TempDir(), "missing.memo")}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
+	svc := Service{Setup: Setup{Stores: []string{filepath.Join(t.TempDir(), "missing.memo")}}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
 	for _, l := range lines(svc.Get(nil)) {
 		if m := brokenLine.FindStringSubmatch(l); m != nil && !knownName(m[1]) {
 			t.Errorf("answer reports the problem %q, which nothing defines", m[1])

@@ -145,17 +145,18 @@ type Lookup struct {
 
 // Memo is a memo of a loaded store, absent ones included.
 type Memo struct {
-	Slug         string         `json:"slug"`
-	Line         int            `json:"line"`
-	Filters      [][]Constraint `json:"filters"`
-	Before       []string       `json:"before,omitempty"`
-	After        []string       `json:"after,omitempty"`
-	Absent       bool           `json:"absent,omitempty"`
-	Disabled     bool           `json:"disabled,omitempty"`
-	Rationale    []string       `json:"rationale,omitempty"`
-	Ext          []Item         `json:"ext,omitempty"`
-	Instructions string         `json:"instructions"`
-	Lookups      []Lookup       `json:"lookups,omitempty"`
+	Slug           string         `json:"slug"`
+	Line           int            `json:"line"`
+	Filters        [][]Constraint `json:"filters"`
+	Before         []string       `json:"before,omitempty"`
+	After          []string       `json:"after,omitempty"`
+	Absent         bool           `json:"absent,omitempty"`
+	Disabled       bool           `json:"disabled,omitempty"`
+	ConfigDisabled bool           `json:"config_disabled,omitempty"`
+	Rationale      []string       `json:"rationale,omitempty"`
+	Ext            []Item         `json:"ext,omitempty"`
+	Instructions   string         `json:"instructions"`
+	Lookups        []Lookup       `json:"lookups,omitempty"`
 }
 
 // Item is a key and its value.
@@ -253,7 +254,7 @@ func lookups(set *store.Set, env ql.Env, inj []ql.Injected, text string) []Looku
 }
 
 func (s *server) state(w http.ResponseWriter, r *http.Request) {
-	svc := s.call(r)
+	svc := s.call(r).Current()
 	a := svc.Analyze(nil)
 	set := a.Set
 	env := set.Env(svc.Env)
@@ -294,7 +295,7 @@ func (s *server) state(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, m := range sto.Memos {
 			mm := Memo{Slug: m.Slug, Line: m.Loc.Line, Filters: [][]Constraint{}, Absent: m.Absent(), Disabled: m.Disabled,
-				Rationale: m.Rationale, Instructions: m.Instructions}
+				ConfigDisabled: svc.Disables(sto.Source, m.Slug), Rationale: m.Rationale, Instructions: m.Instructions}
 			for _, f := range m.Filters {
 				cs := []Constraint{}
 				for _, c := range f.Constraints {

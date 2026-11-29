@@ -31,6 +31,7 @@ doc=config/schema # Config > Keys > $schema
 doc=config/stores # Config > Keys > stores
 doc=config/embedded-stores # Config > Keys > stores > Embedded stores
 doc=config/store-files # Config > Keys > stores > Store files
+doc=config/disabling-memos # Config > Keys > stores > Disabling memos
 doc=config/store-order # Config > Store order
 doc=config/-store # Config > --store
 doc=config/problems-with-the-config # Config > Problems with the config
@@ -349,6 +350,7 @@ memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
 memo serve [options] [--no-open] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
+memo show disabled [options]
 memo dump STORE
 memo -h | --help
 memo --version
@@ -521,6 +523,16 @@ The values of the last store that claims a name are the ones printed
 ([Store order](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#store-order)). It prints the problems
 [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) prints to standard error, and exits 1 when there is
 one. A value that doesn't fit its type is such a problem, and isn't printed.
+
+`memo show disabled` prints the memos the config disables
+([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)), one per line: the store as
+loaded, a space and the slug, in store order. It prints the problems of the
+stores to standard error, and exits 1 when there is one:
+
+```console
+$ memo show disabled
+embed:memos writing-general
+```
 -- cli-memo-dump/pragmas --
 filter=doc=cli/memo-dump
 -- cli-memo-dump/instructions --
@@ -653,6 +665,27 @@ stores:
 
 A glob that matches nothing adds no store. A file that doesn't exist is the
 problem [`read`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#read).
+-- config-disabling-memos/pragmas --
+filter=doc=config/disabling-memos
+-- config-disabling-memos/instructions --
+A store with memos to disable: store names the store as the entries above do, and disable lists the slugs of the memos to disable in it, or in each store its glob matches. A slug may be a glob. A disabled memo is absent from answers, as if its state were disabled. --store disables nothing.
+
+```yaml
+stores:
+  - embed:base
+  - store: embed:memos
+    disable:
+      - writing-general  # one memo, by its slug
+      - writing-filter-* # every memo whose slug matches
+  - store: stores/*.memo # in every store the glob matches
+    disable: [drafts]
+```
+
+A disabled memo is [absent](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos), as if the store gave it
+`state=disabled`: no answer has it, and a `before` or `after` pragma that refers
+to it resolves to nothing. It is still checked for problems. A slug that
+matches no memo disables nothing. [`memo show disabled`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-show)
+prints the memos the config disables.
 -- config-store-order/pragmas --
 filter=doc=config/store-order
 -- config-store-order/instructions --
@@ -670,7 +703,8 @@ filter=doc=config/-store
 -- config-store/instructions --
 The option `--store=PATH`, given once or more, replaces the whole `stores` list
 for one call. It takes a store file or `embed:NAME`. A relative path is relative
-to the working directory. `memo` expands neither `~` nor globs in it:
+to the working directory. `memo` expands neither `~` nor globs in it, and
+disables no memo ([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)):
 
 ```console
 $ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
@@ -678,8 +712,8 @@ $ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
 -- config-problems-with-the-config/pragmas --
 filter=doc=config/problems-with-the-config
 -- config-problems-with-the-config/instructions --
-A config file that `memo` can't read or parse, that has an unknown key or a
-malformed glob, or that has an entry `~` or one starting with `~/` while there
+A config file that `memo` can't read or parse, that has an unknown key, an
+entry without a store or a malformed glob, of stores or of slugs, or that has an entry `~` or one starting with `~/` while there
 is no home directory, is the problem [`config`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#config). `memo` then
 loads no store.
 -- editors-editors/pragmas --
@@ -2088,8 +2122,17 @@ filter=doc=stores/embedded-stores
 ([Built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default)). `memo dump embed:NAME` prints
 the source of one.
 
-An embedded store is built into `memo` and can't be edited. To change one, dump
-it to a file, edit the file, and name the file in the config in its place:
+An embedded store is built into `memo` and can't be edited. To turn off some of
+its memos, disable them in the config ([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)):
+
+```yaml
+stores:
+  - store: embed:memos
+    disable: [writing-general]
+```
+
+To change one, dump it to a file, edit the file, and name the file in the config
+in its place:
 
 ```console
 $ memo dump embed:memos > ~/.config/agent-memos/memos.memo
@@ -2320,7 +2363,8 @@ filter=doc=web/memos
 -- web-memos/instructions --
 **Memos** shows every memo of every store as a card, absent ones dimmed:
 its filters, its `before` and `after` pragmas, its `@` annotations, its
-problems and warnings, and the start of its text. A card with a green frame is
+problems and warnings, and the start of its text. A disabled memo says so, and
+whether the config disables it ([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)). A card with a green frame is
 in the answer. With a notification given, it shows only the memos whose
 filters name each of its values, the memos the sidebar's numbers count. Search
 covers slugs, filters, rationale and text. **Group by** groups the cards by the

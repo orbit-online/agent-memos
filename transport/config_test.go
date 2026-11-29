@@ -80,7 +80,85 @@ func TestLoadConfigEmbed(t *testing.T) {
 	}
 	got, err := LoadConfig(path)
 	want := []string{"embed:base", filepath.Join(filepath.Dir(path), "a.memo")}
-	if err != nil || !slices.Equal(got, want) {
+	if err != nil || !slices.Equal(got.Stores, want) || got.Disable != nil {
 		t.Errorf("LoadConfig %v, %v, want %v", got, err, want)
+	}
+}
+
+// A mapping entry disables memos by slug glob in its store, and in each
+// store its glob matches.
+func TestLoadConfigDisable(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	for _, f := range []string{"a.memo", "b.memo"} {
+		if err := os.WriteFile(filepath.Join(dir, f), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	src := "stores:\n- store: embed:memos\n  disable: [writing-*, x]\n- store: '*.memo'\n  disable: [y]\n- embed:base\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadConfig(path)
+	a, b := filepath.Join(dir, "a.memo"), filepath.Join(dir, "b.memo")
+	want := Setup{Stores: []string{"embed:memos", a, b, "embed:base"},
+		Disable: map[string][]string{"embed:memos": {"writing-*", "x"}, a: {"y"}, b: {"y"}}}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("LoadConfig %#v, %v, want %#v", got, err, want)
+	}
+	for _, c := range []struct {
+		store, slug string
+		want        bool
+	}{{"embed:memos", "writing-general", true}, {"embed:memos", "x", true}, {"embed:memos", "y", false},
+		{a, "y", true}, {"embed:base", "y", false}} {
+		if got.Disables(c.store, c.slug) != c.want {
+			t.Errorf("Disables(%s, %s) is %v", c.store, c.slug, !c.want)
+		}
+	}
+}
+
+// An entry that isn't a store, or a disable that isn't a glob, makes the
+// config unusable.
+func TestLoadConfigBadEntry(t *testing.T) {
+	for _, src := range []string{
+		"stores:\n- disable: [x]\n",
+		"stores:\n- store: embed:base\n  disabled: [x]\n",
+		"stores:\n- store: embed:base\n  disable: x\n",
+		"stores:\n- store: embed:base\n  disable: ['[']\n",
+		"stores:\n- [embed:base]\n",
+	} {
+		path := filepath.Join(t.TempDir(), "config.yaml")
+		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := LoadConfig(path); err == nil {
+			t.Errorf("LoadConfig of %q is %v", src, got)
+		}
+	}
+}
+
+// A memo the config disables is absent from answers; --store loads the
+// stores with nothing disabled.
+func TestConfigDisables(t *testing.T) {
+	dir := t.TempDir()
+	st := filepath.Join(dir, "a.memo")
+	src := "-- store/properties --\nversion=1.0\nname=a\n-- one/pragmas --\nfilter=topic=x\n-- one/instructions --\nOne.\n" +
+		"-- two/pragmas --\nfilter=topic=x\n-- two/instructions --\nTwo.\n"
+	if err := os.WriteFile(st, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	config := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(config, []byte("stores:\n- store: a.memo\n  disable: [one]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(Stores(nil, config))
+	if got, want := string(svc.Get([]byte("topic=x"))), "OK\n\nSCOPE: topic=x\nTwo.\n"; got != want {
+		t.Errorf("Get %q, want %q", got, want)
+	}
+	if got, ps := svc.Disabled(); !slices.Equal(got, []string{st + " one"}) || len(ps) > 0 {
+		t.Errorf("Disabled %q, %v", got, ps)
+	}
+	if got := string(New(Stores([]string{st}, config)).Get([]byte("topic=x"))); !strings.Contains(got, "One.") {
+		t.Errorf("Get with --store %q lacks One.", got)
 	}
 }

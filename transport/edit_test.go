@@ -68,7 +68,7 @@ func call(t *testing.T, cs *mcp.ClientSession, tool string, args map[string]any)
 
 func TestMCPEdit(t *testing.T) {
 	path := writeStore(t, editStore)
-	cs := mcpSession(t, New([]string{path, Embed + "base"}, nil))
+	cs := mcpSession(t, New(Setup{Stores: []string{path, Embed + "base"}}))
 	out, isErr := call(t, cs, "show", map[string]any{"store": "a.memo"})
 	if isErr {
 		t.Fatal(out)
@@ -134,7 +134,7 @@ func TestMCPEdit(t *testing.T) {
 func TestMCPEditRefused(t *testing.T) {
 	path := writeStore(t, editStore)
 	other := writeStore(t, editStore)
-	cs := mcpSession(t, New([]string{path, Embed + "base"}, nil))
+	cs := mcpSession(t, New(Setup{Stores: []string{path, Embed + "base"}}))
 	for _, c := range []struct {
 		why  string
 		tool string
@@ -174,7 +174,7 @@ func TestMCPEditRefused(t *testing.T) {
 // stays behind.
 func TestEditAtomic(t *testing.T) {
 	path := writeStore(t, editStore)
-	svc := New([]string{path}, nil)
+	svc := New(Setup{Stores: []string{path}})
 	changed := editStore + "-- z/instructions --\nZ.\n"
 	beforeRename = func(p string) {
 		if err := os.WriteFile(p, []byte(changed), 0o640); err != nil {
@@ -201,7 +201,7 @@ func TestEditAtomic(t *testing.T) {
 		if err := os.Symlink(path, link); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := New([]string{link}, nil).WriteMemo(link, "", MemoEdit{Slug: "n", Instructions: "N."}); err != nil {
+		if _, err := New(Setup{Stores: []string{link}}).WriteMemo(link, "", MemoEdit{Slug: "n", Instructions: "N."}); err != nil {
 			t.Fatal(err)
 		}
 		if fi, _ := os.Lstat(link); fi.Mode()&os.ModeSymlink == 0 || !strings.HasSuffix(readFile(t, path), "-- n/instructions --\nN.\n") {
@@ -241,7 +241,7 @@ func TestWriteMemoPosition(t *testing.T) {
 		{"not a slug", MemoEdit{Slug: "n", Instructions: "N.", AfterMemo: "store"}, "", "store's own sections"},
 	} {
 		path := writeStore(t, src)
-		svc := New([]string{path}, nil)
+		svc := New(Setup{Stores: []string{path}})
 		_, err := svc.WriteMemo(path, "", c.m)
 		if c.errHas != "" {
 			if err == nil || !strings.Contains(err.Error(), c.errHas) || readFile(t, path) != src {
@@ -259,7 +259,7 @@ func TestWriteMemoPosition(t *testing.T) {
 	}
 	// Replacing a memo leaves every entry where it was.
 	path := writeStore(t, src)
-	if _, err := New([]string{path}, nil).WriteMemo(path, "", MemoEdit{Slug: "b", Instructions: "B2.", Pragmas: []Item{{"filter", "topic=b"}}}); err != nil {
+	if _, err := New(Setup{Stores: []string{path}}).WriteMemo(path, "", MemoEdit{Slug: "b", Instructions: "B2.", Pragmas: []Item{{"filter", "topic=b"}}}); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := readFile(t, path), strings.Replace(src, "B.", "B2.", 1); got != want {

@@ -188,7 +188,7 @@ var ghLine = regexp.MustCompile(`^::(error|warning) file=([^,]*)(?:,line=(\d+))?
 func TestDiagnosticsMatchCheckAndLint(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "doc.memo")
-	svc := transport.Service{Stores: []string{p}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
+	svc := transport.Service{Setup: transport.Setup{Stores: []string{p}}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
 	rapid.Check(t, func(r *rapid.T) {
 		text := headed(rapid.OneOf(genDoc, genCRDoc)).Draw(r, "doc")
 		if strings.Contains(text, "values/dynamic") {

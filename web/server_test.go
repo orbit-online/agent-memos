@@ -30,7 +30,7 @@ func newFixture(t *testing.T) fixture {
 	if err := os.WriteFile(path, []byte(testStore), 0o640); err != nil {
 		t.Fatal(err)
 	}
-	return fixture{t, Handler(transport.New([]string{path}, nil), "tok", port), path}
+	return fixture{t, Handler(transport.New(transport.Setup{Stores: []string{path}}), "tok", port), path}
 }
 
 // do sends a request as the page does, with headers changed by set.
@@ -132,6 +132,18 @@ func TestState(t *testing.T) {
 	}
 	if topic == nil || len(topic.Values) != 2 || topic.Values[0].Uses != 1 {
 		t.Errorf("topic %+v", topic)
+	}
+}
+
+// A memo the config disables is absent and says so.
+func TestStateConfigDisabled(t *testing.T) {
+	f := newFixture(t)
+	f.h = Handler(transport.New(transport.Setup{Stores: []string{f.path}, Disable: map[string][]string{f.path: {"st*"}}}), "tok", port)
+	var st State
+	f.json(f.do("GET", "/api/state", "", nil), &st)
+	g, style := st.Stores[0].Memos[0], st.Stores[0].Memos[1]
+	if g.Absent || g.ConfigDisabled || !style.Absent || !style.Disabled || !style.ConfigDisabled {
+		t.Errorf("memos %+v", st.Stores[0].Memos)
 	}
 }
 

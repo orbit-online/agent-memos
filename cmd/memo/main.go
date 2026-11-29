@@ -33,6 +33,7 @@ Usage:
   memo lsp [options] [--store=PATH]...
   memo serve [options] [--no-open] [--store=PATH]...
   memo show injected [options] [--store=PATH]...
+  memo show disabled [options]
   memo dump STORE
   memo -h | --help
   memo --version
@@ -47,6 +48,7 @@ Commands:
   serve  Serve a page to browse, explain and edit memos on 127.0.0.1
   show   Print what memo knows without a lookup:
            injected  the attributes a get injects here, one NAME=VALUE a line
+           disabled  the memos the config disables, one STORE SLUG a line
   dump   Print the embedded store STORE, written embed:NAME
 
 Options:
@@ -123,7 +125,7 @@ func main() {
 		svc.Config, _ = transport.DefaultConfig()
 	}
 	if opts["mcp"] == true || opts["lsp"] == true || opts["serve"] == true {
-		svc.Resolve = func() ([]string, []store.Problem) { return transport.Stores(given, config) }
+		svc.Resolve = func() transport.Setup { return transport.Stores(given, config) }
 	}
 	switch {
 	case opts["get"] == true:
@@ -158,6 +160,15 @@ func main() {
 		attrs, ps := svc.Injected()
 		for _, a := range attrs {
 			fmt.Println(a.Name + "=" + a.Value)
+		}
+		if len(ps) > 0 {
+			os.Stderr.Write(transport.Text.Lines("error", ps))
+			os.Exit(1)
+		}
+	case opts["show"] == true && opts["disabled"] == true:
+		lines, ps := svc.Disabled()
+		for _, l := range lines {
+			fmt.Println(l)
 		}
 		if len(ps) > 0 {
 			os.Stderr.Write(transport.Text.Lines("error", ps))

@@ -93,6 +93,27 @@ stores:
 A glob that matches nothing adds no store. A file that doesn't exist is the
 problem [`read`](problems.md#read).
 
+#### Disabling memos
+
+<!-- generated: schema /properties/stores/items/anyOf/2 -->
+
+```yaml
+stores:
+  - embed:base
+  - store: embed:memos
+    disable:
+      - writing-general  # one memo, by its slug
+      - writing-filter-* # every memo whose slug matches
+  - store: stores/*.memo # in every store the glob matches
+    disable: [drafts]
+```
+
+A disabled memo is [absent](spec/memo.md#absent-memos), as if the store gave it
+`state=disabled`: no answer has it, and a `before` or `after` pragma that refers
+to it resolves to nothing. It is still checked for problems. A slug that
+matches no memo disables nothing. [`memo show disabled`](cli.md#memo-show)
+prints the memos the config disables.
+
 ## Store order
 
 Store order is the order of the `stores` list. An answer prints memos in store
@@ -109,7 +130,8 @@ documentation it replaces is the problem [`redocumented`](problems.md#redocument
 
 The option `--store=PATH`, given once or more, replaces the whole `stores` list
 for one call. It takes a store file or `embed:NAME`. A relative path is relative
-to the working directory. `memo` expands neither `~` nor globs in it:
+to the working directory. `memo` expands neither `~` nor globs in it, and
+disables no memo ([Disabling memos](#disabling-memos)):
 
 ```console
 $ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
@@ -117,7 +139,7 @@ $ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
 
 ## Problems with the config
 
-A config file that `memo` can't read or parse, that has an unknown key or a
-malformed glob, or that has an entry `~` or one starting with `~/` while there
+A config file that `memo` can't read or parse, that has an unknown key, an
+entry without a store or a malformed glob, of stores or of slugs, or that has an entry `~` or one starting with `~/` while there
 is no home directory, is the problem [`config`](problems.md#config). `memo` then
 loads no store.

@@ -81,7 +81,7 @@ func setup(t *testing.T) (protocol.Server, *testClient, uri.URI, string) {
 	if err := os.WriteFile(teamPath, []byte(team), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	svc := transport.Service{Stores: []string{teamPath}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
+	svc := transport.Service{Setup: transport.Setup{Stores: []string{teamPath}}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
 	a, b := net.Pipe()
 	ctx := context.Background()
 	go Serve(ctx, svc, a)

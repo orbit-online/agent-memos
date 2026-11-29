@@ -14,16 +14,35 @@
       "description": "The stores every call loads, in store order. A later store's type and injected values for a name replace an earlier store's; the last store that documents a name or value sets its documentation. --store replaces the whole list.",
       "type": "array",
       "items": {
-        "type": "string",
-        "minLength": 1,
         "anyOf": [
           {
+            "type": "string",
             "description": "A store memo ships. base types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; session types and documents session.phase and session.origin and injects session.origin; facets types and documents topic, activity, aspect and component; usage tells an agent how to use memo; memos is about writing and cleaning up memos; conventions holds the naming conventions that keep stores comparable; docs holds the documentation of memo, a memo per section. memo dump embed:NAME prints one, to start a copy that replaces it.",
             "pattern": "^embed:(base|agent|session|facets|usage|memos|conventions|docs)$"
           },
           {
+            "type": "string",
+            "minLength": 1,
             "description": "A store file, or a glob of them in file name order. A relative path is relative to the config file's directory; ~ or a leading ~/ is the home directory.",
             "not": { "pattern": "^embed:" }
+          },
+          {
+            "type": "object",
+            "description": "A store with memos to disable: store names the store as the entries above do, and disable lists the slugs of the memos to disable in it, or in each store its glob matches. A slug may be a glob. A disabled memo is absent from answers, as if its state were disabled. --store disables nothing.",
+            "additionalProperties": false,
+            "required": ["store"],
+            "properties": {
+              "store": {
+                "anyOf": [
+                  { "$ref": "#/properties/stores/items/anyOf/0" },
+                  { "$ref": "#/properties/stores/items/anyOf/1" }
+                ]
+              },
+              "disable": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            }
           }
         ]
       }

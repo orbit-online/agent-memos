@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/orbit-online/agent-memos/ql"
-	"github.com/orbit-online/agent-memos/store"
 )
 
 // An embedded store takes its place in store order: base, named first,
@@ -23,11 +22,11 @@ func TestEmbed(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "OK\n\nSCOPE: date>=2000-01-01 topic=x\nSince 2000.\n"
-	if got := string(New([]string{Embed + "base", path}, nil).Get([]byte("topic=x"))); got != want {
+	if got := string(New(Setup{Stores: []string{Embed + "base", path}}).Get([]byte("topic=x"))); got != want {
 		t.Errorf("get %q, want %q", got, want)
 	}
 	want = "BROKEN: read: embed:nope: memo ships no store nope\n"
-	if got := string(New([]string{Embed + "nope"}, nil).Get(nil)); !strings.HasPrefix(got, want) {
+	if got := string(New(Setup{Stores: []string{Embed + "nope"}}).Get(nil)); !strings.HasPrefix(got, want) {
 		t.Errorf("get %q, want it to start with %q", got, want)
 	}
 }
@@ -35,7 +34,7 @@ func TestEmbed(t *testing.T) {
 // The stores memo ships load and lint clean together, and embed:docs
 // answers a section of the docs by doc=PAGE/ANCHOR.
 func TestBuiltin(t *testing.T) {
-	s := New(Builtin, nil)
+	s := New(Setup{Stores: Builtin})
 	if out, ok := s.Check(Text); !ok {
 		t.Errorf("check:\n%s", out)
 	}
@@ -68,7 +67,7 @@ func TestLintIgnore(t *testing.T) {
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	svc := Service{Stores: []string{path}, Env: ql.NewEnv(nil, "/home/u")}
+	svc := Service{Setup: Setup{Stores: []string{path}}, Env: ql.NewEnv(nil, "/home/u")}
 	if report, _ := svc.Check(Text); !strings.Contains(string(report), "error: store: a.memo store/properties:6: unknown key colour") {
 		t.Errorf("check %q, want the store problem", report)
 	}
@@ -107,7 +106,7 @@ func injectorStore(t *testing.T) string {
 }
 
 func TestCLITransport(t *testing.T) {
-	got := string(New([]string{injectorStore(t)}, nil).Get(nil))
+	got := string(New(Setup{Stores: []string{injectorStore(t)}}).Get(nil))
 	if !strings.Contains(got, "CLI.") || strings.Contains(got, "MCP.") || strings.Contains(got, "Meta.") {
 		t.Errorf("get %q, want only the CLI memo", got)
 	}
@@ -128,8 +127,8 @@ func TestResolve(t *testing.T) {
 		}
 	}
 	memo("a")
-	s := New(nil, nil)
-	s.Resolve = func() ([]string, []store.Problem) { return Stores(nil, config) }
+	s := New(Setup{})
+	s.Resolve = func() Setup { return Stores(nil, config) }
 	if got, want := string(s.Get([]byte("topic=x"))), "OK\n\nSCOPE: topic=x\nFrom a.\n"; got != want {
 		t.Errorf("get %q, want %q", got, want)
 	}
@@ -148,7 +147,7 @@ func TestEditRefusesInjected(t *testing.T) {
 		t.Fatal(err)
 	}
 	static := []Item{{Key: "priority", Value: "high"}}
-	if _, err := New([]string{path}, nil).SetStore(path, "", StoreEdit{Static: &static}); err == nil || !strings.Contains(err.Error(), "injected: s priority=high") {
+	if _, err := New(Setup{Stores: []string{path}}).SetStore(path, "", StoreEdit{Static: &static}); err == nil || !strings.Contains(err.Error(), "injected: s priority=high") {
 		t.Errorf("set_store with priority=high: %v, want it refused for injected", err)
 	}
 	if got, _ := os.ReadFile(path); string(got) != src {

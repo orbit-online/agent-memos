@@ -5,15 +5,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/orbit-online/agent-memos/store"
 )
 
 // create_store writes a store with no memos next to the config, never
 // the config itself, and gives the config text when there is none.
 func TestCreateStore(t *testing.T) {
 	dir := t.TempDir()
-	s := New(nil, nil)
+	s := New(Setup{})
 	s.Config = filepath.Join(dir, "agent-memos", "config.yaml")
 	c, err := s.CreateStore("mine", "u/mine", "My own memos", "")
 	if err != nil {
@@ -28,7 +26,7 @@ func TestCreateStore(t *testing.T) {
 	if _, err := os.Stat(s.Config); !os.IsNotExist(err) {
 		t.Errorf("the config was written: %v", err)
 	}
-	if out, ok := New([]string{c.Path}, nil).Check(Text); !ok {
+	if out, ok := New(Setup{Stores: []string{c.Path}}).Check(Text); !ok {
 		t.Errorf("check of the new store:\n%s", out)
 	}
 	if _, err := s.CreateStore("mine", "u/other", "", ""); err == nil || !strings.Contains(err.Error(), "never replaces") {
@@ -45,7 +43,7 @@ func TestCreateStore(t *testing.T) {
 // Nothing but the properties gets into a created store: no path in the
 // file name, no second line in the name or description.
 func TestCreateStoreRefuses(t *testing.T) {
-	s := New(nil, nil)
+	s := New(Setup{})
 	s.Config = filepath.Join(t.TempDir(), "config.yaml")
 	for _, c := range []struct{ file, name, desc string }{
 		{"../x", "u/x", ""},
@@ -79,9 +77,9 @@ func TestCreateStoreDir(t *testing.T) {
 	if err := os.WriteFile(config, []byte("stores: [embed:base, shared/*.memo]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s := New(nil, nil)
+	s := New(Setup{})
 	s.Config = config
-	s.Resolve = func() ([]string, []store.Problem) { return Stores(nil, config) }
+	s.Resolve = func() Setup { return Stores(nil, config) }
 	c, err := s.CreateStore("team", "org/team", "", shared)
 	if err != nil || !c.Loaded || c.Entry != "" || c.Path != filepath.Join(shared, "team.memo") {
 		t.Errorf("create in the glob's directory: %+v, %v; want it loaded", c, err)

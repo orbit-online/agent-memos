@@ -304,7 +304,7 @@ function cardEl(st, m) {
     filtersEl(m),
     (m.ext || []).length ? h("div", { class: "chips" }, ...m.ext.map((e) => h("span", { class: "chip ext" }, e.key + "=" + e.value))) : null,
     ps.length ? h("div", { class: "chips" }, ...ps.map((p) => h("span", { class: "chip " + p.level, title: p.detail }, p.name))) : null,
-    m.disabled ? h("span", { class: "chip ext" }, "disabled") : null,
+    m.disabled ? h("span", { class: "chip ext" }, m.config_disabled ? "disabled in config" : "disabled") : null,
     h("pre", { class: "text" }, m.instructions.trim()));
 }
 

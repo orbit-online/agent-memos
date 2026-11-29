@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -26,7 +27,59 @@ type Config struct {
 	// in store order. A relative path is relative to the config file's
 	// directory; `~` is the home directory. A glob's matches are in file
 	// name order.
-	Stores []string `yaml:"stores"`
+	Stores []Entry `yaml:"stores"`
+}
+
+// Entry is an entry of the stores list: a store, written alone or as the
+// store key of a mapping that also has disable.
+type Entry struct {
+	Store string `yaml:"store"`
+	// Disable are globs of the slugs of memos to disable in the store, or
+	// in each store a glob matches.
+	Disable []string `yaml:"disable"`
+}
+
+// UnmarshalYAML reads an entry from a string or a mapping. KnownFields
+// doesn't reach a custom unmarshaler, so it checks the keys itself.
+func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		return n.Decode(&e.Store)
+	}
+	if n.Kind == yaml.MappingNode {
+		for i := 0; i < len(n.Content); i += 2 {
+			if k := n.Content[i]; k.Value != "store" && k.Value != "disable" {
+				return fmt.Errorf("line %d: field %s not found in a store entry", k.Line, k.Value)
+			}
+		}
+	}
+	type plain Entry
+	if err := n.Decode((*plain)(e)); err != nil {
+		return err
+	}
+	if e.Store == "" {
+		return fmt.Errorf("line %d: a store entry without a store", n.Line)
+	}
+	return nil
+}
+
+// Setup is what a call loads: the stores, in store order, the slug globs
+// of the memos the config disables in each, and the problems found
+// before loading, such as the config's.
+type Setup struct {
+	Stores   []string
+	Disable  map[string][]string // by store as loaded
+	Problems []store.Problem
+}
+
+// Disables reports whether the config disables the memo slug of the store
+// loaded from source.
+func (s Setup) Disables(source, slug string) bool {
+	for _, g := range s.Disable[source] {
+		if ok, _ := path.Match(g, slug); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // DefaultConfig is config.yaml in the agent-memos directory of the user's
@@ -53,45 +106,70 @@ func readPortable(path string) ([]byte, error) {
 	return src, err
 }
 
-// LoadConfig reads a config file and returns its stores as paths.
-func LoadConfig(path string) ([]string, error) {
-	src, err := readPortable(path)
+// LoadConfig reads a config file and returns its stores as paths, with
+// the memos it disables.
+func LoadConfig(file string) (Setup, error) {
+	src, err := readPortable(file)
 	if err != nil {
-		return nil, err
+		return Setup{}, err
 	}
 	var c Config
 	dec := yaml.NewDecoder(strings.NewReader(string(src)))
 	dec.KnownFields(true)
 	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("Malformed config: %w", err)
+		return Setup{}, fmt.Errorf("Malformed config: %w", err)
 	}
 	home, _ := os.UserHomeDir()
-	var stores []string
-	for _, s := range c.Stores {
-		if strings.HasPrefix(s, Embed) {
-			stores = append(stores, s)
-			continue
-		}
-		if s == "~" || strings.HasPrefix(s, "~/") {
-			if home == "" {
-				return nil, fmt.Errorf("Can't expand %s: no home directory", s)
+	var out Setup
+	for _, e := range c.Stores {
+		for _, g := range e.Disable {
+			// Slugs contain no /, so path.Match reads a glob the same on
+			// every OS.
+			if _, err := path.Match(g, ""); err != nil {
+				return Setup{}, fmt.Errorf("Malformed glob %s in the disable of %s: %w", g, e.Store, err)
 			}
-			s = home + s[1:]
 		}
-		if !filepath.IsAbs(s) {
-			s = filepath.Join(filepath.Dir(path), s)
-		}
-		if !strings.ContainsAny(s, "*?[") {
-			stores = append(stores, s)
-			continue
-		}
-		matches, err := filepath.Glob(s)
+		stores, err := expand(e.Store, file, home)
 		if err != nil {
-			return nil, fmt.Errorf("Malformed glob %s: %w", s, err)
+			return Setup{}, err
 		}
-		stores = append(stores, matches...) // Glob sorts them
+		out.Stores = append(out.Stores, stores...)
+		if len(e.Disable) > 0 {
+			if out.Disable == nil {
+				out.Disable = map[string][]string{}
+			}
+			for _, s := range stores {
+				out.Disable[s] = append(out.Disable[s], e.Disable...)
+			}
+		}
 	}
-	return stores, nil
+	return out, nil
+}
+
+// expand returns the stores an entry of the config file names: an
+// embedded store as written, a path relative to the config file's
+// directory or from ~, or the matches of a glob.
+func expand(s, file, home string) ([]string, error) {
+	if strings.HasPrefix(s, Embed) {
+		return []string{s}, nil
+	}
+	if s == "~" || strings.HasPrefix(s, "~/") {
+		if home == "" {
+			return nil, fmt.Errorf("Can't expand %s: no home directory", s)
+		}
+		s = home + s[1:]
+	}
+	if !filepath.IsAbs(s) {
+		s = filepath.Join(filepath.Dir(file), s)
+	}
+	if !strings.ContainsAny(s, "*?[") {
+		return []string{s}, nil
+	}
+	matches, err := filepath.Glob(s)
+	if err != nil {
+		return nil, fmt.Errorf("Malformed glob %s: %w", s, err)
+	}
+	return matches, nil // Glob sorts them
 }
 
 // Shipped is every store memo ships for a config to name, in the order
@@ -102,28 +180,28 @@ var Shipped = []string{Embed + "base", Embed + "agent", Embed + "session", Embed
 // default path: Shipped, then embed:setup, which says there is none yet.
 var Builtin = append(Shipped[:len(Shipped):len(Shipped)], Embed+"setup")
 
-// Stores resolves the stores of a call: the given ones when there are
-// any, otherwise those of the config file at config, or of the default
-// config file when config is "", or Builtin when there is none there. A
-// config file that can't be used is a problem, and so is a missing one
-// that config names.
-func Stores(given []string, config string) ([]string, []store.Problem) {
+// Stores resolves the setup of a call: the given stores when there are
+// any, which disable nothing, otherwise those of the config file at
+// config, or of the default config file when config is "", or Builtin
+// when there is none there. A config file that can't be used is a
+// problem, and so is a missing one that config names.
+func Stores(given []string, config string) Setup {
 	if len(given) > 0 {
-		return given, nil
+		return Setup{Stores: given}
 	}
 	path := config
 	if path == "" {
 		var err error
 		if path, err = DefaultConfig(); err != nil {
-			return Builtin, nil
+			return Setup{Stores: Builtin}
 		}
 	}
-	stores, err := LoadConfig(path)
+	setup, err := LoadConfig(path)
 	if config == "" && errors.Is(err, fs.ErrNotExist) {
-		return Builtin, nil
+		return Setup{Stores: Builtin}
 	}
 	if err != nil {
-		return nil, []store.Problem{{Name: PConfig, Store: path, Msg: cause(err)}}
+		return Setup{Problems: []store.Problem{{Name: PConfig, Store: path, Msg: cause(err)}}}
 	}
-	return stores, nil
+	return setup
 }

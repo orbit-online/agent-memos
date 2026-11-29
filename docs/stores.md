@@ -5,8 +5,17 @@
 ([Built-in default](config.md#built-in-default)). `memo dump embed:NAME` prints
 the source of one.
 
-An embedded store is built into `memo` and can't be edited. To change one, dump
-it to a file, edit the file, and name the file in the config in its place:
+An embedded store is built into `memo` and can't be edited. To turn off some of
+its memos, disable them in the config ([Disabling memos](config.md#disabling-memos)):
+
+```yaml
+stores:
+  - store: embed:memos
+    disable: [writing-general]
+```
+
+To change one, dump it to a file, edit the file, and name the file in the config
+in its place:
 
 ```console
 $ memo dump embed:memos > ~/.config/agent-memos/memos.memo

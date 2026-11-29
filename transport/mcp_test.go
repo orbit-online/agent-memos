@@ -22,7 +22,7 @@ func TestMCP(t *testing.T) {
 	}
 	ctx := context.Background()
 	st, ct := mcp.NewInMemoryTransports()
-	server := NewMCP(New([]string{path}, nil))
+	server := NewMCP(New(Setup{Stores: []string{path}}))
 	if _, err := server.Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestMCP(t *testing.T) {
 func TestMCPListName(t *testing.T) {
 	ctx := context.Background()
 	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New([]string{filepath.Join(t.TempDir(), "a.memo")}, nil)).Connect(ctx, st, nil); err != nil {
+	if _, err := NewMCP(New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}})).Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
 	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
@@ -83,7 +83,7 @@ func TestMCPInjectorEnvironment(t *testing.T) {
 	path := injectorStore(t)
 	ctx := context.Background()
 	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New([]string{path}, nil)).Connect(ctx, st, nil); err != nil {
+	if _, err := NewMCP(New(Setup{Stores: []string{path}})).Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
 	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
@@ -130,7 +130,7 @@ func TestMCPInjectorClientInfo(t *testing.T) {
 	}
 	ctx := context.Background()
 	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New([]string{path}, nil)).Connect(ctx, st, nil); err != nil {
+	if _, err := NewMCP(New(Setup{Stores: []string{path}})).Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
 	cs, err := mcp.NewClient(&mcp.Implementation{Name: "probe", Version: "1.0"}, nil).Connect(ctx, ct, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
@@ -152,7 +152,7 @@ func TestMCPInjectorClientInfo(t *testing.T) {
 func TestMCPDump(t *testing.T) {
 	ctx := context.Background()
 	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New(nil, nil)).Connect(ctx, st, nil); err != nil {
+	if _, err := NewMCP(New(Setup{})).Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
 	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
@@ -191,7 +191,7 @@ func TestMCPCheckLint(t *testing.T) {
 	}
 	ctx := context.Background()
 	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New([]string{a, b}, nil)).Connect(ctx, st, nil); err != nil {
+	if _, err := NewMCP(New(Setup{Stores: []string{a, b}})).Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
 	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)

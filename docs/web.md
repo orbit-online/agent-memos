@@ -43,7 +43,8 @@ one struck through comes from a store that isn't the last to claim its name.
 
 **Memos** shows every memo of every store as a card, absent ones dimmed:
 its filters, its `before` and `after` pragmas, its `@` annotations, its
-problems and warnings, and the start of its text. A card with a green frame is
+problems and warnings, and the start of its text. A disabled memo says so, and
+whether the config disables it ([Disabling memos](config.md#disabling-memos)). A card with a green frame is
 in the answer. With a notification given, it shows only the memos whose
 filters name each of its values, the memos the sidebar's numbers count. Search
 covers slugs, filters, rationale and text. **Group by** groups the cards by the

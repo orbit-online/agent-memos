@@ -116,7 +116,7 @@ func TestEditsKeepLockedAndRest(t *testing.T) {
 		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 			r.Fatal(err)
 		}
-		svc := New([]string{path}, nil)
+		svc := New(Setup{Stores: []string{path}})
 		locked := LockedEntries([]byte(src))
 		if len(locked) != 3 {
 			r.Fatalf("locked entries %q", locked)
@@ -260,7 +260,7 @@ func TestEditHostileTextReadsBack(t *testing.T) {
 		if err := os.WriteFile(path, []byte(genEditStore.Draw(r, "store")), 0o644); err != nil {
 			r.Fatal(err)
 		}
-		svc := New([]string{path}, nil)
+		svc := New(Setup{Stores: []string{path}})
 		h := func(label string) string { return genEditHostile.Draw(r, label) }
 		m := MemoEdit{Slug: rapid.SampledFrom([]string{"m1", "m2", "new", "a b", "ü"}).Draw(r, "slug"), Instructions: h("instructions"),
 			Pragmas:     []Item{{"filter", "topic=go"}, {"@x", h("pragma ext")}},
