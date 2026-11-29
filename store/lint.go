@@ -85,7 +85,12 @@ func (set *Set) Lint(env ql.Env) []Problem {
 			if !m.Disabled && m.Absent() {
 				warn("empty", s, m.Slug, m.Loc, "the memo's instructions are empty, so it is absent")
 			}
-			for _, r := range append(slices.Clone(m.Before), m.After...) {
+			// An absent memo's pragmas take no effect, so its references aren't checked
+			refs := append(slices.Clone(m.Before), m.After...)
+			if m.Absent() {
+				refs = nil
+			}
+			for _, r := range refs {
 				switch e := set.Resolve(s, r); {
 				case e == nil:
 					warn("dangling-reference", s, m.Slug, r.Loc, r.String()+" resolves to no memo")

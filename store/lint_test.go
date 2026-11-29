@@ -84,3 +84,26 @@ func TestLintUnclaimedDocumentation(t *testing.T) {
 		t.Errorf("warnings\n%q\nwant\n%q", got, want)
 	}
 }
+
+// dangling-reference (Linting): a reference from an absent memo, disabled or
+// without instructions, isn't checked; one from a present memo is.
+func TestLintDanglingFromAbsent(t *testing.T) {
+	a := typed("a", "v")
+	f := []ql.Filter{filter(t, "v=1")}
+	a.Memos = []*store.Memo{
+		{Slug: "off", Instructions: "x", Disabled: true, Filters: f, After: []store.Ref{{Slug: "gone"}}},
+		{Slug: "blank", Filters: f, Before: []store.Ref{{Slug: "gone"}}},
+		{Slug: "on", Instructions: "y", Filters: f, After: []store.Ref{{Slug: "off"}}},
+	}
+	set := store.Load([]*store.Store{a}, nil)
+	var got []string
+	for _, w := range set.Lint(set.Env(ql.Env{})) {
+		if w.Name == "dangling-reference" {
+			got = append(got, w.Detail())
+		}
+	}
+	want := []string{"a on: off resolves to no memo"}
+	if !slices.Equal(got, want) {
+		t.Errorf("dangling references %q, want %q", got, want)
+	}
+}

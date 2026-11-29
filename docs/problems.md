@@ -470,7 +470,8 @@ warning: empty: example/go tests/instructions:4 tests: the memo's instructions a
 ### `dangling-reference`
 
 A memo's `before` or `after` pragma names a memo that doesn't exist or is
-[absent](spec/memo.md#absent-memos).
+[absent](spec/memo.md#absent-memos). The pragmas of a memo that is absent
+itself take no effect, so they aren't checked.
 
 ```
 -- store/properties --

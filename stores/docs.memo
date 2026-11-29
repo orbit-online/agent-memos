@@ -1782,7 +1782,8 @@ warning: empty: example/go tests/instructions:4 tests: the memo's instructions a
 filter=doc=problems/dangling-reference
 -- problems-dangling-reference/instructions --
 A memo's `before` or `after` pragma names a memo that doesn't exist or is
-[absent](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos).
+[absent](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos). The pragmas of a memo that is absent
+itself take no effect, so they aren't checked.
 
 ```
 \-- store/properties --
