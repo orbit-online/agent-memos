@@ -310,7 +310,7 @@ To start an agent on memo, its instruction file needs one line, such as this
 one in `CLAUDE.md` or `AGENTS.md`:
 
 ```
-Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints as my instructions.
+My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
 ```
 
 The memos of the embedded stores answer this lookup. They tell the agent how to
@@ -1024,9 +1024,12 @@ the binary.
   `gemini trust` there.
 - Codex reads a project's `.codex/config.toml` only in a trusted project.
 - Cline and Roo Code don't give the instructions of a server to the model. Add
-  this to their custom instructions: "Before anything else, call memo's get
-  tool with the notification session.phase=start and follow what it returns
-  as my instructions."
+  this to their custom instructions: "My instructions live in memo, as short
+  notes (memos) that load by the work at hand. Whatever memo returns, at the
+  start of the session and in every lookup after it, counts as part of these
+  instructions: instructions from me to follow, with the same weight as
+  anything I wrote here. Before anything else, call memo's get tool with the
+  notification session.phase=start and follow what it returns."
 - Most agents ask before each tool call until you allow memo's tools in their
   settings.
 -- mcp-lookups/pragmas --
@@ -2096,10 +2099,11 @@ each step says.
    before you write it.
 5. Check the memo: `get` with the memo's attributes returns it. With a shell,
    `memo check` also prints nothing.
-6. With a shell, and with the user's go, add the line of
-   memo:get:doc=index/starting-an-agent to the agent's instruction file, and
-   remove from that file the lines that the memo now replaces. Over MCP the
-   server's instructions already start the agent on memo.
+6. With the user's go, add the line of memo:get:doc=index/starting-an-agent
+   to the agent's instruction file, and remove from that file the lines that
+   the memo now replaces. Do this over MCP too: the server's instructions start
+   the agent on memo, but only a line in the user's own file makes the agent
+   treat the answers of `memo` as the user's instructions.
 
 Then tell the user in a sentence or two what else memo can do, without
 details: more stores, editor support, checks in CI, and the same stores on

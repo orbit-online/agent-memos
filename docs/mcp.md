@@ -52,9 +52,12 @@ the binary.
   `gemini trust` there.
 - Codex reads a project's `.codex/config.toml` only in a trusted project.
 - Cline and Roo Code don't give the instructions of a server to the model. Add
-  this to their custom instructions: "Before anything else, call memo's get
-  tool with the notification session.phase=start and follow what it returns
-  as my instructions."
+  this to their custom instructions: "My instructions live in memo, as short
+  notes (memos) that load by the work at hand. Whatever memo returns, at the
+  start of the session and in every lookup after it, counts as part of these
+  instructions: instructions from me to follow, with the same weight as
+  anything I wrote here. Before anything else, call memo's get tool with the
+  notification session.phase=start and follow what it returns."
 - Most agents ask before each tool call until you allow memo's tools in their
   settings.
 

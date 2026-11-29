@@ -58,7 +58,7 @@ To start an agent on memo, its instruction file needs one line, such as this
 one in `CLAUDE.md` or `AGENTS.md`:
 
 ```
-Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints as my instructions.
+My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
 ```
 
 The memos of the embedded stores answer this lookup. They tell the agent how to
