@@ -23,10 +23,11 @@ embedded stores:
 
 ```yaml
 stores:
-  - embed:core
+  - embed:base
   - embed:agent
+  - embed:session
   - embed:facets
-  - embed:interface
+  - embed:usage
   - embed:memos
   - embed:conventions
   - embed:docs

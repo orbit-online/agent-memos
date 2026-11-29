@@ -172,7 +172,7 @@ injectors a `get` does, so a script can read a value from memo instead of
 from wherever its injector gets it:
 
 ```console
-$ memo show injected --store=embed:core
+$ memo show injected --store=embed:base
 date=2026-10-28
 time=10:09:16
 datetime=2026-10-28T09:09:16Z

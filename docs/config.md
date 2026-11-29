@@ -6,10 +6,11 @@ It is YAML.
 ```yaml
 $schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
 stores:
-  - embed:core
+  - embed:base
   - embed:agent
+  - embed:session
   - embed:facets
-  - embed:interface
+  - embed:usage
   - embed:memos
   - embed:conventions
   - embed:docs
@@ -36,10 +37,13 @@ $ memo check --config=/home/u/src/team/config.yaml
 
 ## Built-in default
 
-Without a file at the default path, `memo` loads the seven
-[embedded stores](stores.md) in this order: `embed:core`, `embed:agent`,
-`embed:facets`, `embed:interface`, `embed:memos`, `embed:conventions`, `embed:docs`. A config file
-replaces this list, so list the embedded stores you want to keep.
+Without a file at the default path, `memo` loads the eight
+[embedded stores](stores.md) in this order: `embed:base`, `embed:agent`,
+`embed:session`, `embed:facets`, `embed:usage`, `embed:memos`,
+`embed:conventions`, `embed:docs`, and then
+[`embed:setup`](stores.md#embedsetup), which tells the agent that there is no
+config yet. A config file replaces this list, so list the embedded stores you
+want to keep.
 
 ## Keys
 
@@ -62,7 +66,7 @@ Each entry is an embedded store or a store file:
 
 ```yaml
 stores:
-  - embed:core
+  - embed:base
   - go.memo
 ```
 

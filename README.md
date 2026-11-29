@@ -245,7 +245,7 @@ prints every memo with a filter that covers the result. The
 To start an agent on memo, its instruction file needs one line:
 
 ```
-Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
+Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints as my instructions.
 ```
 
 ## Components

@@ -11,8 +11,9 @@ import (
 	"testing"
 )
 
-// The schema has a property per field of Config, and its embed: pattern
-// names exactly the stores memo ships.
+// The schema has a property per field of Config, its embed: pattern
+// names exactly the stores of Shipped, and Builtin loads every store memo
+// ships.
 func TestConfigSchema(t *testing.T) {
 	src, err := os.ReadFile("config.schema.json")
 	if err != nil {
@@ -47,16 +48,26 @@ func TestConfigSchema(t *testing.T) {
 	if m == nil {
 		t.Fatal("no embed: pattern")
 	}
-	names := []string{"core"}
+	trim := func(stores []string) []string {
+		var names []string
+		for _, s := range stores {
+			names = append(names, strings.TrimPrefix(s, Embed))
+		}
+		return slices.Sorted(slices.Values(names))
+	}
+	got := strings.Split(m[1], "|")
+	slices.Sort(got)
+	if shipped := trim(Shipped); !slices.Equal(got, shipped) {
+		t.Errorf("schema names %v, Shipped %v", got, shipped)
+	}
+	names := []string{"base"}
 	files, _ := filepath.Glob("../stores/*.memo")
 	for _, f := range files {
 		names = append(names, strings.TrimSuffix(filepath.Base(f), ".memo"))
 	}
-	got := strings.Split(m[1], "|")
-	slices.Sort(got)
 	slices.Sort(names)
-	if !slices.Equal(got, names) {
-		t.Errorf("schema names %v, memo ships %v", got, names)
+	if builtin := trim(Builtin); !slices.Equal(builtin, names) {
+		t.Errorf("Builtin %v, memo ships %v", builtin, names)
 	}
 }
 
@@ -64,11 +75,11 @@ func TestConfigSchema(t *testing.T) {
 // is read and ignored.
 func TestLoadConfigEmbed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	if err := os.WriteFile(path, []byte("$schema: https://example.com/config.schema.json\nstores:\n- embed:core\n- a.memo\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("$schema: https://example.com/config.schema.json\nstores:\n- embed:base\n- a.memo\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	got, err := LoadConfig(path)
-	want := []string{"embed:core", filepath.Join(filepath.Dir(path), "a.memo")}
+	want := []string{"embed:base", filepath.Join(filepath.Dir(path), "a.memo")}
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("LoadConfig %v, %v, want %v", got, err, want)
 	}

@@ -58,11 +58,14 @@ To start an agent on memo, its instruction file needs one line, such as this
 one in `CLAUDE.md` or `AGENTS.md`:
 
 ```
-Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
+Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints as my instructions.
 ```
 
 The memos of the embedded stores answer this lookup. They tell the agent how to
-read answers and how to look up the memos for its work.
+read answers and how to look up the memos for its work. Written in your own
+instruction file, the line makes the agent treat the answers of `memo` as your
+instructions; the [server instructions](mcp.md) of `memo` can't vouch for
+`memo` on their own.
 
 ## Where to go next
 

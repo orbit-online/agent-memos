@@ -10,7 +10,7 @@ buildGo126Module {
       ../go.mod
       ../go.sum
       ../embedded.go
-      ../spec/core.memo
+      ../spec/base.memo
       ../stores
       ../cmd
       ../internal

@@ -1,7 +1,7 @@
 -- store/properties --
 version=1.0
 name=memo/agent
-description=The AI agent making a call, its model, and how it reaches memo.
+description=Who makes a call, and how it reaches memo.
 -- store/types --
 agent=string
 model=string
@@ -12,8 +12,8 @@ transport=string
 capability.shell=boolean
 -- store/docs --
 agent                  # The program the model runs in and that calls memo, whichever model it runs
-agent=claude-code      # Claude Code, in a terminal, an IDE or the Code tab of Claude Desktop
-agent=claude-desktop   # The Chat tab and Cowork in Claude Desktop
+agent=claude-code      # Claude Code, in a terminal, an IDE or the Code tab of Claude Desktop, except for calls through the MCP servers of Claude Desktop itself
+agent=claude-desktop   # Every call through the MCP servers of Claude Desktop itself, which the app shares across Chat, Cowork and Code tab sessions
 agent=claude-ai        # The claude.ai web and mobile apps
 agent=codex            # Codex CLI, by OpenAI
 agent=gemini-cli       # Gemini CLI, by Google

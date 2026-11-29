@@ -1,8 +1,9 @@
 # Embedded stores
 
-`memo` ships seven stores. A config names one as `embed:NAME`. Without a config
-file, `memo` loads all seven ([Built-in default](config.md#built-in-default)).
-`memo dump embed:NAME` prints the source of one.
+`memo` ships nine stores. A config names one as `embed:NAME`, any of them but
+[`embed:setup`](#embedsetup). Without a config file, `memo` loads all nine
+([Built-in default](config.md#built-in-default)). `memo dump embed:NAME` prints
+the source of one.
 
 An embedded store is built into `memo` and can't be edited. To change one, dump
 it to a file, edit the file, and name the file in the config in its place:
@@ -13,18 +14,19 @@ $ memo dump embed:memos > ~/.config/agent-memos/memos.memo
 
 ```yaml
 stores:
-  - embed:core
+  - embed:base
   - embed:agent
+  - embed:session
   - embed:facets
-  - embed:interface
+  - embed:usage
   - memos.memo
   - embed:conventions
   - embed:docs
 ```
 
-## `embed:core`
+## `embed:base`
 
-The store `memo/core` injects the date, time, working directory and operating
+The store `memo/base` injects the date, time, working directory and operating
 system of every call. It types and documents these attribute names:
 
 | Name | Type | Example |
@@ -77,25 +79,54 @@ snapshot date in the build metadata. A memo for Opus 5 and later has the filter
 
 On Windows, the injector runs in PowerShell.
 
+## `embed:session`
+
+The store `memo/session` types and documents attribute names about the session
+an agent makes a call in, and injects `session.origin`. It holds no memos:
+
+| Name | Type | Example |
+|---|---|---|
+| `session.phase` | `string` | `session.phase=start` at the beginning of a session, before any work, and `session.phase=long` once it was compacted or is past half its context window |
+| `session.origin` | `string` | `session.origin=manual`, `agent`, `schedule`, `imported`, `plugin`, `program` or `unknown`: how the session was started |
+
+An agent passes `session.phase=start` as its first lookup
+([Starting an agent](index.md#starting-an-agent)), and
+`session.phase=start session.phase=long` after a compaction. A memo that every
+session needs from its start filters on `session.phase=start`.
+
+In an agent that Paseo runs, the injector reads the labels of the agent from
+`paseo ls --json` (`PASEO_CLI`, or `paseo` on `PATH`), and keeps any answer but
+`unknown` per agent in `XDG_RUNTIME_DIR` or the temporary directory. Elsewhere
+the `CLAUDE_CODE_ENTRYPOINT` of Claude Code tells a session the user started
+from one a program started. Claude Code keeps the variable that marks a session
+another session started (`agent`) from its subprocesses, so on Linux the
+injector reads it from the environment of the `claude` process; on macOS and
+Windows such a session counts as `manual`. Scope lines never show
+`session.origin`.
+
 ## `embed:facets`
 
 The store `memo/facets` types and documents the facets that a caller passes to
-describe its work:
+describe its work. It holds no memos:
 
 - `topic`: the subject matter of the work, such as `topic=go`.
 - `activity`: the kind of work being done, such as `activity=coding`.
 - `aspect`: a quality or concern of the work, such as `aspect=security`.
 - `component`: a part of a system, such as `component=parser`.
 
-Its memos load for `topic=memo`. They tell the agent that `memo:list:NAME`
-says what a facet and its values stand for, and to look up the memos for the
-values that fit its work, one facet or several at a time.
+## `embed:usage`
 
-## `embed:interface`
+The store `memo/usage` tells an agent how to use `memo`: how to read answers,
+make lookups and choose values. It imports `memo/agent`, `memo/facets` and
+`memo/session`, so a config that names it names [`embed:agent`](#embedagent),
+[`embed:facets`](#embedfacets) and [`embed:session`](#embedsession) too. Its memos load for `topic=memo`, and the
+ones below but `mcp-editing` also for `session.phase=start`:
 
-The store `memo/interface` tells an agent how to use `memo`. Its memos load
-for `topic=memo`:
-
+- `phase-compaction`: to look up `session.phase=start session.phase=long`
+  after a compaction.
+- `facets`: that `memo:list:NAME` says what a facet and its values stand for,
+  and to look up the memos for the values that fit the work, one facet or
+  several at a time.
 - `reading`: how to read an answer (scope lines, report lines and listings) and
   how to look up the documentation of `memo` in [`embed:docs`](#embeddocs).
 - `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
@@ -109,8 +140,11 @@ $ memo get -- 'topic=memo'
 ## `embed:memos`
 
 The store `memo/memos` holds instructions for writing and maintaining memos.
-It documents `topic=memos` and the activities `authoring` and `auditing`. Its
-memos load for `topic=memos`:
+It documents `topic=memos` and the activities `authoring` and `auditing`. It
+imports `memo/facets`, and `memo/agent` since one of its memos depends on
+`model.vendor`, so a config that names it names [`embed:facets`](#embedfacets)
+and [`embed:agent`](#embedagent) too. Its memos load for
+`topic=memos`:
 
 - `writing`: rules for writing a memo, for `activity=authoring` or
   `activity=auditing`.
@@ -126,7 +160,8 @@ $ memo get -- 'topic=memos activity=authoring'
 The store `memo/conventions` holds the naming conventions that keep stores
 comparable: how slugs, attribute names and terms are written, and which types
 attribute names take. It documents `topic=memos` and the activities `authoring`
-and `auditing`, and its memos load for `activity=authoring` or
+and `auditing`, and imports `memo/facets`, so a config that names it names
+[`embed:facets`](#embedfacets) too. Its memos load for `activity=authoring` or
 `activity=auditing` with `topic=memos`.
 
 ```console
@@ -147,3 +182,12 @@ of `doc` are the table of contents:
 $ memo list -- doc
 $ memo get -- 'doc=config/stores'
 ```
+
+## `embed:setup`
+
+The store `memo/setup` imports `memo/session` and has one memo, for
+`session.phase=start`: it tells the
+agent that `memo` has no config file yet, and to set `memo` up with the user
+through [Setting up memo](setup.md). Only the
+[built-in default](config.md#built-in-default) loads it, so it goes away once
+there is a config file. Don't list it in a config.

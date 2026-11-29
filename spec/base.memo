@@ -1,7 +1,7 @@
 -- store/properties --
 version=1.0
-name=memo/core
-description=The date and time of a call, locally and in UTC, and its working directory and operating system.
+name=memo/base
+description=The values every call starts from, before other stores add theirs.
 -- store/types --
 date=full-date
 time=partial-time
@@ -19,9 +19,9 @@ os=darwin  # macOS
 os=windows # Windows
 os=unix    # Every operating system but Windows
 -- store/values/dynamic --
-unix=core
+unix=base
 windows=powershell -NoProfile -NonInteractive -Command 'date='+(Get-Date -Format yyyy-MM-dd); 'time='+(Get-Date -Format 'HH\:mm\:ss'); 'datetime='+(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH\:mm\:ssZ'); 'os=windows'; if ($env:MEMO_TRANSPORT -ne 'mcp') {'path='+(Get-Location).ProviderPath}; 'UNSCOPED: os'
--- store/bin/core --
+-- store/bin/base --
 #!/bin/sh
 date '+date=%Y-%m-%d%ntime=%H:%M:%S'
 date -u +datetime=%Y-%m-%dT%H:%M:%SZ

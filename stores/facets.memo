@@ -12,18 +12,3 @@ topic     # The subject matter of the work
 activity  # The kind of work being done
 aspect    # A quality or concern of the work
 component # A part of a system
--- facets/pragmas --
-filter=topic=memo
--- facets/instructions --
-Memos load by what the work in front of you is about, described with
-facets whose values are yours to choose as the work comes up.
-memo:list:NAME says what a facet and each of its values stands for.
--- facets-lookup/pragmas --
-filter=topic=memo
-after=facets
--- facets-lookup/instructions --
-As you learn what the work involves, list a facet's values with
-memo:list:NAME and get the memos for those that fit with
-memo:get:NAME=VALUE. A lookup can name one facet or several; an attribute
-with several values is repeated, once per value (`activity=A activity=B`).
-Look up again when the work turns or you can tell more about it.

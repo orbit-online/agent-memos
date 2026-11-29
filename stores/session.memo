@@ -1,0 +1,154 @@
+-- store/properties --
+version=1.0
+name=memo/session
+description=Where a session stands and how it was started.
+-- store/types --
+session.phase=string
+session.origin=string
+-- store/docs --
+session.phase           # How far the session has come, from its start to a long run
+session.phase=start     # The beginning of a session, before any work
+session.phase=long      # A session that was compacted, or is past half its context window
+session.origin          # How the session was started
+session.origin=manual   # By the user, by hand: a terminal, an editor, or the UI of an agent app
+session.origin=agent    # By another agent
+session.origin=schedule # By a schedule
+session.origin=imported # Imported from another app, where it started earlier
+session.origin=plugin   # By a plugin, or anything else that labels the sessions it starts
+session.origin=program  # By a program outside an agent app: claude -p, an agent SDK, a GitHub Action
+session.origin=unknown  # A session whose origin couldn't be found out
+-- store/values/dynamic --
+unix=session
+windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &(Join-Path $env:MEMO_BIN session.ps1)
+-- store/bin/session --
+#!/bin/sh
+# session.origin: in Paseo from the labels of the agent, read once per agent
+# since this runs on every lookup, and elsewhere from how Claude Code was
+# started.
+
+# The label keys of the Paseo agent $1, one per line after a line {, from
+# `paseo ls --json` without jq: an object per agent, labels a flat object
+# of strings. Nothing when the agent or its labels are missing.
+labels() {
+  "${PASEO_CLI:-paseo}" ls --json --all --global 2>/dev/null | tr -d '\n' |
+    sed 's/}[[:space:]]*,[[:space:]]*{/}\
+{/g' | grep "\"id\":[[:space:]]*\"$1\"" | head -n 1 |
+    sed -n 's/.*"labels":[[:space:]]*{\([^}]*\)}.*/{\1/p' |
+    sed 's/"\([^"\\]*\)"[[:space:]]*:/\
+@\1\
+/g' | sed -n -e '1s/^{.*/{/p' -e 's/^@//p'
+}
+
+# A Paseo agent counts as started by hand only without labels but the
+# open-agent-tab ones of the UI. unknown isn't cached, so a later lookup
+# tries again.
+paseo() {
+  cache=${XDG_RUNTIME_DIR:-/tmp}/memo-session-origin-$PASEO_AGENT_ID
+  if [ -r "$cache" ] && read -r origin <"$cache" && [ -n "$origin" ]; then
+    return
+  fi
+  keys=$(labels "$PASEO_AGENT_ID")
+  has() { printf '%s\n' "$keys" | grep -Fqx -- "$1"; }
+  if [ -z "$keys" ]; then
+    origin=unknown
+  elif has paseo.parent-agent-id; then
+    origin=agent
+  elif has paseo.schedule-id || has paseo.schedule-run; then
+    origin=schedule
+  elif has source; then
+    origin=imported
+  elif printf '%s\n' "$keys" | sed 1d | grep -qv '^paseo\.open-agent-tab\.'; then
+    origin=plugin
+  else
+    origin=manual
+  fi
+  [ "$origin" = unknown ] || { printf '%s\n' "$origin" >"$cache"; } 2>/dev/null
+}
+
+# Claude Code: claude -p and the Agent SDK set the entrypoint sdk-cli or
+# similar. Claude Code sets CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS in a session
+# that another one started with start_session to the ID of its starter, and
+# to , in one the user started. The variable is undocumented, and Claude
+# Code hides it from its subprocesses on purpose, so it is read from the
+# environment of claude: CLAUDE_PID, else the nearest ancestor named claude
+# (none above the MCP server of memo in Claude Desktop, which the app
+# starts). Only Linux shows the environment of another process as a file,
+# /proc/PID/environ; elsewhere a session started by another counts as
+# started by hand.
+claude() {
+  case ${CLAUDE_CODE_ENTRYPOINT:-} in
+  '' | cli | claude-desktop | claude-vscode) origin=manual ;;
+  *) origin=program ;;
+  esac
+  launched=${CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS:-}
+  if [ -z "$launched" ]; then
+    pid=${CLAUDE_PID:-}
+    if [ -z "$pid" ]; then
+      p=$PPID n=0
+      while [ "$p" -gt 1 ] && [ $n -lt 8 ]; do
+        read -r ppid comm <<EOF
+$(ps -o ppid= -o comm= -p "$p" 2>/dev/null)
+EOF
+        [ -n "$ppid" ] || break
+        if [ "${comm##*/}" = claude ]; then
+          pid=$p
+          break
+        fi
+        p=$ppid n=$((n + 1))
+      done
+    fi
+    if [ "${pid:-0}" -gt 1 ] 2>/dev/null && [ -r "/proc/$pid/environ" ]; then
+      launched=$(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null |
+        sed -n 's/^CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS=//p')
+    fi
+  fi
+  [ -z "$(printf %s "$launched" | tr -d ', ')" ] || origin=agent
+}
+
+case ${PASEO_AGENT_ID:-} in
+'') claude ;;
+*[!A-Za-z0-9-]*) origin=unknown ;; # not an ID, nor a safe file name
+*) paseo ;;
+esac
+echo "session.origin=$origin"
+echo 'UNSCOPED: session.origin'
+exit 0
+-- store/bin/session.ps1 --
+# session.origin, as the sh program session finds it.
+function Get-PaseoOrigin($id) {
+  $cli = if ($env:PASEO_CLI) { $env:PASEO_CLI } else { 'paseo' }
+  try {
+    $json = (& $cli ls --json --all --global 2>$null) -join "`n"
+    if (-not $json) { return 'unknown' }
+    $agents = $json | ConvertFrom-Json -ErrorAction Stop
+  } catch { return 'unknown' }
+  $agent = @($agents | Where-Object { $_.id -ceq $id })[0]
+  if (-not $agent -or $null -eq $agent.labels) { return 'unknown' }
+  $keys = @($agent.labels.PSObject.Properties | ForEach-Object Name)
+  if ($keys -ccontains 'paseo.parent-agent-id') { 'agent' }
+  elseif ($keys -ccontains 'paseo.schedule-id' -or $keys -ccontains 'paseo.schedule-run') { 'schedule' }
+  elseif ($keys -ccontains 'source') { 'imported' }
+  elseif (@($keys | Where-Object { -not $_.StartsWith('paseo.open-agent-tab.') }).Count) { 'plugin' }
+  else { 'manual' }
+}
+$id = "$env:PASEO_AGENT_ID"
+if ($id -cmatch '[^A-Za-z0-9-]') {
+  $origin = 'unknown'
+} elseif ($id) {
+  $dir = if ($env:XDG_RUNTIME_DIR) { $env:XDG_RUNTIME_DIR } else { [IO.Path]::GetTempPath() }
+  $cache = Join-Path $dir "memo-session-origin-$id"
+  $origin = if (Test-Path -LiteralPath $cache) { "$(Get-Content -LiteralPath $cache -TotalCount 1 -ErrorAction SilentlyContinue)" }
+  if (-not $origin) {
+    $origin = Get-PaseoOrigin $id
+    if ($origin -cne 'unknown') { try { Set-Content -LiteralPath $cache -Value $origin -ErrorAction Stop } catch {} }
+  }
+} else {
+  $origin = if ("$env:CLAUDE_CODE_ENTRYPOINT" -cin '', 'cli', 'claude-desktop', 'claude-vscode') { 'manual' } else { 'program' }
+  # CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS is undocumented, and Claude Code
+  # hides it from its subprocesses. Windows has no plain way to read the
+  # environment of another process (it takes reading its PEB), so only the
+  # environment of memo counts here.
+  if ("$env:CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS" -replace '[, ]', '') { $origin = 'agent' }
+}
+"session.origin=$origin"
+'UNSCOPED: session.origin'

@@ -24,12 +24,13 @@ in
     mcp.enable = lib.mkEnableOption "`memo mcp` in `programs.mcp.servers`, for the agents that read it";
     embeds = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      # transport.Builtin
+      # transport.Shipped
       default = [
-        "core"
+        "base"
         "agent"
+        "session"
         "facets"
-        "interface"
+        "usage"
         "memos"
         "conventions"
         "docs"

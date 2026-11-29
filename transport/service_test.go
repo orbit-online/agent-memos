@@ -13,7 +13,7 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// An embedded store takes its place in store order: core, named first,
+// An embedded store takes its place in store order: base, named first,
 // types and injects date, so the file's filter on it covers; a name memo
 // ships no store for is a read problem.
 func TestEmbed(t *testing.T) {
@@ -23,7 +23,7 @@ func TestEmbed(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "OK\n\nSCOPE: date>=2000-01-01 topic=x\nSince 2000.\n"
-	if got := string(New([]string{Embed + "core", path}, nil).Get([]byte("topic=x"))); got != want {
+	if got := string(New([]string{Embed + "base", path}, nil).Get([]byte("topic=x"))); got != want {
 		t.Errorf("get %q, want %q", got, want)
 	}
 	want = "BROKEN: read: embed:nope: memo ships no store nope\n"

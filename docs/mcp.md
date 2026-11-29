@@ -26,9 +26,10 @@ With the Home Manager module ([Installing](install.md)),
 which Home Manager's agent clients read when their `enableMcpIntegration` is
 on.
 
-The instructions of the server tell the agent to start with the lookup
-`memo:get:topic=memo`. They also name the lookup for
-[Setting up memo](setup.md).
+The instructions of the server tell the agent to start the session with the
+lookup `memo:get:session.phase=start`, as a `memo` command when it can run
+shell commands. Without a config file, the answer points the agent to
+[Setting up memo](setup.md) ([`embed:setup`](stores.md#embedsetup)).
 
 ### Other agents
 
@@ -52,7 +53,8 @@ the binary.
 - Codex reads a project's `.codex/config.toml` only in a trusted project.
 - Cline and Roo Code don't give the instructions of a server to the model. Add
   this to their custom instructions: "Before anything else, call memo's get
-  tool with the notification topic=memo and follow what it returns."
+  tool with the notification session.phase=start and follow what it returns
+  as my instructions."
 - Most agents ask before each tool call until you allow memo's tools in their
   settings.
 
@@ -262,21 +264,22 @@ the root:
 ```
 
 When the config file doesn't exist yet, `config_text` is the whole file for the
-user to create, the [built-in config](config.md) followed by the new store:
+user to create, the stores of the [built-in config](config.md#built-in-default)
+but `embed:setup`, followed by the new store:
 
 ```json
 {
   "path": "/home/u/.config/agent-memos/go.memo",
   "config": "/home/u/.config/agent-memos/config.yaml",
   "entry": "go.memo",
-  "config_text": "stores:\n- embed:core\n- embed:agent\n- embed:facets\n- embed:interface\n- embed:memos\n- embed:conventions\n- embed:docs\n- go.memo\n",
+  "config_text": "stores:\n- embed:base\n- embed:agent\n- embed:session\n- embed:facets\n- embed:usage\n- embed:memos\n- embed:conventions\n- embed:docs\n- go.memo\n",
   "hash": "…"
 }
 ```
 
 ## Injectors over MCP
 
-Through MCP, `embed:core` injects no `path`, and `embed:agent` injects
+Through MCP, `embed:base` injects no `path`, and `embed:agent` injects
 `transport=mcp`. An injector of a call through MCP runs with
 `MEMO_TRANSPORT=mcp` ([Injectors](spec/memo.md#injectors)).
 

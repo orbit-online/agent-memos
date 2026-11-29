@@ -22,8 +22,8 @@ type Created struct {
 	Loaded bool   `json:"loaded,omitempty" jsonschema:"true when the config already loads the store, so there is nothing to add"`
 	Entry  string `json:"entry,omitempty" jsonschema:"the entry to add to the stores list of the config: relative to the config's directory, or from ~ or the root"`
 	// ConfigText is set when the config file doesn't exist: the whole
-	// file to create, the stores memo loads without one and then the
-	// new store.
+	// file to create, the stores memo ships for a config (Shipped) and
+	// then the new store.
 	ConfigText string `json:"config_text,omitempty" jsonschema:"when the config file doesn't exist: the whole file for the user to create"`
 	Hash       string `json:"hash" jsonschema:"SHA-256 of the file as written"`
 }
@@ -118,7 +118,7 @@ func (s Service) CreateStore(file, name, description, dir string) (Created, erro
 	}
 	if _, err := os.Stat(s.Config); errors.Is(err, os.ErrNotExist) {
 		out.ConfigText = "stores:\n"
-		for _, b := range append(Builtin, out.Entry) {
+		for _, b := range append(Shipped, out.Entry) {
 			out.ConfigText += "- " + b + "\n"
 		}
 	}

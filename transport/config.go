@@ -22,7 +22,7 @@ const PConfig = "config"
 type Config struct {
 	// Schema names the config's JSON Schema for editors; memo ignores it.
 	Schema string `yaml:"$schema"`
-	// Stores are store files, globs, and embedded stores (`embed:core`),
+	// Stores are store files, globs, and embedded stores (`embed:base`),
 	// in store order. A relative path is relative to the config file's
 	// directory; `~` is the home directory. A glob's matches are in file
 	// name order.
@@ -94,9 +94,13 @@ func LoadConfig(path string) ([]string, error) {
 	return stores, nil
 }
 
+// Shipped is every store memo ships for a config to name, in the order
+// Builtin loads them.
+var Shipped = []string{Embed + "base", Embed + "agent", Embed + "session", Embed + "facets", Embed + "usage", Embed + "memos", Embed + "conventions", Embed + "docs"}
+
 // Builtin is the config's stores when there is no config file at the
-// default path: every store memo ships.
-var Builtin = []string{Embed + "core", Embed + "agent", Embed + "facets", Embed + "interface", Embed + "memos", Embed + "conventions", Embed + "docs"}
+// default path: Shipped, then embed:setup, which says there is none yet.
+var Builtin = append(Shipped[:len(Shipped):len(Shipped)], Embed+"setup")
 
 // Stores resolves the stores of a call: the given ones when there are
 // any, otherwise those of the config file at config, or of the default

@@ -26,7 +26,7 @@ import (
 const PRead = "read"
 
 // Embed starts a store that names an embedded store instead of a file,
-// in a config's stores and in --store: `embed:core`.
+// in a config's stores and in --store: `embed:base`.
 const Embed = "embed:"
 
 // Service answers calls over stores.

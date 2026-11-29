@@ -68,7 +68,7 @@ func call(t *testing.T, cs *mcp.ClientSession, tool string, args map[string]any)
 
 func TestMCPEdit(t *testing.T) {
 	path := writeStore(t, editStore)
-	cs := mcpSession(t, New([]string{path, Embed + "core"}, nil))
+	cs := mcpSession(t, New([]string{path, Embed + "base"}, nil))
 	out, isErr := call(t, cs, "show", map[string]any{"store": "a.memo"})
 	if isErr {
 		t.Fatal(out)
@@ -119,9 +119,9 @@ func TestMCPEdit(t *testing.T) {
 	if fi, err := os.Stat(path); runtime.GOOS != "windows" && (err != nil || fi.Mode().Perm() != 0o640) {
 		t.Errorf("mode %v %v, want 0640", fi.Mode(), err)
 	}
-	out, isErr = call(t, cs, "show", map[string]any{"store": Embed + "core"})
-	if isErr || !strings.Contains(out, `"embedded":true`) || !strings.Contains(out, `"name":"memo/core"`) {
-		t.Errorf("show embed:core: %s", out)
+	out, isErr = call(t, cs, "show", map[string]any{"store": Embed + "base"})
+	if isErr || !strings.Contains(out, `"embedded":true`) || !strings.Contains(out, `"name":"memo/base"`) {
+		t.Errorf("show embed:base: %s", out)
 	}
 	var w written
 	out, _ = call(t, cs, "set_store", map[string]any{"store": path, "types": []map[string]any{{"key": "topic", "value": "string"}}})
@@ -134,15 +134,15 @@ func TestMCPEdit(t *testing.T) {
 func TestMCPEditRefused(t *testing.T) {
 	path := writeStore(t, editStore)
 	other := writeStore(t, editStore)
-	cs := mcpSession(t, New([]string{path, Embed + "core"}, nil))
+	cs := mcpSession(t, New([]string{path, Embed + "base"}, nil))
 	for _, c := range []struct {
 		why  string
 		tool string
 		args map[string]any
 		want string
 	}{
-		{"embedded", "write_memo", map[string]any{"store": Embed + "core", "memo": "x", "instructions": "x"}, "memo ships"},
-		{"embedded by name", "delete_memo", map[string]any{"store": "memo/core", "memo": "x"}, "memo ships"},
+		{"embedded", "write_memo", map[string]any{"store": Embed + "base", "memo": "x", "instructions": "x"}, "memo ships"},
+		{"embedded by name", "delete_memo", map[string]any{"store": "memo/base", "memo": "x"}, "memo ships"},
 		{"unloaded path", "write_memo", map[string]any{"store": other, "memo": "x", "instructions": "x"}, "No store of the call"},
 		{"locked section", "set_store", map[string]any{"store": path, "dynamic": []map[string]any{{"key": "linux", "value": "sh"}}}, "dynamic"},
 		{"store slug", "write_memo", map[string]any{"store": path, "memo": "store", "instructions": "x"}, "store's own sections"},

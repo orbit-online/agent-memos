@@ -2,6 +2,9 @@
 version=1.0
 name=memo/memos
 description=Writing, changing, auditing and cleaning up memos.
+-- store/imports --
+import=memo/agent
+import=memo/facets
 -- store/docs --
 topic=memos          # Memos and the stores that hold them
 activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts

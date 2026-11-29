@@ -31,8 +31,8 @@ func TestMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cs.Close()
-	if got := cs.InitializeResult().Instructions; !strings.Contains(got, "topic=memo") {
-		t.Errorf("instructions %q, want them to start on topic=memo", got)
+	if got := cs.InitializeResult().Instructions; !strings.Contains(got, "session.phase=start") {
+		t.Errorf("instructions %q, want them to start on session.phase=start", got)
 	}
 	for _, c := range []struct {
 		tool string
@@ -160,11 +160,11 @@ func TestMCPDump(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cs.Close()
-	want, _ := agentmemos.Store("core")
+	want, _ := agentmemos.Store("base")
 	for _, c := range []struct {
 		store string
 		ok    bool
-	}{{"embed:core", true}, {"core", true}, {"embed:nope", false}, {"/etc/passwd", false}} {
+	}{{"embed:base", true}, {"base", true}, {"embed:nope", false}, {"/etc/passwd", false}} {
 		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "dump", Arguments: map[string]any{"store": c.store}})
 		if err != nil {
 			t.Fatal(err)

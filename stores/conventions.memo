@@ -2,6 +2,8 @@
 version=1.0
 name=memo/conventions
 description=Naming conventions that keep memo stores comparable.
+-- store/imports --
+import=memo/facets
 -- store/docs --
 topic=memos          # Memos and the stores that hold them
 activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts
@@ -38,8 +40,16 @@ name per member: the name of the property, a dot, and the member.
 -- convention-terms/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=convention-attribute-members
+-- convention-terms/annotations --
+rationale=<<EOF
+A joined term matches only a lookup that names the joined value. A lookup
+for one of its parts misses the memo, and the values of the facet multiply
+with every pairing. A filter on two foci loads the memo where they meet and
+leaves each part free for memos about it alone.
+EOF
 -- convention-terms/instructions --
-Terms are kebab-case.
+Terms are single words where one fits, kebab-case where none does. A term
+whose parts would each be a focus on its own is two foci: filter on both.
 -- convention-facet-type/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=convention-terms

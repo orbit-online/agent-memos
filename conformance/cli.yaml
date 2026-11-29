@@ -57,7 +57,7 @@
       filter=date>=2026-10-01 topic=x
       -- now/instructions --
       Now.
-  args: [get, --store=embed:core, --store=a.memo, topic=x]
+  args: [get, --store=embed:base, --store=a.memo, topic=x]
   stdout: |
     OK
 
@@ -137,7 +137,7 @@
       filter=date>=2000-01-01
       -- a/instructions --
       Always.
-  args: [get, --store=embed:core, --store=a.memo]
+  args: [get, --store=embed:base, --store=a.memo]
   stdout: |
     OK
 
@@ -149,7 +149,7 @@
   files:
     home/.config/agent-memos/config.yaml: |
       stores:
-      - embed:core
+      - embed:base
       - a.memo
     home/.config/agent-memos/a.memo: |
       -- store/properties --
@@ -213,7 +213,7 @@
       filter=topic=x date>=2026-01-01
       -- a/instructions --
       x
-  args: [list, --store=embed:core, --store=a.memo]
+  args: [list, --store=embed:base, --store=a.memo]
   stdout: |
     OK
 
@@ -230,7 +230,7 @@
       filter=date>=2026-01-01
       -- a/instructions --
       x
-  args: [list, --store=embed:core, --store=a.memo, date]
+  args: [list, --store=embed:base, --store=a.memo, date]
   stdout: |
     OK
 
@@ -547,7 +547,7 @@
       path=path
       -- store/values/static --
       path=proj/src/x
-  args: [get, --store=embed:core, --store=home/proj/a.memo, --store=home/b.memo]
+  args: [get, --store=embed:base, --store=home/proj/a.memo, --store=home/b.memo]
   stdout: |
     OK
 
@@ -565,12 +565,12 @@
       filter=path=../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../..
       -- up/instructions --
       Above the root.
-  args: [get, --store=embed:core, --store=a.memo]
+  args: [get, --store=embed:base, --store=a.memo]
   stdout: |
     BROKEN: relative-path: a relative path leads from no store directory or above /
   exit: 0
 
-- name: core leaves os out of scopes and keeps date in them
+- name: base leaves os out of scopes and keeps date in them
   files:
     a.memo: |
       -- store/properties --
@@ -580,7 +580,7 @@
       filter=os=unix date>=2000-01-01
       -- a/instructions --
       Unix since 2000.
-  args: [get, --store=embed:core, --store=a.memo]
+  args: [get, --store=embed:base, --store=a.memo]
   unix: true
   stdout: |
     OK

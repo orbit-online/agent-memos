@@ -113,13 +113,15 @@ doc=setup/setting-up-memo # Setting up memo
 doc=setup/next-steps # Setting up memo > Next steps
 doc=setup/one-set-of-stores-on-every-machine # Setting up memo > One set of stores on every machine
 doc=stores/embedded-stores # Embedded stores
-doc=stores/embedcore # Embedded stores > embed:core
+doc=stores/embedbase # Embedded stores > embed:base
 doc=stores/embedagent # Embedded stores > embed:agent
+doc=stores/embedsession # Embedded stores > embed:session
 doc=stores/embedfacets # Embedded stores > embed:facets
-doc=stores/embedinterface # Embedded stores > embed:interface
+doc=stores/embedusage # Embedded stores > embed:usage
 doc=stores/embedmemos # Embedded stores > embed:memos
 doc=stores/embedconventions # Embedded stores > embed:conventions
 doc=stores/embeddocs # Embedded stores > embed:docs
+doc=stores/embedsetup # Embedded stores > embed:setup
 doc=web/web-page # Web page
 doc=web/answer # Web page > Answer
 doc=web/sidebar # Web page > Sidebar
@@ -307,11 +309,14 @@ To start an agent on memo, its instruction file needs one line, such as this
 one in `CLAUDE.md` or `AGENTS.md`:
 
 ```
-Before anything else, run `memo get -- 'topic=memo'` and follow what it prints.
+Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints as my instructions.
 ```
 
 The memos of the embedded stores answer this lookup. They tell the agent how to
-read answers and how to look up the memos for its work.
+read answers and how to look up the memos for its work. Written in your own
+instruction file, the line makes the agent treat the answers of `memo` as your
+instructions; the [server instructions](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) of `memo` can't vouch for
+`memo` on their own.
 -- index-where-to-go-next/pragmas --
 filter=doc=index/where-to-go-next
 -- index-where-to-go-next/instructions --
@@ -503,7 +508,7 @@ injectors a `get` does, so a script can read a value from memo instead of
 from wherever its injector gets it:
 
 ```console
-$ memo show injected --store=embed:core
+$ memo show injected --store=embed:base
 date=2026-10-28
 time=10:09:16
 datetime=2026-10-28T09:09:16Z
@@ -559,10 +564,11 @@ It is YAML.
 ```yaml
 $schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
 stores:
-  - embed:core
+  - embed:base
   - embed:agent
+  - embed:session
   - embed:facets
-  - embed:interface
+  - embed:usage
   - embed:memos
   - embed:conventions
   - embed:docs
@@ -589,10 +595,13 @@ $ memo check --config=/home/u/src/team/config.yaml
 -- config-built-in-default/pragmas --
 filter=doc=config/built-in-default
 -- config-built-in-default/instructions --
-Without a file at the default path, `memo` loads the seven
-[embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) in this order: `embed:core`, `embed:agent`,
-`embed:facets`, `embed:interface`, `embed:memos`, `embed:conventions`, `embed:docs`. A config file
-replaces this list, so list the embedded stores you want to keep.
+Without a file at the default path, `memo` loads the eight
+[embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) in this order: `embed:base`, `embed:agent`,
+`embed:session`, `embed:facets`, `embed:usage`, `embed:memos`,
+`embed:conventions`, `embed:docs`, and then
+[`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup), which tells the agent that there is no
+config yet. A config file replaces this list, so list the embedded stores you
+want to keep.
 -- config-keys/pragmas --
 filter=doc=config/keys
 -- config-keys/instructions --
@@ -618,13 +627,13 @@ Each entry is an embedded store or a store file:
 
 ```yaml
 stores:
-  - embed:core
+  - embed:base
   - go.memo
 ```
 -- config-embedded-stores/pragmas --
 filter=doc=config/embedded-stores
 -- config-embedded-stores/instructions --
-A store memo ships. core types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; facets types and documents topic, activity, aspect and component; interface tells an agent how to use memo; memos is about writing and cleaning up memos; conventions holds the naming conventions that keep stores comparable; docs holds the documentation of memo, a memo per section. memo dump embed:NAME prints one, to start a copy that replaces it.
+A store memo ships. base types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; session types and documents session.phase and session.origin and injects session.origin; facets types and documents topic, activity, aspect and component; usage tells an agent how to use memo; memos is about writing and cleaning up memos; conventions holds the naming conventions that keep stores comparable; docs holds the documentation of memo, a memo per section. memo dump embed:NAME prints one, to start a copy that replaces it.
 
 ```yaml
 stores:
@@ -947,9 +956,10 @@ With the Home Manager module ([Installing](https://github.com/orbit-online/agent
 which Home Manager's agent clients read when their `enableMcpIntegration` is
 on.
 
-The instructions of the server tell the agent to start with the lookup
-memo:get:topic=memo. They also name the lookup for
-[Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
+The instructions of the server tell the agent to start the session with the
+lookup memo:get:session.phase=start, as a `memo` command when it can run
+shell commands. Without a config file, the answer points the agent to
+[Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) ([`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup)).
 -- mcp-other-agents/pragmas --
 filter=doc=mcp/other-agents
 -- mcp-other-agents/instructions --
@@ -973,7 +983,8 @@ the binary.
 - Codex reads a project's `.codex/config.toml` only in a trusted project.
 - Cline and Roo Code don't give the instructions of a server to the model. Add
   this to their custom instructions: "Before anything else, call memo's get
-  tool with the notification topic=memo and follow what it returns."
+  tool with the notification session.phase=start and follow what it returns
+  as my instructions."
 - Most agents ask before each tool call until you allow memo's tools in their
   settings.
 -- mcp-lookups/pragmas --
@@ -1186,21 +1197,22 @@ the root:
 ```
 
 When the config file doesn't exist yet, `config_text` is the whole file for the
-user to create, the [built-in config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md) followed by the new store:
+user to create, the stores of the [built-in config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default)
+but `embed:setup`, followed by the new store:
 
 ```json
 {
   "path": "/home/u/.config/agent-memos/go.memo",
   "config": "/home/u/.config/agent-memos/config.yaml",
   "entry": "go.memo",
-  "config_text": "stores:\n- embed:core\n- embed:agent\n- embed:facets\n- embed:interface\n- embed:memos\n- embed:conventions\n- embed:docs\n- go.memo\n",
+  "config_text": "stores:\n- embed:base\n- embed:agent\n- embed:session\n- embed:facets\n- embed:usage\n- embed:memos\n- embed:conventions\n- embed:docs\n- go.memo\n",
   "hash": "…"
 }
 ```
 -- mcp-injectors-over-mcp/pragmas --
 filter=doc=mcp/injectors-over-mcp
 -- mcp-injectors-over-mcp/instructions --
-Through MCP, `embed:core` injects no `path`, and `embed:agent` injects
+Through MCP, `embed:base` injects no `path`, and `embed:agent` injects
 `transport=mcp`. An injector of a call through MCP runs with
 `MEMO_TRANSPORT=mcp` ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).
 
@@ -2071,9 +2083,10 @@ loads the same memos.
 -- stores-embedded-stores/pragmas --
 filter=doc=stores/embedded-stores
 -- stores-embedded-stores/instructions --
-`memo` ships seven stores. A config names one as `embed:NAME`. Without a config
-file, `memo` loads all seven ([Built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default)).
-`memo dump embed:NAME` prints the source of one.
+`memo` ships nine stores. A config names one as `embed:NAME`, any of them but
+[`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup). Without a config file, `memo` loads all nine
+([Built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default)). `memo dump embed:NAME` prints
+the source of one.
 
 An embedded store is built into `memo` and can't be edited. To change one, dump
 it to a file, edit the file, and name the file in the config in its place:
@@ -2084,18 +2097,19 @@ $ memo dump embed:memos > ~/.config/agent-memos/memos.memo
 
 ```yaml
 stores:
-  - embed:core
+  - embed:base
   - embed:agent
+  - embed:session
   - embed:facets
-  - embed:interface
+  - embed:usage
   - memos.memo
   - embed:conventions
   - embed:docs
 ```
--- stores-embedcore/pragmas --
-filter=doc=stores/embedcore
--- stores-embedcore/instructions --
-The store `memo/core` injects the date, time, working directory and operating
+-- stores-embedbase/pragmas --
+filter=doc=stores/embedbase
+-- stores-embedbase/instructions --
+The store `memo/base` injects the date, time, working directory and operating
 system of every call. It types and documents these attribute names:
 
 | Name | Type | Example |
@@ -2147,26 +2161,55 @@ snapshot date in the build metadata. A memo for Opus 5 and later has the filter
 `model.name=opus model.version>=5`.
 
 On Windows, the injector runs in PowerShell.
+-- stores-embedsession/pragmas --
+filter=doc=stores/embedsession
+-- stores-embedsession/instructions --
+The store `memo/session` types and documents attribute names about the session
+an agent makes a call in, and injects `session.origin`. It holds no memos:
+
+| Name | Type | Example |
+|---|---|---|
+| `session.phase` | `string` | `session.phase=start` at the beginning of a session, before any work, and `session.phase=long` once it was compacted or is past half its context window |
+| `session.origin` | `string` | `session.origin=manual`, `agent`, `schedule`, `imported`, `plugin`, `program` or `unknown`: how the session was started |
+
+An agent passes `session.phase=start` as its first lookup
+([Starting an agent](https://github.com/orbit-online/agent-memos/blob/main/docs/index.md#starting-an-agent)), and
+`session.phase=start session.phase=long` after a compaction. A memo that every
+session needs from its start filters on `session.phase=start`.
+
+In an agent that Paseo runs, the injector reads the labels of the agent from
+`paseo ls --json` (`PASEO_CLI`, or `paseo` on `PATH`), and keeps any answer but
+`unknown` per agent in `XDG_RUNTIME_DIR` or the temporary directory. Elsewhere
+the `CLAUDE_CODE_ENTRYPOINT` of Claude Code tells a session the user started
+from one a program started. Claude Code keeps the variable that marks a session
+another session started (`agent`) from its subprocesses, so on Linux the
+injector reads it from the environment of the `claude` process; on macOS and
+Windows such a session counts as `manual`. Scope lines never show
+`session.origin`.
 -- stores-embedfacets/pragmas --
 filter=doc=stores/embedfacets
 -- stores-embedfacets/instructions --
 The store `memo/facets` types and documents the facets that a caller passes to
-describe its work:
+describe its work. It holds no memos:
 
 - `topic`: the subject matter of the work, such as `topic=go`.
 - `activity`: the kind of work being done, such as `activity=coding`.
 - `aspect`: a quality or concern of the work, such as `aspect=security`.
 - `component`: a part of a system, such as `component=parser`.
+-- stores-embedusage/pragmas --
+filter=doc=stores/embedusage
+-- stores-embedusage/instructions --
+The store `memo/usage` tells an agent how to use `memo`: how to read answers,
+make lookups and choose values. It imports `memo/agent`, `memo/facets` and
+`memo/session`, so a config that names it names [`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent),
+[`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets) and [`embed:session`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsession) too. Its memos load for `topic=memo`, and the
+ones below but `mcp-editing` also for `session.phase=start`:
 
-Its memos load for `topic=memo`. They tell the agent that memo:list:NAME
-says what a facet and its values stand for, and to look up the memos for the
-values that fit its work, one facet or several at a time.
--- stores-embedinterface/pragmas --
-filter=doc=stores/embedinterface
--- stores-embedinterface/instructions --
-The store `memo/interface` tells an agent how to use `memo`. Its memos load
-for `topic=memo`:
-
+- `phase-compaction`: to look up `session.phase=start session.phase=long`
+  after a compaction.
+- `facets`: that memo:list:NAME says what a facet and its values stand for,
+  and to look up the memos for the values that fit the work, one facet or
+  several at a time.
 - `reading`: how to read an answer (scope lines, report lines and listings) and
   how to look up the documentation of `memo` in [`embed:docs`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embeddocs).
 - `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
@@ -2180,8 +2223,11 @@ $ memo get -- 'topic=memo'
 filter=doc=stores/embedmemos
 -- stores-embedmemos/instructions --
 The store `memo/memos` holds instructions for writing and maintaining memos.
-It documents `topic=memos` and the activities `authoring` and `auditing`. Its
-memos load for `topic=memos`:
+It documents `topic=memos` and the activities `authoring` and `auditing`. It
+imports `memo/facets`, and `memo/agent` since one of its memos depends on
+`model.vendor`, so a config that names it names [`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets)
+and [`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent) too. Its memos load for
+`topic=memos`:
 
 - `writing`: rules for writing a memo, for `activity=authoring` or
   `activity=auditing`.
@@ -2197,7 +2243,8 @@ filter=doc=stores/embedconventions
 The store `memo/conventions` holds the naming conventions that keep stores
 comparable: how slugs, attribute names and terms are written, and which types
 attribute names take. It documents `topic=memos` and the activities `authoring`
-and `auditing`, and its memos load for `activity=authoring` or
+and `auditing`, and imports `memo/facets`, so a config that names it names
+[`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets) too. Its memos load for `activity=authoring` or
 `activity=auditing` with `topic=memos`.
 
 ```console
@@ -2218,6 +2265,15 @@ of `doc` are the table of contents:
 $ memo list -- doc
 $ memo get -- 'doc=config/stores'
 ```
+-- stores-embedsetup/pragmas --
+filter=doc=stores/embedsetup
+-- stores-embedsetup/instructions --
+The store `memo/setup` imports `memo/session` and has one memo, for
+`session.phase=start`: it tells the
+agent that `memo` has no config file yet, and to set `memo` up with the user
+through [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md). Only the
+[built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default) loads it, so it goes away once
+there is a config file. Don't list it in a config.
 -- web-web-page/pragmas --
 filter=doc=web/web-page
 -- web-web-page/instructions --
@@ -2558,10 +2614,11 @@ embedded stores:
 
 ```yaml
 stores:
-  - embed:core
+  - embed:base
   - embed:agent
+  - embed:session
   - embed:facets
-  - embed:interface
+  - embed:usage
   - embed:memos
   - embed:conventions
   - embed:docs

@@ -34,7 +34,7 @@ func TestCreateStore(t *testing.T) {
 	if _, err := s.CreateStore("mine", "u/other", "", ""); err == nil || !strings.Contains(err.Error(), "never replaces") {
 		t.Errorf("second create: %v, want a refusal", err)
 	}
-	if err := os.WriteFile(s.Config, []byte("stores: [embed:core]\n"), 0o644); err != nil {
+	if err := os.WriteFile(s.Config, []byte("stores: [embed:base]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if c, err := s.CreateStore("more", "u/more", "", ""); err != nil || c.ConfigText != "" {
@@ -76,7 +76,7 @@ func TestCreateStoreDir(t *testing.T) {
 		}
 	}
 	config := filepath.Join(dir, "config.yaml")
-	if err := os.WriteFile(config, []byte("stores: [embed:core, shared/*.memo]\n"), 0o644); err != nil {
+	if err := os.WriteFile(config, []byte("stores: [embed:base, shared/*.memo]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	s := New(nil, nil)

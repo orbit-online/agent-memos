@@ -123,7 +123,7 @@ func TestDefinition(t *testing.T) {
 func TestNoDefinitionInEmbeddedStores(t *testing.T) {
 	u := uri.File("/doc.memo")
 	s := newServer(u, "-- store/properties --\nversion=1.0\nname=doc\n-- a/pragmas --\nfilter=date>=2026-01-01\n")
-	s.svc.Stores = []string{transport.Embed + "core"}
+	s.svc.Stores = []string{transport.Embed + "base"}
 	res, err := s.Definition(context.Background(), &protocol.DefinitionParams{TextDocumentPositionParams: tdp(u, 4, 8)})
 	if err != nil || res != nil {
 		t.Errorf("definition %v %v, want none", res, err)

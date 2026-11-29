@@ -178,11 +178,11 @@ func TestInjectLast(t *testing.T) {
 	}
 }
 
-// The core store injects datetime as a date-time, the time of the call
+// The base store injects datetime as a date-time, the time of the call
 // in UTC.
-func TestCoreDatetime(t *testing.T) {
-	src, _ := agentmemos.Store("core")
-	s, problems := txtar.Decode(src, "core")
+func TestBaseDatetime(t *testing.T) {
+	src, _ := agentmemos.Store("base")
+	s, problems := txtar.Decode(src, "base")
 	set := store.Load([]*store.Store{s}, problems)
 	call := set.Env(ql.NewEnv(ql.DefaultTypes, "/home/u")).Read(nil, set.Inject(store.Caller{Transport: "cli"}), nil)
 	if got := set.Types("datetime").String(); got != "date-time" {
@@ -316,5 +316,88 @@ func TestAgentModel(t *testing.T) {
 		if err != nil || got != c.want {
 			t.Errorf("%q: got %q, want %q (%v)", c.id, got, c.want, err)
 		}
+	}
+}
+
+// The session store injects how the session was started: from the
+// entrypoint of Claude Code and the session that launched it, and in
+// Paseo from the labels of the agent, which it caches unless unknown.
+func TestSessionOrigin(t *testing.T) {
+	src, _ := agentmemos.Store("session")
+	s, problems := txtar.Decode(src, "session")
+	set := store.Load([]*store.Store{s}, problems)
+	origin := func() string {
+		t.Helper()
+		got := strings.Join(attrs(set.Inject(store.Caller{Transport: "cli"})), ",")
+		if len(set.Problems) > 0 {
+			t.Errorf("problems %q", details(set.Problems))
+		}
+		return strings.TrimPrefix(got, "memo/session session.origin=")
+	}
+	// CLAUDE_PID=1 keeps the injector from reading the environment of an
+	// agent the test runs under.
+	t.Setenv("PASEO_AGENT_ID", "")
+	t.Setenv("CLAUDE_PID", "1")
+	for _, c := range []struct{ entry, launched, want string }{
+		{"", "", "manual"},
+		{"cli", "", "manual"},
+		{"claude-desktop", ",", "manual"},
+		{"sdk-cli", "", "program"},
+		{"sdk-cli", "a8f0", "agent"},
+	} {
+		t.Setenv("CLAUDE_CODE_ENTRYPOINT", c.entry)
+		t.Setenv("CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS", c.launched)
+		if got := origin(); got != c.want {
+			t.Errorf("entrypoint %q, launched by %q: %s, want %s", c.entry, c.launched, got, c.want)
+		}
+	}
+	t.Setenv("CLAUDE_CODE_ENTRYPOINT", "")
+	t.Setenv("CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS", "")
+	if runtime.GOOS == "linux" {
+		claude := exec.Command("sleep", "30")
+		claude.Env = []string{"CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS=a8f0"}
+		if err := claude.Start(); err != nil {
+			t.Fatal(err)
+		}
+		defer claude.Process.Kill()
+		t.Setenv("CLAUDE_PID", fmt.Sprint(claude.Process.Pid))
+		if got := origin(); got != "agent" {
+			t.Errorf("launched by a8f0 in the environment of claude: %s, want agent", got)
+		}
+	}
+	if runtime.GOOS == "windows" {
+		return
+	}
+	dir := t.TempDir()
+	paseo := filepath.Join(dir, "paseo")
+	t.Setenv("PASEO_CLI", paseo)
+	t.Setenv("XDG_RUNTIME_DIR", dir)
+	t.Setenv("PASEO_AGENT_ID", "b-1")
+	for _, c := range []struct{ labels, want string }{
+		{`{"paseo.parent-agent-id": "a-1", "paseo.open-agent-tab.c1": "true"}`, "agent"},
+		{`{"paseo.schedule-run": "1"}`, "schedule"},
+		{`{"source": "claude"}`, "imported"},
+		{`{"some-plugin.nodeId": "x"}`, "plugin"},
+		{`{"paseo.open-agent-tab.c1": "false"}`, "manual"},
+		{`{}`, "manual"},
+		{`null`, "unknown"},
+	} {
+		list := `[{"id": "a-1", "labels": {"paseo.parent-agent-id": "b-1"}}, {"id": "b-1", "labels": ` + c.labels + `}]`
+		if err := os.WriteFile(paseo, []byte("#!/bin/sh\ncat <<'EOF'\n"+list+"\nEOF\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		os.Remove(filepath.Join(dir, "memo-session-origin-b-1"))
+		if got := origin(); got != c.want {
+			t.Errorf("labels %s: %s, want %s", c.labels, got, c.want)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "memo-session-origin-b-1")); (err == nil) != (c.want != "unknown") {
+			t.Errorf("labels %s: cached %v", c.labels, err == nil)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "memo-session-origin-b-1"), []byte("schedule\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := origin(); got != "schedule" {
+		t.Errorf("cached schedule: %s", got)
 	}
 }
