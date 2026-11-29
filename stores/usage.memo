@@ -19,17 +19,10 @@ filter=topic=memo
 filter=session.phase=start
 -- facets/instructions --
 Memos load by what the work in front of you is about, described with
-facets whose values are yours to choose as the work comes up.
-memo:list:NAME says what a facet and each of its values stands for.
--- facets-lookup/pragmas --
-filter=topic=memo
-filter=session.phase=start
-after=facets
--- facets-lookup/instructions --
-As you learn what the work involves, list a facet's values with
-memo:list:NAME and get the memos for those that fit with
-memo:get:NAME=VALUE. A lookup can name one facet or several; an attribute
-with several values is repeated, once per value (`activity=A activity=B`).
+facets whose values are yours to choose. As you learn what the work
+involves, memo:list:NAME says what a facet and its values stand for;
+get those that fit with memo:get:NAME=VALUE. A lookup can name several
+facets, and repeats an attribute once per value (`activity=A activity=B`).
 Look up again when the work turns or you can tell more about it.
 -- reading/pragmas --
 filter=topic=memo
@@ -37,35 +30,33 @@ filter=session.phase=start
 -- reading/instructions --
 Reading an answer:
 
-1. A scope line applies to the blocks below it, up to the next one, and
-   only to work with the values it names.
-2. `general` applies to all work.
-3. Constraints are written as in filters: `=` for that value, `!=` for any
+1. A `SCOPE:` line applies to the blocks below it, up to the next one,
+   and only to work with the values it names, including values memo
+   injects that you didn't pass. `general` applies to all work.
+2. Constraints are written as in filters: `=` for that value, `!=` for any
    other value, `{a,b}` for any of them, globs, and `<`, `<=`, `>`, `>=` for
-   ordered values.
-4. A space joins constraints that must all hold. ` | ` joins clauses of which
-   one must hold.
-5. A scope also shows values memo injects and you don't pass, unless the
-   store that injects them leaves them out.
-6. Scopes form a tree of broader and narrower ones. The answer is ordered by
-   that tree, like sections and subsections, except where memos set their own
-   order. Apart from that, blocks follow the order of their stores, and of
-   their memos within each store.
-7. `MALFORMED:` lines come first. Each says the call had a malformed
-   attribute, which was left out, so memos may be missing. The reason names
-   what to fix.
-8. `BROKEN:` lines come right after. Each says the setup has a problem the
-   user needs to fix, so instructions may be missing.
-9. `OK` as the first line means there is nothing to report.
-10. In a `list` answer, ` # ` starts the comment of a line: tags in brackets,
-    then documentation. A leading `\` is not part of the documentation. A
-    line marked `matching=glob` stands for any value it matches. Every other
-    line, without its comment, can be copied unchanged into a lookup. An
-    attribute name without a `type=` has the type `string`.
+   ordered values. A space joins constraints that must all hold, ` | `
+   clauses of which one must hold.
+3. The answer starts with `OK` or with reports, which mean memos may be
+   missing: `MALFORMED:` for an attribute of your call that was left out
+   (the reason names the fix), `BROKEN:` for a setup problem the user has
+   to fix.
+4. In a `list` answer, ` # ` starts the comment of a line: tags in brackets,
+   then documentation. A leading `\` is not part of the documentation. A
+   line marked `matching=glob` stands for any value it matches. Every other
+   line, without its comment, can be copied unchanged into a lookup. An
+   attribute name without a `type=` has the type `string`.
+-- reading-order/pragmas --
+filter=topic=memo
+after=reading
+-- reading-order/instructions --
+Scopes form a tree of broader and narrower ones. The answer is ordered by
+that tree, like sections and subsections, except where memos set their own
+order. Apart from that, blocks follow the order of their stores, and of
+their memos within each store.
 -- docs-pointer/pragmas --
 filter=topic=memo
-filter=session.phase=start
-after=reading
+after=reading-order
 -- docs-pointer/instructions --
 memo's documentation: memo:list:doc lists its sections, memo:get:doc=VALUE
 gets one.
