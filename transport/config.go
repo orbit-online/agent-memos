@@ -152,11 +152,9 @@ func expand(s, file, home string) ([]string, error) {
 	if strings.HasPrefix(s, Embed) {
 		return []string{s}, nil
 	}
-	if s == "~" || strings.HasPrefix(s, "~/") {
-		if home == "" {
-			return nil, fmt.Errorf("Can't expand %s: no home directory", s)
-		}
-		s = home + s[1:]
+	s, err := expandHome(s, home)
+	if err != nil {
+		return nil, err
 	}
 	if !filepath.IsAbs(s) {
 		s = filepath.Join(filepath.Dir(file), s)
@@ -169,6 +167,17 @@ func expand(s, file, home string) ([]string, error) {
 		return nil, fmt.Errorf("Malformed glob %s: %w", s, err)
 	}
 	return matches, nil // Glob sorts them
+}
+
+// expandHome replaces a leading ~ of p, alone or before a /, with home.
+func expandHome(p, home string) (string, error) {
+	if p != "~" && !strings.HasPrefix(p, "~/") {
+		return p, nil
+	}
+	if home == "" {
+		return "", fmt.Errorf("Can't expand %s: no home directory", p)
+	}
+	return home + p[1:], nil
 }
 
 // Shipped is every store memo ships for a config to name, in the order

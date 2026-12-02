@@ -40,11 +40,9 @@ func (s Service) CreateStore(file, name, description, dir string) (Created, erro
 		return Created{}, errors.New("There is no config file to list the store in")
 	}
 	home, _ := os.UserHomeDir()
-	if dir == "~" || strings.HasPrefix(dir, "~/") {
-		if home == "" {
-			return Created{}, fmt.Errorf("Can't expand %s: no home directory", dir)
-		}
-		dir = home + dir[1:]
+	dir, err := expandHome(dir, home)
+	if err != nil {
+		return Created{}, err
 	}
 	if dir != "" {
 		if !filepath.IsAbs(dir) {
