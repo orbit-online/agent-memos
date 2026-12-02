@@ -6,6 +6,7 @@ import (
 
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/internal/gen"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -19,18 +20,18 @@ type located struct {
 }
 
 // genLocMemo is a memo with broken and ill-typed filters and lookups in
-// its instructions, which genFile seldom writes, or nothing.
+// its instructions, which gen.File seldom writes, or nothing.
 var genLocMemo = rapid.Custom(func(r *rapid.T) []byte {
 	if rapid.Bool().Draw(r, "no memo") {
 		return nil
 	}
-	lines := []string{"-- " + genSlug.Draw(r, "slug") + "/pragmas --"}
+	lines := []string{"-- " + gen.Slug.Draw(r, "slug") + "/pragmas --"}
 	for _, f := range rapid.SliceOfN(rapid.SampledFrom([]string{
 		"a==x", "a=x b=", "date=bad", "date>=2026-01-01", "time=*", "a=x a!=x", "capability.x=maybe", "a>x", "a={x,", `a=x\`,
 	}), 1, 3).Draw(r, "filters") {
 		lines = append(lines, "filter="+f)
 	}
-	lines = append(lines, "-- "+genSlug.Draw(r, "slug")+"/instructions --")
+	lines = append(lines, "-- "+gen.Slug.Draw(r, "slug")+"/instructions --")
 	lines = append(lines, rapid.SliceOfN(rapid.SampledFrom([]string{
 		"Use `memo:list:zz`.", "\t`memo:get:a=x qq=1` and `memo:list`", "`memo:get:a=x\\`y`", "`memo:list:", "plain", "  `memo:list:a` `memo:list:q`",
 	}), 1, 3).Draw(r, "instructions")...)
@@ -46,7 +47,7 @@ func genLocated(r *rapid.T) []located {
 	decoded := map[int]bool{}
 	srcs := map[string][]byte{}
 	for i, source := range []string{"gen1", "gen2"}[:rapid.IntRange(1, 2).Draw(r, "files")] {
-		src := append(genFile.Draw(r, "file"), genLocMemo.Draw(r, "memo")...)
+		src := append(gen.File.Draw(r, "file"), genLocMemo.Draw(r, "memo")...)
 		if i > 0 && rapid.Bool().Draw(r, "own name") {
 			src = []byte(strings.Replace(string(src), "name=gen\n", "name=gen2\n", 1))
 		}

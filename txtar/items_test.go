@@ -7,21 +7,22 @@ import (
 
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/internal/gen"
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
 // genKey is a key made to forge structure, or one with no form.
 var genKey = rapid.OneOf(rapid.SampledFrom([]string{
 	"k", "filter", "rationale", "description", "@x", `\`, `\\@x`, "#", "#c", "-- a", "-- a/pragmas --", "<<EOF", "", "a=b", "a\rb", "a\nb", "k ",
-}), rapid.StringOfN(textRune, 1, 4, -1))
+}), rapid.StringOfN(gen.TextRune, 1, 4, -1))
 
 // genSubject is a docs subject, or text with no form as one.
 var genSubject = rapid.OneOf(rapid.SampledFrom([]string{
 	"topic", "topic=a\\ b", `\`, `a\`, `a\\`, "#x", `\#x`, "--", "-- a --", "a b", "a\tb", "a\rb", "", "a=b # c",
-}), rapid.StringOfN(textRune, 1, 4, -1))
+}), rapid.StringOfN(gen.TextRune, 1, 4, -1))
 
 // genDocText is documentation, or text with no form as it.
-var genDocText = rapid.OneOf(rapid.SampledFrom([]string{"", "x", " x", "\tx", "x --", "# x", "a\nb", "a\rb", "x "}), genOneLine)
+var genDocText = rapid.OneOf(rapid.SampledFrom([]string{"", "x", " x", "\tx", "x --", "# x", "a\nb", "a\rb", "x "}), gen.OneLine)
 
 // genKVFile is a file of key-value and docs entries whose lines read,
 // here-documents included, among comments, blank and broken lines.
@@ -100,7 +101,7 @@ func TestInsertRemoveKeepStructure(t *testing.T) {
 		switch op := rapid.IntRange(0, 4).Draw(r, "op"); {
 		case op == 0 || len(before.Entries) == 0:
 			name := rapid.OneOf(rapid.SampledFrom([]string{"a/pragmas", "store/docs", "x/instructions", " a", "a/", "a//b", "./a", "a\nb", "a\rb", "-- a --", ""}),
-				rapid.StringOfN(textRune, 1, 6, -1)).Draw(r, "name")
+				rapid.StringOfN(gen.TextRune, 1, 6, -1)).Draw(r, "name")
 			i := at(len(before.Entries))
 			var b *parse.Node
 			if i < len(before.Entries) {

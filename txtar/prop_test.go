@@ -10,44 +10,17 @@ import (
 	xtxtar "golang.org/x/tools/txtar"
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/internal/gen"
 	"github.com/orbit-online/agent-memos/internal/parse"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
-)
-
-// Generators built rune by rune: often from a small alphabet, so lines
-// collide with markers, keys and here-document words, and from the
-// bytes txtar gives a meaning and any other rune too.
-var (
-	smallRune   = rapid.SampledFrom([]rune("ab"))
-	specialRune = rapid.SampledFrom([]rune("-=#\\<@/ .\t{}*\u00a0\u2003"))
-	anyRune     = rapid.Rune().Filter(func(r rune) bool { return r != '\n' && r != '\r' })
-	textRune    = rapid.OneOf(smallRune, smallRune, specialRune, specialRune, anyRune)
-	genWord     = rapid.StringOfN(rapid.OneOf(smallRune, anyRune.Filter(func(r rune) bool { return r != ' ' && r != '\t' })), 1, 3, -1)
-)
-
-var genMarker = rapid.Custom(func(r *rapid.T) string {
-	return "-- " + rapid.StringOfN(textRune, 0, 6, -1).Draw(r, "name") + " --"
-})
-
-var genLine = rapid.OneOf(
-	genMarker,
-	rapid.Custom(func(r *rapid.T) string {
-		return strings.Repeat(`\`, rapid.IntRange(1, 3).Draw(r, "n")) + genMarker.Draw(r, "marker")
-	}),
-	rapid.Custom(func(r *rapid.T) string {
-		return rapid.StringOfN(textRune, 0, 4, -1).Draw(r, "key") + "=" + rapid.StringOfN(textRune, 0, 6, -1).Draw(r, "value")
-	}),
-	rapid.Custom(func(r *rapid.T) string { return "k=<<" + genWord.Draw(r, "word") }),
-	genWord,
-	rapid.StringOfN(textRune, 0, 10, -1),
 )
 
 // The txtar split agrees with golang.org/x/tools/txtar, which txtar.md
 // restates.
 func TestSplitMatchesXTools(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		src := strings.Join(rapid.SliceOfN(genLine, 0, 8).Draw(r, "lines"), "\n")
+		src := strings.Join(rapid.SliceOfN(gen.Line, 0, 8).Draw(r, "lines"), "\n")
 		if rapid.Bool().Draw(r, "nl") {
 			src += "\n"
 		}
@@ -72,7 +45,7 @@ func TestSplitMatchesXTools(t *testing.T) {
 // models/txtar.als escapeRoundTrips.
 func TestMarkerEscapeRoundTrips(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		l := genLine.Draw(r, "l")
+		l := gen.Line.Draw(r, "l")
 		if got := unescapeMarker(escapeMarker(l)); got != l {
 			r.Fatalf("%q → %q → %q", l, escapeMarker(l), got)
 		}
@@ -87,68 +60,38 @@ var genCR = rapid.SampledFrom([]string{"", "", "\r"})
 
 // genText is lines of text, some ending in a carriage return.
 var genText = rapid.Custom(func(r *rapid.T) string {
-	lines := rapid.SliceOfN(genLine, 0, 4).Draw(r, "lines")
+	lines := rapid.SliceOfN(gen.Line, 0, 4).Draw(r, "lines")
 	for i := range lines {
 		lines[i] += genCR.Draw(r, "cr")
 	}
 	return strings.Join(lines, "\n")
 })
 
-var genOneLine = rapid.StringOfN(textRune, 1, 6, -1)
-
 // genValue is a value on one line, which may end in a carriage return.
 var genValue = rapid.Custom(func(r *rapid.T) string {
-	return rapid.StringOfN(textRune, 0, 6, -1).Draw(r, "value") + genCR.Draw(r, "cr")
+	return rapid.StringOfN(gen.TextRune, 0, 6, -1).Draw(r, "value") + genCR.Draw(r, "cr")
 })
-
-// genSlug: a slug with a txtar form: no /, not . or .., no white space at
-// either end, not starting with @, not store.
-var genSlug = rapid.StringOfN(textRune, 1, 4, -1).Filter(func(s string) bool {
-	return !strings.Contains(s, "/") && s != "." && s != ".." && strings.TrimSpace(s) == s && !strings.HasPrefix(s, "@") && s != "store"
-})
-
-// genName is an attribute name that can be a key.
-var genName = rapid.StringOfN(rapid.OneOf(smallRune, specialRune, anyRune).Filter(func(c rune) bool {
-	return c >= 0x80 || ql.IsNameChar(byte(c)) && c != '@'
-}), 1, 3, -1)
 
 // genDoc is documentation with a txtar form.
-var genDoc = rapid.StringOfN(textRune, 0, 6, -1).Filter(func(s string) bool { return strings.TrimLeft(s, " \t") == s })
+var genDoc = rapid.StringOfN(gen.TextRune, 0, 6, -1).Filter(func(s string) bool { return strings.TrimLeft(s, " \t") == s })
 
 // genInjWord is an injector word.
 var genInjWord = rapid.Custom(func(r *rapid.T) string {
-	return rapid.StringOfN(rapid.OneOf(textRune, rapid.Just('\\')), 1, 5, -1).Draw(r, "word") + genCR.Draw(r, "cr")
-})
-
-// genFilterText writes a filter of random constraints and values.
-var genFilterText = rapid.Custom(func(r *rapid.T) string {
-	var cs []string
-	for range rapid.IntRange(1, 3).Draw(r, "constraints") {
-		name := rapid.StringOfN(rapid.OneOf(smallRune, anyRune).Filter(func(c rune) bool {
-			return c < 0x80 && ql.IsNameChar(byte(c)) || c >= 0x80
-		}), 1, 3, -1).Draw(r, "name")
-		op := rapid.SampledFrom([]string{"=", "!="}).Draw(r, "op")
-		val := ql.Lit(rapid.StringOfN(textRune, 1, 4, -1).Draw(r, "value")).String()
-		cs = append(cs, name+op+val)
-	}
-	return strings.Join(cs, " ")
-}).Filter(func(f string) bool {
-	fl, ds := ql.ParseFilter([]byte(f))
-	return len(ds) == 0 && len(ql.Check(fl, ql.DefaultTypes)) == 0
+	return rapid.StringOfN(rapid.OneOf(gen.TextRune, rapid.Just('\\')), 1, 5, -1).Draw(r, "word") + genCR.Draw(r, "cr")
 })
 
 var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
-	s := &store.Store{Source: "gen", Version: store.Versions[0], Name: genOneLine.Draw(r, "name")}
+	s := &store.Store{Source: "gen", Version: store.Versions[0], Name: gen.OneLine.Draw(r, "name")}
 	s.Description = genText.Draw(r, "description")
 	for range rapid.IntRange(0, 2).Draw(r, "ext") {
-		s.Ext = append(s.Ext, store.Property{Key: "@" + genName.Draw(r, "key"), Value: genText.Draw(r, "v")})
+		s.Ext = append(s.Ext, store.Property{Key: "@" + gen.Key.Draw(r, "key"), Value: genText.Draw(r, "v")})
 	}
-	for _, alias := range rapid.SliceOfNDistinct(genName, 0, 2, rapid.ID[string]).Draw(r, "aliases") {
+	for _, alias := range rapid.SliceOfNDistinct(gen.Key, 0, 2, rapid.ID[string]).Draw(r, "aliases") {
 		if alias != "import" {
-			s.Imports = append(s.Imports, store.Import{Alias: alias, Name: genOneLine.Draw(r, "import")})
+			s.Imports = append(s.Imports, store.Import{Alias: alias, Name: gen.OneLine.Draw(r, "import")})
 		}
 	}
-	names := rapid.SliceOfNDistinct(genName, 0, 3, rapid.ID[string]).Draw(r, "types")
+	names := rapid.SliceOfNDistinct(gen.Key, 0, 3, rapid.ID[string]).Draw(r, "types")
 	for _, n := range names {
 		typ := rapid.SampledFrom([]string{"string", "number", "path", "nubmer", "<<EOF"}).Draw(r, "type") + genCR.Draw(r, "cr")
 		s.Types = append(s.Types, store.Typing{Name: n, Type: typ})
@@ -161,7 +104,7 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 		s.ValueDocs = append(s.ValueDocs, store.Documentation{Name: fmt.Sprint("v", i), Value: &val, Text: genDoc.Draw(r, "doc")})
 	}
 	for range rapid.IntRange(0, 2).Draw(r, "static") {
-		s.Static = append(s.Static, store.Static{Attr: ql.Attr{Name: genName.Draw(r, "name"), Value: genValue.Draw(r, "value")}})
+		s.Static = append(s.Static, store.Static{Attr: ql.Attr{Name: gen.Key.Draw(r, "name"), Value: genValue.Draw(r, "value")}})
 	}
 	for _, n := range rapid.SliceOfNDistinct(rapid.SampledFrom(store.InjectorNames), 0, 2, rapid.ID[string]).Draw(r, "injectors") {
 		if s.Injectors == nil {
@@ -170,20 +113,20 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 		s.Injectors[n] = store.Injector{Argv: rapid.SliceOfN(genInjWord, 1, 3).Draw(r, "argv")}
 	}
 	for range rapid.IntRange(0, 1).Draw(r, "scripts") {
-		s.Programs = map[string]string{genSlug.Draw(r, "script"): store.TrimBlank(genText.Draw(r, "text")) + "\n"}
+		s.Programs = map[string]string{gen.Slug.Draw(r, "script"): store.TrimBlank(genText.Draw(r, "text")) + "\n"}
 	}
-	for _, slug := range rapid.SliceOfNDistinct(genSlug, 0, 3, rapid.ID[string]).Draw(r, "slugs") {
+	for _, slug := range rapid.SliceOfNDistinct(gen.Slug, 0, 3, rapid.ID[string]).Draw(r, "slugs") {
 		m := &store.Memo{Slug: slug, Disabled: rapid.Bool().Draw(r, "disabled")}
 		for range rapid.IntRange(0, 2).Draw(r, "filters") {
-			f, _ := ql.ParseFilter([]byte(genFilterText.Draw(r, "f")))
+			f, _ := ql.ParseFilter([]byte(gen.FilterText.Draw(r, "f")))
 			m.Filters = append(m.Filters, f)
 		}
 		for range rapid.IntRange(0, 2).Draw(r, "before") {
 			alias := ""
 			if rapid.Bool().Draw(r, "qualified") {
-				alias = genSlug.Draw(r, "alias")
+				alias = gen.Slug.Draw(r, "alias")
 			}
-			m.Before = append(m.Before, store.Ref{Alias: alias, Slug: genSlug.Draw(r, "ref")})
+			m.Before = append(m.Before, store.Ref{Alias: alias, Slug: gen.Slug.Draw(r, "ref")})
 		}
 		for range rapid.IntRange(0, 2).Draw(r, "rationale") {
 			m.Rationale = append(m.Rationale, genText.Draw(r, "r"))
@@ -229,59 +172,6 @@ func TestDecodeTotal(t *testing.T) {
 		Decode([]byte(strings.Join(lines, "\n")), "gen")
 	})
 }
-
-// genFile is a store file, usually with a valid store section, whose
-// lines mix real sections and keys with random ones: broken more often
-// than not.
-var genFile = rapid.Custom(func(r *rapid.T) []byte {
-	var lines []string
-	if rapid.IntRange(0, 4).Draw(r, "header") > 0 {
-		lines = append(lines, "-- store/properties --", "version=1.0", "name=gen")
-	}
-	gen := rapid.OneOf(
-		genLine,
-		rapid.Custom(func(r *rapid.T) string {
-			sec := rapid.SampledFrom([]string{"pragmas", "annotations", "instructions"}).Draw(r, "section")
-			return "-- " + genSlug.Draw(r, "slug") + "/" + sec + " --"
-		}),
-		rapid.Custom(func(r *rapid.T) string {
-			return "-- store/" + rapid.SampledFrom([]string{"properties", "imports", "types", "docs", "values/static", "values/dynamic", "bin/x"}).Draw(r, "section") + " --"
-		}),
-		rapid.Custom(func(r *rapid.T) string { return "filter=" + genFilterText.Draw(r, "f") }),
-		// A whole pragmas section, so filters and references land in one.
-		rapid.Custom(func(r *rapid.T) string {
-			slug := genSlug.Draw(r, "slug")
-			block := []string{"-- " + slug + "/pragmas --"}
-			for range rapid.IntRange(1, 3).Draw(r, "pragmas") {
-				switch rapid.IntRange(0, 3).Draw(r, "kind") {
-				case 0, 1:
-					block = append(block, "filter="+genFilterText.Draw(r, "f"))
-				case 2:
-					block = append(block, rapid.SampledFrom([]string{"before=", "after="}).Draw(r, "k")+genSlug.Draw(r, "ref"))
-				default:
-					block = append(block, genLine.Draw(r, "line"))
-				}
-			}
-			return strings.Join(append(block, "-- "+slug+"/instructions --", genOneLine.Draw(r, "text")), "\n")
-		}),
-		rapid.Custom(func(r *rapid.T) string {
-			k := rapid.SampledFrom([]string{"before", "after", "state", "rationale", "import", "name", "description", "topic", "@x", "linux", "default"}).Draw(r, "key")
-			return k + "=" + genOneLine.Draw(r, "v")
-		}),
-		rapid.Custom(func(r *rapid.T) string {
-			return rapid.SampledFrom([]string{"rationale", "description", "@x"}).Draw(r, "key") + "=<<" + genWord.Draw(r, "word")
-		}),
-		rapid.Custom(func(r *rapid.T) string {
-			doc := ""
-			if rapid.Bool().Draw(r, "doc") {
-				doc = rapid.SampledFrom([]string{" # ", "\t#", " #\t"}).Draw(r, "sep") + genOneLine.Draw(r, "doc")
-			}
-			return genName.Draw(r, "name") + rapid.SampledFrom([]string{"", "=a", "={a,b}", "=a\\ b", "=*"}).Draw(r, "value") + doc
-		}),
-	)
-	lines = append(lines, rapid.SliceOfN(gen, 0, 14).Draw(r, "lines")...)
-	return []byte(strings.Join(lines, "\n") + "\n")
-})
 
 // canon writes everything the model holds about a store, locations aside.
 func canon(s *store.Store) string {
@@ -332,7 +222,7 @@ func canon(s *store.Store) string {
 // decodes to the same store without problems.
 func TestDecodeIsAFixpoint(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		src := genFile.Draw(r, "file")
+		src := gen.File.Draw(r, "file")
 		s, _ := Decode(src, "gen")
 		if s == nil {
 			return
@@ -351,7 +241,7 @@ func TestDecodeIsAFixpoint(t *testing.T) {
 // Every location the decoder and the linters report is inside the file.
 func TestLocationsInBounds(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		src := genFile.Draw(r, "file")
+		src := gen.File.Draw(r, "file")
 		lines := Lines(src)
 		s, ps := Decode(src, "gen")
 		if s != nil {
@@ -477,7 +367,7 @@ func TestVersionProblemReadingsAgree(t *testing.T) {
 // bytes txtar gives a meaning.
 var genAnyFile = rapid.OneOf(
 	rapid.Custom(func(r *rapid.T) []byte {
-		ls := rapid.SliceOfN(rapid.OneOf(genLine, rapid.SampledFrom([]string{
+		ls := rapid.SliceOfN(rapid.OneOf(gen.Line, rapid.SampledFrom([]string{
 			"-- store/properties --", "-- a/pragmas --", "-- a/annotations --", "-- store/docs --", "-- store/bin/x --",
 			"@k=<<E", "@k\rx=<<E", "rationale=<<E", "E", "", " ", "#c", `\@k=<<E`, "=<<E", "no equals"})), 0, 12).Draw(r, "lines")
 		var b strings.Builder
@@ -514,7 +404,7 @@ func TestTreeRoundTrips(t *testing.T) {
 // ones, here-document words, comments, key-value lines, with LF, CRLF
 // and lone CR line ends.
 var genHostile = rapid.Custom(func(r *rapid.T) string {
-	ls := rapid.SliceOfN(rapid.OneOf(genLine, rapid.SampledFrom([]string{
+	ls := rapid.SliceOfN(rapid.OneOf(gen.Line, rapid.SampledFrom([]string{
 		"-- a/pragmas --", "-- store/docs --", "-- a/instructions --", `\-- x --`, `\\-- y --`, "EOF", "EOF_", "E",
 		"#c", `\#c`, "k=v", "filter=a=b", "<<EOF", "<<E", "", " ", "\r", "a\rb"})), 1, 5).Draw(r, "lines")
 	return strings.Join(ls, rapid.SampledFrom([]string{"\n", "\r\n"}).Draw(r, "nl")) + genCR.Draw(r, "cr")

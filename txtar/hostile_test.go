@@ -9,6 +9,7 @@ import (
 
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/internal/gen"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -38,7 +39,7 @@ func keysOf(ps []store.Problem, shift int, drop ...string) []string {
 // as the same store with the same problems and likely mistakes.
 func TestLineEndingsDontMatter(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		src := genFile.Draw(r, "file")
+		src := gen.File.Draw(r, "file")
 		if bytes.Contains(src, []byte("\r")) {
 			return
 		}
@@ -69,8 +70,8 @@ func TestLineEndingsDontMatter(t *testing.T) {
 // file, which joins the comment, changes nothing but the line numbers.
 func TestCommentIsIgnored(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		src := genFile.Draw(r, "file")
-		line := genLine.Filter(func(l string) bool { _, ok := MarkerName(l); return !ok }).Draw(r, "comment")
+		src := gen.File.Draw(r, "file")
+		line := gen.Line.Filter(func(l string) bool { _, ok := MarkerName(l); return !ok }).Draw(r, "comment")
 		with := append([]byte(line+"\n"), src...)
 		s, ps := Decode(src, "gen")
 		s2, ps2 := Decode(with, "gen")
@@ -111,7 +112,7 @@ func renameEarlier(src []byte) []byte {
 // its other problems, not its likely mistakes.
 func TestEarlierDuplicatesAreNotChecked(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		src := genFile.Draw(r, "file")
+		src := gen.File.Draw(r, "file")
 		renamed := renameEarlier(src)
 		s, ps := Decode(src, "gen")
 		s2, ps2 := Decode(renamed, "gen")
@@ -127,7 +128,7 @@ func TestEarlierDuplicatesAreNotChecked(t *testing.T) {
 // The same for the likely mistakes of txtar.md Linting.
 func TestLintSkipsEarlierDuplicates(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		src := genFile.Draw(r, "file")
+		src := gen.File.Draw(r, "file")
 		renamed := renameEarlier(src)
 		if a, b := keysOf(Lint(src, "gen", "gen"), 0), keysOf(Lint(renamed, "gen", "gen"), 0); !slices.Equal(a, b) {
 			r.Fatalf("%q has likely mistakes\n%q\n%q has\n%q", src, a, renamed, b)
@@ -149,7 +150,7 @@ func at(lines []Line, l store.Loc) (string, bool) {
 // memo's the marker of one of its entries.
 func TestLocationsNameTheirValue(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		src := genFile.Draw(r, "file")
+		src := gen.File.Draw(r, "file")
 		s, _ := Decode(src, "gen")
 		if s == nil {
 			return
