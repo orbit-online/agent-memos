@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/orbit-online/agent-memos/ql"
@@ -191,11 +192,16 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 		return nil, nil, err
 	}
 	defer os.RemoveAll(bin)
+	// No fork while a program file is open for writing: a child would hold
+	// it until its exec, and an exec of that file meanwhile fails with ETXTBSY.
+	syscall.ForkLock.RLock()
 	for name, text := range s.Programs {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(text), 0o755); err != nil {
+			syscall.ForkLock.RUnlock()
 			return nil, nil, err
 		}
 	}
+	syscall.ForkLock.RUnlock()
 	prog := argv[0]
 	if _, ok := s.Programs[prog]; ok {
 		prog = filepath.Join(bin, prog)

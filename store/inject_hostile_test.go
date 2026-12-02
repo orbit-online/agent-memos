@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -32,13 +33,12 @@ func TestInjectorKilledBySignal(t *testing.T) {
 }
 
 // injectorFailures runs every script of zero to two attributes, a child
-// left running when children allows, and an ending. Concurrent Inject
-// calls in one process can fail in memo itself: a fork in one call
-// inherits a program file another call still has open for writing, and
-// the exec of that file fails with "text file busy". Until that is
-// fixed the subtests run one after another; then they go parallel.
+// left running when children allows, and an ending.
 func injectorFailures(t *testing.T, children bool) {
-	defer func(d time.Duration) { store.InjectTimeout = d }(store.InjectTimeout)
+	// Restored in a cleanup: a deferred call would run before the parallel
+	// subtests do.
+	d := store.InjectTimeout
+	t.Cleanup(func() { store.InjectTimeout = d })
 	// With children, the default limit: it must outlast the second
 	// exec.Cmd.WaitDelay gives a child to let go of standard output, with
 	// room for a loaded builder.
@@ -66,6 +66,7 @@ func injectorFailures(t *testing.T, children bool) {
 				}
 				sh = append(sh, end)
 				t.Run(strings.Join(sh, "; "), func(t *testing.T) {
+					t.Parallel()
 					s := script(t, strings.Join(sh, "\n"), "a", "string")
 					set := store.Load([]*store.Store{s}, nil)
 					got := attrs(set.Inject(store.Caller{}))
@@ -85,6 +86,30 @@ func injectorFailures(t *testing.T, children bool) {
 			}
 		}
 	}
+}
+
+// Concurrent Inject calls in one process, as `memo serve` makes, all
+// start their programs: none finds its program file held open for writing
+// by the child of another call ("text file busy").
+func TestInjectConcurrently(t *testing.T) {
+	// A store of its own for each Load, which changes the stores it loads.
+	stores := make([]*store.Store, 16*20)
+	for i := range stores {
+		stores[i] = script(t, "echo a=1", "a", "string")
+	}
+	var wg sync.WaitGroup
+	for g := range 16 {
+		wg.Go(func() {
+			for _, s := range stores[g*20 : (g+1)*20] {
+				set := store.Load([]*store.Store{s}, nil)
+				if got := attrs(set.Inject(store.Caller{})); len(got) != 1 || len(set.Problems) > 0 {
+					t.Errorf("injected %q with problems %q", got, details(set.Problems))
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
 }
 
 // An injector that floods standard output costs bounded memory: what it
