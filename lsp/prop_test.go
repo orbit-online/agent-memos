@@ -10,14 +10,15 @@ import (
 	"go.lsp.dev/uri"
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/internal/gen"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/transport"
 )
 
-// Documents built line by line from what a store has: markers of real
-// sections and random ones, key-value lines with real keys and random
-// ones, filters, references, here-documents, lookups, and random text,
-// all over runes that are often small and special, sometimes anything.
+// Documents built line by line from the lines of a store file
+// (gen.FileLine), key-value lines with real keys and random ones,
+// here-documents, lookups, and random text, all over runes that are
+// often small and special, sometimes anything.
 var (
 	smallRune   = rapid.SampledFrom([]rune("ab"))
 	specialRune = rapid.SampledFrom([]rune("-=#\\<@/ .\t{}*?,`:!~  é😀"))
@@ -27,18 +28,10 @@ var (
 )
 
 var genDocLine = rapid.OneOf(
+	gen.FileLine,
+	gen.FileLine,
 	rapid.Custom(func(r *rapid.T) string {
-		name := rapid.OneOf(
-			rapid.SampledFrom([]string{"store", "imports", "facets", "terms"}),
-			rapid.Custom(func(r *rapid.T) string {
-				return genText.Draw(r, "slug") + "/" + rapid.SampledFrom([]string{"pragmas", "annotations", "instructions", "x"}).Draw(r, "section")
-			}),
-			genText,
-		).Draw(r, "name")
-		return "-- " + name + " --"
-	}),
-	rapid.Custom(func(r *rapid.T) string {
-		key := rapid.OneOf(rapid.SampledFrom([]string{"filter", "before", "after", "state", "format", "memo", "output", "name", "import", "rationale", "topic", "#c", `\#k`}), genText).Draw(r, "key")
+		key := rapid.OneOf(rapid.SampledFrom([]string{"filter", "before", "after", "state", "name", "import", "rationale", "topic", "#c", `\#k`}), genText).Draw(r, "key")
 		return key + rapid.SampledFrom([]string{"=", "=", ""}).Draw(r, "eq") + genText.Draw(r, "value")
 	}),
 	rapid.Custom(func(r *rapid.T) string { return "k=<<" + rapid.SampledFrom([]string{"E", "EOF"}).Draw(r, "w") }),
@@ -55,7 +48,7 @@ var genDoc = rapid.Custom(func(r *rapid.T) string {
 
 func TestTokensOnRandomDocuments(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		doc := genDoc.Draw(r, "doc")
+		doc := headed(genDoc).Draw(r, "doc")
 		lines := strings.Split(doc, "\n")
 		prev := token{line: -1}
 		for _, tk := range tokens(doc) {
@@ -94,7 +87,7 @@ func TestPositionsRoundTrip(t *testing.T) {
 // panicking, and edits stay inside the document.
 func TestFeaturesAnywhere(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		doc := genDoc.Draw(r, "doc")
+		doc := headed(genDoc).Draw(r, "doc")
 		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(rapid.Bool().Draw(r, "utf8"))
 		u := uri.File("/doc.memo")

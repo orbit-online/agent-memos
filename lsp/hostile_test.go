@@ -288,7 +288,7 @@ func TestDiagnosticsGoToOpenedURIs(t *testing.T) {
 		for range rapid.IntRange(1, 4).Draw(r, "docs") {
 			u := genDocURI.Draw(r, "uri")
 			opened[u] = true
-			if err := s.DidOpen(ctx, &protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{URI: u, Text: genDoc.Draw(r, "text")}}); err != nil {
+			if err := s.DidOpen(ctx, &protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{URI: u, Text: headed(genDoc).Draw(r, "text")}}); err != nil {
 				r.Fatal(err)
 			}
 		}
