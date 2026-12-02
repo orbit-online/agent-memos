@@ -193,7 +193,8 @@ func main() {
 		url := fmt.Sprintf("http://127.0.0.1:%d/#token=%s", port, token)
 		fmt.Println(url)
 		if opts["--no-open"] != true {
-			// Keep stdout to the address.
+			// Only the URL goes to stdout; what the browser prints goes
+			// to stderr.
 			browser.Stdout = os.Stderr
 			go func() {
 				if err := browser.OpenURL(url); err != nil {

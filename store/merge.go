@@ -23,7 +23,6 @@ type valueDoc struct {
 	doc   Documentation
 }
 
-// parseType reads a type of the query language.
 func parseType(s string) (ql.Type, bool) {
 	for t := ql.String; t <= ql.DateTime; t++ {
 		if t.String() == s {

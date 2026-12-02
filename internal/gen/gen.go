@@ -9,9 +9,10 @@ import (
 )
 
 // Scopes need constraints that collide to be narrower than each other,
-// and answers need notifications that meet filters, so names come from
-// a, b and any name, values from bytes x, y, a glob byte and any other
-// byte.
+// and answers need notifications that meet filters, so a name is often a
+// or b, otherwise one or two of the bytes a, b, c, _, . and -. A value
+// byte is often x or y, sometimes `*`, otherwise any byte but a line
+// feed.
 var (
 	Name  = rapid.OneOf(rapid.SampledFrom([]string{"a", "b"}), rapid.StringOfN(rapid.RuneFrom([]rune("abc_.-")), 1, 2, -1))
 	vByte = rapid.OneOf(rapid.SampledFrom([]byte("xy")), rapid.SampledFrom([]byte("xy*")), rapid.Byte().Filter(func(b byte) bool { return b != '\n' }))

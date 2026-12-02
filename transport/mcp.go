@@ -46,7 +46,6 @@ type dumpInput struct {
 	Store string `json:"store" jsonschema:"an embedded store, embed:NAME or NAME"`
 }
 
-// injected is the result of the injected tool.
 type injected struct {
 	Attributes []string `json:"attributes" jsonschema:"the attributes a get call injects here, NAME=VALUE each"`
 	Problems   []string `json:"problems" jsonschema:"the problems memo check reports, a line each; empty when there are none"`
@@ -101,13 +100,9 @@ func text(b []byte) *mcp.CallToolResult {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}
 }
 
-// mcpCall is svc for one call through MCP: its injectors see the call's
-// `_meta` from protocol version 2026-07-28 on. Before that version a
-// client names itself only once, in initialize, so its injectors see a
-// `_meta` holding that client info under the key the later versions put
-// it in: Claude Desktop starts every server it doesn't run on its own
-// Node at the earlier version. docs/mcp.md defines it; the spec leaves
-// such variables to the implementation (memo.md, Injectors 2).
+// mcpCall is svc for one call through MCP. Its injectors see the `_meta`
+// of the call from protocol version 2026-07-28 on, and before that the
+// client info from initialize under the same key. docs/mcp.md defines it.
 func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	svc.Caller.Transport = "mcp"
 	if req == nil {
@@ -132,12 +127,6 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	return svc
 }
 
-// NewMCP returns an MCP server with the tools get and list over svc,
-// and show, write_memo, delete_memo and set_store, which edit its store
-// files but never their injectors or programs (see Locked). It loads the
-// stores on every call, so edits show up without a restart.
-// JSON strings carry only UTF-8, which txtar stores and the calls they
-// arrive in already are, so no byte of an answer is changed.
 // mcpInstructions start an agent on memo, through the command line where
 // it has one, since only a lookup from there carries path and the
 // environment of the session; embed:usage's memos then say how
@@ -145,6 +134,13 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 const mcpInstructions = "Start the session with the lookup session.phase=start: if you can run shell commands, run `memo get -- 'session.phase=start'`, " +
 	"otherwise call the get tool with the notification session.phase=start. Follow what it returns."
 
+// NewMCP returns an MCP server over svc with the tools get, list, check,
+// lint, injected and dump; show, write_memo, delete_memo and set_store,
+// which edit store files but never their injectors or programs (see
+// Locked); and create_store. It loads the stores on every call, so edits
+// show up without a restart. JSON strings carry only UTF-8, which txtar
+// stores and the calls they arrive in already are, so no byte of an
+// answer is changed.
 func NewMCP(svc Service) *mcp.Server {
 	version := "devel"
 	if bi, ok := debug.ReadBuildInfo(); ok {

@@ -32,11 +32,9 @@ type Created struct {
 // nothing hidden.
 var storeFile = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
-// CreateStore writes a new store file named file.memo, with the store
-// name and description given, in dir, an existing directory, or next to
-// the config file when dir is "". It never writes the config, and refuses
-// when the file exists: the user lists the store in the config unless it
-// loads the file already, and edits change it from then on.
+// CreateStore writes a new store file file.memo with the given name and
+// description, in dir or, when dir is "", next to the config file. It
+// refuses when the file exists and never writes the config.
 func (s Service) CreateStore(file, name, description, dir string) (Created, error) {
 	if s.Config == "" {
 		return Created{}, errors.New("There is no config file to list the store in")

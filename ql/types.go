@@ -61,10 +61,9 @@ func (t Type) globs() bool { return t == String || t == Path }
 // Types gives the type of an attribute name.
 type Types func(name string) Type
 
-// DefaultTypes is the typing the stores memo ships give their names:
-// date, time, path, and capability.* as boolean; every other name is a
-// string. Tests type their calls with it; a call's own typing comes from
-// its stores.
+// DefaultTypes types date as full-date, time as partial-time, path as
+// path and capability.* as boolean; every other name is a string. Tests
+// type their calls with it; a call's own typing comes from its stores.
 func DefaultTypes(name string) Type {
 	switch {
 	case name == "date":

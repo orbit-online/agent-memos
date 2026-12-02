@@ -20,7 +20,7 @@ type group struct {
 }
 
 // groups puts blocks with the same scope into one group, numbered in
-// store order, and ranks the groups by the tree's pre-order (Order 3).
+// store order, and ranks the groups by the tree's pre-order (Order 2).
 func groups(blocks []*block) []*group {
 	var gs []*group
 	for _, b := range blocks { // blocks are in store order
@@ -74,7 +74,7 @@ func groups(blocks []*block) []*group {
 	return gs
 }
 
-// order prints blocks as Order 1 to 4 specify, following the informative
+// order prints blocks as Order 1 to 3 specify, following the informative
 // Order procedure in spec/memo.md.
 func order(set *store.Set, blocks []*block, gs []*group) []*block {
 	comp, _ := set.Components()

@@ -1,6 +1,6 @@
 // Package lsp is a language server for txtar memo stores: diagnostics
 // from the problems and likely mistakes, semantic tokens, completion,
-// hover, go-to-definition, references and an outline.
+// hover, go-to-definition, references, code actions and an outline.
 package lsp
 
 import (

@@ -255,7 +255,8 @@ func environ() []string {
 	return env
 }
 
-// lines splits output at its line endings.
+// lines splits output into lines without their line endings, `\r\n` or
+// `\n`, and drops empty lines.
 func lines(b []byte) []string {
 	var out []string
 	for _, l := range strings.SplitAfter(string(b), "\n") {

@@ -138,7 +138,6 @@ type Matcher struct {
 	never bool
 }
 
-// relative reports whether a path value is relative.
 func relative(it Item) bool { return rootLen(it.Bytes) == 0 && !tilde(it) }
 
 // Resolve reads the path values of a filter (memo.md, `path`): on Windows

@@ -122,7 +122,8 @@ func Hash(src []byte) string {
 	return hex.EncodeToString(h[:])
 }
 
-// source reads a store of the call.
+// source reads the store at path; an `embed:` name is read from the
+// binary.
 func source(path string) ([]byte, error) {
 	if name, ok := strings.CutPrefix(path, Embed); ok {
 		if src, ok := agentmemos.Store(name); ok {
@@ -439,8 +440,8 @@ func newProblems(before, after []store.Problem) []store.Problem {
 }
 
 // replaceFile writes data to a temporary file next to path with the mode
-// perm and renames it over path, unless path no longer has the hash
-// was. A failure leaves path as it was.
+// perm and renames it over path, unless the hash of path is no longer
+// `was`. A failure leaves path as it was.
 func replaceFile(path string, perm fs.FileMode, was string, data []byte) (err error) {
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
@@ -640,7 +641,8 @@ func placeMemo(root *parse.Node, slug, target string, after bool) (*parse.Node, 
 	return txtar.MoveEntries(root, moving, before)
 }
 
-// writeMemo writes the content of m in place.
+// writeMemo sets the instructions, pragmas and annotations of m. A memo
+// without an instructions entry gets one after its last entry.
 func writeMemo(root *parse.Node, m MemoEdit) (*parse.Node, error) {
 	var err error
 	name := m.Slug + "/instructions"

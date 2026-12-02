@@ -11,8 +11,9 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Lint returns the likely mistakes of this encoding's Linting 1 to 3 in
-// the store found at source, named label in the details.
+// Lint returns the likely mistakes the Linting table of the txtar
+// encoding names in the store found at source, named label in the
+// details.
 func Lint(src []byte, source, label string) []store.Problem {
 	var out []store.Problem
 	warn := func(name, where string, line int, msg string) {
