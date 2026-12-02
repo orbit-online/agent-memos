@@ -186,8 +186,8 @@ Don't add a compatibility shim for an API you changed: change the callers.
 ```
 
 `memo` learns the model from a `--model` option on the command line of the
-agent, or for Codex from each MCP call, so a memo for one model doesn't load
-for an agent started without `--model`.
+agent, or for Codex from each MCP call. Without either, or with an alias such
+as `--model opus` that has no version, a memo for one model doesn't load.
 
 ### A dated memo
 
