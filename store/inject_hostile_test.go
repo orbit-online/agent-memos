@@ -22,18 +22,13 @@ import (
 // start. One that exits with status 0 in time injects what it wrote,
 // also when a child it leaves running still holds its standard output.
 func TestInjectorFailsOnlyAsInjectors6Says(t *testing.T) {
-	injectorFailures(t, true, false)
+	injectorFailures(t, true)
 }
 
-// The same for an injector killed by a signal: it has no exit status, so
-// its failure names the signal.
+// The same without children left running, also for an injector killed
+// by a signal: it has no exit status, so its failure names the signal.
 func TestInjectorKilledBySignal(t *testing.T) {
-	injectorFailures(t, false, true)
-}
-
-// The same, without children left running or signals.
-func TestInjectorFailureReasons(t *testing.T) {
-	injectorFailures(t, false, false)
+	injectorFailures(t, false)
 }
 
 // injectorFailures runs every script of zero to two attributes, a child
@@ -42,7 +37,7 @@ func TestInjectorFailureReasons(t *testing.T) {
 // inherits a program file another call still has open for writing, and
 // the exec of that file fails with "text file busy". Until that is
 // fixed the subtests run one after another; then they go parallel.
-func injectorFailures(t *testing.T, children, signals bool) {
+func injectorFailures(t *testing.T, children bool) {
 	defer func(d time.Duration) { store.InjectTimeout = d }(store.InjectTimeout)
 	// With children, the default limit: it must outlast the second
 	// exec.Cmd.WaitDelay gives a child to let go of standard output, with
@@ -50,12 +45,9 @@ func injectorFailures(t *testing.T, children, signals bool) {
 	if !children {
 		store.InjectTimeout = 200 * time.Millisecond
 	}
-	ends := []string{"exit 0", "exit 1", "exit 7", "exec sleep 3"}
+	ends := []string{"exit 0", "exit 1", "exit 7", "exec sleep 3", "kill -KILL $$", "kill -TERM $$"}
 	if children {
 		ends = []string{"exit 0", "exit 1"}
-	}
-	if signals {
-		ends = append(ends, "kill -KILL $$", "kill -TERM $$")
 	}
 	for n := range 3 {
 		for _, child := range []bool{false, true} {
