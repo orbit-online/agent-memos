@@ -12,10 +12,10 @@ permissions:
 
 jobs:
   # Hashing runs the actions this very branch may have bumped, so it happens
-  # in a job of its own that never sees the token the push needs. That keeps
-  # the token from this job only: the workflow file itself comes from the
-  # pushed branch, so a bumped actions/checkout also runs in the pins job
-  # below and receives AUTOMERGE_TOKEN.
+  # in a job of its own that never sees the token the push needs. The token
+  # still reaches a bumped actions/checkout: the workflow file comes from the
+  # pushed branch, so the pins job below runs the bumped pin with
+  # AUTOMERGE_TOKEN.
   hash:
     runs-on: ubuntu-latest
     timeout-minutes: 6
