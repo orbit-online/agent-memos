@@ -244,4 +244,4 @@ $ memo lint | grep example/go
 A `lint-ignore` comment in the store ignores an intended warning ([`memo lint`](cli.md#memo-lint)).
 
 In CI, `--format=github` annotates the store file in the pull request
-([`--format`](cli.md#-format)).
+([`--format`](cli.md#--format)).

@@ -21,7 +21,7 @@ memo --version
 
 `memo --version` prints the release memo was built from, or `dev` for a
 build from source. Every command but `dump` loads the stores of the config file. The options
-[`--store`](config.md#-store) and `--config` select other stores
+[`--store`](config.md#--store) and `--config` select other stores
 ([Config](config.md)).
 
 ## `memo get`

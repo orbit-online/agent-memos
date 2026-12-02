@@ -14,12 +14,15 @@ generated reference in the copied pages:
 
 The links of the pages are relative to docs/ in the repository, so that
 they work on GitHub, and are rewritten to their place on the site
-(`../spec/memo.md` becomes `spec/memo.md`).
+(`../spec/memo.md` becomes `spec/memo.md`). A fragment that is the GitHub
+slug of a heading of the target becomes the mkdocs slug of that heading
+(`#--store` becomes `#-store`).
 
 The build fails when a problem of the tables, a key of the schema or an
 embedded store of the schema has no heading, or a marker has no source.
 """
 
+import glob
 import json
 import os
 import posixpath
@@ -67,9 +70,37 @@ def problems(src):
     return out
 
 
-def relink(text, src, page):
+def anchors(path):
+    """Returns {GitHub slug: mkdocs slug} of the headings of the page at path.
+
+    The mkdocs slug is the one of the toc extension of python-markdown with
+    its default slugify, with `_1`, `_2` for repeats. The GitHub slug covers
+    what the pages have in headings (ASCII text and code spans): lowercase,
+    drop all but word characters, spaces and hyphens, spaces to hyphens,
+    `-1`, `-2` for repeats."""
+    out, gh, mk, fence = {}, {}, set(), False
+    with open(path, encoding="utf-8") as f:
+        for line in f.read().splitlines():
+            fence ^= line.lstrip().startswith("```")
+            h = not fence and HEADING.match(line)
+            if not h:
+                continue
+            text = h[2].replace("`", "")
+            g = re.sub(r"[^\w -]", "", text.lower()).replace(" ", "-")
+            gh[g] = gh.get(g, -1) + 1
+            m = base = re.sub(r"[-\s]+", "-", re.sub(r"[^\w\s-]", "", text).strip().lower())
+            n = 0
+            while m in mk:
+                n += 1
+                m = f"{base}_{n}"
+            mk.add(m)
+            out[f"{g}-{gh[g]}" if gh[g] else g] = m
+    return out
+
+
+def relink(text, src, page, frags):
     """Rewrites the links of text, relative to src in the repository, to be
-    relative to page on the site."""
+    relative to page on the site, with the fragments of frags."""
 
     def sub(m):
         href = m[1]
@@ -78,8 +109,9 @@ def relink(text, src, page):
         path, _, frag = href.partition("#")
         target = posixpath.normpath(posixpath.join(posixpath.dirname(src), path)) if path else src
         target = target.removeprefix("docs/")
+        frag = frags.get(target, {}).get(frag, frag)
         if target == page and not path:
-            return m[0]  # as PAGE#FRAG, mkdocs would write ./#FRAG
+            return "](#" + frag + ")"  # as PAGE#FRAG, mkdocs would write ./#FRAG
         rel = posixpath.relpath(target, posixpath.dirname(page) or ".")
         return "](" + rel + ("#" + frag if frag else "") + ")"
 
@@ -97,7 +129,7 @@ def pointer(doc, ptr):
     return doc["description"]
 
 
-def fill(page, lines, table, schema, seen):
+def fill(page, lines, table, schema, frags, seen):
     out, name = [], None
     for line in lines:
         h = HEADING.match(line)
@@ -107,7 +139,7 @@ def fill(page, lines, table, schema, seen):
             seen.setdefault("headings", []).append((page, name))
         m = MARKER.match(line)
         if not m:
-            out.append(relink(line, "docs/" + page, page))
+            out.append(relink(line, "docs/" + page, page, frags))
         elif m[1] == "problem":
             if name not in table:
                 fail(f"{page}: no problem table has {name}")
@@ -115,8 +147,8 @@ def fill(page, lines, table, schema, seen):
             paras = []
             for spec, anchor, section, rule, omitted in table[name]:
                 link = posixpath.relpath(spec, posixpath.dirname(page) or ".") + "#" + anchor
-                paras.append(relink(rule, spec, page))
-                paras.append(f"**Omitted**: {relink(omitted, spec, page)} ([{section}]({link}))")
+                paras.append(relink(rule, spec, page, frags))
+                paras.append(f"**Omitted**: {relink(omitted, spec, page, frags)} ([{section}]({link}))")
             out.append("\n\n".join(paras))
         else:
             seen.setdefault("schema", set()).add(m[2])
@@ -135,6 +167,8 @@ def main():
     for spec in SPECS:
         os.makedirs(os.path.join(dst, posixpath.dirname(spec)), exist_ok=True)
         shutil.copy(os.path.join(src, spec), os.path.join(dst, spec))
+    # From the copies before fill writes over them: every page has to be known.
+    frags = {p: anchors(os.path.join(dst, p)) for p in glob.glob("**/*.md", root_dir=dst, recursive=True)}
     seen = {}
     for root, _, files in os.walk(os.path.join(src, "docs")):
         for f in sorted(files):
@@ -144,7 +178,7 @@ def main():
             with open(os.path.join(src, "docs", page), encoding="utf-8") as fh:
                 lines = fh.read().splitlines()
             with open(os.path.join(dst, page), "w", encoding="utf-8") as fh:
-                fh.write("\n".join(fill(page, lines, table, schema, seen)) + "\n")
+                fh.write("\n".join(fill(page, lines, table, schema, frags, seen)) + "\n")
     if missing := sorted(set(table) - seen.get("problems", set())):
         fail("no heading with a problem marker for " + ", ".join(missing))
     keys = {"/properties/" + k for k in schema["properties"]}
