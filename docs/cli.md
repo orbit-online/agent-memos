@@ -62,6 +62,7 @@ caller can pass, with their documentation.
 $ memo list
 OK
 
+session.phase # How far the session has come, from its start to a long run
 topic # The subject matter of the work
 activity # The kind of work being done
 doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
@@ -75,6 +76,7 @@ $ memo list -- activity
 OK
 
 activity # The kind of work being done
+activity=self-diagnostic # Checking that the agent's setup works as its config says
 activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
 activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code
