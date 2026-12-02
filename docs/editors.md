@@ -41,7 +41,8 @@ semantic tokens of the language server cover only the lookups.
 The extension `agent-memos` in `editors/vscode` adds the language `memo` for
 `*.memo` files. Each [release](https://github.com/orbit-online/agent-memos/releases)
 has it as `agent-memos-VERSION.vsix`. Download it and run
-**Extensions: Install from VSIX...** on the file.
+**Extensions: Install from VSIX...** on the file. To build it yourself, see
+the [README of the extension](https://github.com/orbit-online/agent-memos/blob/main/editors/vscode/README.md).
 
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
 `agent-memos/config.yaml` against the [config schema](config.md#schema).
