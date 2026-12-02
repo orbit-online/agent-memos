@@ -44,7 +44,7 @@ Write table-driven tests with t.Run.
 
 The answer opens with its report lines, or `OK` when there are none. Each
 `SCOPE:` line applies to the blocks below it.
-[Output](spec/memo.md#output) in the specification defines the answer.
+[Output](../spec/memo.md#output) in the specification defines the answer.
 
 A malformed attribute in N is omitted and reported in a `MALFORMED:` line:
 
@@ -82,11 +82,11 @@ activity=reviewing # Reviewing someone else's change
 ```
 
 Both forms count only the filters that overlap the injected attributes of the
-call ([Lookups](spec/memo.md#lookups)): outside `~/src/api`, a value isn't
+call ([Lookups](../spec/memo.md#lookups)): outside `~/src/api`, a value isn't
 listed when only filters with `path=~/src/api/**` name it. Without NAME,
 `memo list` leaves out the names that the call injects, such as `date` and
 `path`.
-[Listings](spec/memo.md#listings) defines the lines and their comments.
+[Listings](../spec/memo.md#listings) defines the lines and their comments.
 
 ## `memo check`
 

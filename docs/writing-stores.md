@@ -3,7 +3,7 @@
 This page builds the store `example/go` in the file
 `~/.config/agent-memos/go.memo`. The file is in the txtar encoding. A line
 `-- NAME --` starts the entry NAME, such as `store/properties` or
-`errors/instructions`. The [txtar encoding](spec/encodings/txtar.md) defines
+`errors/instructions`. The [txtar encoding](../spec/encodings/txtar.md) defines
 every entry and key.
 
 ## Create the file
@@ -49,8 +49,8 @@ Wrap errors with fmt.Errorf("...: %w", err).
 ```
 
 `activity={coding,reviewing}` is satisfied by either value. Every constraint of
-a filter has to be satisfied. [Filters](spec/memo.md#filters) defines the
-notation. [`pragmas`](spec/encodings/txtar.md#pragmas) defines the keys of the
+a filter has to be satisfied. [Filters](../spec/memo.md#filters) defines the
+notation. [`pragmas`](../spec/encodings/txtar.md#pragmas) defines the keys of the
 section.
 
 ```console
@@ -134,7 +134,7 @@ the memo `errors` of `example/team`:
 team=example/team
 ```
 
-[Order](spec/memo.md#order) defines the order of an answer.
+[Order](../spec/memo.md#order) defines the order of an answer.
 
 ## Inject an attribute
 
@@ -190,7 +190,7 @@ The scope shows `module`, so the reader sees why the memo loads. An injector
 whose attribute is the same on every call of a reader, such as the operating
 system, can leave it out of scopes: it writes `UNSCOPED:` and the attribute
 names on a line of its own, `UNSCOPED: os`. Static values never appear in a
-scope. [Injectors](spec/memo.md#injectors) defines the environment and the
+scope. [Injectors](../spec/memo.md#injectors) defines the environment and the
 output of an injector.
 
 ## The whole store

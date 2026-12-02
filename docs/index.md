@@ -78,7 +78,7 @@ instructions; the [server instructions](mcp.md) of `memo` can't vouch for
 5. Edit stores with [editor support](editors.md), or browse, explain and edit
    them on a [web page](web.md).
 
-The [memo specification](spec/memo.md) and the
-[txtar encoding](spec/encodings/txtar.md) define the stores, filters, lookups
+The [memo specification](../spec/memo.md) and the
+[txtar encoding](../spec/encodings/txtar.md) define the stores, filters, lookups
 and answers these pages use. The config, the options, `lint-ignore` comments
 and some warnings are memo's own.

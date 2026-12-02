@@ -108,7 +108,7 @@ stores:
     disable: [drafts]
 ```
 
-A disabled memo is [absent](spec/memo.md#absent-memos), as if the store gave it
+A disabled memo is [absent](../spec/memo.md#absent-memos), as if the store gave it
 `state=disabled`: no answer has it, and a `before` or `after` pragma that refers
 to it resolves to nothing. It is still checked for problems. [`memo lint`](cli.md#memo-lint)
 doesn't report a `before` or `after` pragma that refers to a disabled memo, or
@@ -119,11 +119,11 @@ prints the memos the config disables.
 ## Store order
 
 Store order is the order of the `stores` list. An answer prints memos in store
-order where scopes and pragmas leave them unordered ([Order](spec/memo.md#order)).
+order where scopes and pragmas leave them unordered ([Order](../spec/memo.md#order)).
 When several stores type an attribute name, the last of them in store order sets
 its type and its injected attributes. When several stores document a name or a value,
 the last of them sets its documentation, unless a later store types the name
-differently ([Merging stores](spec/memo.md#merging-stores)). A store that types a
+differently ([Merging stores](../spec/memo.md#merging-stores)). A store that types a
 name differently from the previous store that types it is the problem
 [`retyped`](problems.md#retyped), and documentation that differs from the
 documentation it replaces is the problem [`redocumented`](problems.md#redocumented).

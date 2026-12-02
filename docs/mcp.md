@@ -284,7 +284,7 @@ but `embed:setup`, followed by the new store:
 
 Through MCP, `embed:base` injects no `path`, and `embed:agent` injects
 `transport=mcp`. An injector of a call through MCP runs with
-`MEMO_TRANSPORT=mcp` ([Injectors](spec/memo.md#injectors)).
+`MEMO_TRANSPORT=mcp` ([Injectors](../spec/memo.md#injectors)).
 
 `memo` adds `MEMO_MCP_META` for such a call. From protocol version 2026-07-28
 on, it is the `_meta` object of the tool call as JSON, when the call has one.

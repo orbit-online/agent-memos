@@ -16,7 +16,7 @@ the memory and rules features of agent vendors stay with the vendor.
 ### An open format
 
 Stores, filters, lookups and answers are defined by a
-[specification](spec/memo.md), with a conformance suite and Alloy models
+[specification](../spec/memo.md), with a conformance suite and Alloy models
 that check the specification's own claims. `memo` is one implementation of it.
 Your instructions depend on the format, which anyone can implement again.
 
@@ -97,7 +97,7 @@ there, so a process composes from other memos, each kept and reused on its own.
 Attribute names are typed: `string`, `path`, `boolean`, `number`, `version`
 and the date and time types. A filter compares with `<`, `<=`, `>`, `>=`,
 matches paths with globs, and takes any of a set of values with `{a,b}`.
-[Types](spec/memo.md#types) defines each.
+[Types](../spec/memo.md#types) defines each.
 
 ### Keyed to context
 

@@ -12,6 +12,10 @@ generated reference in the copied pages:
 - `<!-- generated: schema POINTER -->` becomes the description at the
   JSON pointer POINTER of transport/config.schema.json.
 
+The links of the pages are relative to docs/ in the repository, so that
+they work on GitHub, and are rewritten to their place on the site
+(`../spec/memo.md` becomes `spec/memo.md`).
+
 The build fails when a problem of the tables, a key of the schema or an
 embedded store of the schema has no heading, or a marker has no source.
 """
@@ -63,15 +67,19 @@ def problems(src):
     return out
 
 
-def relink(text, spec, page):
-    """Rewrites the links of text, relative to spec, to be relative to page."""
+def relink(text, src, page):
+    """Rewrites the links of text, relative to src in the repository, to be
+    relative to page on the site."""
 
     def sub(m):
         href = m[1]
         if re.match(r"[a-z]+:", href):
             return m[0]
         path, _, frag = href.partition("#")
-        target = posixpath.normpath(posixpath.join(posixpath.dirname(spec), path)) if path else spec
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(src), path)) if path else src
+        target = target.removeprefix("docs/")
+        if target == page and not path:
+            return m[0]  # as PAGE#FRAG, mkdocs would write ./#FRAG
         rel = posixpath.relpath(target, posixpath.dirname(page) or ".")
         return "](" + rel + ("#" + frag if frag else "") + ")"
 
@@ -99,7 +107,7 @@ def fill(page, lines, table, schema, seen):
             seen.setdefault("headings", []).append((page, name))
         m = MARKER.match(line)
         if not m:
-            out.append(line)
+            out.append(relink(line, "docs/" + page, page))
         elif m[1] == "problem":
             if name not in table:
                 fail(f"{page}: no problem table has {name}")

@@ -20,8 +20,8 @@ rule from the problem tables of the specification.
 
 ## Store problems
 
-These problems are defined by [Store problems](spec/memo.md#store-problems)
-and, for txtar files, [Problems](spec/encodings/txtar.md#problems).
+These problems are defined by [Store problems](../spec/memo.md#store-problems)
+and, for txtar files, [Problems](../spec/encodings/txtar.md#problems).
 
 ### `store`
 
@@ -317,7 +317,7 @@ These problems depend on the call as well as the stores.
 
 A `~` in a `path` value can't be expanded because the home directory is missing
 or isn't an absolute path. Filters with such a value cover no notification
-([`path`](spec/memo.md#path)).
+([`path`](../spec/memo.md#path)).
 
 With this memo in `go.memo`:
 
@@ -336,7 +336,7 @@ error: home: the home directory  can't expand ~
 A relative `path` value leads nowhere: its store wasn't found in a directory,
 as an embedded store isn't, or a `..` leads above `/`. Filters with such a
 value cover no notification, and a static value with one satisfies no
-constraint ([`path`](spec/memo.md#path)).
+constraint ([`path`](../spec/memo.md#path)).
 
 With this memo in `/home/u/.config/agent-memos/go.memo`:
 
@@ -354,7 +354,7 @@ error: relative-path: a relative path leads from no store directory or above /
 
 An injected attribute, from an injector or a static value, is malformed: it
 doesn't fit the type of its attribute name. `memo` omits the attribute
-([Notifications](spec/memo.md#notifications)).
+([Notifications](../spec/memo.md#notifications)).
 
 ```
 -- store/properties --
@@ -374,7 +374,7 @@ error: injected: example/go priority=high
 
 The check whether a filter overlaps the injected attributes of a call exceeded
 its limit. A `list` answer omits the values of that filter
-([Overlaps](spec/memo.md#overlaps)).
+([Overlaps](../spec/memo.md#overlaps)).
 
 The detail names the memo and the filter:
 
@@ -411,7 +411,7 @@ error: read: missing.memo: no such file or directory
 
 An injector can report a problem of its own by writing `NAME=PROBLEM DETAIL`
 to standard error. The problem is named PROBLEM
-([Injectors 5](spec/memo.md#injectors)). This script reports `offline`:
+([Injectors 5](../spec/memo.md#injectors)). This script reports `offline`:
 
 ```
 -- store/values/dynamic --
@@ -430,8 +430,8 @@ error: offline: example/go module: reason
 A **warning** is something in the stores that is valid but likely unintended.
 `memo lint` prints each as `warning: NAME: DETAIL`, and a `lint-ignore`
 comment ignores an intended one ([`memo lint`](cli.md#memo-lint)). Most
-warnings are cases of [Linting](spec/memo.md#linting) and [txtar
-Linting](spec/encodings/txtar.md#linting). [`overlap-limit`](#overlap-limit) is a
+warnings are cases of [Linting](../spec/memo.md#linting) and [txtar
+Linting](../spec/encodings/txtar.md#linting). [`overlap-limit`](#overlap-limit) is a
 warning too, for a filter in a store. Each example shows its warning's line;
 `memo lint` can print other warnings for the same file.
 
@@ -454,7 +454,7 @@ warning: no-filter: example/go tests/instructions:4 tests: the memo has no filte
 ### `empty`
 
 The instructions of a memo are empty or only spaces, tabs and line breaks, so
-the memo is absent ([Absent memos](spec/memo.md#absent-memos)) and never prints.
+the memo is absent ([Absent memos](../spec/memo.md#absent-memos)) and never prints.
 
 ```
 -- store/properties --
@@ -470,7 +470,7 @@ warning: empty: example/go tests/instructions:4 tests: the memo's instructions a
 ### `dangling-reference`
 
 A memo's `before` or `after` pragma names a memo that doesn't exist or is
-[absent](spec/memo.md#absent-memos). The pragmas of a memo that is absent
+[absent](../spec/memo.md#absent-memos). The pragmas of a memo that is absent
 itself take no effect, so they aren't checked.
 
 ```
