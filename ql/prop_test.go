@@ -293,12 +293,25 @@ func neighbours(t Type, v string) []string {
 	return []string{v, base + ".", base + "..", base + ".0", base + ".1", base + "-", base + "-.", rel + ".", rel + ".0.1", rel + "-a", base + "a", base + "1"}
 }
 
-// Overlaps on number and version names the notification lacks: a filter
+// genUnsatFilter is a filter from genFilter plus two constraints on num
+// or ver that no value meets together, since genFilter seldom draws such
+// a pair.
+var genUnsatFilter = rapid.Custom(func(r *rapid.T) Filter {
+	f := genFilter.Draw(r, "f")
+	name := rapid.SampledFrom([]string{"num", "ver"}).Draw(r, "name")
+	v := Value{Items: []Item{genValue(r, types(name), false)}}
+	ops := rapid.SampledFrom([][2]Op{{Lt, Gt}, {Lt, Ge}, {Le, Gt}, {Eq, Ne}, {Eq, Lt}, {Eq, Gt}}).Draw(r, "ops")
+	f.Constraints = append(f.Constraints, Constraint{Name: name, Op: ops[0], Value: v}, Constraint{Name: name, Op: ops[1], Value: v})
+	return f
+})
+
+// Overlaps on number and version names the notification lacks: two
+// constraints that exclude each other are never satisfiable, and a filter
 // that doesn't overlap has no value among the neighbours of its values
 // and random ones that satisfies it.
 func TestOrderedWitness(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		f := genFilter.Draw(r, "f")
+		f := genUnsatFilter.Draw(r, "f")
 		m := env.Compile(f)
 		for _, name := range m.names {
 			cs := m.cons[name]
@@ -307,6 +320,9 @@ func TestOrderedWitness(t *testing.T) {
 				continue
 			}
 			if orderedSatisfiable(cs, t) {
+				if name == f.Constraints[len(f.Constraints)-1].Name {
+					r.Fatalf("%s: %s satisfiable", f, name)
+				}
 				continue
 			}
 			var pool []string
