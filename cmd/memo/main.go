@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/cli/browser"
 	"github.com/docopt/docopt-go"
@@ -202,7 +203,15 @@ func main() {
 				}
 			}()
 		}
-		if err := http.Serve(ln, web.Handler(svc, token, port)); err != nil {
+		// Handlers read the body before they run injectors, so only
+		// writing waits on them: no WriteTimeout.
+		srv := &http.Server{
+			Handler:           web.Handler(svc, token, port),
+			ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout:       time.Minute,
+			IdleTimeout:       2 * time.Minute,
+		}
+		if err := srv.Serve(ln); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exIOErr)
 		}
