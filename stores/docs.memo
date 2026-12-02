@@ -46,6 +46,7 @@ doc=editors/zed # Editors > Zed
 doc=install/installing # Installing
 doc=install/macos-and-windows-with-claude-desktop # Installing > macOS and Windows with Claude Desktop
 doc=install/by-hand # Installing > macOS and Windows with Claude Desktop > By hand
+doc=install/linux-and-cli-agents-on-any-os # Installing > Linux, and CLI agents on any OS
 doc=install/nix # Installing > Nix
 doc=install/go # Installing > Go
 doc=install/checking-the-install # Installing > Checking the install
@@ -399,6 +400,7 @@ caller can pass, with their documentation.
 $ memo list
 OK
 
+session.phase # How far the session has come, from its start to a long run
 topic # The subject matter of the work
 activity # The kind of work being done
 doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
@@ -412,6 +414,7 @@ $ memo list -- activity
 OK
 
 activity # The kind of work being done
+activity=self-diagnostic # Checking that the agent's setup works as its config says
 activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
 activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code
@@ -568,9 +571,9 @@ filter=doc=cli/exit-codes
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
-| 1 | `check` or `show injected` found a problem, or `lint` a warning. |
+| 1 | `check`, `show injected` or `show disabled` found a problem, or `lint` a warning. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
-| 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
+| 74 | `mcp`, `lsp` or `serve` failed to listen or serve (`EX_IOERR`). |
 
 `get` and `list` exit 0 also when their answer has report lines.
 -- config-config/pragmas --
@@ -766,16 +769,10 @@ semantic tokens of the language server cover only the lookups.
 filter=doc=editors/vs-code
 -- editors-vs-code/instructions --
 The extension `agent-memos` in `editors/vscode` adds the language `memo` for
-`*.memo` files. Build and install it:
-
-```console
-$ cd editors/vscode
-$ npm ci
-$ npm run package
-```
-
-Then run **Extensions: Install from VSIX...** on the `.vsix` file that
-`npm run package` writes.
+`*.memo` files. Each [release](https://github.com/orbit-online/agent-memos/releases)
+has it as `agent-memos-VERSION.vsix`. Download it and run
+**Extensions: Install from VSIX...** on the file. To build it yourself, see
+the [README of the extension](https://github.com/orbit-online/agent-memos/blob/main/editors/vscode/README.md).
 
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
 `agent-memos/config.yaml` against the [config schema](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#schema).
@@ -904,6 +901,19 @@ The archive holds `memo` (`memo.exe` on Windows).
    `"C:\\Users\\u\\AppData\\Local\\Programs\\memo\\memo.exe"`.
 4. Restart Claude Desktop, and ask it in a new chat to set memo up with you.
    memo's server instructions take it to [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
+-- install-linux-and-cli-agents-on-any-os/pragmas --
+filter=doc=install/linux-and-cli-agents-on-any-os
+-- install-linux-and-cli-agents-on-any-os/instructions --
+The release archives for Linux are `linux_amd64` and `linux_arm64`, the
+others are as in [By hand](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#by-hand). Unpack `memo` to a directory on `PATH`
+(`~/.local/bin` is an example; it has to exist and be on `PATH`):
+
+```console
+$ tar -xzf agent-memos_0.3.5_linux_amd64.tar.gz -C ~/.local/bin memo
+```
+
+On macOS, clear the quarantine flag as in [By hand](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#by-hand). Then set memo
+up with the agent through [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
 -- install-nix/pragmas --
 filter=doc=install/nix
 -- install-nix/instructions --
@@ -2258,19 +2268,27 @@ filter=doc=stores/embedusage
 The store `memo/usage` tells an agent how to use `memo`: how to read answers,
 make lookups and choose values. It imports `memo/agent`, `memo/facets` and
 `memo/session`, so a config that names it names [`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent),
-[`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets) and [`embed:session`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsession) too. Its memos load for `topic=memo`, and the
-ones below but `mcp-editing` also for `session.phase=start`:
+[`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets) and [`embed:session`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsession) too. It
+documents `topic=memo`, `topic=memos` and `activity=self-diagnostic`. Its memos:
 
-- `phase-compaction`: to look up `session.phase=start session.phase=long`
-  after a compaction.
-- `facets`: that memo:list:NAME says what a facet and its values stand for,
-  and to look up the memos for the values that fit the work, one facet or
-  several at a time.
-- `reading`: how to read an answer (scope lines, report lines and listings) and
-  how to look up the documentation of `memo` in [`embed:docs`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embeddocs).
-- `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
-- `mcp-editing`: for `transport=mcp`, how to edit stores with the
-  [MCP tools](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md). The tools' descriptions say how to run a lookup.
+- `phase-compaction`: for `session.phase=start`, to look up
+  `session.phase=start session.phase=long` after a compaction.
+- `facets`: for `topic=memo` and `session.phase=start`, that memo:list:NAME
+  says what a facet and its values stand for, and to look up the memos for the
+  values that fit the work, one facet or several at a time.
+- `reading`: for `topic=memo` and `session.phase=start`, how to read an answer
+  (scope lines, report lines and listings).
+- `reading-order`: for `topic=memo`, how the blocks of an answer are ordered.
+- `docs-pointer`: for `topic=memo`, how to look up the documentation of `memo`
+  in [`embed:docs`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embeddocs).
+- `cli`: for `transport=cli` with `topic=memo` or `session.phase=start`, how to
+  run a lookup as a `memo` command.
+- `mcp-editing`: for `transport=mcp` with `topic=memo` or `topic=memos`, how to
+  edit stores with the [MCP tools](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md). The tools' descriptions say how to
+  run a lookup.
+- `self-diagnostic`, `self-diagnostic-cli` and `self-diagnostic-mcp`: for
+  `activity=self-diagnostic topic=memo`, what a working setup looks like, and
+  how to check it over `transport=cli` or `transport=mcp`.
 
 ```console
 $ memo get -- 'topic=memo'
@@ -2285,10 +2303,19 @@ imports `memo/facets`, and `memo/agent` since one of its memos depends on
 and [`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent) too. Its memos load for
 `topic=memos`:
 
-- `writing`: rules for writing a memo, for `activity=authoring` or
+- `writing-filters`, `writing-filter-facets`, `writing-term-fit`,
+  `writing-no-value-lists`, `writing-general`, `writing-no-references`,
+  `writing-atomic`, `writing-terse`, `writing-prose`, `writing-documented`,
+  `writing-disable`, `writing-checks`, `writing-store-order` and
+  `writing-filter-reach`: rules for writing a memo, for `activity=authoring` or
+  `activity=auditing`. `writing-store-order` loads only for
+  `activity=authoring`, and `writing-prose` loads for `activity=authoring` only
+  when `model.vendor=anthropic`.
+- `changing`, `changing-amend` and `changing-unasked`: how to change existing
+  instructions, for `activity=authoring`; `changing-amend` also for
   `activity=auditing`.
-- `changing`: how to change existing instructions, for `activity=authoring`.
-- `cleanup`: a procedure to clean up stale memos, for `activity=auditing`.
+- `cleanup-fresh` and `cleanup`: a procedure to clean up stale memos, for
+  `activity=auditing`.
 
 ```console
 $ memo get -- 'topic=memos activity=authoring'
@@ -2517,8 +2544,11 @@ filter=doc=why/per-model-and-agent
 Models have habits, and the fix for one model's habit is noise to another.
 `memo` injects the agent, the model and its version on every lookup, so a memo
 with the filter `model.name=opus model.version>=5` loads for Opus 5 and later
-only. A memo can also target a transport, or agents with a shell
-(`capability.shell=true`).
+only. `memo` learns the model from a `--model` option on the command line of
+the agent, or for Codex from each MCP call. Without either, or with an alias
+such as `--model opus` that has no version, a memo for one model doesn't load
+([`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent)). A memo can also target a transport,
+or agents with a shell (`capability.shell=true`).
 -- why-knowledge-and-processes/pragmas --
 filter=doc=why/knowledge-and-processes
 -- why-knowledge-and-processes/instructions --
@@ -2728,6 +2758,7 @@ $ memo list -- activity
 OK
 
 activity # The kind of work being done
+activity=self-diagnostic # Checking that the agent's setup works as its config says
 activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
 activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code
