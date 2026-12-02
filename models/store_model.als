@@ -87,9 +87,8 @@ assert deducedAliasExamples {
 }
 check deducedAliasExamples for 2 but 9 seq, 5 int
 
-// Name no longer keeps a deduced alias from being empty: `.memo` and
-// `a/` are names. Before 2, an `import` line of such a name had no
-// alias.
+// Name doesn't keep a deduced alias from being empty: `.memo` and `a/`
+// are names, and 2 makes an `import` line of such a name broken.
 run emptyDeducedAlias {
   some n: SNameText | no deducedAlias[n.t]
 } for 2 but 4 seq, 5 int

@@ -11,10 +11,10 @@
  * equality is the one the other models assume: an equivalence.
  *
  * A value here is its parts, not its bytes. A `version` value is its
- * release and pre-release, split into components and runs as `version`
- * 1 to 3 split them; the build metadata is left out, since 1 ignores
- * it. A digit run is the integer it denotes, so leading zeros are
- * already ignored. A non-digit run is a sequence of byte codes. A
+ * release and pre-release, split into components, integers and texts as
+ * `version` 1 to 3 split them; the build metadata is left out, since 1
+ * ignores it. An integer is the number it denotes, so leading zeros are
+ * already ignored. A text is a sequence of byte codes. A
  * `number` value is its sign, integer part and fraction digits.
  */
 // HIDE: Run DRun TRun Comp Pre Zero
@@ -117,7 +117,8 @@ pred compLess[c, d: Comp] {
      and (all j: c.runs.inds | j < i implies runEqual[c.runs[j], d.runs[j]]))
   or (#c.runs < #d.runs and (all j: c.runs.inds | runEqual[c.runs[j], d.runs[j]]))
 }
-// 3: "When every pair of runs is equal", with as many runs.
+// 3 and "equal when neither sorts before the other": as many integers
+// and texts, each equal to the one at the same place.
 pred compEqual[c, d: Comp] {
   #c.runs = #d.runs and (all j: c.runs.inds | runEqual[c.runs[j], d.runs[j]])
 }

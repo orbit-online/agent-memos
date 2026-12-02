@@ -95,8 +95,8 @@ pred overlaps[f: Filter, n: Notif] {
     else (some x: Value | satAll[f.on[nm], x])
 }
 
-// A shortcut for Overlaps that the spec doesn't state: drop
-// every constraint on an attribute name the notification lacks, check
+// A shortcut for Overlaps that the spec doesn't state: drop every
+// constraint on an attribute name the notification lacks, check
 // the rest covers it.
 pred shortcut[f: Filter, n: Notif] {
   all nm: f.cs.name & names[n] | some x: n.a[nm] | satAll[f.on[nm], x]
@@ -169,8 +169,7 @@ assert monotonicity {
 }
 check monotonicity for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
-// Store model Merging stores 4, which replaced the caveat in
-// Query requirements 7: "the explicit attributes with that attribute
+// Store model Merging stores 4: "the explicit attributes with that attribute
 // name replace the injected attributes of the last claimant". That
 // removes an attribute as well as adding one, so monotonicity doesn't
 // cover it. An instance: replacing an injected attribute stops a filter

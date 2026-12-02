@@ -56,8 +56,8 @@ fact lines {
   }
 }
 
-// Listings 4: "Documentation that starts with `[` is printed with a `\`
-// before it."
+// Listings 4: "Documentation that starts with `[` or `\` is printed with
+// a `\` before it." This models only the `[` case.
 fun printedDef[l: Line]: seq Ch {
   l.def[0] = LBr implies one_[Bs].append[l.def] else l.def
 }

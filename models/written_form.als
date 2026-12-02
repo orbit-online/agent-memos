@@ -120,8 +120,9 @@ assert readingIsUnique {
 }
 check readingIsUnique for 4 but 4 seq
 
-// A line that isn't a glob can be copied into a lookup or a call. A
-// listed value that isn't a glob is a written value, and
+// Reading instruction 10: a line not marked `matching=glob`, "without
+// its comment, can be copied unchanged into a lookup", and so into a
+// call. A listed value that isn't a glob is a written value, and
 // reading it gives back the value listed, whatever its first byte.
 assert verbatimIntoCall {
   all t: Text, r: Read | listed[t, r] and nonGlob[r] implies (writtenValue[t] and reads[t, r])
