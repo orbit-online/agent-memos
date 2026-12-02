@@ -27,5 +27,11 @@ Inputs:
 The step fails when `memo check` finds a problem, or, with `lint`,
 when `memo lint` finds a likely mistake.
 
+`memo check` runs the injector programs of the stores it checks. On a
+pull request, the action runs code from that pull request on the
+runner. Give the job no secrets and a read-only token
+(`permissions: contents: read`), and don't run it on
+`pull_request_target`.
+
 This repository is private: another repository can use the action only
 when Settings, Actions, General, Access allows it.
