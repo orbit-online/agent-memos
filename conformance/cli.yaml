@@ -466,7 +466,7 @@
       store: [a.memo]
   args: [check]
   stdout: |
-    error: config: home/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors:\n  line 1: field store not found in type transport.Config
+    error: config: home/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors: line 1: field store not found in type transport.Config
   exit: 1
 
 - name: check reports as GitHub annotations

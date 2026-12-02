@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 
@@ -116,7 +117,8 @@ func LoadConfig(file string) (Setup, error) {
 	dec := yaml.NewDecoder(strings.NewReader(string(src)))
 	dec.KnownFields(true)
 	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
-		return Setup{}, fmt.Errorf("Malformed config: %w", err)
+		// A yaml error lists one problem per indented line; a detail is one line.
+		return Setup{}, fmt.Errorf("Malformed config: %s", regexp.MustCompile(`\n\s*`).ReplaceAllString(err.Error(), " "))
 	}
 	home, _ := os.UserHomeDir()
 	var out Setup
