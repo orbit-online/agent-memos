@@ -126,10 +126,7 @@ func Hash(src []byte) string {
 // binary.
 func source(path string) ([]byte, error) {
 	if name, ok := strings.CutPrefix(path, Embed); ok {
-		if src, ok := agentmemos.Store(name); ok {
-			return src, nil
-		}
-		return nil, errors.New("memo ships no store " + name)
+		return agentmemos.Store(name)
 	}
 	return os.ReadFile(path)
 }

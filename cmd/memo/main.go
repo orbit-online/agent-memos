@@ -110,8 +110,8 @@ func main() {
 	if opts["dump"] == true {
 		arg := opts["STORE"].(string)
 		name, ok := strings.CutPrefix(arg, transport.Embed)
-		src, found := agentmemos.Store(name)
-		if !ok || !found {
+		src, err := agentmemos.Store(name)
+		if !ok || err != nil {
 			fmt.Fprintln(os.Stderr, "memo ships no store "+arg)
 			os.Exit(exUsage)
 		}

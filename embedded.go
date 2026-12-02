@@ -2,7 +2,10 @@
 // spec, and the stores in stores/.
 package agentmemos
 
-import "embed"
+import (
+	"embed"
+	"errors"
+)
 
 //go:generate go run ./internal/docgen
 
@@ -11,11 +14,14 @@ var files embed.FS
 
 // Store returns the source of the embedded store name, as a config names
 // it after `embed:`: base is spec/base.memo, any other name stores/NAME.memo.
-func Store(name string) ([]byte, bool) {
+// The error, when memo ships no such store, says so and names it.
+func Store(name string) ([]byte, error) {
 	path := "stores/" + name + ".memo"
 	if name == "base" {
 		path = "spec/base.memo"
 	}
-	src, err := files.ReadFile(path)
-	return src, err == nil
+	if src, err := files.ReadFile(path); err == nil {
+		return src, nil
+	}
+	return nil, errors.New("memo ships no store " + name)
 }

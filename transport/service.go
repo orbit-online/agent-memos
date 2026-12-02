@@ -117,12 +117,11 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 		src, ok := overlay[path]
 		var err error
 		if name, embedded := strings.CutPrefix(path, Embed); embedded && !ok {
-			if src, ok = agentmemos.Store(name); !ok {
-				problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: "memo ships no store " + name})
+			if src, err = agentmemos.Store(name); err != nil {
+				problems = append(problems, store.Problem{Name: PRead, Store: path, Msg: err.Error()})
 				continue
 			}
-		}
-		if !ok {
+		} else if !ok {
 			src, err = readPortable(path)
 		}
 		if err != nil {

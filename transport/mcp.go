@@ -193,8 +193,8 @@ func NewMCP(svc Service) *mcp.Server {
 		Description: "Gives an embedded store as memo ships it, as memo dump prints it: to read it whole, or to save a copy the user lists in the config in its place, which edits can then change.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in dumpInput) (*mcp.CallToolResult, any, error) {
 		name := strings.TrimPrefix(in.Store, Embed)
-		src, ok := agentmemos.Store(name)
-		if !ok {
+		src, err := agentmemos.Store(name)
+		if err != nil {
 			return nil, nil, errors.New("memo ships no store " + Embed + name)
 		}
 		return text(src), nil, nil

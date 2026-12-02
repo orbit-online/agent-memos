@@ -104,8 +104,8 @@ func TestDump(t *testing.T) {
 	bin := build(t)
 	for _, name := range []string{"base", "agent", "session", "facets", "usage", "memos", "conventions", "docs", "setup"} {
 		out, err := exec.Command(bin, "dump", "embed:"+name).Output()
-		want, ok := agentmemos.Store(name)
-		if err != nil || !ok || string(out) != string(want) {
+		want, werr := agentmemos.Store(name)
+		if err != nil || werr != nil || string(out) != string(want) {
 			t.Errorf("dump embed:%s: %v, %d bytes, want %d", name, err, len(out), len(want))
 		}
 	}
