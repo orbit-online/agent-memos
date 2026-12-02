@@ -1,4 +1,4 @@
-testdata/rapid/
+**/testdata/rapid/
 result
 /mkdocs.yml
 /site/
