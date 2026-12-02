@@ -56,6 +56,22 @@ The archive holds `memo` (`memo.exe` on Windows).
 4. Restart Claude Desktop, and ask it in a new chat to set memo up with you.
    memo's server instructions take it to [Setting up memo](setup.md).
 
+## Linux, and CLI agents on any OS
+
+The archives of a [release](https://github.com/orbit-online/agent-memos/releases)
+are named `agent-memos_VERSION_OS_ARCH.tar.gz` (`.zip` on Windows), such as
+`agent-memos_0.3.5_linux_amd64.tar.gz`: `linux_amd64` and `linux_arm64` for
+Linux, `darwin_arm64` and `darwin_amd64` for macOS, `windows_amd64` and
+`windows_arm64` for Windows. A CLI agent, such as Claude Code or Codex, runs
+`memo` by name, so unpack it to a directory on `PATH`:
+
+```console
+$ tar -xzf agent-memos_0.3.5_linux_amd64.tar.gz -C ~/.local/bin memo
+```
+
+On macOS, clear the quarantine flag as in [By hand](#by-hand). Then set memo
+up with the agent through [Setting up memo](setup.md).
+
 ## Nix
 
 The flake of the repository has `memo` as its default package. Add it to your
