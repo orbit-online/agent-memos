@@ -20,17 +20,8 @@ func TestMCP(t *testing.T) {
 	if err := os.WriteFile(path, []byte(store), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	cs := mcpSession(t, New(Setup{Stores: []string{path}}))
 	ctx := context.Background()
-	st, ct := mcp.NewInMemoryTransports()
-	server := NewMCP(New(Setup{Stores: []string{path}}))
-	if _, err := server.Connect(ctx, st, nil); err != nil {
-		t.Fatal(err)
-	}
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cs.Close()
 	if got := cs.InitializeResult().Instructions; !strings.Contains(got, "session.phase=start") {
 		t.Errorf("instructions %q, want them to start on session.phase=start", got)
 	}
@@ -56,16 +47,8 @@ func TestMCP(t *testing.T) {
 
 // The list tool's name is an attribute name; any other is a tool error.
 func TestMCPListName(t *testing.T) {
+	cs := mcpSession(t, New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}}))
 	ctx := context.Background()
-	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}})).Connect(ctx, st, nil); err != nil {
-		t.Fatal(err)
-	}
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cs.Close()
 	for _, name := range []string{"a=b", "n x", "a*", "`a`"} {
 		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"name": name}})
 		if err != nil {
@@ -81,16 +64,8 @@ func TestMCPListName(t *testing.T) {
 // version 2026-07-28 on, the call's _meta.
 func TestMCPInjectorEnvironment(t *testing.T) {
 	path := injectorStore(t)
+	cs := mcpSession(t, New(Setup{Stores: []string{path}}))
 	ctx := context.Background()
-	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New(Setup{Stores: []string{path}})).Connect(ctx, st, nil); err != nil {
-		t.Fatal(err)
-	}
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cs.Close()
 	for _, c := range []struct {
 		meta mcp.Meta
 		want []string
@@ -150,16 +125,8 @@ func TestMCPInjectorClientInfo(t *testing.T) {
 // dump gives an embedded store as memo ships it; any other name is a tool
 // error.
 func TestMCPDump(t *testing.T) {
+	cs := mcpSession(t, New(Setup{}))
 	ctx := context.Background()
-	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New(Setup{})).Connect(ctx, st, nil); err != nil {
-		t.Fatal(err)
-	}
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cs.Close()
 	want, _ := agentmemos.Store("base")
 	for _, c := range []struct {
 		store string
@@ -189,16 +156,8 @@ func TestMCPCheckLint(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	cs := mcpSession(t, New(Setup{Stores: []string{a, b}}))
 	ctx := context.Background()
-	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New(Setup{Stores: []string{a, b}})).Connect(ctx, st, nil); err != nil {
-		t.Fatal(err)
-	}
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cs.Close()
 	call := func(tool string, args map[string]any) map[string]any {
 		t.Helper()
 		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: args})
