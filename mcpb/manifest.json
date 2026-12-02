@@ -23,11 +23,15 @@
   "tools": [
     { "name": "get", "description": "The memos for a notification, as the lookup memo:get:N" },
     { "name": "list", "description": "Attribute names, or the values of one, as memo:list[:N]" },
+    { "name": "check", "description": "Reports the problems of the stores and their injectors, as memo check does" },
+    { "name": "lint", "description": "Reports the likely mistakes in the stores, as memo lint does" },
+    { "name": "injected", "description": "The attributes memo adds to every call, as memo show injected prints them" },
+    { "name": "dump", "description": "An embedded store as memo ships it, as memo dump prints it" },
     { "name": "show", "description": "A store or a memo, in the form the edits take" },
     { "name": "write_memo", "description": "Creates or replaces a memo of a store" },
     { "name": "delete_memo", "description": "Removes a memo from a store" },
     { "name": "set_store", "description": "Sets sections of a store" },
-    { "name": "create_store", "description": "Creates a new store file next to the config" }
+    { "name": "create_store", "description": "Creates a new store file next to the config or in the directory given" }
   ],
   "compatibility": { "platforms": ["darwin", "win32"] }
 }
