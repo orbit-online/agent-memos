@@ -58,12 +58,9 @@ The archive holds `memo` (`memo.exe` on Windows).
 
 ## Linux, and CLI agents on any OS
 
-The archives of a [release](https://github.com/orbit-online/agent-memos/releases)
-are named `agent-memos_VERSION_OS_ARCH.tar.gz` (`.zip` on Windows), such as
-`agent-memos_0.3.5_linux_amd64.tar.gz`: `linux_amd64` and `linux_arm64` for
-Linux, `darwin_arm64` and `darwin_amd64` for macOS, `windows_amd64` and
-`windows_arm64` for Windows. A CLI agent, such as Claude Code or Codex, runs
-`memo` by name, so unpack it to a directory on `PATH`:
+The release archives for Linux are `linux_amd64` and `linux_arm64`, the
+others are as in [By hand](#by-hand). Unpack `memo` to a directory on `PATH`
+(`~/.local/bin` is an example; it has to exist and be on `PATH`):
 
 ```console
 $ tar -xzf agent-memos_0.3.5_linux_amd64.tar.gz -C ~/.local/bin memo
