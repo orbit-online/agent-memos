@@ -75,7 +75,10 @@ that combination.
 Models have habits, and the fix for one model's habit is noise to another.
 `memo` injects the agent, the model and its version on every lookup, so a memo
 with the filter `model.name=opus model.version>=5` loads for Opus 5 and later
-only. A memo can also target a transport, or agents with a shell
+only. `memo` learns the model from a `--model` option on the command line of
+the agent, or for Codex from each MCP call, so a memo for one model doesn't
+load for an agent started without `--model` ([`embed:agent`](stores.md#embedagent)).
+A memo can also target a transport, or agents with a shell
 (`capability.shell=true`).
 
 ## Knowledge and processes
