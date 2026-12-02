@@ -10,9 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"go.yaml.in/yaml/v3"
-
 	agentmemos "github.com/orbit-online/agent-memos"
+	"github.com/orbit-online/agent-memos/internal/fixture"
 )
 
 type cliCase struct {
@@ -38,15 +37,7 @@ func build(t *testing.T) string {
 
 func TestCLI(t *testing.T) {
 	bin := build(t)
-	src, err := os.ReadFile("../../conformance/cli.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var cases []cliCase
-	if err := yaml.Unmarshal(src, &cases); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range cases {
+	for _, c := range fixture.Load[cliCase](t, "../../conformance/cli.yaml") {
 		t.Run(c.Name, func(t *testing.T) {
 			if c.Unix && runtime.GOOS == "windows" {
 				t.Skip("unix only")

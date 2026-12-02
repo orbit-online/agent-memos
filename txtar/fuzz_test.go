@@ -2,11 +2,9 @@ package txtar
 
 import (
 	"encoding/base64"
-	"os"
 	"testing"
 
-	"go.yaml.in/yaml/v3"
-
+	"github.com/orbit-online/agent-memos/internal/fixture"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 )
@@ -14,15 +12,7 @@ import (
 // Go native fuzzing, seeded from conformance/txtar.yaml: decoding never
 // panics, is a fixpoint, and locates every problem inside the file.
 func FuzzDecode(f *testing.F) {
-	src, err := os.ReadFile("../conformance/txtar.yaml")
-	if err != nil {
-		f.Fatal(err)
-	}
-	var cases []txtarCase
-	if err := yaml.Unmarshal(src, &cases); err != nil {
-		f.Fatal(err)
-	}
-	for _, c := range cases {
+	for _, c := range fixture.Load[txtarCase](f, "../conformance/txtar.yaml") {
 		file := []byte(c.Store)
 		if c.Base64 != "" {
 			file, _ = base64.StdEncoding.DecodeString(c.Base64)

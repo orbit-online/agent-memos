@@ -3,6 +3,8 @@ package ql
 import (
 	"bytes"
 	"testing"
+
+	"github.com/orbit-online/agent-memos/internal/fixture"
 )
 
 // Go native fuzzing, seeded from conformance/query-language.yaml.
@@ -10,7 +12,7 @@ import (
 
 func seedQL(f *testing.F, pick func(qlCase) *string) {
 	f.Helper()
-	for _, c := range loadCases[qlCase](f, "../conformance/query-language.yaml") {
+	for _, c := range fixture.Load[qlCase](f, "../conformance/query-language.yaml") {
 		if s := pick(c); s != nil {
 			f.Add([]byte(*s))
 		}

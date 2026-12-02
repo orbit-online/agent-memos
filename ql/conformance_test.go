@@ -2,12 +2,11 @@ package ql
 
 import (
 	"fmt"
-	"os"
 	"runtime"
 	"slices"
 	"testing"
 
-	"go.yaml.in/yaml/v3"
+	"github.com/orbit-online/agent-memos/internal/fixture"
 )
 
 type qlCase struct {
@@ -32,19 +31,6 @@ type qlCase struct {
 	Windows      bool
 	Lookups      []string
 	Skip         string
-}
-
-func loadCases[T any](t testing.TB, path string) []T {
-	t.Helper()
-	src, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var cs []T
-	if err := yaml.Unmarshal(src, &cs); err != nil {
-		t.Fatal(err)
-	}
-	return cs
 }
 
 func (c qlCase) env() Env {
@@ -88,7 +74,7 @@ func (c qlCase) call() Call {
 }
 
 func TestConformance(t *testing.T) {
-	for _, c := range loadCases[qlCase](t, "../conformance/query-language.yaml") {
+	for _, c := range fixture.Load[qlCase](t, "../conformance/query-language.yaml") {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {
 			if c.Skip != "" {
 				t.Skip(c.Skip)

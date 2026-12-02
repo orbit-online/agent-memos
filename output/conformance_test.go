@@ -2,13 +2,11 @@ package output
 
 import (
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"testing"
 
-	"go.yaml.in/yaml/v3"
-
+	"github.com/orbit-online/agent-memos/internal/fixture"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/txtar"
@@ -68,21 +66,8 @@ func answerLookup(set *store.Set, env ql.Env, lookup string, injected, unscoped 
 	panic("unknown lookup " + lookup)
 }
 
-func loadOutCases(t testing.TB) []outCase {
-	t.Helper()
-	src, err := os.ReadFile("../conformance/output.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var cases []outCase
-	if err := yaml.Unmarshal(src, &cases); err != nil {
-		t.Fatal(err)
-	}
-	return cases
-}
-
 func TestConformance(t *testing.T) {
-	cases := loadOutCases(t)
+	cases := fixture.Load[outCase](t, "../conformance/output.yaml")
 	env := ql.NewEnv(ql.DefaultTypes, "/home/u")
 	for _, c := range cases {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {

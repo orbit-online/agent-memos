@@ -1,32 +1,18 @@
 package output
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/orbit-online/agent-memos/internal/fixture"
 	"github.com/orbit-online/agent-memos/ql"
 )
 
 // Differential tests against models/output.als and models/order.als:
 // instances the models generated (models/instances/export) with the
 // models' answers.
-
-func readInstances[T any](t *testing.T, name string) []T {
-	t.Helper()
-	src, err := os.ReadFile("../conformance/alloy/" + name + ".json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out []T
-	if err := json.Unmarshal(src, &out); err != nil {
-		t.Fatal(err)
-	}
-	return out
-}
 
 type alloyConstraint struct {
 	Name, Op, Shape string
@@ -45,7 +31,7 @@ func TestAlloyNarrower(t *testing.T) {
 		Narrower [][2]int
 	}
 	pairs := 0
-	for i, in := range readInstances[instance](t, "output") {
+	for i, in := range fixture.Load[instance](t, "../conformance/alloy/output.json") {
 		item := func(p string) ql.Item {
 			id := strings.ReplaceAll(p, "$", "")
 			if slices.Contains(in.Globs, p) {
@@ -94,7 +80,7 @@ func TestAlloyOrder(t *testing.T) {
 		Final   []string
 	}
 	slug := func(id string) string { return strings.ReplaceAll(id, "$", "") }
-	all := readInstances[instance](t, "order")
+	all := fixture.Load[instance](t, "../conformance/alloy/order.json")
 	for i, in := range all {
 		var call []string
 		for _, s := range in.Scopes {

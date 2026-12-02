@@ -1,11 +1,11 @@
 package ql
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"slices"
 	"testing"
+
+	"github.com/orbit-online/agent-memos/internal/fixture"
 )
 
 // Differential tests against models/query_language.als: instances the
@@ -38,14 +38,7 @@ type alloyInstance struct {
 }
 
 func TestAlloyInstances(t *testing.T) {
-	src, err := os.ReadFile("../conformance/alloy/query-language.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var instances []alloyInstance
-	if err := json.Unmarshal(src, &instances); err != nil {
-		t.Fatal(err)
-	}
+	instances := fixture.Load[alloyInstance](t, "../conformance/alloy/query-language.json")
 	ops := map[string]Op{"Eq": Eq, "Ne": Ne, "Lt": Lt, "Le": Le, "Gt": Gt, "Ge": Ge}
 	compared := 0
 	for i, in := range instances {

@@ -2,13 +2,11 @@ package store_test
 
 import (
 	"fmt"
-	"os"
 	"runtime"
 	"slices"
 	"testing"
 
-	"go.yaml.in/yaml/v3"
-
+	"github.com/orbit-online/agent-memos/internal/fixture"
 	"github.com/orbit-online/agent-memos/ql"
 	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/txtar"
@@ -27,15 +25,7 @@ type setCase struct {
 }
 
 func TestConformance(t *testing.T) {
-	src, err := os.ReadFile("../conformance/store-model.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var cases []setCase
-	if err := yaml.Unmarshal(src, &cases); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range cases {
+	for _, c := range fixture.Load[setCase](t, "../conformance/store-model.yaml") {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {
 			if c.Skip != "" {
 				t.Skip(c.Skip)

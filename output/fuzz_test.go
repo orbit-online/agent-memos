@@ -3,6 +3,8 @@ package output
 import (
 	"strings"
 	"testing"
+
+	"github.com/orbit-online/agent-memos/internal/fixture"
 )
 
 // Go native fuzzing over a store and a lookup, seeded from
@@ -10,7 +12,7 @@ import (
 // feed, and starts with its report lines or OK. A listing line has no
 // empty comment and no continuation line follows it (Listings 4).
 func FuzzAnswer(f *testing.F) {
-	for _, c := range loadOutCases(f) {
+	for _, c := range fixture.Load[outCase](f, "../conformance/output.yaml") {
 		f.Add(strings.Join(c.Stores, "\x00"), c.Lookup)
 	}
 	f.Fuzz(func(t *testing.T, stores, lookup string) {
