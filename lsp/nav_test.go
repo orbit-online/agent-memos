@@ -158,6 +158,24 @@ func TestReferences(t *testing.T) {
 	}
 }
 
+// A pragma line without a key refers to nothing, and the filters after
+// it are still found.
+func TestReferencesPastLineWithoutKey(t *testing.T) {
+	u := uri.File("/doc.memo")
+	s := newServer(u, "-- store/properties --\nversion=1.0\nname=doc\n-- a/pragmas --\n=\nfilter=a=a\nfilter=a=a\n-- a/instructions --\na")
+	res, err := s.References(context.Background(), &protocol.ReferenceParams{TextDocumentPositionParams: tdp(u, 5, 7)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, l := range res {
+		got = append(got, fmt.Sprintf("%d:%d-%d:%d", l.Range.Start.Line, l.Range.Start.Character, l.Range.End.Line, l.Range.End.Character))
+	}
+	if want := "5:7-5:8 6:7-6:8"; strings.Join(got, " ") != want {
+		t.Errorf("references %q, want %q", got, want)
+	}
+}
+
 // Hover shows the merged documentation (spec/memo.md, Merging stores 5):
 // doc.memo, the last claimant, documents topic=go but not topic itself,
 // so topic keeps team.memo's documentation. Line 8 redocuments topic=go,

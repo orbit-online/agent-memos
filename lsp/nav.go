@@ -260,7 +260,7 @@ func (s *Server) References(_ context.Context, p *protocol.ReferenceParams) ([]p
 		text := string(an.Sources[st])
 		m := s.positions(text)
 		for n, l := range scan(text) {
-			if l.kind != kKV || l.section != "pragmas" || l.node.Kind != txtar.KKV || l.node.Kid(txtar.KKey).Text != "filter" {
+			if l.kind != kKV || l.section != "pragmas" || l.node.Kind != txtar.KKV || nodeText(l.node.Kid(txtar.KKey)) != "filter" {
 				continue
 			}
 			val := l.node.Kid(txtar.KValue)
