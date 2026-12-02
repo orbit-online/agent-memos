@@ -1,5 +1,5 @@
 /*
- * spec/memo.md Types, `path`; Notifications 3.
+ * spec/memo.md Types, `path`.
  *
  * A path is a root (`/` or `~`) and a sequence of elements. On Windows
  * a drive is a root too, which the model leaves out: it behaves as `/`
@@ -52,8 +52,9 @@ assert formsAgree {
 check formsAgree for 3 but 5 seq
 
 // `/**` and `/home/**` match every path under the home directory, given
-// as `~/...` or as `/home/u/...`. Without the expansion both would miss
-// a notification rewritten to `~`.
+// as `~/...` or as `/home/u/...`. Without replacing the leading `~`
+// with the home directory (`path`), both would miss a notification
+// given as `~/...`.
 assert globAboveHomeSeesHome {
   all g: Pattern, p: Path |
     (some g.starStar and no g.neg and g.proot = Slash
@@ -72,11 +73,10 @@ assert starStarMatchesItself {
 check starStarMatchesItself for 3 but 5 seq
 
 // `path`: with the problem `home`, "a filter with a `path` value
-// starting with `~` covers and overlaps no notification. A notification
-// attribute with such a value is malformed", so it is omitted
-// (Notifications 3) and no constraint on `path` holds (Covers 4). What is satisfied then
-// is a subset of what is satisfied with the home directory known, `!=`
-// included.
+// starting with `~` covers and overlaps no notification, and a
+// single-valued notification with such an attribute satisfies no
+// constraint on its attribute name". What is satisfied then is a subset
+// of what is satisfied with the home directory known, `!=` included.
 pred satisfiedBroken[g: Pattern, p: Path] {
   g.proot = Slash and p.root = Slash and satisfied[g, p]
 }
@@ -85,7 +85,7 @@ assert brokenHomeOnlyRemoves {
 }
 check brokenHomeOnlyRemoves for 3 but 5 seq
 
-// The instance the old rewrite got wrong: `/**` against `~/src`.
+// `/**` against `~/src`: with the `~` replaced, the glob matches.
 run starStarSeesTilde {
   some g: Pattern, p: Path |
     some g.starStar and no g.neg and g.proot = Slash and no g.pels

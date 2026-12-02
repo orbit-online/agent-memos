@@ -6,7 +6,7 @@ module lines
 
 // encodings/txtar.md Layout 1: "A marker line starts with `-- `, ends
 // with ` --`, and has text between the two. That text, with leading
-// and trailing white space ... removed, is the entry's name. If nothing
+// and trailing white space ... removed, is the name of the entry. If nothing
 // remains, the line is not a marker line." `sp` is space (0x20),
 // `white` every class of White_Space bytes, `sp` included.
 pred marker[s: seq univ, dash, sp: univ, white: set univ] {

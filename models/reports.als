@@ -25,8 +25,8 @@ pred printed[src, out: seq Ch] {
 }
 
 // Reports 3: "The answer to a call has a report line, `BROKEN: PROBLEM:
-// DETAIL`, for every problem ... present in the call". Reports 4 prints
-// identical lines as they are, without merging them.
+// DETAIL`, for every problem ... present in the call". Reports 3 gives
+// every problem its own line, so identical lines stay apart.
 // Problems here share their name and differ by detail; each keeps its
 // own line, even when two details print alike.
 sig Problem { detail: one Detail }

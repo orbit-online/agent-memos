@@ -85,7 +85,8 @@ assert promise {
 check promise for 3 but exactly 3 St
 
 // A store gives `state` twice with different values, and the memo is
-// printed: the instance the old rule got wrong is reachable.
+// printed: the case of an earlier `state` with a value other than the
+// last one is reachable.
 run stateTwiceDiffers {
   some m: givenPrinted | some m.stateEarlier and m.stateEarlier != m.state
 } for 3 but exactly 3 St

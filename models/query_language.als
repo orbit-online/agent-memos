@@ -96,8 +96,8 @@ pred overlaps[f: Filter, n: Notif] {
 }
 
 // A shortcut for Overlaps that the spec doesn't state: drop every
-// constraint on an attribute name the notification lacks, check
-// the rest covers it.
+// constraint on an attribute name the notification lacks, check the
+// rest covers it. Modelled to show where it fails (shortcutWrong).
 pred shortcut[f: Filter, n: Notif] {
   all nm: f.cs.name & names[n] | some x: n.a[nm] | satAll[f.on[nm], x]
 }
@@ -169,11 +169,11 @@ assert monotonicity {
 }
 check monotonicity for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
-// Store model Merging stores 4: "the explicit attributes with that attribute
-// name replace the injected attributes of the last claimant". That
-// removes an attribute as well as adding one, so monotonicity doesn't
-// cover it. An instance: replacing an injected attribute stops a filter
-// from covering.
+// Store model Merging stores 4: "the explicit attributes with that
+// attribute name replace the injected attributes of the last claimant".
+// That removes an attribute as well as adding one, so monotonicity
+// doesn't cover it. An instance: replacing an injected attribute stops
+// a filter from covering.
 pred replacementBreaksMonotonicity {
   some f: Filter, n1, n2: Notif, nm: Name |
     n2.a = n1.a - (nm -> Value) + (nm -> (n2.a[nm])) and some n2.a[nm]

@@ -12,10 +12,10 @@
  * The candidate orders are atoms: each command fixes exactly N! of
  * them over exactly N blocks, all distinct, so they are every
  * permutation. `final` is the order Order 3's procedure prints.
- * `optimum` is the exact order the spec specified before it (fewest
- * scope lines, then closest to pre-order, then earliest by store
- * order), kept to check that the two agree where no order crosses
- * scopes.
+ * `optimum` is a reference order: among the orders Order 1 allows, the
+ * fewest scope lines, then the fewest inversions against pre-order, then
+ * the earliest by store order. optimumWithoutCrossScope checks that
+ * `final` is `optimum` when no order crosses scopes.
  *
  * Symmetry: store order is `util/ordering` over blocks, and the order
  * atoms are themselves kept in lexicographic order, so the solver sees
@@ -124,18 +124,17 @@ pred final[x: Ord] {
     no b: available[x, i] - x.o[i] | chosenOver[x, i, b, x.o[i]]
 }
 
-// The exact order the spec specified before the procedure. "Among the
-// orders 1 allows, the output has as few scope lines as possible."
+// The reference order `optimum`: of the orders Order 1 allows, those
+// with the fewest scope lines,
 fun allowedOrds: set Ord { { x: Ord | allowed[x] } }
 fun fewestLines: set Ord { { x: allowedOrds | x.nlines = min[allowedOrds.nlines] } }
-// "An order is closer to pre-order the fewer pairs of blocks it has in
-// the opposite order to pre-order."
+// then the fewest pairs of blocks in the opposite order to pre-order,
 fun inversions[x: Ord]: Int {
   #{ i, j: x.o.inds | i < j and preBefore[x.o[j].scope, x.o[i].scope] }
 }
 fun closest: set Ord { { x: fewestLines | x.ninv = min[fewestLines.ninv] } }
-// "the output uses the earliest by store order, comparing block by
-// block from the first."
+// then the earliest by store order, comparing block by block from the
+// first.
 pred earlier[x, y: Ord] {
   some i: x.o.inds |
     (all k: x.o.inds | k < i implies x.o[k] = y.o[k]) and bo/lt[x.o[i], y.o[i]]
@@ -192,10 +191,10 @@ check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 // ordered by that tree, the way subsections follow their section. ...
 // (Order 2 and 3.)" Without pragmas, a block comes after every block
 // whose scope is an ancestor of its own in the tree, and a scope's
-// subtree is contiguous. The old promise, after every broader scope,
-// failed for a scope under two scopes that aren't narrower than each
-// other (`activity=coding language=go` under `language=go` and
-// `activity=coding`).
+// subtree is contiguous. A block doesn't always come after every
+// broader scope: a scope under two scopes that aren't narrower than
+// each other (`activity=coding language=go` under `language=go` and
+// `activity=coding`) has only one of them as its parent.
 fun subtree[s: Sc]: set Block { scope.{ t: Sc | s in t.*par } }
 pred followsTree[x: Ord] {
   all a, b: Block | b.scope in a.scope.^par implies pos[x, b] < pos[x, a]
@@ -216,15 +215,15 @@ assert sameScopeKeepsStoreOrder {
 }
 check sameScopeKeepsStoreOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// The procedure's first guarantee: with no order between blocks of
-// different scopes, it prints the exact optimum.
+// With no order between blocks of different scopes, Order 3 prints
+// `optimum`.
 assert optimumWithoutCrossScope {
   (counts and no scopeOrd) implies (all x: Ord | final[x] iff optimum[x])
 }
 check optimumWithoutCrossScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// The second: when the orders between scopes form no cycle among
-// scopes, every scope gets one scope line.
+// When the orders between scopes form no cycle among scopes, every
+// scope gets one scope line.
 assert oneLinePerScope {
   no iden & ^scopeOrd implies (all x: Ord | final[x] implies lines[x] = #Sc)
 }

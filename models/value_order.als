@@ -172,11 +172,11 @@ pred verLess[a, b: Version] {
 pred verEqual[a, b: Version] { not verLess[a, b] and not verLess[b, a] }
 
 // The order is a strict weak order: irreflexive and transitive, with
-// "neither sorts first" transitive too. Its reflexive closure is then a
-// total preorder, and equality an equivalence, which is what Covers
-// and the other models assume. The scope bounds it to three values of
-// up to two components each, three components in all, `0` included,
-// with up to two runs each.
+// "neither sorts before the other" transitive too. Its reflexive
+// closure is then a total preorder, and equality an equivalence, which
+// is what Covers and the other models assume. The scope bounds it to
+// three values of up to two components each, three components in all,
+// `0` included, with up to two runs each.
 assert versionOrderIsTotalPreorder {
   all a, b, c: Version {
     not verLess[a, a]
