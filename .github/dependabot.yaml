@@ -21,6 +21,8 @@ updates:
   schedule:
     interval: weekly
 - package-ecosystem: github-actions
-  directory: /
+  directories:
+  - /
+  - /actions/check
   schedule:
     interval: weekly
