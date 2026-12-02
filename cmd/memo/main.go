@@ -75,7 +75,7 @@ const (
 )
 
 // parser is docopt's default parser, except that a usage error exits
-// exUsage instead of 1, which check and lint use.
+// exUsage instead of 1, which check, lint and show use.
 var parser = &docopt.Parser{HelpHandler: func(err error, usage string) {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, usage)
