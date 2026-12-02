@@ -152,7 +152,7 @@ func (set *Set) runInjector(s *Store, c Caller) []ql.Injected {
 		n, v, ok := strings.Cut(l, "=")
 		names, unscopedLine := unscopedNames(l)
 		switch {
-		case strings.Trim(l, " \t") == "":
+		case Blank(l):
 		case unscopedLine:
 			for _, n := range names {
 				unscoped[n] = true

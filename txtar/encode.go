@@ -186,7 +186,7 @@ func escapeWord(w string) string {
 // entry: "", or no leading or trailing blank line.
 func freeForm(text string) bool {
 	lines := strings.Split(text, "\n")
-	return text == "" || !blank(lines[0]) && !blank(lines[len(lines)-1])
+	return text == "" || !store.Blank(lines[0]) && !store.Blank(lines[len(lines)-1])
 }
 
 // Writable returns why a store has no txtar form, or "" when it has one.

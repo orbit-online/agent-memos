@@ -211,3 +211,20 @@ func (p Problem) Detail() string {
 	}
 	return d + p.Msg
 }
+
+// Blank reports whether l is a blank line (spec/memo.md, Store
+// terminology).
+func Blank(l string) bool { return strings.Trim(l, " \t") == "" }
+
+// TrimBlank drops the leading and trailing blank lines of text. It splits
+// at line feeds alone, so a carriage return stays part of its line.
+func TrimBlank(text string) string {
+	lines := strings.Split(text, "\n")
+	for len(lines) > 0 && Blank(lines[0]) {
+		lines = lines[1:]
+	}
+	for len(lines) > 0 && Blank(lines[len(lines)-1]) {
+		lines = lines[:len(lines)-1]
+	}
+	return strings.Join(lines, "\n")
+}

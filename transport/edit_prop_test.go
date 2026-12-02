@@ -9,6 +9,7 @@ import (
 
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
@@ -149,7 +150,7 @@ func TestEditsKeepLockedAndRest(t *testing.T) {
 				touched = func(n string) bool { s, _, _ := strings.Cut(n, "/"); return s == m.Slug }
 				check = func() {
 					sh, err := svc.Show(path, m.Slug)
-					if err != nil || !slices.Equal(sh.Pragmas, m.Pragmas) || !slices.Equal(sh.Annotations, m.Annotations) || sh.Instructions != trimBlank(m.Instructions) {
+					if err != nil || !slices.Equal(sh.Pragmas, m.Pragmas) || !slices.Equal(sh.Annotations, m.Annotations) || sh.Instructions != store.TrimBlank(m.Instructions) {
 						r.Fatalf("%+v reads back as %+v %v", m, sh, err)
 					}
 					// Placed right next to the memo named.
@@ -269,7 +270,7 @@ func TestEditHostileTextReadsBack(t *testing.T) {
 			r.Fatal(err)
 		}
 		sh, err := svc.Show(path, m.Slug)
-		if err != nil || !slices.Equal(sh.Pragmas, m.Pragmas) || !slices.Equal(sh.Annotations, m.Annotations) || sh.Instructions != trimBlank(m.Instructions) {
+		if err != nil || !slices.Equal(sh.Pragmas, m.Pragmas) || !slices.Equal(sh.Annotations, m.Annotations) || sh.Instructions != store.TrimBlank(m.Instructions) {
 			r.Fatalf("%+v reads back as %+v %v", m, sh, err)
 		}
 		props := []Item{{"version", "1.0"}, {"name", "a.memo"}, {"description", h("description")}, {"@p", h("store ext")}}

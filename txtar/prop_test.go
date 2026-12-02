@@ -170,7 +170,7 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 		s.Injectors[n] = store.Injector{Argv: rapid.SliceOfN(genInjWord, 1, 3).Draw(r, "argv")}
 	}
 	for range rapid.IntRange(0, 1).Draw(r, "scripts") {
-		s.Programs = map[string]string{genSlug.Draw(r, "script"): printed(genText.Draw(r, "text")) + "\n"}
+		s.Programs = map[string]string{genSlug.Draw(r, "script"): store.TrimBlank(genText.Draw(r, "text")) + "\n"}
 	}
 	for _, slug := range rapid.SliceOfNDistinct(genSlug, 0, 3, rapid.ID[string]).Draw(r, "slugs") {
 		m := &store.Memo{Slug: slug, Disabled: rapid.Bool().Draw(r, "disabled")}
@@ -189,7 +189,7 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 			m.Rationale = append(m.Rationale, genText.Draw(r, "r"))
 		}
 		// A carriage return before a line feed would differ from the block.
-		m.Instructions = printed(strings.ReplaceAll(genText.Draw(r, "i"), "\r", ""))
+		m.Instructions = store.TrimBlank(strings.ReplaceAll(genText.Draw(r, "i"), "\r", ""))
 		if m.Instructions != "" {
 			m.Instructions += genCR.Draw(r, "cr")
 		} else {
@@ -199,18 +199,6 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 	}
 	return s
 })
-
-// printed is text in its printed form: no leading or trailing blank line.
-func printed(text string) string {
-	lines := strings.Split(text, "\n")
-	for len(lines) > 0 && blank(lines[0]) {
-		lines = lines[1:]
-	}
-	for len(lines) > 0 && blank(lines[len(lines)-1]) {
-		lines = lines[:len(lines)-1]
-	}
-	return strings.Join(lines, "\n")
-}
 
 func TestEncodeDecodeRoundTrip(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {

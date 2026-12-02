@@ -476,20 +476,6 @@ func replaceFile(path string, perm fs.FileMode, was string, data []byte) (err er
 	return nil
 }
 
-// trimBlank drops the leading and trailing blank lines of text, as a
-// free-form section reads it (txtar.md, Free-form).
-func trimBlank(text string) string {
-	lines := strings.Split(text, "\n")
-	blank := func(l string) bool { return strings.Trim(l, " \t") == "" }
-	for len(lines) > 0 && blank(lines[0]) {
-		lines = lines[1:]
-	}
-	for len(lines) > 0 && blank(lines[len(lines)-1]) {
-		lines = lines[:len(lines)-1]
-	}
-	return strings.Join(lines, "\n")
-}
-
 // setSection sets the pairs or docs of the entry name in use, inserting
 // the entry before the entry at index before(root) (len(root.Kids) for
 // the end) when there is none. No items removes every entry of the name.
@@ -652,7 +638,7 @@ func writeMemo(root *parse.Node, m MemoEdit) (*parse.Node, error) {
 			return nil, err
 		}
 	}
-	if root, err = txtar.SetContent(root, root.Kids[lastEntry(root, name)], trimBlank(m.Instructions)); err != nil {
+	if root, err = txtar.SetContent(root, root.Kids[lastEntry(root, name)], store.TrimBlank(m.Instructions)); err != nil {
 		return nil, fmt.Errorf("instructions: %w", err)
 	}
 	first := func(root *parse.Node) int { return memoEntries(root, m.Slug)[0] }

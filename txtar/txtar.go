@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/orbit-online/agent-memos/internal/parse"
+	"github.com/orbit-online/agent-memos/store"
 )
 
 // Line is a line of a file, without its line feed and without a carriage
@@ -121,22 +122,14 @@ func SplitTree(root *parse.Node, src string) File {
 
 func ValidUTF8(src []byte) bool { return utf8.Valid(src) }
 
-func blank(l string) bool { return strings.Trim(l, " \t") == "" }
-
 // FreeForm reads a free-form section: leading and trailing blank lines
 // trimmed, escaped marker lines unescaped.
 func FreeForm(lines []Line) string {
-	for len(lines) > 0 && blank(lines[0].Text) {
-		lines = lines[1:]
-	}
-	for len(lines) > 0 && blank(lines[len(lines)-1].Text) {
-		lines = lines[:len(lines)-1]
-	}
 	out := make([]string, len(lines))
 	for i, l := range lines {
 		out[i] = unescapeMarker(l.Text)
 	}
-	return strings.Join(out, "\n")
+	return store.TrimBlank(strings.Join(out, "\n"))
 }
 
 // KV is a key-value line, or a here-document.

@@ -327,7 +327,7 @@ func (d *decoder) memos(entries map[string]*Entry) {
 		if e, has := entries[slug+"/instructions"]; has {
 			m.Instructions = FreeForm(e.Content)
 			for _, l := range e.Content {
-				if !blank(l.Text) {
+				if !store.Blank(l.Text) {
 					m.InstructionsLine = l.Num
 					break
 				}

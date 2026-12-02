@@ -113,15 +113,7 @@ func CallProblems(c Call) []store.Problem {
 // normalize is Layout 2: carriage returns before line feeds removed,
 // leading and trailing blank lines removed, the final line feed removed.
 func normalize(text string) string {
-	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
-	blank := func(l string) bool { return strings.Trim(l, " \t") == "" }
-	for len(lines) > 0 && blank(lines[0]) {
-		lines = lines[1:]
-	}
-	for len(lines) > 0 && blank(lines[len(lines)-1]) {
-		lines = lines[:len(lines)-1]
-	}
-	return strings.Join(lines, "\n")
+	return store.TrimBlank(strings.ReplaceAll(text, "\r\n", "\n"))
 }
 
 // Get answers `memo:get:N`.
