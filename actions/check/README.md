@@ -27,11 +27,12 @@ Inputs:
 The step fails when `memo check` finds a problem, or, with `lint`,
 when `memo lint` finds a likely mistake.
 
-`memo check` runs the injector programs of the stores it checks. On a
-pull request, the action runs code from that pull request on the
-runner. Give the job no secrets and a read-only token
-(`permissions: contents: read`), and don't run it on
-`pull_request_target`.
+`memo check` runs the injector programs of the stores it checks, so on
+a pull request it runs code from that pull request. Run it in a job of
+its own on a GitHub-hosted runner, with no secrets and
+`permissions: {contents: read}`, and not on `pull_request_target`. The
+programs see the environment and the workspace of the step, and can
+change later steps of the job through `GITHUB_ENV` and `GITHUB_PATH`.
 
 While this repository is private, another repository can use the
 action only when Settings, Actions, General, Access allows it.
