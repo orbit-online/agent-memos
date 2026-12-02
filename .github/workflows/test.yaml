@@ -103,8 +103,9 @@ jobs:
         echo "::error::The broken store passed"
         exit 1
 
-  # Go native fuzzing: 30 s for all targets together, so 5 s each, one
-  # after the other. Not a required check: it can find something new on
+  # Go native fuzzing: 30 s for the six targets in the loop below, so 5 s
+  # each, one after the other. Other Fuzz functions run only on their seed
+  # corpus, under go test. Not a required check: it can find something new on
   # any run. Failing inputs are uploaded; commit them under the package's
   # testdata/fuzz so go test replays them.
   fuzz:
