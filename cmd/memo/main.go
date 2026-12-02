@@ -67,8 +67,8 @@ memo get -- 'doc=setup/setting-up-memo' and follow the answer.
 // version is set at release builds (-X main.version=...).
 var version = "dev"
 
-// Exit codes from sysexits.h, beside 0 and 1 (check or lint found
-// something).
+// Exit codes from sysexits.h, beside 0 and 1 (check, lint or show
+// found something).
 const (
 	exUsage = 64 // EX_USAGE
 	exIOErr = 74 // EX_IOERR

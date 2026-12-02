@@ -231,8 +231,8 @@ $ memo check --format=github
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
-| 1 | `check` or `show injected` found a problem, or `lint` a warning. |
+| 1 | `check`, `show injected` or `show disabled` found a problem, or `lint` a warning. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
-| 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
+| 74 | `mcp`, `lsp` or `serve` failed to listen or serve (`EX_IOERR`). |
 
 `get` and `list` exit 0 also when their answer has report lines.
