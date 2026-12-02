@@ -36,6 +36,12 @@ func TestInjectorFailureReasons(t *testing.T) {
 	injectorFailures(t, false, false)
 }
 
+// injectorFailures runs every script of zero to two attributes, a child
+// left running when children allows, and an ending. Concurrent Inject
+// calls in one process can fail in memo itself: a fork in one call
+// inherits a program file another call still has open for writing, and
+// the exec of that file fails with "text file busy". Until that is
+// fixed the subtests run one after another; then they go parallel.
 func injectorFailures(t *testing.T, children, signals bool) {
 	defer func(d time.Duration) { store.InjectTimeout = d }(store.InjectTimeout)
 	// With children, the default limit: it must outlast the second
@@ -44,41 +50,49 @@ func injectorFailures(t *testing.T, children, signals bool) {
 	if !children {
 		store.InjectTimeout = 200 * time.Millisecond
 	}
-	rapid.Check(t, func(r *rapid.T) {
-		var sh []string
-		var want []string
-		for i := range rapid.IntRange(0, 2).Draw(r, "attrs") {
-			sh = append(sh, fmt.Sprintf("echo a=%d", i))
-			want = append(want, fmt.Sprintf("s a=%d", i))
-		}
-		if children && rapid.Bool().Draw(r, "child") {
-			sh = append(sh, "sleep 4 &")
-		}
-		ends := []string{"exit 0", "exit 1", "exit 7", "exec sleep 3"}
-		if children {
-			ends = []string{"exit 0", "exit 1"}
-		}
-		if signals {
-			ends = append(ends, "kill -KILL $$", "kill -TERM $$")
-		}
-		end := rapid.SampledFrom(ends).Draw(r, "end")
-		sh = append(sh, end)
-		s := script(t, strings.Join(sh, "\n"), "a", "string")
-		set := store.Load([]*store.Store{s}, nil)
-		got := attrs(set.Inject(store.Caller{}))
-		problems := details(set.Problems)
-		switch end {
-		case "exit 0":
-			if !slices.Equal(got, want) || len(problems) > 0 {
-				r.Fatalf("%q: injected %q with problems %q, want %q", sh, got, problems, want)
+	ends := []string{"exit 0", "exit 1", "exit 7", "exec sleep 3"}
+	if children {
+		ends = []string{"exit 0", "exit 1"}
+	}
+	if signals {
+		ends = append(ends, "kill -KILL $$", "kill -TERM $$")
+	}
+	for n := range 3 {
+		for _, child := range []bool{false, true} {
+			if child && !children {
+				continue
 			}
-		default:
-			why := map[string]string{"exit 1": "exited with status 1", "exit 7": "exited with status 7", "exec sleep 3": "ran past the time limit", "kill -KILL $$": "killed", "kill -TERM $$": "terminated"}[end]
-			if len(got) > 0 || len(problems) != 1 || !strings.Contains(problems[0], why) || strings.Contains(problems[0], "can't start") || strings.Contains(problems[0], "status -1") {
-				r.Fatalf("%q: injected %q with problems %q, want one failure that says %q", sh, got, problems, why)
+			for _, end := range ends {
+				var sh []string
+				var want []string
+				for i := range n {
+					sh = append(sh, fmt.Sprintf("echo a=%d", i))
+					want = append(want, fmt.Sprintf("s a=%d", i))
+				}
+				if child {
+					sh = append(sh, "sleep 4 &")
+				}
+				sh = append(sh, end)
+				t.Run(strings.Join(sh, "; "), func(t *testing.T) {
+					s := script(t, strings.Join(sh, "\n"), "a", "string")
+					set := store.Load([]*store.Store{s}, nil)
+					got := attrs(set.Inject(store.Caller{}))
+					problems := details(set.Problems)
+					switch end {
+					case "exit 0":
+						if !slices.Equal(got, want) || len(problems) > 0 {
+							t.Fatalf("%q: injected %q with problems %q, want %q", sh, got, problems, want)
+						}
+					default:
+						why := map[string]string{"exit 1": "exited with status 1", "exit 7": "exited with status 7", "exec sleep 3": "ran past the time limit", "kill -KILL $$": "killed", "kill -TERM $$": "terminated"}[end]
+						if len(got) > 0 || len(problems) != 1 || !strings.Contains(problems[0], why) || strings.Contains(problems[0], "can't start") || strings.Contains(problems[0], "status -1") {
+							t.Fatalf("%q: injected %q with problems %q, want one failure that says %q", sh, got, problems, why)
+						}
+					}
+				})
 			}
 		}
-	})
+	}
 }
 
 // An injector that floods standard output costs bounded memory: what it
@@ -131,35 +145,35 @@ func TestInjectorOutputBounded(t *testing.T) {
 func TestInjectorLeavesNothingRunning(t *testing.T) {
 	defer func(d time.Duration) { store.InjectTimeout = d }(store.InjectTimeout)
 	store.InjectTimeout = 200 * time.Millisecond
-	dir := t.TempDir()
-	rapid.Check(t, func(r *rapid.T) {
-		pidfile := filepath.Join(dir, "pid")
-		os.Remove(pidfile)
-		// The child holds standard output, or doesn't.
-		redirect := rapid.SampledFrom([]string{"", " >/dev/null 2>&1"}).Draw(r, "redirect")
-		end := rapid.SampledFrom([]string{"exec sleep 30", "sleep 30"}).Draw(r, "end")
-		sh := fmt.Sprintf("sleep 30%s & echo $! >%s\n%s", redirect, pidfile, end)
-		s := script(t, sh, "a", "string")
-		store.Load([]*store.Store{s}, nil).Inject(store.Caller{})
-		b, err := os.ReadFile(pidfile)
-		if err != nil {
-			r.Fatal(err)
+	// The child holds standard output, or doesn't.
+	for held, redirect := range map[string]string{"held": "", "redirected": " >/dev/null 2>&1"} {
+		for _, end := range []string{"exec sleep 30", "sleep 30"} {
+			t.Run(end+" "+held, func(t *testing.T) {
+				pidfile := filepath.Join(t.TempDir(), "pid")
+				sh := fmt.Sprintf("sleep 30%s & echo $! >%s\n%s", redirect, pidfile, end)
+				s := script(t, sh, "a", "string")
+				store.Load([]*store.Store{s}, nil).Inject(store.Caller{})
+				b, err := os.ReadFile(pidfile)
+				if err != nil {
+					t.Fatal(err)
+				}
+				pid, err := strconv.Atoi(strings.TrimSpace(string(b)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				// The kill is delivered, and the orphan reaped, shortly after.
+				running := func() bool {
+					p, err := os.FindProcess(pid)
+					return err == nil && p.Signal(syscall.Signal(0)) == nil
+				}
+				for i := 0; i < 100 && running(); i++ {
+					time.Sleep(10 * time.Millisecond)
+				}
+				if p, _ := os.FindProcess(pid); running() {
+					p.Kill()
+					t.Fatalf("%q: process %d still runs after Inject returns", sh, pid)
+				}
+			})
 		}
-		pid, err := strconv.Atoi(strings.TrimSpace(string(b)))
-		if err != nil {
-			r.Fatal(err)
-		}
-		// The kill is delivered, and the orphan reaped, shortly after.
-		running := func() bool {
-			p, err := os.FindProcess(pid)
-			return err == nil && p.Signal(syscall.Signal(0)) == nil
-		}
-		for i := 0; i < 100 && running(); i++ {
-			time.Sleep(10 * time.Millisecond)
-		}
-		if p, _ := os.FindProcess(pid); running() {
-			p.Kill()
-			r.Fatalf("%q: process %d still runs after Inject returns", sh, pid)
-		}
-	})
+	}
 }
