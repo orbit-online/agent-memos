@@ -31,5 +31,5 @@ npm ci
 npm run package
 ```
 
-This writes `memo-VERSION.vsix`; install it with **Extensions: Install
+This writes `agent-memos-VERSION.vsix`, the file each release has; install it with **Extensions: Install
 from VSIX...**.
