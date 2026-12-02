@@ -208,7 +208,7 @@ func TestUnreadableStoreProblemName(t *testing.T) {
 }
 
 // `memo check` and `memo lint` fail exactly when they report something,
-// in either format, and both formats report the same number of lines.
+// in either format.
 func TestCheckFailsExactlyWhenItReports(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
@@ -217,9 +217,6 @@ func TestCheckFailsExactlyWhenItReports(t *testing.T) {
 			gh, ghOK := run(GitHub)
 			if ok != (len(text) == 0) || ghOK != (len(gh) == 0) {
 				r.Fatalf("ok %v with report\n%s\nok %v with report\n%s", ok, text, ghOK, gh)
-			}
-			if len(lines(text)) != len(lines(gh)) {
-				r.Fatalf("%d text lines, %d github lines:\n%s\n%s", len(lines(text)), len(lines(gh)), text, gh)
 			}
 		}
 	})
@@ -240,17 +237,8 @@ var textReport = regexp.MustCompile(`^(error|warning): ([^:]+): (.*)$`)
 // plain report shows for the same problem: a problem located on a line
 // shows that line in its plain detail too.
 func TestGitHubMatchesText(t *testing.T) {
-	rapid.Check(t, func(r *rapid.T) { checkGitHub(r, probService(r), false) })
-}
-
-// The plain report shows the line of every problem the github report
-// locates on one.
-func TestGitHubLinesInText(t *testing.T) {
-	rapid.Check(t, func(r *rapid.T) { checkGitHub(r, probService(r), true) })
-}
-
-func checkGitHub(r *rapid.T, svc Service, lineMatch bool) {
-	{
+	rapid.Check(t, func(r *rapid.T) {
+		svc := probService(r)
 		for _, run := range []func(Format) ([]byte, bool){svc.Check, svc.Lint} {
 			text, _ := run(Text)
 			gh, _ := run(GitHub)
@@ -287,12 +275,12 @@ func checkGitHub(r *rapid.T, svc Service, lineMatch bool) {
 				if (props["col"] == "") != (props["endColumn"] == "") || props["col"] != "" && props["line"] == "" {
 					r.Fatalf("columns of %q", gl[i])
 				}
-				if l := props["line"]; lineMatch && l != "" && !strings.Contains(tm[3], ":"+l+":") && !strings.Contains(tm[3], ":"+l+" ") && !strings.HasSuffix(tm[3], ":"+l) {
+				if l := props["line"]; l != "" && !strings.Contains(tm[3], ":"+l+":") && !strings.Contains(tm[3], ":"+l+" ") && !strings.HasSuffix(tm[3], ":"+l) {
 					r.Fatalf("github reports line %s, the plain report doesn't:\n%s\n%s", l, gl[i], tl[i])
 				}
 			}
 		}
-	}
+	})
 }
 
 // Report lines (Reports 4): `MALFORMED:` lines first, one per written
