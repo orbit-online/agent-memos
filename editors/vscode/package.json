@@ -45,6 +45,7 @@
         "agent-memos.path": {
           "type": "string",
           "default": "memo",
+          "scope": "machine",
           "description": "The memo binary, by name on PATH or as a path."
         },
         "agent-memos.config": {
@@ -56,6 +57,7 @@
           "type": "array",
           "items": { "type": "string" },
           "default": [],
+          "scope": "machine",
           "description": "More arguments after `memo lsp`, such as `--store=PATH`."
         }
       }
