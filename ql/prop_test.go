@@ -81,7 +81,7 @@ func singleValued(n Notification) []Notification {
 	return out
 }
 
-// Requirements 6.
+// Query requirements 7.
 func TestMonotonicity(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		f := genFilter.Draw(r, "f")
@@ -93,7 +93,7 @@ func TestMonotonicity(t *testing.T) {
 	})
 }
 
-// Requirements 7, Covers 3.
+// Query requirements 8, Covers 3.
 func TestUnion(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		f := genFilter.Draw(r, "f")

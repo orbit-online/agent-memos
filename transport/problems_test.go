@@ -24,7 +24,8 @@ import (
 // values, `~` without a home directory, and cycles. The injectors are
 // scripts of the store, so they run anywhere sh does.
 
-// probScript is an injector script and what it does wrong, if anything.
+// probScripts are injector scripts, each with what it does wrong, if
+// anything.
 var probScripts = []string{
 	"echo n=1",
 	"echo n=xyz",                          // injected: n is a number
