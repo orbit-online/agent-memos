@@ -103,11 +103,11 @@ jobs:
         echo "::error::The broken store passed"
         exit 1
 
-  # Go native fuzzing: 30 s for the six targets in the loop below, so 5 s
-  # each, one after the other. Other Fuzz functions run only on their seed
-  # corpus, under go test. Not a required check: it can find something new on
-  # any run. Failing inputs are uploaded; commit them under the package's
-  # testdata/fuzz so go test replays them.
+  # Go native fuzzing within a budget of 30 s for all Fuzz functions together,
+  # so a new one shrinks the share of the others: 3 s each for the nine, one
+  # after the other, 27 s in all. Not a required check: it can find something
+  # new on any run. Failing inputs are uploaded; commit them under the
+  # package's testdata/fuzz so go test replays them.
   fuzz:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -125,9 +125,9 @@ jobs:
       # failed with that alone and wrote no failing input passed.
       run: |
         failed=0
-        for target in ql/FuzzParseFilter ql/FuzzRead ql/FuzzFindLookups txtar/FuzzDecode output/FuzzAnswer lsp/FuzzTokens; do
+        for target in ql/FuzzParseFilter ql/FuzzRead ql/FuzzFindLookups txtar/FuzzDecode output/FuzzAnswer lsp/FuzzTokens lsp/FuzzDiagnosticRanges transport/FuzzGitHubCommand txtar/FuzzDecodeEncodeDecode; do
           status=0
-          go test -run '^$' -fuzz "^${target#*/}\$" -fuzztime 5s "./${target%/*}" >fuzz.log 2>&1 || status=$?
+          go test -run '^$' -fuzz "^${target#*/}\$" -fuzztime 3s "./${target%/*}" >fuzz.log 2>&1 || status=$?
           cat fuzz.log
           if ((status)); then
             if grep -q 'context deadline exceeded' fuzz.log && ! grep -q 'Failing input written to' fuzz.log; then
