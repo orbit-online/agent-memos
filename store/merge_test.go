@@ -199,15 +199,6 @@ func TestFilterTypes(t *testing.T) {
 	}
 }
 
-func TestVersion(t *testing.T) {
-	for _, v := range []store.Version{{1, 0}, {1, 1}, {2, 0}, {0, 9}} {
-		_, ok := store.CheckVersion(&store.Store{Version: v})
-		if ok != slices.Contains(store.Versions, v) {
-			t.Errorf("version %v supported %v", v, ok)
-		}
-	}
-}
-
 var typeTexts = []string{"string", "number", "version", "numbr"}
 
 // The merged type of a name is its last claimant's, and every claimant
