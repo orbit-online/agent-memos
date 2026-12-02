@@ -128,19 +128,27 @@ describe its work. It holds no memos:
 The store `memo/usage` tells an agent how to use `memo`: how to read answers,
 make lookups and choose values. It imports `memo/agent`, `memo/facets` and
 `memo/session`, so a config that names it names [`embed:agent`](#embedagent),
-[`embed:facets`](#embedfacets) and [`embed:session`](#embedsession) too. Its memos load for `topic=memo`, and the
-ones below but `mcp-editing` also for `session.phase=start`:
+[`embed:facets`](#embedfacets) and [`embed:session`](#embedsession) too. It
+documents `topic=memo`, `topic=memos` and `activity=self-diagnostic`. Its memos:
 
-- `phase-compaction`: to look up `session.phase=start session.phase=long`
-  after a compaction.
-- `facets`: that `memo:list:NAME` says what a facet and its values stand for,
-  and to look up the memos for the values that fit the work, one facet or
-  several at a time.
-- `reading`: how to read an answer (scope lines, report lines and listings) and
-  how to look up the documentation of `memo` in [`embed:docs`](#embeddocs).
-- `cli`: for `transport=cli`, how to run a lookup as a `memo` command.
-- `mcp-editing`: for `transport=mcp`, how to edit stores with the
-  [MCP tools](mcp.md). The tools' descriptions say how to run a lookup.
+- `phase-compaction`: for `session.phase=start`, to look up
+  `session.phase=start session.phase=long` after a compaction.
+- `facets`: for `topic=memo` and `session.phase=start`, that `memo:list:NAME`
+  says what a facet and its values stand for, and to look up the memos for the
+  values that fit the work, one facet or several at a time.
+- `reading`: for `topic=memo` and `session.phase=start`, how to read an answer
+  (scope lines, report lines and listings).
+- `reading-order`: for `topic=memo`, how the blocks of an answer are ordered.
+- `docs-pointer`: for `topic=memo`, how to look up the documentation of `memo`
+  in [`embed:docs`](#embeddocs).
+- `cli`: for `transport=cli` with `topic=memo` or `session.phase=start`, how to
+  run a lookup as a `memo` command.
+- `mcp-editing`: for `transport=mcp` with `topic=memo` or `topic=memos`, how to
+  edit stores with the [MCP tools](mcp.md). The tools' descriptions say how to
+  run a lookup.
+- `self-diagnostic`, `self-diagnostic-cli` and `self-diagnostic-mcp`: for
+  `activity=self-diagnostic topic=memo`, what a working setup looks like, and
+  how to check it over `transport=cli` or `transport=mcp`.
 
 ```console
 $ memo get -- 'topic=memo'
@@ -155,10 +163,19 @@ imports `memo/facets`, and `memo/agent` since one of its memos depends on
 and [`embed:agent`](#embedagent) too. Its memos load for
 `topic=memos`:
 
-- `writing`: rules for writing a memo, for `activity=authoring` or
+- `writing-filters`, `writing-filter-facets`, `writing-term-fit`,
+  `writing-no-value-lists`, `writing-general`, `writing-no-references`,
+  `writing-atomic`, `writing-terse`, `writing-prose`, `writing-documented`,
+  `writing-disable`, `writing-checks`, `writing-store-order` and
+  `writing-filter-reach`: rules for writing a memo, for `activity=authoring` or
+  `activity=auditing`. `writing-store-order` loads only for
+  `activity=authoring`, and `writing-prose` loads for `activity=authoring` only
+  when `model.vendor=anthropic`.
+- `changing`, `changing-amend` and `changing-unasked`: how to change existing
+  instructions, for `activity=authoring`; `changing-amend` also for
   `activity=auditing`.
-- `changing`: how to change existing instructions, for `activity=authoring`.
-- `cleanup`: a procedure to clean up stale memos, for `activity=auditing`.
+- `cleanup-fresh` and `cleanup`: a procedure to clean up stale memos, for
+  `activity=auditing`.
 
 ```console
 $ memo get -- 'topic=memos activity=authoring'
