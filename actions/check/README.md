@@ -33,5 +33,5 @@ runner. Give the job no secrets and a read-only token
 (`permissions: contents: read`), and don't run it on
 `pull_request_target`.
 
-This repository is private: another repository can use the action only
-when Settings, Actions, General, Access allows it.
+While this repository is private, another repository can use the
+action only when Settings, Actions, General, Access allows it.
