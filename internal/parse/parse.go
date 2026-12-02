@@ -148,7 +148,6 @@ func Bytes(k Kind, pred func(byte) bool) Parser {
 	})
 }
 
-// Lit reads the bytes of lit.
 func Lit(k Kind, lit string) Parser {
 	return Token(k, func(rest string) int {
 		if strings.HasPrefix(rest, lit) {
@@ -286,7 +285,6 @@ func Within(end func(s *State) int, p Parser) Parser {
 	}
 }
 
-// Fail never matches.
 func Fail(*State) (*Node, bool) { return nil, false }
 
 // Broken applies p, which reads what can't be read otherwise, into an

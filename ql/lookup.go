@@ -4,7 +4,6 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// LookupKind is the kind of a lookup.
 type LookupKind uint8
 
 const (

@@ -31,7 +31,6 @@ func (e Env) HomeOK() bool { return IsPathForm(e.Home) }
 
 func (e Env) omitted(name string) bool { return e.Omitted != nil && e.Omitted(name) }
 
-// TypeOf returns the type of an attribute name.
 func (e Env) TypeOf(name string) Type {
 	if e.Types == nil {
 		return String
@@ -239,7 +238,6 @@ func someSat(cs []cons, vs []string) bool {
 	})
 }
 
-// Covers reports whether the filter covers n.
 func (m Matcher) Covers(n Notification) bool {
 	if m.never {
 		return false

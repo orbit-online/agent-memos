@@ -122,7 +122,6 @@ func text(n *parse.Node) string {
 	return n.String()
 }
 
-// markerText reads the text of a marker line.
 func markerText(s *parse.State) (*parse.Node, bool) {
 	l := s.Rest()
 	name, ok := MarkerName(l)

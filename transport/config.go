@@ -19,7 +19,6 @@ import (
 // PConfig is the problem of a config file that can't be used.
 const PConfig = "config"
 
-// Config is memo's config file.
 type Config struct {
 	// Schema names the config's JSON Schema for editors; memo ignores it.
 	Schema string `yaml:"$schema"`

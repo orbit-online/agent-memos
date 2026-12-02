@@ -54,7 +54,6 @@ func (n *Notification) add(a Attr) {
 	n.attrs = append(n.attrs, a)
 }
 
-// Attrs returns the attributes.
 func (n Notification) Attrs() []Attr { return n.attrs }
 
 // Values returns the values of name, nil when n has none.
@@ -77,7 +76,6 @@ const (
 	TypeMismatch
 )
 
-// Malformed is a malformed attribute.
 type Malformed struct {
 	Written string // the written attribute as passed, escapes included
 	Name    string // the attribute name, "" when it can't be read

@@ -97,7 +97,6 @@ type Documentation struct {
 	Loc   Loc
 }
 
-// Static is a static value.
 type Static struct {
 	ql.Attr
 	Loc Loc

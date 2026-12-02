@@ -52,13 +52,11 @@ var typeText = [...]string{String: "string", Path: "path", Boolean: "boolean",
 
 func (t Type) String() string { return typeText[t] }
 
-// Ordered reports whether the type has an order.
 func (t Type) Ordered() bool { return t >= Number }
 
 // globs reports whether values of the type may be globs.
 func (t Type) globs() bool { return t == String || t == Path }
 
-// Types gives the type of an attribute name.
 type Types func(name string) Type
 
 // DefaultTypes types date as full-date, time as partial-time, path as

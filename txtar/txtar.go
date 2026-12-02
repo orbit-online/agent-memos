@@ -101,10 +101,8 @@ func escapeMarker(l string) string {
 	return l
 }
 
-// Split splits a file into entries.
 func Split(src []byte) File { return SplitTree(Parse(src), string(src)) }
 
-// SplitTree splits the tree of src into entries.
 func SplitTree(root *parse.Node, src string) File {
 	var f File
 	ls := parse.NewLines(src, false)
@@ -121,7 +119,6 @@ func SplitTree(root *parse.Node, src string) File {
 	return f
 }
 
-// ValidUTF8 reports whether the file is UTF-8.
 func ValidUTF8(src []byte) bool { return utf8.Valid(src) }
 
 func blank(l string) bool { return strings.Trim(l, " \t") == "" }

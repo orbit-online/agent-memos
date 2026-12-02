@@ -159,13 +159,11 @@ type Memo struct {
 	Lookups        []Lookup       `json:"lookups,omitempty"`
 }
 
-// Item is a key and its value.
 type Item struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
 
-// Store is a loaded store.
 type Store struct {
 	Source      string `json:"source"`
 	Name        string `json:"name"`

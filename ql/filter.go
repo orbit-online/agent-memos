@@ -6,7 +6,6 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// Op is a constraint's operator.
 type Op uint8
 
 const (
