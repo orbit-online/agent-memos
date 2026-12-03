@@ -1,13 +1,5 @@
-# memo stores (*.memo) with `memo lsp`: diagnostics, completion, hover,
-# go-to-definition, references and an outline. Helix doesn't use semantic
-# tokens, so highlighting comes from the txtar tree-sitter grammar, with
-# Markdown in instructions. Merge this into
-# ~/.config/helix/languages.toml, copy runtime/ to ~/.config/helix/runtime/,
-# then run `hx --grammar fetch` and `hx --grammar build`.
-
 [language-server.memo]
 command = "memo"
-# Add "--config=PATH" or "--store=PATH" to pick the stores.
 args = ["lsp"]
 
 [[language]]

@@ -1,15 +1,6 @@
 #!/usr/bin/env bash
-# Checks the editor setups in this directory against memo lsp. Usage:
-# editors/test MEMO, with MEMO the memo binary. Needs nix.
-#
-# - Neovim: opens a broken store headless and waits for the diagnostics
-#   and semantic tokens memo lsp sends, and checks that its instructions
-#   are Markdown.
-# - Helix: fetches and builds the txtar grammar, and checks hx --health.
-# - Zed: runs the highlight and injection queries against the grammar,
-#   and cargo check.
-#
-# VS Code has its own test (vscode/test/run.js).
+# Usage: editors/test MEMO, with MEMO the memo binary. Needs nix.
+# VS Code has its own test: vscode/test/run.js.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 memo=$(realpath "${1:?usage: editors/test MEMO}")

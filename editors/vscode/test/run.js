@@ -1,5 +1,5 @@
-// Runs suite.js inside VS Code: `node test/run.js`, with CODE the VS
-// Code binary (default `code`) and MEMO_BIN the memo binary to test.
+// Usage: node test/run.js, with MEMO_BIN the memo binary to test and CODE
+// the VS Code binary (default `code`).
 const { spawnSync } = require('child_process')
 const fs = require('fs')
 const os = require('os')

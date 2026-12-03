@@ -1,4 +1,3 @@
-// Checks the extension against `memo lsp` inside VS Code.
 const assert = require('assert')
 const path = require('path')
 const vscode = require('vscode')
@@ -50,8 +49,7 @@ exports.run = async function () {
   const def = defs[0].uri ?? defs[0].targetUri
   assert.strictEqual(path.basename(def.fsPath), 'team.memo')
 
-  // The TextMate grammar (an internal command VS Code's own grammar tests
-  // use): instructions are Markdown, a lookup in them inline code.
+  // An internal command, which the grammar tests of VS Code use.
   const scopes = await vscode.commands.executeCommand('_workbench.captureSyntaxTokens', doc.uri)
   const scope = (text) => (scopes.find((t) => t.c.includes(text)) || { t: '' }).t
   assert.match(scope('Wrap errors'), /meta\.embedded\.block\.markdown/)

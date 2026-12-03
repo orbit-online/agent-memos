@@ -1,5 +1,4 @@
 {
-  "$comment": "Fallback colors until memo lsp sends semantic tokens: markers and lookups. The content of instructions is Markdown; the semantic tokens there cover only lookups.",
   "scopeName": "source.memo",
   "patterns": [
     {

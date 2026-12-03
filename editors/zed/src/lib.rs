@@ -1,5 +1,3 @@
-//! Starts `memo lsp` for memo stores, with `memo` from the worktree's PATH.
-
 use zed_extension_api::{self as zed, LanguageServerId, Result, Worktree};
 
 struct Memo;
