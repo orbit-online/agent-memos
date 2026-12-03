@@ -76,19 +76,20 @@ func CallProblems(c Call) []store.Problem {
 	for _, at := range c.Read.Injected {
 		ps = append(ps, store.Problem{Name: PInjected, Msg: at.Store + " " + at.Raw()})
 	}
-	badHome := "no home directory"
-	if c.Env.Home != "" {
-		badHome = "the home directory " + c.Env.Home + " isn't an absolute path"
+	var badHome string
+	if !c.Env.HomeOK() {
+		badHome = "no home directory"
+		if c.Env.FoundHome != "" {
+			badHome = "the home directory " + c.Env.FoundHome + " can't be read as a path"
+		}
 	}
 	for _, at := range c.Read.Home {
-		p := staticAt(c.Set, at)
-		p.Name, p.Msg = PHome, "can't expand ~ in "+at.Raw()+": "+badHome
-		ps = append(ps, p)
+		ps = append(ps, store.Problem{Name: PHome, Source: at.Source, Store: at.Store, Where: at.Where, Loc: locOf(at),
+			Msg: subject(at) + " can't expand ~: " + badHome})
 	}
 	for _, at := range c.Read.RelativePath {
-		p := staticAt(c.Set, at)
-		p.Name, p.Msg = PRelative, "static value "+at.Raw()+" leads nowhere: "+nowhere(at.Dir)
-		ps = append(ps, p)
+		ps = append(ps, store.Problem{Name: PRelative, Source: at.Source, Store: at.Store, Loc: locOf(at),
+			Msg: subject(at) + " leads nowhere: " + nowhere(at.Dir)})
 	}
 	// Absent memos are checked for problems too (Absent memos).
 	for _, s := range c.Set.Stores {
@@ -96,7 +97,7 @@ func CallProblems(c Call) []store.Problem {
 			for i, f := range m.Filters {
 				p := store.Problem{Source: s.Source, Store: s.Label(), Where: m.PragmasWhere, Loc: m.FilterLocs[i]}
 				if !c.Env.HomeOK() && c.Env.UsesTilde(f) {
-					p.Name, p.Msg = PHome, "can't expand ~ in filter "+f.String()+": "+badHome
+					p.Name, p.Msg = PHome, "filter "+f.String()+" can't expand ~: "+badHome
 					ps = append(ps, p)
 				}
 				if c.Env.LeadsNowhere(f) {
@@ -109,19 +110,18 @@ func CallProblems(c Call) []store.Problem {
 	return ps
 }
 
-func staticAt(set *store.Set, at ql.Injected) store.Problem {
-	p := store.Problem{Store: at.Store}
-	if !at.Static {
-		return p
+func locOf(at ql.Injected) store.Loc {
+	return store.Loc{Entry: at.Entry, Line: at.Line, Col: at.Col, EndCol: at.EndCol}
+}
+
+func subject(at ql.Injected) string {
+	switch {
+	case at.Static:
+		return "static value " + at.Raw()
+	case at.Store != "":
+		return "injected value " + at.Raw()
 	}
-	for _, s := range set.Stores {
-		for _, st := range s.Static {
-			if s.Label() == at.Store && st.Attr == at.Attr {
-				p.Source, p.Loc = s.Source, st.Loc
-			}
-		}
-	}
-	return p
+	return "attribute " + at.Raw()
 }
 
 func nowhere(dir string) string {

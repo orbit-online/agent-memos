@@ -16,10 +16,12 @@ type Env struct {
 	Omitted func(name string) bool
 	// Home is read as a path value, without trailing slashes.
 	Home string
+	// FoundHome is the home directory as found, "" when none was.
+	FoundHome string
 }
 
 func NewEnv(types Types, home string) Env {
-	return Env{Types: types, Home: strings.TrimRight(ReadPath(home), "/")}
+	return Env{Types: types, Home: strings.TrimRight(ReadPath(home), "/"), FoundHome: home}
 }
 
 func (e Env) HomeOK() bool { return IsPathForm(e.Home) }

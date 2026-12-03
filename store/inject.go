@@ -112,14 +112,15 @@ func (set *Set) inject(c *Caller) []ql.Injected {
 	for _, s := range set.Stores {
 		attrs := make([]ql.Injected, 0, len(s.Static))
 		for _, a := range s.Static {
-			attrs = append(attrs, ql.Injected{Attr: a.Attr, Unscoped: true, Dir: s.Dir, Static: true})
+			attrs = append(attrs, ql.Injected{Attr: a.Attr, Unscoped: true, Dir: s.Dir, Static: true,
+				Entry: a.Loc.Entry, Line: a.Loc.Line, Col: a.Loc.Col, EndCol: a.Loc.EndCol})
 		}
 		if c != nil {
 			attrs = append(attrs, set.runInjector(s, *c)...)
 		}
 		for _, a := range attrs {
 			if !set.Omitted(a.Name) {
-				a.Store, a.Last = s.Label(), set.LastClaimant(a.Name) == s
+				a.Store, a.Source, a.Last = s.Label(), s.Source, set.LastClaimant(a.Name) == s
 				out = append(out, a)
 			}
 		}
@@ -187,7 +188,8 @@ func (set *Set) runInjector(s *Store, c Caller) []ql.Injected {
 		case !typed(s, n):
 			p(PUntyped, name, "injects "+n+", which the store doesn't type")
 		default:
-			out = append(out, ql.Injected{Attr: ql.Attr{Name: n, Value: v}})
+			out = append(out, ql.Injected{Attr: ql.Attr{Name: n, Value: v}, Where: name,
+				Entry: inj.Loc.Entry, Line: inj.Loc.Line, Col: inj.Loc.Col, EndCol: inj.Loc.EndCol})
 		}
 	}
 	for i := range out {

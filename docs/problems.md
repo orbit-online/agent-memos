@@ -316,11 +316,13 @@ These problems depend on the call as well as the stores.
 ### `home`
 
 A `path` value starting with the element `~` (`~` or `~/...`) can't be expanded
-because the home directory is missing or isn't an absolute path. Filters with
-such a value cover no notification ([`path`](../spec/memo.md#path)). A value
-such as `~foo` starts with the element `~foo`, so it is relative
-([`relative-path`](#relative-path)). Each filter, static value or attribute
-with such a value is a problem of its own.
+because the home directory is missing or doesn't fit `path`: without its
+trailing slashes, it is empty, isn't absolute, or has an empty, `.` or `..`
+element. Filters with such a value cover no notification
+([`path`](../spec/memo.md#path)). A value such as `~foo` starts with the
+element `~foo`, so it is relative ([`relative-path`](#relative-path)). Each
+filter, static value, injected value or attribute with such a value is a
+problem of its own.
 
 With this `go.memo`:
 
@@ -334,7 +336,7 @@ filter=topic=go path=~/src/api/**
 
 ```console
 $ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
-error: home: example/go errors/pragmas:5: can't expand ~ in filter topic=go path=~/src/api/**: no home directory
+error: home: example/go errors/pragmas:5: filter topic=go path=~/src/api/** can't expand ~: no home directory
 ```
 
 ### `relative-path`

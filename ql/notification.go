@@ -26,6 +26,12 @@ type Injected struct {
 	Unscoped bool
 	Static   bool
 	Dir      string // the store directory a relative static value leads from
+	Source   string // where its store was found
+	Where    string // the injector, "" for a static value
+	// Entry, Line, Col and EndCol locate the static value or the
+	// injector as store.Loc does.
+	Entry             string
+	Line, Col, EndCol int
 }
 
 // Notification is a set of attributes, kept in the order first given.
@@ -91,10 +97,11 @@ type Call struct {
 	Notification Notification
 	Malformed    []Malformed // malformed explicit attributes, in order, once each
 	Injected     []Injected  // malformed injected attributes
-	// Home are the attributes of the `home` problem, an explicit one
-	// without a Store.
+	// Home are the attributes of the `home` problem, once each, an
+	// explicit one without a Store.
 	Home []Injected
-	// RelativePath are the static values of the `relative-path` problem.
+	// RelativePath are the static values of the `relative-path` problem,
+	// once each.
 	RelativePath []Injected
 	// InjectedNames are the attribute names whose attributes in the
 	// notification are all injected.
@@ -119,8 +126,8 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		}
 		var home bool
 		a, m, ok := e.attr(n, transmits, &home)
-		if home && !slices.Contains(call.Home, Injected{Attr: a}) {
-			call.Home = append(call.Home, Injected{Attr: a})
+		if home {
+			call.Home = once(call.Home, Injected{Attr: a})
 		}
 		switch {
 		case ok && e.omitted(a.Name):
@@ -147,7 +154,7 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		var home bool
 		v, ok := e.typed(a.Name, a.Value, &home)
 		if home {
-			call.Home = append(call.Home, a)
+			call.Home = once(call.Home, a)
 		}
 		if !ok && a.Static && e.TypeOf(a.Name) == Path && IsRelativePathForm(v) {
 			// A relative static value leads from its store directory; one
@@ -155,7 +162,7 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 			rel := v
 			if v, ok = ResolvePath(a.Dir, rel); !ok {
 				v, ok = rel, true
-				call.RelativePath = append(call.RelativePath, a)
+				call.RelativePath = once(call.RelativePath, a)
 			}
 		}
 		if !ok {
@@ -175,6 +182,13 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		call.Notification.add(a)
 	}
 	return call
+}
+
+func once(s []Injected, a Injected) []Injected {
+	if slices.Contains(s, a) {
+		return s
+	}
+	return append(s, a)
 }
 
 // Without a usable home directory the `~` stays, which sets home and

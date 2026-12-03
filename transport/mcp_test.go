@@ -12,6 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	agentmemos "github.com/orbit-online/agent-memos"
+	"github.com/orbit-online/agent-memos/ql"
 )
 
 func TestMCP(t *testing.T) {
@@ -260,5 +261,37 @@ func TestMCPCheckLint(t *testing.T) {
 	}
 	if fs := call("injected", nil); count(fs["attributes"], "transport=mcp") != 0 || len(fs["problems"].([]any)) != 0 {
 		t.Errorf("injected: %v, want no attributes from these stores and no problems", fs)
+	}
+}
+
+func TestMCPCheckLocatesHomeOfValues(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the injector is a shell script")
+	}
+	path := filepath.Join(t.TempDir(), "a.memo")
+	src := "-- store/properties --\nversion=1.0\nname=a\n-- store/types --\npath=path\n" +
+		"-- store/values/static --\npath=~/s\npath=~/s\n-- store/values/dynamic --\nunix=x\n" +
+		"-- store/bin/x --\n#!/bin/sh\necho path=~/i\necho path=~/i\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(Setup{Stores: []string{path}})
+	svc.Env = ql.NewEnv(nil, "")
+	cs := mcpSession(t, svc)
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "check", Arguments: map[string]any{"store": "a"}})
+	if err != nil || res.IsError {
+		t.Fatalf("check: %v %+v", err, res)
+	}
+	var got []string
+	for _, f := range res.StructuredContent.(map[string]any)["findings"].([]any) {
+		got = append(got, f.(string))
+	}
+	want := []string{
+		"error: home: a store/values/static:7: static value path=~/s can't expand ~: no home directory",
+		"error: home: a store/values/static:8: static value path=~/s can't expand ~: no home directory",
+		"error: home: a store/values/dynamic:10 unix: injected value path=~/i can't expand ~: no home directory",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("findings\n%q\nwant\n%q", got, want)
 	}
 }
