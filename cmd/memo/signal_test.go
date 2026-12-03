@@ -41,8 +41,9 @@ func TestSignalEndsInjectors(t *testing.T) {
 		t.Fatal("the injector didn't start")
 	}
 	cmd.Process.Signal(os.Interrupt)
-	if err := wait(t, cmd); err == nil {
-		t.Error("memo exited 0 on SIGINT")
+	wait(t, cmd)
+	if ws := cmd.ProcessState.Sys().(syscall.WaitStatus); !ws.Signaled() || ws.Signal() != syscall.SIGINT {
+		t.Errorf("memo ended with %v", cmd.ProcessState)
 	}
 	for _, s := range started {
 		pid, _ := strconv.Atoi(s)

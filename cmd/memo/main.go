@@ -87,7 +87,8 @@ func main() {
 	sigs := make(chan os.Signal, 1)
 	for _, s := range []os.Signal{os.Interrupt, syscall.SIGTERM} {
 		// Go keeps an inherited ignored SIGINT ignored, so its re-raise
-		// wouldn't end memo. SIGTERM Go handles even when inherited ignored.
+		// wouldn't end memo. Go handles SIGTERM even when it is inherited
+		// ignored.
 		if !signal.Ignored(s) {
 			signal.Notify(sigs, s)
 		}
