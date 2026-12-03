@@ -1,5 +1,4 @@
-// Command memo is the CLI transport of memo: it answers lookups over the
-// stores it is given.
+// Command memo is the memo CLI, MCP server and language server.
 package main
 
 import (
@@ -59,15 +58,13 @@ memo get -- 'doc=setup/setting-up-memo' and follow the answer.
 // version is set at release builds (-X main.version=...).
 var version = "dev"
 
-// Exit codes from sysexits.h, beside 0 and 1 (check, lint or show
-// found something).
 const (
 	exUsage = 64 // EX_USAGE
 	exIOErr = 74 // EX_IOERR
 )
 
-// parser is docopt's default parser, except that a usage error exits
-// exUsage instead of 1, which check, lint and show use.
+// docopt exits 1 on a usage error, which check, lint and show exit with
+// for what they find.
 var parser = &docopt.Parser{HelpHandler: func(err error, usage string) {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, usage)
@@ -122,9 +119,7 @@ func main() {
 	}
 	switch {
 	case opts["get"] == true:
-		// Several arguments are one notification, joined by spaces: they
-		// read the same as the quoted form, since a space in a value is
-		// written escaped.
+		// A space in a value is written escaped, so joining loses nothing.
 		n, _ := opts["NOTIFICATION"].([]string)
 		os.Stdout.Write(svc.Get([]byte(strings.Join(n, " "))))
 	case opts["list"] == true:
@@ -183,7 +178,6 @@ func main() {
 	}
 }
 
-// stdio is stdin and stdout as one stream.
 type stdio struct {
 	*os.File
 	out *os.File

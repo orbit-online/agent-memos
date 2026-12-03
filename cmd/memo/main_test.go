@@ -20,10 +20,9 @@ type cliCase struct {
 	Args   []string
 	Stdout string
 	Exit   int
-	Unix   bool // only on unix
+	Unix   bool
 }
 
-// build builds memo and returns the binary's path.
 func build(t *testing.T) string {
 	bin := filepath.Join(t.TempDir(), "memo")
 	if runtime.GOOS == "windows" {
@@ -78,8 +77,6 @@ func TestCLI(t *testing.T) {
 	}
 }
 
-// unixOutput is Windows output as on unix: its text for a missing file,
-// and / between the directories of the case's files.
 func unixOutput(out []byte, files map[string]string) []byte {
 	pairs := []string{"The system cannot find the file specified.", "no such file or directory"}
 	for name := range files {
@@ -90,7 +87,6 @@ func unixOutput(out []byte, files map[string]string) []byte {
 	return []byte(strings.NewReplacer(pairs...).Replace(string(out)))
 }
 
-// dump prints every store memo ships byte for byte.
 func TestDump(t *testing.T) {
 	bin := build(t)
 	for _, name := range []string{"base", "agent", "session", "facets", "usage", "memos", "conventions", "docs", "setup"} {

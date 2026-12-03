@@ -25,9 +25,8 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// lookup is a generated call: a lookup as an instruction writes it, and
-// the same call as the CLI's command and arguments, which is also the
-// MCP tool's name, and the tool's arguments.
+// lookup is one call as an instruction writes it, as CLI arguments
+// (args[0] is also the MCP tool name) and as MCP tool arguments.
 type lookup struct {
 	text string
 	args []string
@@ -58,9 +57,6 @@ var genLookup = rapid.Custom(func(r *rapid.T) lookup {
 
 func carried(s string) bool { return utf8.ValidString(s) && !strings.ContainsAny(s, "\x00") }
 
-// genStores draws two stores of memos m0, m1, ... with filters from
-// gen.Constraint and before references within their store, cycles
-// included.
 func genStores(r *rapid.T, paths []string) []*store.Store {
 	var out []*store.Store
 	i := 0
@@ -86,14 +82,12 @@ func genStores(r *rapid.T, paths []string) []*store.Store {
 	return out
 }
 
-// lspClient takes the server's diagnostics and drops them.
 type lspClient struct{ protocol.UnimplementedClient }
 
 func (lspClient) PublishDiagnostics(context.Context, *protocol.PublishDiagnosticsParams) error {
 	return nil
 }
 
-// pipes is a child's stdout and stdin as one stream.
 type pipes struct {
 	io.ReadCloser
 	in io.WriteCloser
@@ -103,14 +97,9 @@ func (p pipes) Write(b []byte) (int, error) { return p.in.Write(b) }
 
 func (p pipes) Close() error { p.in.Close(); return p.ReadCloser.Close() }
 
-// The CLI (memo get, memo list), the MCP tools (memo mcp) and a hover on
-// the lookup in an open document (memo lsp) give the same answer for a
-// call on the same stores. What is compared is the answer's bytes: the
-// CLI's stdout, the text of the tool result's one content item, and the
-// hover's markdown without the code fence around it. Exit codes, MCP
-// result flags and hover ranges are framing and not compared. The lookup
-// that the hover needs sits in a memo of the last store without filters,
-// which covers no notification, and every transport reads that store.
+// Exit codes, MCP result flags and hover ranges are framing and not
+// compared. The memo that holds the lookup for the hover has no filters,
+// so it covers no notification.
 func TestTransportsAgree(t *testing.T) {
 	bin := build(t)
 	dir := t.TempDir()
