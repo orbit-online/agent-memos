@@ -151,37 +151,77 @@ func TestInjectorOutputBounded(t *testing.T) {
 	})
 }
 
+// An injector that memo ends, past the time limit or the output limit,
+// leaves nothing running.
 func TestInjectorLeavesNothingRunning(t *testing.T) {
 	defer func(d time.Duration) { store.InjectTimeout = d }(store.InjectTimeout)
 	store.InjectTimeout = 200 * time.Millisecond
 	for held, redirect := range map[string]string{"held": "", "redirected": " >/dev/null 2>&1"} {
-		for _, end := range []string{"exec sleep 30", "sleep 30"} {
+		for _, end := range []string{"exec sleep 30", "sleep 30", "head -c 2000000 /dev/zero"} {
 			t.Run(end+" "+held, func(t *testing.T) {
-				pidfile := filepath.Join(t.TempDir(), "pid")
-				sh := fmt.Sprintf("sleep 30%s & echo $! >%s\n%s", redirect, pidfile, end)
-				s := script(t, sh, "a", "string")
-				store.Load([]*store.Store{s}, nil).Inject(store.Caller{})
-				b, err := os.ReadFile(pidfile)
-				if err != nil {
-					t.Fatal(err)
-				}
-				pid, err := strconv.Atoi(strings.TrimSpace(string(b)))
-				if err != nil {
-					t.Fatal(err)
-				}
-				// The kill is delivered, and the orphan reaped, shortly after.
-				running := func() bool {
-					p, err := os.FindProcess(pid)
-					return err == nil && p.Signal(syscall.Signal(0)) == nil
-				}
-				for i := 0; i < 100 && running(); i++ {
-					time.Sleep(10 * time.Millisecond)
-				}
-				if p, _ := os.FindProcess(pid); running() {
-					p.Kill()
+				sh, pid := injectWithChild(t, redirect, end)
+				if !stops(pid) {
+					kill(pid)
 					t.Fatalf("%q: process %d still runs after Inject returns", sh, pid)
 				}
 			})
 		}
+	}
+}
+
+// What an injector that ends in time leaves in the background runs on,
+// also when it holds the output of the injector.
+func TestInjectorLeavesItsChildrenRunning(t *testing.T) {
+	for held, redirect := range map[string]string{"held": "", "redirected": " >/dev/null 2>&1"} {
+		for _, end := range []string{"exit 0", "exit 1"} {
+			t.Run(end+" "+held, func(t *testing.T) {
+				t.Parallel()
+				sh, pid := injectWithChild(t, redirect, end)
+				defer kill(pid)
+				if stops(pid) {
+					t.Fatalf("%q: process %d stops after Inject returns", sh, pid)
+				}
+			})
+		}
+	}
+}
+
+// injectWithChild runs an injector that starts `sleep 30` in the
+// background, with redirect, and then end. It returns the script and the
+// PID of the sleep.
+func injectWithChild(t *testing.T, redirect, end string) (string, int) {
+	t.Helper()
+	pidfile := filepath.Join(t.TempDir(), "pid")
+	sh := fmt.Sprintf("sleep 30%s & echo $! >%s\n%s", redirect, pidfile, end)
+	s := script(t, sh, "a", "string")
+	store.Load([]*store.Store{s}, nil).Inject(store.Caller{})
+	b, err := os.ReadFile(pidfile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(b)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sh, pid
+}
+
+// stops reports whether the process pid is gone within a second: a kill
+// sent before Inject returns is delivered, and the orphan reaped, shortly
+// after.
+func stops(pid int) bool {
+	runs := func() bool {
+		p, err := os.FindProcess(pid)
+		return err == nil && p.Signal(syscall.Signal(0)) == nil
+	}
+	for i := 0; i < 100 && runs(); i++ {
+		time.Sleep(10 * time.Millisecond)
+	}
+	return !runs()
+}
+
+func kill(pid int) {
+	if p, err := os.FindProcess(pid); err == nil {
+		p.Kill()
 	}
 }
