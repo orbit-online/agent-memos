@@ -1,9 +1,4 @@
-"""Packs memo.mcpb, the MCP Bundle Claude Desktop installs with a click.
-
-Run by GoReleaser's universal binary hook, once every binary is built:
-pack.py DARWIN_UNIVERSAL WINDOWS_AMD64_EXE VERSION OUT. The bundle holds
-manifest.json with VERSION, and the two binaries under server/.
-"""
+"""Usage: pack.py DARWIN_UNIVERSAL WINDOWS_AMD64_EXE VERSION OUT"""
 
 import json
 import sys
