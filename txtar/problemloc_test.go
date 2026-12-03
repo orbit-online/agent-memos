@@ -177,8 +177,7 @@ func TestLocationsPointAtTheirConstruct(t *testing.T) {
 	})
 }
 
-// txtar.md, Problems: the detail of a problem also names the entry the
-// problem is in. A problem located on a line of an entry names it.
+// txtar.md, Problems, for problems located on a line of an entry.
 func TestProblemsNameTheirEntry(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		for _, p := range genLocated(r) {

@@ -30,7 +30,8 @@ func keysOf(ps []store.Problem, shift int, drop ...string) []string {
 	return out
 }
 
-// Layout: the store, its problems and its likely mistakes stay the same.
+// Layout: CRLF line ends and a missing final line feed leave the store, its
+// problems and its likely mistakes unchanged.
 func TestLineEndingsDontMatter(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := gen.File.Draw(r, "file")
@@ -100,10 +101,8 @@ func renameEarlier(src []byte) []byte {
 	return []byte(strings.Join(lines, "\n"))
 }
 
-// Entry names 2: earlier entries with a name that appears more than once
-// are not checked. Ignoring them for another reason (Entry names 3)
-// changes nothing but the duplicate-entry problems: not the store, not
-// its other problems, not its likely mistakes.
+// Entry names 2: ignoring the earlier entries as reserved (Entry names 3)
+// instead changes only the duplicate-entry problems.
 func TestEarlierDuplicatesAreNotChecked(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := gen.File.Draw(r, "file")

@@ -328,7 +328,7 @@ func (d *decoder) memos(entries map[string]*Entry) {
 	}
 }
 
-// pragmas reads a memo's pragmas; false means the memo is omitted.
+// false means the memo is omitted.
 func (d *decoder) pragmas(e *Entry, m *store.Memo) bool {
 	m.PragmasWhere = e.Name
 	ok := true

@@ -9,10 +9,9 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// Edits set the text a node of a tree carries. They write it the way
-// Encode does, escaped so that it reads back as itself and nothing else
-// in the file changes, and return the tree of the edited file. Text
-// that has no such form is an error.
+// Edits write text the way Encode does, escaped so that it reads back as
+// itself and nothing else in the file changes, and return the tree of the
+// edited file. Text that has no such form is an error.
 
 // SetContent sets the text of a free-form entry of the tree root, as
 // FreeForm reads it.
@@ -237,8 +236,9 @@ func insertLine(root, entry, before *parse.Node, text string) (*parse.Node, erro
 	return insert(root, before, text), nil
 }
 
-// insert inserts text before the node before, or at the end of the
-// file, after a line feed that ends its last line.
+// insert inserts text, whole lines each ending in a line feed, before the
+// node before, or at the end of the file, after a line feed that ends its
+// last line.
 func insert(root, before *parse.Node, text string) *parse.Node {
 	src := root.String()
 	if before == nil {

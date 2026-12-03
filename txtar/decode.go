@@ -25,10 +25,9 @@ var storeSections = map[string]bool{
 var memoSections = map[string]bool{"pragmas": true, "annotations": true, "instructions": true}
 
 type decoder struct {
-	s        *store.Store
-	problems []store.Problem
-	order    []string // slugs, in memo order
-	// versionLoc is where store/properties states the version.
+	s          *store.Store
+	problems   []store.Problem
+	order      []string // slugs, in memo order
 	versionLoc store.Loc
 }
 

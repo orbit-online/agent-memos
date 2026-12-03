@@ -237,7 +237,6 @@ func TestDecodeIsAFixpoint(t *testing.T) {
 	})
 }
 
-// Every location the decoder and the linters report is inside the file.
 func TestLocationsInBounds(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := gen.File.Draw(r, "file")
@@ -268,11 +267,8 @@ func TestLocationsInBounds(t *testing.T) {
 	})
 }
 
-// models/problems.als promise, Store problems with Key-value 4: a
-// store that states `name`, or a memo that states `state`, more than
-// once prints only memos it prints with every earlier occurrence
-// deleted, with the same instructions, whatever the earlier values,
-// across duplicate-store and the store a missing name omits.
+// models/problems.als promise, Store problems with Key-value 4, across
+// duplicate-store and the store a missing name omits.
 func TestDuplicatePropertyOnlyRemoves(t *testing.T) {
 	value := func(r *rapid.T, label string, vs ...string) *string {
 		if !rapid.Bool().Draw(r, label) {
