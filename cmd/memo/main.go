@@ -63,8 +63,8 @@ const (
 	exIOErr = 74 // EX_IOERR
 )
 
-// docopt exits 1 on a usage error, which check, lint and show exit with
-// for what they find.
+// docopt exits 1 on a usage error, the code check, lint and show exit with
+// when they find something.
 var parser = &docopt.Parser{HelpHandler: func(err error, usage string) {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, usage)

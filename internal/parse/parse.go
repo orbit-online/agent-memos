@@ -40,8 +40,6 @@ func (n *Node) String() string {
 	return b.String()
 }
 
-// Walk calls f on n and its descendants in order; a false from f skips
-// the children of that node.
 func (n *Node) Walk(f func(*Node) bool) {
 	if f(n) {
 		for _, k := range n.Kids {
@@ -225,8 +223,6 @@ func Not(p Parser) Parser {
 	}
 }
 
-// Then applies p, then the parser next makes of p's node, into a
-// fragment; both must match.
 func Then(p Parser, next func(*Node) Parser) Parser {
 	return func(s *State) (*Node, bool) {
 		start := s.Pos
@@ -279,8 +275,6 @@ func Broken(msg string, p Parser) Parser {
 	}
 }
 
-// Check applies p and gives its node the diagnostic diag returns, if
-// any: the node read, but is broken.
 func Check(p Parser, diag func(*Node) *Diag) Parser {
 	return func(s *State) (*Node, bool) {
 		n, ok := p(s)
@@ -313,8 +307,6 @@ type Lines struct {
 	starts []int
 }
 
-// NewLines indexes the lines of src; cr makes a lone carriage return end
-// a line too.
 func NewLines(src string, cr bool) Lines {
 	ls := Lines{src, []int{0}}
 	for i := 0; i < len(src); i++ {

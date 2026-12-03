@@ -186,7 +186,6 @@ func TestProblemNamesAreDefined(t *testing.T) {
 	})
 }
 
-// A store file that can't be read is reported under a recorded name.
 func TestUnreadableStoreProblemName(t *testing.T) {
 	svc := Service{Setup: Setup{Stores: []string{filepath.Join(t.TempDir(), "missing.memo")}}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
 	for _, l := range lines(svc.Get(nil)) {

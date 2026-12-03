@@ -25,8 +25,6 @@ var StoreSections = []struct{ Field, Entry string }{
 	{"docs", "store/docs"}, {"static", "store/values/static"},
 }
 
-// Memo runs injectors and programs, so an agent that may edit memos must
-// not be able to change them.
 func Locked(name string) bool {
 	return name == "store/values/dynamic" || strings.HasPrefix(name, "store/bin/")
 }
@@ -73,7 +71,6 @@ type MemoEdit struct {
 	BeforeMemo, AfterMemo string
 }
 
-// A nil section is left as it is, an empty one removed.
 type StoreEdit struct {
 	Properties, Imports, Types, Static *[]Item
 	Docs                               *[]DocItem
@@ -131,7 +128,7 @@ func (s Service) resolve(arg string) (string, error) {
 	return "", fmt.Errorf("Several stores are named %q; name one by its path: %s", arg, strings.Join(paths, ", "))
 }
 
-// The last entry of a name is the one in use.
+// The entry in use (txtar.md, Entry names 2).
 func lastEntry(root *parse.Node, name string) int {
 	for i := len(root.Kids) - 1; i >= 0; i-- {
 		if e := root.Kids[i]; e.Kind == txtar.KEntry && e.Kids[0].Kid(txtar.KName).Text == name {
@@ -346,8 +343,8 @@ func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, e
 	return Hash(out), nil
 }
 
-// An insertion at the end adds a line feed to the last entry, so one is
-// added here too.
+// A last entry gets the line feed an insertion after it adds, so the
+// insertion compares as no change.
 func LockedEntries(src []byte) []string {
 	root := txtar.Parse(src)
 	var out []string
@@ -431,9 +428,6 @@ func replaceFile(path string, perm fs.FileMode, was string, data []byte) (err er
 	return nil
 }
 
-// setSection sets the pairs or docs of the entry name in use, inserting
-// the entry before the entry at index before(root) (len(root.Kids) for
-// the end) when there is none. No items removes every entry of the name.
 func setSection(root *parse.Node, name string, ps []txtar.Pair, ds []txtar.Doc, before func(*parse.Node) int) (*parse.Node, error) {
 	if Locked(name) {
 		return nil, errors.New(name + " is changed by no edit")
@@ -542,8 +536,7 @@ func (s Service) WriteMemo(arg, hash string, m MemoEdit) (string, error) {
 	})
 }
 
-// The instructions entry of a memo fixes its place in memo order
-// (txtar.md, Memo order).
+// txtar.md, Memo order.
 func placeMemo(root *parse.Node, slug, target string, after bool) (*parse.Node, error) {
 	at := lastEntry(root, target+"/instructions")
 	if at < 0 {

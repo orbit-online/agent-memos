@@ -79,8 +79,8 @@ var genAnnotation = rapid.OneOf(rapid.SampledFrom([]Item{{"bogus", "x"}}),
 	rapid.Custom(func(r *rapid.T) Item { return Item{"provenance", genEditHostile.Draw(r, "provenance")} }),
 	rapid.Custom(func(r *rapid.T) Item { return Item{"@y", genEditHostile.Draw(r, "ext")} }))
 
-// An insertion at the end adds a line feed to the last entry, so one is
-// added here too.
+// A last entry gets the line feed an insertion after it adds, so the
+// insertion compares as no change.
 func editEntries(src string, drop func(string) bool) []string {
 	f := txtar.Split([]byte(src))
 	var out []string

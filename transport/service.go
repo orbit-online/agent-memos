@@ -38,7 +38,6 @@ type Service struct {
 	Transmits func(byte) bool
 }
 
-// New returns a Service for command-line calls.
 func New(setup Setup) Service {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -61,7 +60,8 @@ type Analysis struct {
 }
 
 // Analyze reads the files in overlay from it instead of disk, the way an
-// editor sees them.
+// editor sees them, and loads those that aren't stores of the call after
+// them, in path order.
 func (s Service) Analyze(overlay map[string][]byte) Analysis {
 	l := s.loadWith(overlay)
 	return Analysis{Set: l.set, Sources: l.sources, Problems: l.set.Problems, Warnings: s.warnings(l)}
