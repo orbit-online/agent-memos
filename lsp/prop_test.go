@@ -31,7 +31,7 @@ var genDocLine = rapid.OneOf(
 	gen.FileLine,
 	gen.FileLine,
 	rapid.Custom(func(r *rapid.T) string {
-		key := rapid.OneOf(rapid.SampledFrom([]string{"filter", "before", "after", "state", "name", "import", "rationale", "topic", "#c", `\#k`}), genText).Draw(r, "key")
+		key := rapid.OneOf(rapid.SampledFrom([]string{"filter", "before", "after", "state", "name", "import", "rationale", "provenance", "topic", "#c", `\#k`}), genText).Draw(r, "key")
 		return key + rapid.SampledFrom([]string{"=", "=", ""}).Draw(r, "eq") + genText.Draw(r, "value")
 	}),
 	rapid.Custom(func(r *rapid.T) string { return "k=<<" + rapid.SampledFrom([]string{"E", "EOF"}).Draw(r, "w") }),

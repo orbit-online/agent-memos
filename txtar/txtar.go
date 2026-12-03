@@ -143,14 +143,14 @@ type KV struct {
 }
 
 // Here reports whether key may open a here-document in the entry
-// (Key-value 1): description in store/properties, rationale in
-// annotations, and every `@` key.
+// (Key-value 1): description in store/properties, rationale and
+// provenance in annotations, and every `@` key.
 func Here(entry, key string) bool {
 	if strings.HasPrefix(key, "@") {
 		return true
 	}
 	_, section, _ := strings.Cut(entry, "/")
-	return entry == "store/properties" && key == "description" || section == "annotations" && key == "rationale"
+	return entry == "store/properties" && key == "description" || section == "annotations" && (key == "rationale" || key == "provenance")
 }
 
 // opens returns the WORD of a value that opens a here-document.

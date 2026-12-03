@@ -90,7 +90,7 @@ func TestMCPEdit(t *testing.T) {
 	// that stay; a new one goes last.
 	if out, isErr = call(t, cs, "write_memo", map[string]any{"store": path, "memo": "go", "hash": sh.Hash,
 		"pragmas":      []map[string]any{{"key": "filter", "value": "topic=go"}, {"key": "before", "value": "other"}},
-		"annotations":  []map[string]any{{"key": "rationale", "value": "Two\nlines."}},
+		"annotations":  []map[string]any{{"key": "rationale", "value": "Two\nlines."}, {"key": "provenance", "value": "A review."}},
 		"instructions": "Wrap errors.\n-- store/values/dynamic --\nlinux=sh\n"}); isErr {
 		t.Fatal(out)
 	}
@@ -109,7 +109,7 @@ func TestMCPEdit(t *testing.T) {
 		"-- store/values/dynamic --\ndefault=x\n-- store/bin/x --\n#!/bin/sh\necho topic=go\n" +
 		"-- store/docs --\ntopic # What it's about\ntopic=release\\ notes\n" +
 		"-- go/pragmas --\n# Go work.\nfilter=topic=go\n\nbefore=other\n" +
-		"-- go/annotations --\nrationale=<<EOF\nTwo\nlines.\nEOF\n" +
+		"-- go/annotations --\nrationale=<<EOF\nTwo\nlines.\nEOF\nprovenance=A review.\n" +
 		"-- go/instructions --\nWrap errors.\n\\-- store/values/dynamic --\nlinux=sh\n" +
 		"-- new/instructions --\nNew.\n"
 	if got := readFile(t, path); got != want {

@@ -83,6 +83,7 @@ var genPragma = rapid.OneOf(rapid.SampledFrom([]Item{
 
 var genAnnotation = rapid.OneOf(rapid.SampledFrom([]Item{{"bogus", "x"}}),
 	rapid.Custom(func(r *rapid.T) Item { return Item{"rationale", genEditHostile.Draw(r, "rationale")} }),
+	rapid.Custom(func(r *rapid.T) Item { return Item{"provenance", genEditHostile.Draw(r, "provenance")} }),
 	rapid.Custom(func(r *rapid.T) Item { return Item{"@y", genEditHostile.Draw(r, "ext")} }))
 
 // editEntries are a file's entries by name and bytes, a line feed added
@@ -265,7 +266,7 @@ func TestEditHostileTextReadsBack(t *testing.T) {
 		h := func(label string) string { return genEditHostile.Draw(r, label) }
 		m := MemoEdit{Slug: rapid.SampledFrom([]string{"m1", "m2", "new", "a b", "ü"}).Draw(r, "slug"), Instructions: h("instructions"),
 			Pragmas:     []Item{{"filter", "topic=go"}, {"@x", h("pragma ext")}},
-			Annotations: []Item{{"rationale", h("rationale")}, {"@y", h("annotation ext")}, {"rationale", h("rationale 2")}}}
+			Annotations: []Item{{"rationale", h("rationale")}, {"provenance", h("provenance")}, {"@y", h("annotation ext")}, {"rationale", h("rationale 2")}}}
 		if _, err := svc.WriteMemo(path, "", m); err != nil {
 			r.Fatal(err)
 		}

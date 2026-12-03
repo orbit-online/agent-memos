@@ -131,6 +131,9 @@ var genStore = rapid.Custom(func(r *rapid.T) *store.Store {
 		for range rapid.IntRange(0, 2).Draw(r, "rationale") {
 			m.Rationale = append(m.Rationale, genText.Draw(r, "r"))
 		}
+		for range rapid.IntRange(0, 2).Draw(r, "provenance") {
+			m.Provenance = append(m.Provenance, genText.Draw(r, "p"))
+		}
 		// A carriage return before a line feed would differ from the block.
 		m.Instructions = store.TrimBlank(strings.ReplaceAll(genText.Draw(r, "i"), "\r", ""))
 		if m.Instructions != "" {
@@ -201,7 +204,7 @@ func canon(s *store.Store) string {
 		fmt.Fprintf(&b, "program %q %q\n", n, s.Programs[n])
 	}
 	for _, m := range s.Memos {
-		fmt.Fprintf(&b, "memo %q disabled=%v %q %q\n", m.Slug, m.Disabled, m.Rationale, m.Instructions)
+		fmt.Fprintf(&b, "memo %q disabled=%v %q %q %q\n", m.Slug, m.Disabled, m.Rationale, m.Provenance, m.Instructions)
 		for _, f := range m.Filters {
 			fmt.Fprintf(&b, "  filter %q\n", f.String())
 		}
@@ -369,7 +372,7 @@ var genAnyFile = rapid.OneOf(
 	rapid.Custom(func(r *rapid.T) []byte {
 		ls := rapid.SliceOfN(rapid.OneOf(gen.Line, rapid.SampledFrom([]string{
 			"-- store/properties --", "-- a/pragmas --", "-- a/annotations --", "-- store/docs --", "-- store/bin/x --",
-			"@k=<<E", "@k\rx=<<E", "rationale=<<E", "E", "", " ", "#c", `\@k=<<E`, "=<<E", "no equals"})), 0, 12).Draw(r, "lines")
+			"@k=<<E", "@k\rx=<<E", "rationale=<<E", "provenance=<<E", "E", "", " ", "#c", `\@k=<<E`, "=<<E", "no equals"})), 0, 12).Draw(r, "lines")
 		var b strings.Builder
 		for _, l := range ls {
 			b.WriteString(l + rapid.SampledFrom([]string{"\n", "\r\n", "\r\n", "\r", ""}).Draw(r, "end"))

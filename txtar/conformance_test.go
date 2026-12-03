@@ -19,6 +19,7 @@ type memoCase struct {
 	After        []string
 	Disabled     *bool
 	Rationale    []string
+	Provenance   []string
 	Instructions *string
 	Ext          []string
 }
@@ -135,6 +136,7 @@ func TestConformance(t *testing.T) {
 				check(slug+" before", strs(m.Before, store.Ref.String), want.Before)
 				check(slug+" after", strs(m.After, store.Ref.String), want.After)
 				check(slug+" rationale", m.Rationale, want.Rationale)
+				check(slug+" provenance", m.Provenance, want.Provenance)
 				check(slug+" ext", strs(m.Ext, prop), want.Ext)
 				if want.Disabled != nil && m.Disabled != *want.Disabled {
 					t.Errorf("%s disabled %v", slug, m.Disabled)

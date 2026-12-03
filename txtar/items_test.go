@@ -13,7 +13,7 @@ import (
 
 // genKey is a key made to forge structure, or one with no form.
 var genKey = rapid.OneOf(rapid.SampledFrom([]string{
-	"k", "filter", "rationale", "description", "@x", `\`, `\\@x`, "#", "#c", "-- a", "-- a/pragmas --", "<<EOF", "", "a=b", "a\rb", "a\nb", "k ",
+	"k", "filter", "rationale", "provenance", "description", "@x", `\`, `\\@x`, "#", "#c", "-- a", "-- a/pragmas --", "<<EOF", "", "a=b", "a\rb", "a\nb", "k ",
 }), rapid.StringOfN(gen.TextRune, 1, 4, -1))
 
 // genSubject is a docs subject, or text with no form as one.
@@ -31,7 +31,7 @@ var genKVFile = rapid.Custom(func(r *rapid.T) []byte {
 	nl := rapid.SampledFrom([]string{"\n", "\r\n"})
 	for _, name := range rapid.SliceOfN(rapid.SampledFrom([]string{"store/properties", "a/pragmas", "a/annotations", "store/docs", "a/instructions"}), 1, 3).Draw(r, "entries") {
 		b.WriteString("-- " + name + " --" + nl.Draw(r, "nl"))
-		pool := []string{"k=v", "k=w", "filter=a=b", "#c", "", "no equals", "=x", "rationale=<<E|x|E", "@k=<<E|\\-- a --||E", "@k=v", "description=<<EOF|a|EOF"}
+		pool := []string{"k=v", "k=w", "filter=a=b", "#c", "", "no equals", "=x", "rationale=<<E|x|E", "provenance=<<E|x|E", "@k=<<E|\\-- a --||E", "@k=v", "description=<<EOF|a|EOF"}
 		if name == "store/docs" {
 			pool = []string{"topic # x", "topic", "a=b\\ c # y", "bad #x", "#c", "", `\#h # z`}
 		}

@@ -127,6 +127,7 @@ type Memo struct {
 	After        []Ref
 	Disabled     bool
 	Rationale    []string
+	Provenance   []string
 	Instructions string
 	// InstructionsLine is the line of the first line of Instructions, 0
 	// when they are empty.

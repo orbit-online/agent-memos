@@ -97,11 +97,11 @@ var FileLine = rapid.OneOf(
 		return strings.Join(append(block, "-- "+slug+"/instructions --", OneLine.Draw(r, "text")), "\n")
 	}),
 	rapid.Custom(func(r *rapid.T) string {
-		k := rapid.SampledFrom([]string{"before", "after", "state", "rationale", "import", "name", "description", "topic", "@x", "linux", "default"}).Draw(r, "key")
+		k := rapid.SampledFrom([]string{"before", "after", "state", "rationale", "provenance", "import", "name", "description", "topic", "@x", "linux", "default"}).Draw(r, "key")
 		return k + "=" + OneLine.Draw(r, "v")
 	}),
 	rapid.Custom(func(r *rapid.T) string {
-		return rapid.SampledFrom([]string{"rationale", "description", "@x"}).Draw(r, "key") + "=<<" + word.Draw(r, "word")
+		return rapid.SampledFrom([]string{"rationale", "provenance", "description", "@x"}).Draw(r, "key") + "=<<" + word.Draw(r, "word")
 	}),
 	rapid.Custom(func(r *rapid.T) string {
 		doc := ""

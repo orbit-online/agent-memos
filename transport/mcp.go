@@ -29,7 +29,7 @@ type writeMemoInput struct {
 	Store        string `json:"store" jsonschema:"the store: its name, or its path as the config or --store names it"`
 	Memo         string `json:"memo" jsonschema:"the memo's slug"`
 	Pragmas      []Item `json:"pragmas,omitempty" jsonschema:"the pragmas lines in order: keys filter, before, after, state, and @ extension properties; leave it out for none"`
-	Annotations  []Item `json:"annotations,omitempty" jsonschema:"the annotations lines in order: keys rationale and @ extension properties; leave it out for none"`
+	Annotations  []Item `json:"annotations,omitempty" jsonschema:"the annotations lines in order: keys rationale, provenance and @ extension properties; leave it out for none"`
 	Instructions string `json:"instructions" jsonschema:"the instructions; leading and trailing blank lines are dropped"`
 	BeforeMemo   string `json:"before_memo,omitempty" jsonschema:"the slug of a memo of the store to move this one right before in memo order (not the pragma before)"`
 	AfterMemo    string `json:"after_memo,omitempty" jsonschema:"the slug of a memo of the store to move this one right after in memo order (not the pragma after)"`

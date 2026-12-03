@@ -354,7 +354,7 @@ var genKVDoc = rapid.Custom(func(r *rapid.T) string {
 		case 0:
 			lines = append(lines, "-- "+rapid.SampledFrom([]string{"store/properties", "a/pragmas", "a/annotations", "store/types", "a/instructions"}).Draw(r, "entry")+" --")
 		case 1:
-			key := rapid.SampledFrom([]string{"@k", "@k\rx", "\\@k", "rationale", "description", "", "\r", "#c"}).Draw(r, "key")
+			key := rapid.SampledFrom([]string{"@k", "@k\rx", "\\@k", "rationale", "provenance", "description", "", "\r", "#c"}).Draw(r, "key")
 			lines = append(lines, key+"=<<"+rapid.SampledFrom([]string{"E", "E\r", "E F"}).Draw(r, "word"))
 		case 2:
 			lines = append(lines, rapid.SampledFrom([]string{"E", "x=1", "filter=a=b", ""}).Draw(r, "line"))

@@ -195,7 +195,7 @@ var sectionKeys = map[string][]string{
 	"store/imports":        {"import"},
 	"store/values/dynamic": store.InjectorNames,
 	"pragmas":              {"filter", "before", "after", "state"},
-	"annotations":          {"rationale"},
+	"annotations":          {"rationale", "provenance"},
 }
 
 func (c at) complete() []protocol.CompletionItem {

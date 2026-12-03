@@ -6,7 +6,7 @@ package lsp
 // the first paragraph under their heading, or their row of a key table.
 var (
 	sectionDocs = map[string]string{
-		"annotations":          "[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per annotation ([store model,\nAnnotations](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#annotations)), keyed `rationale`. Every byte of a value\nis literal ([query language, Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)).",
+		"annotations":          "[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per annotation ([store model,\nAnnotations](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#annotations)), keyed `rationale` and `provenance`. Every\nbyte of a value is literal ([query language, Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)).",
 		"instructions":         "[Free-form](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#free-form): the instructions of the memo ([store model,\nInstructions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#instructions)).",
 		"pragmas":              "[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per pragma ([store model,\nPragmas](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#pragmas)), keyed `filter`, `before`, `after` and `state`.\nThe filters of a memo are in the order of their `filter` lines.",
 		"store/bin/NAME":       "[Free-form](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#free-form): the program of the store named NAME ([store model,\nInjectors 1](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). NAME is one element ([Entry\nnames 1](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#entry-names)). The program is the text of the entry, followed by a\nline feed.",
@@ -18,6 +18,7 @@ var (
 		"store/values/static":  "[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value), one line per static value ([store model, Value\nsources](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#value-sources)).",
 	}
 	keyDocs = map[[2]string]string{
+		{"annotations", "provenance"}:       "Where the instructions came from, as prose.",
 		{"annotations", "rationale"}:        "Why the instructions exist, as prose.",
 		{"pragmas", "after"}:                "A memo reference: the memo to order this memo after ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order)).",
 		{"pragmas", "before"}:               "A memo reference: the memo to order this memo before ([Order](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#order)).",

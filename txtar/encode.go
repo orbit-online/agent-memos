@@ -102,10 +102,13 @@ func Encode(s *store.Store) []byte {
 			}
 			ext(m.Ext)
 		}
-		if len(m.Rationale) > 0 {
+		if len(m.Rationale)+len(m.Provenance) > 0 {
 			open(m.Slug + "/annotations")
 			for _, r := range m.Rationale {
 				kv("rationale", r)
+			}
+			for _, p := range m.Provenance {
+				kv("provenance", p)
 			}
 		}
 		open(m.Slug + "/instructions")

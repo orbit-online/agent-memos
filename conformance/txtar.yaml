@@ -18,7 +18,8 @@
 #   programs   per program name, its text
 #   memos      the slugs of the memos, in store order
 #   memo       per slug: filters, before, after, disabled, rationale,
-#              instructions, ext (its extension properties, as ext)
+#              provenance, instructions, ext (its extension properties,
+#              as ext)
 #   problems   "NAME WHERE:LINE", WHERE being the entry and LINE the
 #              line, either left out when the problem has none; in any
 #              order
@@ -241,7 +242,7 @@
   problems: ["property store/types:5"]
 
 - rule: encodings/txtar#key-value/1
-  name: here-documents in description, rationale and @ keys
+  name: here-documents in description, rationale, provenance and @ keys
   store: |
     -- store/properties --
     version=1.0
@@ -259,6 +260,9 @@
     \-- not a marker --
     # not a comment
     END
+    provenance=<<END
+    \-- not a marker --
+    END
     -- a/instructions --
     x
   description: "two\nlines"
@@ -268,6 +272,7 @@
       filters: []
       ext: ["@x=filter=topic=a"]
       rationale: ["-- not a marker --\n# not a comment"]
+      provenance: ["-- not a marker --"]
   problems: []
 
 - rule: encodings/txtar#key-value/1
@@ -783,6 +788,7 @@
   memo:
     a:
       rationale: []
+      provenance: []
   problems: ["property a/annotations:5"]
 
 - rule: encodings/txtar#layout/3
@@ -948,6 +954,24 @@
   memo:
     a:
       rationale: [one, two]
+  problems: []
+
+- rule: encodings/txtar#annotations
+  name: provenance repeats, in order, apart from rationale
+  store: |
+    -- store/properties --
+    version=1.0
+    name=x.memo
+    -- a/annotations --
+    provenance=one
+    rationale=r
+    provenance=two
+    -- a/instructions --
+    x
+  memo:
+    a:
+      rationale: [r]
+      provenance: [one, two]
   problems: []
 
 - rule: encodings/txtar#free-form

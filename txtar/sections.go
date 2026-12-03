@@ -417,6 +417,8 @@ func (d *decoder) annotations(e *Entry, m *store.Memo) {
 			m.Ext = append(m.Ext, store.Property{Key: kv.Key, Value: kv.Value})
 		case kv.Key == "rationale":
 			m.Rationale = append(m.Rationale, kv.Value)
+		case kv.Key == "provenance":
+			m.Provenance = append(m.Provenance, kv.Value)
 		default:
 			d.problem(store.PProperty, e.Name, kv.Line, "unknown annotation "+kv.Key)
 		}
