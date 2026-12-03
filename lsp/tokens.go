@@ -34,9 +34,9 @@ const (
 	kKV // a key-value line, comment and blank lines included
 	kHereBody
 	kHereEnd
-	kFree   // free-form text of instructions
-	kScript // a line of a store/bin/NAME program
-	kDocs   // a line of store/docs, comment and blank lines included
+	kFree // a line of a free-form entry: instructions or one the encoding doesn't define
+	kScript
+	kDocs // a line of store/docs, comment and blank lines included
 )
 
 type line struct {

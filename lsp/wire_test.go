@@ -119,7 +119,7 @@ func jsonText(text string) string {
 var genHostileText = rapid.OneOf(
 	genDoc,
 	headed(genCRDoc),
-	// Raw bytes that aren't UTF-8, and escapes of lone surrogates.
+	// Bytes that aren't UTF-8, among them an encoded surrogate and a code point past U+10FFFF.
 	rapid.Custom(func(r *rapid.T) string {
 		return genDoc.Draw(r, "a") + rapid.SampledFrom([]string{"\xff", "\xc3", "\xed\xa0\x80", "\xf4\x90\x80\x80"}).Draw(r, "bad") + genDoc.Draw(r, "b")
 	}),
@@ -174,10 +174,7 @@ func TestServerSurvivesAnyEdits(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) { survives(r, genMessage) })
 }
 
-// The same, with notifications whose params don't fit their method or
-// that no server implements: LSP 3.17 (Base Protocol, $ Notifications
-// and Requests) lets a server ignore a `$/` notification, and JSON-RPC
-// 2.0 answers no notification, so neither ends the connection.
+// The same, with notifications whose params don't fit their method or that no server implements.
 func TestServerSurvivesBrokenNotifications(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) { survives(r, rapid.OneOf(genMessage, genBroken)) })
 }

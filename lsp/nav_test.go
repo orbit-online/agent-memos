@@ -52,8 +52,6 @@ More.
 topic=go
 `
 
-// navServer serves navDoc, open, over navTeam, on disk before it, and
-// returns where the locations it gives are.
 func navServer(t *testing.T) (s *Server, u uri.URI, where func([]protocol.Location) string) {
 	dir := t.TempDir()
 	teamPath := filepath.Join(dir, "team.memo")
@@ -195,7 +193,6 @@ func TestHoverDocumentation(t *testing.T) {
 		{"a documented value", 8, 7, "`topic=go`: Go" + redoc},
 		{"a static value", 20, 7, "`topic=go`: Go"},
 		{"a lookup's value", 14, 21, "`topic=go`: Go"},
-		// Nothing documents it, and that's no warning.
 		{"an undocumented value", 16, 13, ""},
 		{"documentation prose", 8, 11, redoc[2:]},
 	} {

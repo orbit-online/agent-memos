@@ -36,9 +36,6 @@ func (c *captureClient) PublishDiagnostics(_ context.Context, p *protocol.Publis
 	return nil
 }
 
-// genCRDoc is a genDoc whose lines sometimes hold a carriage return: at
-// the end, where txtar drops it, or inside, where it is text to txtar
-// but a line ending to the LSP.
 var genCRDoc = rapid.Custom(func(r *rapid.T) string {
 	lines := rapid.SliceOfN(genDocLine, 0, 12).Draw(r, "lines")
 	for i := range lines {
@@ -68,9 +65,7 @@ func headed(g *rapid.Generator[string]) *rapid.Generator[string] {
 	})
 }
 
-// lspLines splits text the way LSP 3.17 does (Text Documents: "\n",
-// "\r\n" and "\r" end a line) and returns each line's start offset and
-// text.
+// lspLines splits lines as LSP 3.17 does (Text Documents).
 func lspLines(text string) (starts []int, lines []string) {
 	start := 0
 	for i := 0; i < len(text); i++ {
@@ -89,9 +84,6 @@ func lspLines(text string) (starts []int, lines []string) {
 	return append(starts, start), append(lines, text[start:])
 }
 
-// offsetOf converts an LSP position to a byte offset in text, the way a
-// client that follows LSP 3.17 does; ok is false when the position is
-// past the end of its line or the document.
 func offsetOf(text string, pos protocol.Position, utf8Units bool) (int, bool) {
 	starts, lines := lspLines(text)
 	if int(pos.Line) >= len(lines) {
@@ -111,8 +103,7 @@ func offsetOf(text string, pos protocol.Position, utf8Units bool) (int, bool) {
 	return starts[pos.Line] + len(l), uint32(n) == pos.Character
 }
 
-// txtarOffset is the byte offset of byte b of line n (1-based) of a
-// txtar file, its lines split at line feeds.
+// n counts from 1.
 func txtarOffset(text string, n, b int) int {
 	off := 0
 	for range n - 1 {
@@ -137,7 +128,6 @@ func TestDiagnosticsLandOnTheirLocation(t *testing.T) {
 	})
 }
 
-// The same, with carriage returns inside lines.
 func TestDiagnosticsLandOnTheirLocationLoneCR(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) { landsOnLocation(r, headed(genCRDoc).Draw(r, "doc")) })
 }
@@ -175,8 +165,6 @@ func landsOnLocation(r *rapid.T, text string) {
 	}
 }
 
-// ghLine is a line of `memo check --format=github` or `memo lint
-// --format=github`.
 var ghLine = regexp.MustCompile(`^::(error|warning) file=([^,]*)(?:,line=(\d+))?(?:,col=(\d+),endColumn=(\d+))?,title=memo ([^:]*)::`)
 
 // The diagnostics of an open document are the problems `memo check` and
@@ -272,12 +260,8 @@ func ghProp(s string) string {
 	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A", ":", "%3A", ",", "%2C").Replace(s)
 }
 
-// genDocURI is a URI a client opens a document under: canonical file
-// URIs, ones a client may send unnormalized, and an unsaved document.
 var genDocURI = rapid.SampledFrom([]uri.URI{"file:///a.memo", "file:///b%20c.memo", "file:///d/a.memo", "file:///d/../a.memo", "untitled:Untitled-1"})
 
-// Diagnostics go to the URIs the client opened its documents under: the
-// client matches PublishDiagnosticsParams.uri against its documents.
 func TestDiagnosticsGoToOpenedURIs(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}

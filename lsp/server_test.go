@@ -199,8 +199,7 @@ func TestFeatures(t *testing.T) {
 	}
 }
 
-// A script is free-form text without lookups: memo reads lookups in
-// instructions only.
+// Covers spec/memo.md, Lookups.
 func TestScriptHasNoLookups(t *testing.T) {
 	for _, tk := range tokens("-- store/bin/x --\necho `memo:get:topic=go`\n") {
 		if tk.line == 1 {

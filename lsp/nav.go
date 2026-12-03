@@ -70,7 +70,7 @@ func inFilter(v string, b int) (attr, bool) {
 		if n.Kind != ql.KConstraint || b < n.Span.Start || b > n.Span.End || name == nil {
 			continue
 		}
-		// The cursor is on the name up to its end, then on the operator.
+		// The byte right after the name and the operator still select the name.
 		end := name.Span.End + 1
 		if op := n.Kid(ql.KOp); op != nil {
 			end = max(end, op.Span.End)
