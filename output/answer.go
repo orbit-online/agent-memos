@@ -118,22 +118,7 @@ func normalize(text string) string {
 
 // Get answers `memo:get:N`.
 func Get(c Call) []byte {
-	_, b := Answer(c)
-	return b
-}
-
-// Block is a memo's instructions in a get answer, in answer order: the
-// memo, the scope line it prints under and its text as printed.
-type Block struct {
-	Entry *store.Entry
-	Scope string
-	Text  string
-}
-
-// Answer answers `memo:get:N` like Get, and returns the answer's blocks.
-func Answer(c Call) ([]Block, []byte) {
 	a := newAnswer(c)
-	var out []Block
 	var blocks []*block
 	var scopes []Scope
 	for _, e := range c.Set.Memos {
@@ -169,9 +154,8 @@ func Answer(c Call) ([]Block, []byte) {
 			prev = b.group
 		}
 		a.lines = append(a.lines, b.text)
-		out = append(out, Block{Entry: b.e, Scope: b.scope.String(), Text: b.text})
 	}
-	return out, a.bytes()
+	return a.bytes()
 }
 
 // listed returns the listed filters of the present memos, in store order
