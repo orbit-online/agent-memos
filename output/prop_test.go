@@ -14,10 +14,9 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Properties ported from models/output.als, plus the ordering of
-// Order 1 against random pragmas, and from models/reports.als,
+// Properties of models/output.als, models/reports.als,
 // models/listings.als, models/listing_lines.als and
-// models/written_form.als.
+// models/written_form.als, and Order 1 against random pragmas.
 
 var env = ql.NewEnv(ql.DefaultTypes, "/home/u")
 
@@ -271,11 +270,7 @@ func TestShareOnlyReorders(t *testing.T) {
 	})
 }
 
-// models/reports.als printedHasNoLineFeed, Reports 4: a line feed in
-// the ATTRIBUTE or DETAIL of a report line is printed as `\n`, so every
-// report line is one line. Report lines come first, up to the empty
-// line or the end, and there is one MALFORMED: line per malformed
-// written attribute.
+// models/reports.als printedHasNoLineFeed, Reports 1, 3 and 4.
 func TestReportLinesAreOneLine(t *testing.T) {
 	text := rapid.StringOfN(rapid.SampledFrom([]rune("a\n\\ ")), 1, 5, -1)
 	rapid.Check(t, func(r *rapid.T) {
@@ -334,11 +329,7 @@ var genListed = rapid.Custom(func(r *rapid.T) ql.Filter {
 	return f
 })
 
-// models/listings.als listingOrderIsDetermined, Listings 3: lines are
-// ordered by the first listed filter that names them, by the store
-// order of its memo, then its place among the memo's filters, then by
-// its constraints and the members of a set. An absent memo has no
-// listed filter.
+// models/listings.als listingOrderIsDetermined, Listings 3.
 func TestListingOrder(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		var stores []*store.Store
@@ -413,10 +404,7 @@ func genListedItem(r *rapid.T) ql.Item {
 var genDoc = rapid.StringOfN(rapid.SampledFrom([]rune("x #[]\\")), 0, 6, -1)
 
 // models/listing_lines.als firstSeparatorEndsText,
-// unescapedSeparatorEndsText and bracketMeansTags, Listings 4: the
-// first ` # ` of a listing line ends its text, escaped or not, the text
-// reads back as the attribute name or value listed, and the comment
-// opens with `[` and has a `]` exactly when the line has tags.
+// unescapedSeparatorEndsText and bracketMeansTags, Listings 4.
 func TestListingCommentSplit(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		typ := rapid.SampledFrom([]string{"string", "version"}).Draw(r, "type")
@@ -487,10 +475,7 @@ func TestListingCommentSplit(t *testing.T) {
 	})
 }
 
-// models/written_form.als listingIsUnique, Listings 2: a listing is a
-// function of the values as read, so spelling the values of the
-// filters differently, with extra escapes or as sets of one member,
-// prints the same answer.
+// models/written_form.als listingIsUnique, Listings 2.
 func TestListingIsUnique(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		var plain, spelled []ql.Filter

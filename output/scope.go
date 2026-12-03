@@ -10,8 +10,6 @@ import (
 
 type Clause []ql.Constraint
 
-// Scope keeps the clauses in the order of the memo filters. One empty
-// clause is `general`.
 type Scope []Clause
 
 func expand(c Clause) []Clause {
@@ -63,7 +61,7 @@ func Narrower(s, t Scope) bool {
 
 func Same(s, t Scope) bool { return Narrower(s, t) && Narrower(t, s) }
 
-// Of two clauses each narrower than the other, absorb drops the later one.
+// absorb is Scope 4.
 func absorb(cs []Clause) Scope {
 	var out Scope
 	for i, c := range cs {

@@ -44,7 +44,7 @@ func TestListOmittedName(t *testing.T) {
 	}
 }
 
-// memo#listings/4: the type tag is the merged type, the last claimant's.
+// memo#listings/4.
 func TestListMergedType(t *testing.T) {
 	a := memoStore("a", mustFilter(t, "p=1"))
 	a.Types = []store.Typing{{Name: "p", Type: "number"}}
@@ -57,9 +57,7 @@ func TestListMergedType(t *testing.T) {
 	}
 }
 
-// memo#listings/5: every value line carries the documentation of the
-// last store that documents a value reading the same, on that line
-// only, and none when it is empty.
+// memo#listings/5.
 func TestListValueDocsMerged(t *testing.T) {
 	values := []string{"a", "b", "c"}
 	rapid.Check(t, func(r *rapid.T) {
