@@ -69,7 +69,7 @@ and Show draws the instance.
 | `versions.als` | Versions | Versions 1 against the `version` problem |
 | `store_model.als` | Store model, encodings/txtar.md | `duplicate-store`'s self-reference, deduced aliases and `store/imports` 2, memo references |
 | `paths.als` | Query language | `~` expansion against path values, globs and `!=`; the `home` problem |
-| `order.als` | Output | Order 1 to 3 over three blocks and all six orders, against Output requirements 3 and 4 and the exact order the procedure replaced |
+| `order.als` | Output | Order 1 to 3 over three blocks and all six orders, against Output requirements 3 and 4 and the reference order `optimum` |
 | `order4.als` | Output | `order.als`'s checks over four blocks and all 24 orders |
 | `problems.als` | Store model, encodings/txtar.md | Store problems' left-out parts against "it never adds one", properties given twice |
 | `reports.als` | Output | Report lines as printed; telling them from the rest of an answer |
@@ -101,11 +101,6 @@ models/instances/export [N] [MODEL...]
 Runs the commands of each model for up to N solutions each (default
 150) and writes `conformance/alloy/MODEL.json`, which the Go tests read.
 Commit the regenerated files with the model change that caused them.
-
-The first run found a model error: in `output.als`'s `holds`, `or` fell
-inside `some k` without parentheses, so a clause whose only constraint
-is its `=` set wasn't narrower than itself. `narrowerIsReflexive` now
-checks it.
 
 ## Abstractions
 

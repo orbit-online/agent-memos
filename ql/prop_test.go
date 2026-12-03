@@ -220,7 +220,7 @@ func TestOverlapsBounded(t *testing.T) {
 
 // Overlaps stays fast on many = constraints on one name: ones another
 // implies take no part, and a choice among ε successors doesn't multiply
-// the product. Both used to take seconds and give up undecided.
+// the product.
 func TestOverlapsManyConstraints(t *testing.T) {
 	var sets []string
 	for i := range 11 {

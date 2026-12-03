@@ -33,6 +33,3 @@ its own on a GitHub-hosted runner, with no secrets and
 `permissions: {contents: read}`, and not on `pull_request_target`. The
 programs see the environment and the workspace of the step, and can
 change later steps of the job through `GITHUB_ENV` and `GITHUB_PATH`.
-
-While this repository is private, another repository can use the
-action only when Settings, Actions, General, Access allows it.
