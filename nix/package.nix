@@ -2,7 +2,7 @@
 buildGo126Module {
   name = "memo";
   meta.mainProgram = "memo";
-  # conformance/ is for the tests the build runs.
+  # conformance/ and nix/home/default.nix are for the tests the build runs.
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
@@ -20,6 +20,7 @@ buildGo126Module {
       ../transport
       ../txtar
       ../conformance
+      ../nix/home/default.nix
     ];
   };
   # go generate's tool, run from a checkout.

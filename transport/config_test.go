@@ -71,6 +71,38 @@ func TestConfigSchema(t *testing.T) {
 	}
 }
 
+// The default embeds of the Home Manager module are the stores of Shipped,
+// in the same order, since the module loads them in list order.
+func TestHomeModuleEmbeds(t *testing.T) {
+	src, err := os.ReadFile("../nix/home/default.nix")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?s)embeds = lib\.mkOption \{.*?default = \[(.*?)\];`).FindSubmatch(src)
+	if m == nil {
+		t.Fatal("no default list of embeds in nix/home/default.nix")
+	}
+	var got []string
+	for _, s := range regexp.MustCompile(`"([^"]*)"`).FindAllSubmatch(m[1], -1) {
+		got = append(got, Embed+string(s[1]))
+	}
+	if slices.Equal(got, Shipped) {
+		return
+	}
+	var missing, extra []string
+	for _, s := range Shipped {
+		if !slices.Contains(got, s) {
+			missing = append(missing, s)
+		}
+	}
+	for _, s := range got {
+		if !slices.Contains(Shipped, s) {
+			extra = append(extra, s)
+		}
+	}
+	t.Errorf("nix/home/default.nix embeds %v, Shipped %v: missing %v, extra %v", got, Shipped, missing, extra)
+}
+
 // An embed: entry passes through as written, not as a path, and $schema
 // is read and ignored.
 func TestLoadConfigEmbed(t *testing.T) {
