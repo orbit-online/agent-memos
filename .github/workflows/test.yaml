@@ -86,6 +86,26 @@ jobs:
       uses: ./actions/check
       with:
         stores: actions/check/test/clean.memo
+    - name: Check the stores of a config
+      uses: ./actions/check
+      with:
+        config: actions/check/test/config.yaml
+    - name: Check a store with a lint warning without lint
+      uses: ./actions/check
+      with:
+        stores: actions/check/test/lint.memo
+        lint: false
+    - name: Check a pattern that matches nothing
+      id: nomatch
+      continue-on-error: true
+      uses: ./actions/check
+      with:
+        stores: actions/check/test/nothing/*.memo
+    - name: The pattern that matches nothing failed
+      if: steps.nomatch.outcome != 'failure'
+      run: |
+        echo "::error::The pattern that matches nothing passed"
+        exit 1
     - name: Check a broken store
       id: broken
       continue-on-error: true

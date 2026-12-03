@@ -1,0 +1,5 @@
+-- store/properties --
+version=1.0
+name=lint.memo
+-- memos/instructions --
+Keep each memo to one instruction.
