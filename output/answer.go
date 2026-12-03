@@ -96,7 +96,7 @@ func CallProblems(c Call) []store.Problem {
 		for _, m := range s.Memos {
 			for i, f := range m.Filters {
 				p := store.Problem{Source: s.Source, Store: s.Label(), Where: m.PragmasWhere, Loc: m.FilterLocs[i]}
-				if !c.Env.HomeOK() && c.Env.UsesTilde(f) {
+				if badHome != "" && c.Env.UsesTilde(f) {
 					p.Name, p.Msg = PHome, "filter "+f.String()+" can't expand ~: "+badHome
 					ps = append(ps, p)
 				}

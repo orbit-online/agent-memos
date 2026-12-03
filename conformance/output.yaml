@@ -9,7 +9,9 @@
 # optional `dir`, the store directory of every store, an optional `home`,
 # the home directory (default /home/u, "" when unknown), an optional
 # `windows`, true when the implementation runs on Windows, and the
-# expected `answer`, byte for byte.
+# expected `answer`, byte for byte. The `injected` attributes have no
+# entry or line, so a detail that locates one names the store `inj`
+# alone.
 #
 # A store without a store/properties section gets one prepended:
 # version 1.0, named store-N.
