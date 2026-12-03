@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -157,7 +158,7 @@ func TestMCPEditRefused(t *testing.T) {
 		{"embedded", "write_memo", map[string]any{"store": Embed + "base", "memo": "x", "instructions": "x"}, "memo ships"},
 		{"embedded by name", "delete_memo", map[string]any{"store": "memo/base", "memo": "x"}, "memo ships"},
 		{"unloaded path", "write_memo", map[string]any{"store": other, "memo": "x", "instructions": "x"}, "No store of the call"},
-		{"locked section", "set_store", map[string]any{"store": path, "dynamic": []map[string]any{{"key": "linux", "value": "sh"}}}, "dynamic"},
+		{"unknown field dynamic", "set_store", map[string]any{"store": path, "dynamic": []map[string]any{{"key": "linux", "value": "sh"}}}, "dynamic"},
 		{"store slug", "write_memo", map[string]any{"store": path, "memo": "store", "instructions": "x"}, "store's own sections"},
 		{"slug with /", "write_memo", map[string]any{"store": path, "memo": "store/bin", "instructions": "x"}, "isn't a slug"},
 		{"reserved slug", "write_memo", map[string]any{"store": path, "memo": "@x", "instructions": "x"}, "reserved"},
@@ -178,6 +179,37 @@ func TestMCPEditRefused(t *testing.T) {
 		}
 		if got := readFile(t, path); got != editStore {
 			t.Fatalf("%s changed the file:\n%s", c.why, got)
+		}
+	}
+}
+
+func TestKeepsLocked(t *testing.T) {
+	want := []string{
+		"store/values/dynamic\x00-- store/values/dynamic --\ndefault=x\n",
+		"store/bin/x\x00-- store/bin/x --\n#!/bin/sh\necho topic=go\n",
+	}
+	if got := LockedEntries([]byte(editStore)); !slices.Equal(got, want) {
+		t.Errorf("locked entries %q, want %q", got, want)
+	}
+	bin := "-- store/bin/x --\n#!/bin/sh\necho topic=go\n"
+	dynamic := "-- store/values/dynamic --\ndefault=x\n"
+	for _, c := range []struct {
+		why     string
+		src     string
+		out     string
+		refused bool
+	}{
+		{"other entries changed", editStore, strings.Replace(editStore, "Other.", "Changed.", 1) + "-- n/instructions --\nN.\n", false},
+		{"entry added after a last program without a line feed", "-- store/bin/x --\necho", "-- store/bin/x --\necho\n-- n/instructions --\nN.\n", false},
+		{"program body changed", editStore, strings.Replace(editStore, "echo topic=go", "echo topic=rm", 1), true},
+		{"program added", editStore, strings.Replace(editStore, bin, bin+"-- store/bin/y --\necho\n", 1), true},
+		{"program removed", editStore, strings.Replace(editStore, bin, "", 1), true},
+		{"dynamic changed", editStore, strings.Replace(editStore, "default=x", "default=y", 1), true},
+		{"locked entries reordered", editStore, strings.Replace(editStore, dynamic+bin, bin+dynamic, 1), true},
+	} {
+		err := keepsLocked([]byte(c.src), []byte(c.out))
+		if c.refused != (err != nil) || err != nil && !strings.Contains(err.Error(), "store/values/dynamic or store/bin/") {
+			t.Errorf("%s: %v, want refused %v", c.why, err, c.refused)
 		}
 	}
 }
