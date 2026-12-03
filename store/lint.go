@@ -40,8 +40,8 @@ func (set *Set) Lint(env ql.Env) []Problem {
 			unclaimed(d, d.Name+"="+d.Value.String())
 		}
 	}
-	used := map[string]bool{} // attribute names
-	var usedV []ql.Constraint // values, as constraints
+	used := map[string]bool{}
+	var usedV []ql.Constraint
 	for _, s := range set.Stores {
 		for _, d := range s.NameDocs {
 			if d.Text == "" {
@@ -113,8 +113,6 @@ func (set *Set) Lint(env ql.Env) []Problem {
 			}
 		}
 	}
-	// A store documents the names it types and their values for whoever
-	// filters on them later (unused-documentation).
 	types := func(s *Store, n string) bool {
 		return slices.ContainsFunc(s.Types, func(t Typing) bool { return t.Name == n })
 	}
@@ -165,8 +163,6 @@ func (set *Set) Lint(env ql.Env) []Problem {
 	return out
 }
 
-// releaseDigits reports whether every release component of a version
-// value starts with a digit.
 func releaseDigits(v string) bool {
 	v, _, _ = strings.Cut(v, "+")
 	v, _, _ = strings.Cut(v, "-")

@@ -24,7 +24,8 @@ func TestInjectorFailsOnlyAsInjectors6Says(t *testing.T) {
 	injectorFailures(t, true)
 }
 
-// TestInjectorFailsOnlyAsInjectors6Says without children left running.
+// Covers exit statuses, the time limit and an injector killed by a signal,
+// without children left running.
 func TestInjectorKilledBySignal(t *testing.T) {
 	injectorFailures(t, false)
 }

@@ -41,7 +41,7 @@ func Load(stores []*Store, problems []Problem) *Set {
 		last[s.Name] = s
 	}
 	for _, s := range stores {
-		if last[s.Name] != s { // the later store of a name replaces it
+		if last[s.Name] != s {
 			set.problem(Problem{Name: PDuplicateStore, Source: s.Source, Store: s.Source, Loc: s.Loc, Msg: "store " + s.Name + " is loaded again later"})
 			continue
 		}
@@ -71,6 +71,7 @@ func Load(stores []*Store, problems []Problem) *Set {
 
 func (set *Set) problem(p Problem) { set.Problems = append(set.Problems, p) }
 
+// Resolve finds present memos only.
 func (set *Set) Resolve(s *Store, r Ref) *Entry {
 	if t := set.Target(s, r); t != nil {
 		return set.bySlug[t][r.Slug]
