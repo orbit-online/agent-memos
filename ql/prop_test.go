@@ -12,9 +12,8 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// Properties ported from models/query_language.als,
-// models/written_form.als and models/value_order.als, over the
-// generators in gen_test.go.
+// Properties of models/query_language.als, models/written_form.als and
+// models/value_order.als.
 
 var env = testEnv
 
@@ -108,7 +107,6 @@ func TestUnion(t *testing.T) {
 	})
 }
 
-// overlaps is Overlaps where the test doesn't care whether it decided.
 func overlaps(m Matcher, n Notification) bool {
 	ok, _ := m.Overlaps(n)
 	return ok
@@ -168,7 +166,6 @@ func TestOverlapsWitness(t *testing.T) {
 	})
 }
 
-// Overlaps is covers when the notification has every constrained name.
 func TestOverlapsIsCoversWhenComplete(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		f := genFilter.Draw(r, "f")
@@ -230,7 +227,6 @@ func TestOverlapsManyConstraints(t *testing.T) {
 		filter   string
 		overlaps bool
 	}{
-		// From FuzzParseFilter: 22 copies of 0=0 and one 0=00.
 		{strings.Repeat("0=0 ", 12) + "0=00" + strings.Repeat(" 0=0", 10), false},
 		{strings.Join(sets, " "), true},
 	} {
@@ -273,8 +269,6 @@ func TestVersionOrder(t *testing.T) {
 	})
 }
 
-// neighbours returns values of type t at and around v: for a version,
-// components and pre-releases added, for a number, a step either way.
 func neighbours(t Type, v string) []string {
 	if t == Number {
 		x, _ := parseNumber(v)
@@ -364,9 +358,8 @@ func TestGating(t *testing.T) {
 	})
 }
 
-// malformedValue returns a written attribute for name that is malformed
-// but starts with name and `=` (Merging stores 4), or "" when the draw
-// has none for the type.
+// malformedValue returns a malformed written attribute that starts with
+// name and `=` (Merging stores 4).
 func malformedValue(r *rapid.T, name string) string {
 	bad := []string{"", "=x", "*", "x\\", "`"}
 	switch types(name) {
@@ -435,10 +428,8 @@ func TestNumberOrder(t *testing.T) {
 	})
 }
 
-// versionParts splits a version value as Versions 1 to 3 say: build
-// metadata dropped, release and pre-release, each split into
-// components, each component into runs, digit runs without their
-// leading zeros.
+// versionParts splits a version as Versions 1 to 3 describe, into runs
+// marked d for digits and t for other bytes.
 func versionParts(v string) (rel, pre [][]string, hasPre bool) {
 	v, _, _ = strings.Cut(v, "+")
 	v, p, hasPre := strings.Cut(v, "-")
@@ -549,7 +540,6 @@ var genBroken = rapid.Custom(func(r *rapid.T) []byte {
 	return []byte(s)
 })
 
-// unread reports whether a parse left bytes its grammar didn't read.
 func unread(n *parse.Node) bool {
 	return slices.ContainsFunc(n.Diags(), func(d parse.Diag) bool { return d.Msg == parse.Unread })
 }
@@ -567,10 +557,8 @@ func TestTreesRoundTrip(t *testing.T) {
 	})
 }
 
-// hostileByte is a byte the notation gives a meaning, or any.
 var hostileByte = rapid.OneOf(rapid.SampledFrom([]byte("\\ \t\n{},*?=!<>[]`:ab")), rapid.Byte())
 
-// genHostileItem is an item of those bytes, its glob bytes special or not.
 var genHostileItem = rapid.Custom(func(r *rapid.T) Item {
 	var it Item
 	var sp []bool
@@ -585,7 +573,6 @@ var genHostileItem = rapid.Custom(func(r *rapid.T) Item {
 	return it
 })
 
-// pick returns a child of root of kind k that ok accepts, nil when none.
 func pick(r *rapid.T, root *parse.Node, k parse.Kind, ok func(*parse.Node) bool) *parse.Node {
 	var ns []*parse.Node
 	for _, n := range root.Kids {
@@ -599,7 +586,6 @@ func pick(r *rapid.T, root *parse.Node, k parse.Kind, ok func(*parse.Node) bool)
 	return ns[rapid.IntRange(0, len(ns)-1).Draw(r, "node")]
 }
 
-// others are the texts of root's children of kind k but n.
 func others(root, n *parse.Node, k parse.Kind) []string {
 	var out []string
 	for _, c := range root.Kids {

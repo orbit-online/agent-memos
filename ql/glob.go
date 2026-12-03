@@ -1,18 +1,16 @@
 package ql
 
-// Globs compile to small NFAs over bytes. Matching runs them directly;
-// Overlaps intersects them to decide whether constraints can be satisfied
-// together.
+// Globs compile to NFAs of their own so that Overlaps can intersect them.
 
 type edge struct {
-	lo, hi byte // inclusive byte range
+	lo, hi byte // inclusive
 	not    byte // with notSet, excluded from the range
 	notSet bool
 	to     int
 }
 
 type nfa struct {
-	edges  [][]edge // per state
+	edges  [][]edge
 	eps    [][]int
 	accept int
 }
@@ -30,8 +28,6 @@ func anyB(to int) edge         { return edge{lo: 0, hi: 255, to: to} }
 func noSlash(to int) edge      { return edge{lo: 0, hi: 255, not: '/', notSet: true, to: to} }
 func (e edge) has(b byte) bool { return b >= e.lo && b <= e.hi && !(e.notSet && b == e.not) }
 
-// compileGlob builds the NFA for an item under type t's glob rules. The
-// item's literal bytes match themselves.
 func compileGlob(it Item, t Type) *nfa {
 	n := &nfa{}
 	cur := n.state()
@@ -41,7 +37,7 @@ func compileGlob(it Item, t Type) *nfa {
 		c := s[i]
 		if t == Path && c == '/' && star(i+1) && star(i+2) {
 			switch {
-			case i+3 == len(s): // trailing /**: the directory itself, or anything inside
+			case i+3 == len(s): // a trailing /**
 				next, loop := n.state(), n.state()
 				if i == 0 { // /** alone: the directory is /
 					n.add(cur, lit('/', loop))
@@ -54,7 +50,7 @@ func compileGlob(it Item, t Type) *nfa {
 				cur = next
 				i += 2
 				continue
-			case s[i+3] == '/': // /**/: zero or more directories
+			case s[i+3] == '/': // /**/
 				mid, inner, next := n.state(), n.state(), n.state()
 				n.add(cur, lit('/', mid))
 				n.eps[mid] = append(n.eps[mid], next)
@@ -114,7 +110,7 @@ func (n *nfa) closure(set map[int]bool) map[int]bool {
 
 func (n *nfa) start() map[int]bool { return n.closure(map[int]bool{0: true}) }
 
-// moves returns the states b edges lead to from set, before ε edges.
+// moves is step without the ε closure.
 func (n *nfa) moves(set map[int]bool, b byte) map[int]bool {
 	next := map[int]bool{}
 	for s := range set {
@@ -137,8 +133,6 @@ func (n *nfa) match(s string) bool {
 	return set[n.accept]
 }
 
-// matchItem reports whether the concrete value v matches item it of type
-// t: by glob when it is one, otherwise by the type's equality.
 func matchItem(it Item, t Type, v string) bool {
 	if it.IsGlob() {
 		return compileGlob(it, t).match(v)

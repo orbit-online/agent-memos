@@ -43,8 +43,8 @@ func (c qlCase) env() Env {
 	return e
 }
 
-// typeOf types a case's names by its `types`; no store claims the rest,
-// so they are strings (memo.md, Merging stores 3).
+// No store claims names outside `types`, so they are strings (Merging
+// stores 3).
 func (c qlCase) typeOf(name string) Type {
 	t, ok := c.Types[name]
 	if !ok {

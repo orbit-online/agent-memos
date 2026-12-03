@@ -7,19 +7,16 @@ import (
 type LookupKind uint8
 
 const (
-	List LookupKind = iota // `memo:list` or `memo:list:N`
-	Get                    // `memo:get:N`
+	List LookupKind = iota
+	Get
 )
 
-// Lookup is a lookup found in an instruction.
 type Lookup struct {
 	Kind LookupKind
 	Arg  string // the attribute name of list:N, the written notification of get:N
 	Span parse.Span
 }
 
-// FindLookups returns the lookups in an instruction: the text that matches
-// the lookup rule, delimited by backticks.
 func FindLookups(src []byte) []Lookup {
 	var out []Lookup
 	for _, n := range TextTree(src).Kids {

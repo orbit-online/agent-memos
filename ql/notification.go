@@ -6,37 +6,30 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// Attr is a notification attribute: a name and a concrete value.
 type Attr struct{ Name, Value string }
 
 func (a Attr) String() string { return a.Name + "=" + Lit(a.Value).Escape(isBacktick) }
 
 func isBacktick(b byte) bool { return b == '`' }
 
-// Raw is the raw form of the attribute: name, `=` and the value's bytes.
 func (a Attr) Raw() string { return a.Name + "=" + a.Value }
 
-// Injected is an attribute a store injects.
 type Injected struct {
 	Attr
-	Store string // the label of the store that injected it
+	Store string // a store label
 	// Last is whether the store is the last claimant of the attribute
-	// name (memo.md, Merging stores 2): only then is the attribute part
-	// of the notification.
+	// name (Merging stores 2).
 	Last bool
-	// Unscoped is whether it is a static value or its injector lists its
-	// name on an unscoped line (memo.md, Injectors 3).
+	// Unscoped is whether it is a static value or its injector lists the
+	// name on an unscoped line (Injectors 3).
 	Unscoped bool
-	// Static is whether it is a static value, which is in a store and may
-	// be a relative path leading from Dir, the store directory.
-	Static bool
-	Dir    string
+	Static   bool
+	Dir      string // the store directory a relative static value leads from
 }
 
 // Notification is a set of attributes, kept in the order first given.
 type Notification struct{ attrs []Attr }
 
-// NewNotification returns the notification of attrs, each counted once.
 func NewNotification(attrs ...Attr) Notification {
 	var n Notification
 	for _, a := range attrs {
@@ -56,7 +49,7 @@ func (n *Notification) add(a Attr) {
 
 func (n Notification) Attrs() []Attr { return n.attrs }
 
-// Values returns the values of name, nil when n has none.
+// Values is nil when n has no attribute with the name.
 func (n Notification) Values(name string) []string {
 	var vs []string
 	for _, a := range n.attrs {
@@ -67,7 +60,6 @@ func (n Notification) Values(name string) []string {
 	return vs
 }
 
-// Reason says why an attribute is malformed.
 type Reason uint8
 
 const (
@@ -94,7 +86,6 @@ func (m Malformed) ReasonText() string {
 	return "type " + m.Type.String()
 }
 
-// Call is what a call's notification reads to.
 type Call struct {
 	Notification Notification
 	Malformed    []Malformed // malformed explicit attributes, in order, once each
@@ -109,11 +100,9 @@ type Call struct {
 	UnscopedNames map[string]bool
 }
 
-// Read reads the written notification of a call and merges the injected
-// attributes into it. transmits reports which bytes the call's transport
-// can transmit; nil means all. Attributes with an omitted name are left
-// out without a report, since the problem `unknown-type` gives the
-// cause; one that is malformed by transport or syntax still is.
+// transmits nil means every byte. Attributes with an omitted name are
+// left out without a report, since the problem `unknown-type` gives the
+// cause; one that is malformed by transport or syntax still has one.
 func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool) Call {
 	call := Call{InjectedNames: map[string]bool{}, UnscopedNames: map[string]bool{}}
 	scoped := map[string]bool{}
@@ -175,9 +164,8 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 	return call
 }
 
-// typed reads v as the type of name, checks that it fits, and expands a
-// path's `~`. Without a usable home directory the `~` stays, which sets
-// home and satisfies no constraint (memo.md, `path`).
+// Without a usable home directory the `~` stays, which sets home and
+// satisfies no constraint.
 func (e Env) typed(name, v string, home *bool) (string, bool) {
 	t := e.TypeOf(name)
 	if t == Path {
@@ -193,7 +181,6 @@ func (e Env) typed(name, v string, home *bool) (string, bool) {
 	return v, Fits(t, v)
 }
 
-// readAttr reads a written attribute.
 func (e Env) readAttr(w []byte, transmits func(byte) bool, home *bool) (Attr, Malformed, bool) {
 	return e.attr(parse.Parse(attr, string(w)), transmits, home)
 }
@@ -221,7 +208,7 @@ func (e Env) attr(n *parse.Node, transmits func(byte) bool, home *bool) (Attr, M
 	return Attr{m.Name, val}, m, true
 }
 
-// isWChar: any byte but HTAB LF SP * , ? [ \ ] ` { }.
+// isWChar reports the bytes a written value may have unescaped.
 func isWChar(b byte) bool {
 	switch b {
 	case '\t', '\n', ' ', '*', ',', '?', '[', '\\', ']', '`', '{', '}':

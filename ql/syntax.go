@@ -6,9 +6,6 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// Syntax tree kinds. A filter and a written notification are their
-// constraints or attributes, the bytes between spaces and tabs that no
-// `\` escapes; text is its lookups and the bytes between them.
 const (
 	KFilter       parse.Kind = "filter"
 	KConstraint   parse.Kind = "constraint"
@@ -16,10 +13,10 @@ const (
 	KAttr         parse.Kind = "attribute"
 	KValue        parse.Kind = "value"
 	KSet          parse.Kind = "set"
-	KItem         parse.Kind = "item" // a value that isn't a set, or a set's member
+	KItem         parse.Kind = "item"
 	KText         parse.Kind = "text"
 	KLookup       parse.Kind = "lookup"
-	// Tokens, besides KName and KOp.
+
 	KSpace   parse.Kind = "space"
 	KChars   parse.Kind = "chars"
 	KEscape  parse.Kind = "escape" // `\` and the byte it escapes
@@ -28,14 +25,12 @@ const (
 	KKeyword parse.Kind = "keyword"
 )
 
-// FilterTree reads a filter into its syntax tree; it prints back as src.
+// A tree prints back as src, broken or not; edits rely on it.
 func FilterTree(src []byte) *parse.Node { return parse.Parse(filterP, string(src)) }
 
-// NotificationTree reads a written notification into its syntax tree.
 func NotificationTree(src []byte) *parse.Node { return parse.Parse(notificationP, string(src)) }
 
-// TextTree reads text, an instruction, into its syntax tree: the
-// lookups in it and the text around them.
+// TextTree reads an instruction.
 func TextTree(src []byte) *parse.Node { return parse.Parse(textP, string(src)) }
 
 var (
@@ -57,10 +52,8 @@ var (
 		parse.Seq("", parse.Lit(KKeyword, "get"), parse.Lit(KPunct, ":"), parse.Valid(notificationP)))),
 		parse.Lit(KPunct, "`"))
 
-	glob  = parse.Token(KGlob, func(r string) int { return b2i(r[0] == '*' || r[0] == '?') })
-	chars = parse.Bytes(KChars, func(b byte) bool { return !strings.ContainsRune("\\*?{},[]\n", rune(b)) })
-	// escape is `\` and the byte it escapes, broken at the end of a
-	// value or before a line feed.
+	glob   = parse.Token(KGlob, func(r string) int { return b2i(r[0] == '*' || r[0] == '?') })
+	chars  = parse.Bytes(KChars, func(b byte) bool { return !strings.ContainsRune("\\*?{},[]\n", rune(b)) })
 	escape = parse.Check(rawEscape, func(n *parse.Node) *parse.Diag {
 		switch {
 		case n.Text == `\`:
@@ -83,7 +76,7 @@ var (
 			return &parse.Diag{Span: parse.Span{Start: n.Span.Start, End: n.Span.Start + 1}, Msg: "unclosed set"}
 		})),
 		parse.Seq(KValue, parse.Seq(KItem, parse.Many("", parse.Alt(escape, glob, unescaped(",{}"), chars)))))
-	// member is a set's member: a `}` is its own only before the end.
+	// A `}` belongs to a member unless it ends the value.
 	member = parse.Check(parse.Seq(KItem, parse.Many("", parse.Alt(escape, glob, unescaped("{"),
 		parse.Seq("", parse.Not(parse.Seq("", parse.Lit(KPunct, "}"), parse.EOF)), unescaped("}")), chars))),
 		func(n *parse.Node) *parse.Diag {
@@ -92,8 +85,7 @@ var (
 			}
 			return nil
 		})
-	// wvalue is a written attribute's value.
-	wvalue = parse.Seq(KValue, parse.Many("", parse.Alt(escape, parse.Bytes(KChars, isWChar),
+	writtenValue = parse.Seq(KValue, parse.Many("", parse.Alt(escape, parse.Bytes(KChars, isWChar),
 		parse.Check(parse.Token(KPunct, func(string) int { return 1 }), func(n *parse.Node) *parse.Diag {
 			return &parse.Diag{Span: n.Span, Msg: "unescaped " + quote(n.Text[0])}
 		}))))
@@ -106,8 +98,6 @@ func b2i(b bool) int {
 	return 0
 }
 
-// unescaped reads one of the bytes in set, or `[`, `]` or a line feed,
-// which a value can't have unescaped.
 func unescaped(set string) parse.Parser {
 	return parse.Check(parse.Token(KPunct, func(r string) int { return b2i(strings.IndexByte(set+"[]\n", r[0]) >= 0) }),
 		func(n *parse.Node) *parse.Diag {
@@ -122,8 +112,6 @@ func quote(c byte) string {
 	return "`" + string(c) + "`"
 }
 
-// tokenEnd is where the constraint or attribute at s.Pos ends: at the
-// first space or tab no `\` escapes.
 func tokenEnd(s *parse.State) int {
 	r := s.Rest()
 	i := 0
@@ -136,8 +124,6 @@ func tokenEnd(s *parse.State) int {
 	return s.Pos + min(i, len(r))
 }
 
-// lookupEnd is where a lookup's body ends: at the first backtick no `\`
-// escapes; there is none without one.
 func lookupEnd(s *parse.State) int {
 	r := s.Rest()
 	for i := 0; i < len(r); i++ {
@@ -151,8 +137,6 @@ func lookupEnd(s *parse.State) int {
 	return -1
 }
 
-// head reads a constraint's or attribute's name and operator into kids;
-// an empty one is broken.
 func head(k parse.Kind, s *parse.State) (n *parse.Node, name, op *parse.Node) {
 	n = &parse.Node{Kind: k, Span: parse.Span{Start: s.Pos, End: s.End}}
 	if s.Pos == s.End {
@@ -203,7 +187,7 @@ func attrBody(s *parse.State) (*parse.Node, bool) {
 	if s.Pos == s.End && name == nil && op == nil {
 		return n, true
 	}
-	val, _ := wvalue(s)
+	val, _ := writtenValue(s)
 	n.Kids = append(n.Kids, val)
 	switch {
 	case n.Diag != nil:
@@ -222,11 +206,8 @@ func text(n *parse.Node) string {
 	return n.String()
 }
 
-// ItemOf reads an item, or a written attribute's value, from its node.
 func ItemOf(n *parse.Node) Item { return unescape(n) }
 
-// unescape returns the bytes of a value's tokens with escapes consumed,
-// and which of them are special glob bytes.
 func unescape(n *parse.Node) Item {
 	var b strings.Builder
 	var special []bool

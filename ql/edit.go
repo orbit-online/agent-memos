@@ -12,7 +12,6 @@ import (
 // back as itself and nothing else in the tree changes, and return the
 // tree of the edited input. Text that has no such form is an error.
 
-// SetValue sets the value of a constraint of the filter tree root.
 func SetValue(root, c *parse.Node, v Value) (*parse.Node, error) {
 	if c.Kind != KConstraint || c.Diag != nil || !slices.Contains(root.Kids, c) {
 		return nil, errors.New("Not a constraint with a name and an operator")
@@ -26,8 +25,6 @@ func SetValue(root, c *parse.Node, v Value) (*parse.Node, error) {
 	return FilterTree(edit(root, c.Span, c.Kid(KName).Text+c.Kid(KOp).Text+v.String())), nil
 }
 
-// SetAttrValue sets the value of an attribute of the written
-// notification tree root.
 func SetAttrValue(root, a *parse.Node, value string) (*parse.Node, error) {
 	if a.Kind != KAttr || a.Kid(KName) == nil || text(a.Kid(KOp)) != "=" || !slices.Contains(root.Kids, a) {
 		return nil, errors.New("Not an attribute with a name and =")
@@ -38,9 +35,7 @@ func SetAttrValue(root, a *parse.Node, value string) (*parse.Node, error) {
 	return NotificationTree(edit(root, a.Span, Attr{a.Kid(KName).Text, value}.String())), nil
 }
 
-// SetText sets text between the lookups of the text tree root. The
-// notation has no escape for text that reads as a lookup: text that
-// would add or change one is an error.
+// The notation has no escape for text that reads as a lookup.
 func SetText(root, n *parse.Node, text string) (*parse.Node, error) {
 	if n.Kind != KChars || !slices.Contains(root.Kids, n) {
 		return nil, errors.New("Not text between lookups")
@@ -52,14 +47,14 @@ func SetText(root, n *parse.Node, text string) (*parse.Node, error) {
 			before = append(before, k.String())
 		}
 	}
-	in := false // a lookup takes bytes of the text
+	overlap := false
 	for _, k := range t.Kids {
 		if k.Kind == KLookup {
 			after = append(after, k.String())
-			in = in || k.Span.End > n.Span.Start && k.Span.Start < n.Span.Start+len(text)
+			overlap = overlap || k.Span.End > n.Span.Start && k.Span.Start < n.Span.Start+len(text)
 		}
 	}
-	if in || !slices.Equal(before, after) {
+	if overlap || !slices.Equal(before, after) {
 		return nil, errors.New("The text reads as a lookup, or changes one")
 	}
 	return t, nil

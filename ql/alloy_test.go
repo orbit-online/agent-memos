@@ -66,7 +66,7 @@ func TestAlloyInstances(t *testing.T) {
 						k.Value.Items = append(k.Value.Items, Lit(v))
 						continue
 					}
-					k.Value.Set = true // a glob: the set of what it matches
+					k.Value.Set = true
 					for _, v := range in.Globs[p] {
 						k.Value.Items = append(k.Value.Items, Lit(date[v]))
 					}

@@ -9,24 +9,19 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// Env is what matching depends on besides filters and notifications.
 type Env struct {
 	Types Types
-	// Omitted reports the attribute names whose type is omitted
-	// (memo.md, Store problems, `unknown-type`); nil means none.
+	// Omitted reports the names whose type is omitted (Store problems,
+	// `unknown-type`); nil means none.
 	Omitted func(name string) bool
-	// Home is the home directory read as a path value, with trailing
-	// slashes removed, or "" when it can't be determined.
+	// Home is read as a path value, without trailing slashes.
 	Home string
 }
 
-// NewEnv returns an Env for home as found.
 func NewEnv(types Types, home string) Env {
 	return Env{Types: types, Home: strings.TrimRight(ReadPath(home), "/")}
 }
 
-// HomeOK reports whether `~` can be expanded: the home directory fits
-// `path`.
 func (e Env) HomeOK() bool { return IsPathForm(e.Home) }
 
 func (e Env) omitted(name string) bool { return e.Omitted != nil && e.Omitted(name) }
@@ -38,10 +33,8 @@ func (e Env) TypeOf(name string) Type {
 	return e.Types(name)
 }
 
-// tilde reports whether a path value starts with a literal `~`.
 func tilde(it Item) bool { return strings.HasPrefix(it.Bytes, "~") && !it.special(0) }
 
-// expand replaces the leading `~` of a path value with the home directory.
 func (e Env) expand(it Item) Item {
 	if !tilde(it) {
 		return it
@@ -53,8 +46,6 @@ func (e Env) expand(it Item) Item {
 	return out
 }
 
-// Check checks a filter's values against the types of their attribute
-// names. Every diagnostic is a problem.
 func Check(f Filter, types Types) []parse.Diag {
 	var diags []parse.Diag
 	for _, c := range f.Constraints {
@@ -130,7 +121,6 @@ func (c cons) sat(v string) bool {
 	return m == (c.op == Eq)
 }
 
-// Matcher is a filter compiled for matching in an Env.
 type Matcher struct {
 	names []string
 	cons  map[string][]cons
@@ -139,10 +129,7 @@ type Matcher struct {
 
 func relative(it Item) bool { return rootLen(it.Bytes) == 0 && !tilde(it) }
 
-// Resolve reads the path values of a filter (memo.md, `path`): on Windows
-// every `\` becomes `/`, and a relative value becomes the path it leads
-// to from the store directory, so the filter can be matched and written
-// in a scope. Relative values that lead nowhere stay.
+// Resolve leaves relative values that lead nowhere as they are.
 func (e Env) Resolve(f Filter) Filter {
 	out := Filter{Dir: f.Dir, Constraints: slices.Clone(f.Constraints)}
 	for i, c := range out.Constraints {
@@ -175,9 +162,6 @@ func (e Env) Resolve(f Filter) Filter {
 	return out
 }
 
-// LeadsNowhere reports whether a filter has a relative path value that
-// leads nowhere: its store has no store directory, or a `..` leads
-// above `/`.
 func (e Env) LeadsNowhere(f Filter) bool {
 	for _, c := range e.Resolve(f).Constraints {
 		if e.TypeOf(c.Name) == Path && slices.ContainsFunc(c.Value.Items, relative) {
@@ -187,7 +171,7 @@ func (e Env) LeadsNowhere(f Filter) bool {
 	return false
 }
 
-// Compile prepares a checked filter for matching.
+// Compile expects a filter that Check accepts.
 func (e Env) Compile(f Filter) Matcher {
 	f = e.Resolve(f)
 	m := Matcher{cons: map[string][]cons{}}
@@ -225,8 +209,8 @@ func (e Env) Compile(f Filter) Matcher {
 	return m
 }
 
-// someSat reports whether one of vs satisfies all of cs: one single-valued
-// notification takes one value per attribute name.
+// One value has to satisfy all of cs: a single-valued notification has
+// one value per attribute name.
 func someSat(cs []cons, vs []string) bool {
 	return slices.ContainsFunc(vs, func(v string) bool {
 		for _, c := range cs {
@@ -250,9 +234,8 @@ func (m Matcher) Covers(n Notification) bool {
 	return true
 }
 
-// Overlaps reports whether the filter covers some completion of n.
-// decided is false when the search gave up (searchLimit): overlaps is
-// then false, and the answer unknown.
+// decided is false when the search hit searchLimit; overlaps is then
+// false.
 func (m Matcher) Overlaps(n Notification) (overlaps, decided bool) {
 	if m.never {
 		return false, true
@@ -273,9 +256,7 @@ func (m Matcher) Overlaps(n Notification) (overlaps, decided bool) {
 	return decided, decided
 }
 
-// satisfiable reports whether some value a notification can have for the
-// constraints' attribute name satisfies all of them. exact is false when
-// that couldn't be decided.
+// exact is false when the search hit searchLimit.
 func satisfiable(cs []cons) (ok, exact bool) {
 	switch t := cs[0].t; {
 	case t == Boolean:
@@ -414,8 +395,7 @@ func (c *cons) bound() string {
 }
 
 // versionsBetween returns n versions strictly between lo and hi, no two
-// equal, or all there are when there are fewer. A bound is left out
-// without hasLo or hasHi.
+// equal, or all there are when there are fewer.
 func versionsBetween(lo, hi string, hasLo, hasHi bool, n int) []string {
 	release := func(s string) string {
 		s, _, _ = strings.Cut(s, "+")
@@ -461,18 +441,17 @@ func versionsBetween(lo, hi string, hasLo, hasHi bool, n int) []string {
 	})
 }
 
-// pathForm accepts the expanded values of the path type: `/`, or `/`
-// separated elements that are neither empty, `.` nor `..`.
+// pathForm accepts what IsPathForm accepts once `~` is expanded.
 func pathForm() *nfa {
 	n := &nfa{}
 	start, root, slash, dot, dotdot, seg := n.state(), n.state(), n.state(), n.state(), n.state(), n.state()
-	// Any byte but . and /, which are 0x2E and 0x2F.
+	// Any byte but . and /, which are adjacent.
 	other := func(from, to int) {
 		n.add(from, edge{lo: 0, hi: '.' - 1, to: to})
 		n.add(from, edge{lo: '/' + 1, hi: 255, to: to})
 	}
 	n.add(start, lit('/', root))
-	if Windows { // a drive: a letter, `:` and `/`
+	if Windows {
 		letter, colon := n.state(), n.state()
 		n.add(start, edge{lo: 'A', hi: 'Z', to: letter})
 		n.add(start, edge{lo: 'a', hi: 'z', to: letter})
@@ -490,7 +469,7 @@ func pathForm() *nfa {
 	n.add(seg, lit('.', seg))
 	other(seg, seg)
 	n.add(seg, lit('/', slash))
-	// Two accepting states: root and seg. Fold them into one.
+	// An nfa has one accepting state.
 	acc := n.state()
 	n.eps[root] = append(n.eps[root], acc)
 	n.eps[seg] = append(n.eps[seg], acc)
@@ -498,7 +477,6 @@ func pathForm() *nfa {
 	return n
 }
 
-// union returns an NFA accepting what any of ns accepts.
 func union(ns []*nfa) *nfa {
 	u := &nfa{}
 	start := u.state()
@@ -550,7 +528,6 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 		items []Item
 		nfas  []*nfa
 	}
-	// subset reports whether every item of x reads the same as one of y.
 	subset := func(x, y []Item) bool {
 		return !slices.ContainsFunc(x, func(it Item) bool { return !slices.ContainsFunc(y, it.Same) })
 	}
@@ -738,8 +715,6 @@ func alphabet(ns []*nfa) []byte {
 	return out
 }
 
-// UsesTilde reports whether a filter has a `path` value starting with `~`,
-// which needs the home directory.
 func (e Env) UsesTilde(f Filter) bool {
 	for _, c := range f.Constraints {
 		if e.TypeOf(c.Name) == Path && slices.ContainsFunc(c.Value.Items, tilde) {

@@ -8,11 +8,9 @@ import (
 	"time"
 )
 
-// Windows makes path values read and start as they do on Windows
-// (memo.md, `path`). Tests set it.
+// Windows is a variable so that tests can set it.
 var Windows = runtime.GOOS == "windows"
 
-// ReadPath reads a path value: on Windows every `\` becomes `/`.
 func ReadPath(s string) string {
 	if Windows {
 		return strings.ReplaceAll(s, `\`, "/")
@@ -20,8 +18,6 @@ func ReadPath(s string) string {
 	return s
 }
 
-// rootLen returns the length of the `/` or, on Windows, the drive that s
-// starts with, and 0 when it starts with neither.
 func rootLen(s string) int {
 	switch {
 	case strings.HasPrefix(s, "/"):
@@ -32,7 +28,6 @@ func rootLen(s string) int {
 	return 0
 }
 
-// Type is the type of an attribute name's values.
 type Type uint8
 
 const (
@@ -54,14 +49,11 @@ func (t Type) String() string { return typeText[t] }
 
 func (t Type) Ordered() bool { return t >= Number }
 
-// globs reports whether values of the type may be globs.
 func (t Type) globs() bool { return t == String || t == Path }
 
 type Types func(name string) Type
 
-// DefaultTypes types date as full-date, time as partial-time, path as
-// path and capability.* as boolean; every other name is a string. Tests
-// type their calls with it; a call's own typing comes from its stores.
+// DefaultTypes is for tests; a call gets types from the stores.
 func DefaultTypes(name string) Type {
 	switch {
 	case name == "date":
@@ -76,9 +68,6 @@ func DefaultTypes(name string) Type {
 	return String
 }
 
-// IsPathForm reports whether s has the form of the path type: absolute
-// (`~`, or starting with `/`, a drive or `~/`), no trailing `/` but for
-// `/` or a drive, no empty, `.` or `..` elements.
 func IsPathForm(s string) bool {
 	switch n := rootLen(s); {
 	case s == "~" || n == len(s) && n > 0:
@@ -98,9 +87,6 @@ func IsPathForm(s string) bool {
 	return true
 }
 
-// IsRelativePathForm reports whether s has the form of a relative path
-// value, which fits the path type only in a store: elements separated by
-// `/`, none empty or `.`, and only leading ones `..`.
 func IsRelativePathForm(s string) bool {
 	if s == "" || rootLen(s) > 0 || s == "~" || strings.HasPrefix(s, "~/") {
 		return false
@@ -121,9 +107,6 @@ func IsRelativePathForm(s string) bool {
 	return true
 }
 
-// ResolvePath returns the path a relative path value leads to from dir,
-// an absolute directory, and false when dir isn't one or a `..` would
-// lead above `/` or a drive.
 func ResolvePath(dir, rel string) (string, bool) {
 	root := rootLen(dir)
 	if root == 0 || !IsPathForm(dir) {
@@ -160,7 +143,7 @@ func atoi(s string) int {
 	return n
 }
 
-// parseFullDate returns the day number of an RFC 3339 full-date.
+// parseFullDate returns days since 1970-01-01.
 func parseFullDate(s string) (*big.Rat, bool) {
 	m := fullDateRe.FindStringSubmatch(s)
 	if m == nil {
@@ -174,8 +157,8 @@ func parseFullDate(s string) (*big.Rat, bool) {
 	return new(big.Rat).SetInt64(t.Unix() / 86400), true
 }
 
-// parsePartialTime returns the seconds since midnight of an RFC 3339
-// partial-time. Seconds of 60 are invalid.
+// parsePartialTime returns seconds since midnight. RFC 3339 allows a
+// leap second 60; spec/memo.md doesn't.
 func parsePartialTime(s string) (*big.Rat, bool) {
 	m := partialTimeRe.FindStringSubmatch(s)
 	if m == nil {
@@ -193,8 +176,8 @@ func parsePartialTime(s string) (*big.Rat, bool) {
 	return r, true
 }
 
-// parseDateTime returns the instant of an RFC 3339 date-time, in seconds
-// since the Unix epoch. The offset -00:00 is invalid.
+// parseDateTime returns seconds since the Unix epoch. RFC 3339 allows the
+// offset -00:00; spec/memo.md doesn't.
 func parseDateTime(s string) (*big.Rat, bool) {
 	m := dateTimeRe.FindStringSubmatch(s)
 	if m == nil || m[3] == "-00:00" {
@@ -225,7 +208,6 @@ func parseDateTime(s string) (*big.Rat, bool) {
 	return r, true
 }
 
-// parseNumber returns the decimal a number value denotes.
 func parseNumber(s string) (*big.Rat, bool) {
 	if !numberRe.MatchString(s) {
 		return nil, false
@@ -233,8 +215,6 @@ func parseNumber(s string) (*big.Rat, bool) {
 	return new(big.Rat).SetString(s)
 }
 
-// ordinal parses a value of a number, date or time type into a number
-// that orders and compares as the type does.
 func ordinal(t Type, s string) (*big.Rat, bool) {
 	switch t {
 	case Number:
@@ -249,8 +229,6 @@ func ordinal(t Type, s string) (*big.Rat, bool) {
 	return nil, false
 }
 
-// compare orders two values of an ordered type: negative when a sorts
-// first, zero when they are equal. ok is false when one doesn't fit t.
 func compare(t Type, a, b string) (r int, ok bool) {
 	if t == Version {
 		return compareVersion(a, b), true
@@ -263,9 +241,7 @@ func compare(t Type, a, b string) (r int, ok bool) {
 	return x.Cmp(y), true
 }
 
-// splitVersion splits a version value into the components of its release
-// and of its pre-release, build metadata dropped. pre is nil without a
-// pre-release.
+// pre is nil without a pre-release.
 func splitVersion(s string) (rel, pre []string) {
 	s, _, _ = strings.Cut(s, "+")
 	s, p, ok := strings.Cut(s, "-")
@@ -318,7 +294,6 @@ func run(s string) string {
 	return s[:i]
 }
 
-// compareComponent compares two version components run by run.
 func compareComponent(a, b string) int {
 	for a != "" && b != "" {
 		x, y := run(a), run(b)
@@ -346,7 +321,6 @@ func compareComponent(a, b string) int {
 	return len(a) - len(b)
 }
 
-// Fits reports whether the literal value s fits type t.
 func Fits(t Type, s string) bool {
 	switch t {
 	case String, Version:

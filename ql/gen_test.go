@@ -18,7 +18,7 @@ var (
 	valByte  = rapid.OneOf(small, small, small, reserved, anyByte)
 )
 
-// genName is an attribute name: one memo types, or any run of name bytes.
+// The typed names come twice so that they are drawn more often.
 var genName = rapid.OneOf(
 	rapid.SampledFrom([]string{"a", "b", "path", "date", "time", "stamp", "num", "ver", "capability.x"}),
 	rapid.SampledFrom([]string{"a", "b", "path", "date", "time", "stamp", "num", "ver", "capability.x"}),
@@ -46,7 +46,6 @@ func types(name string) Type {
 
 var testEnv = NewEnv(types, "/home/u")
 
-// genBytes draws n bytes; with globs, unescaped `*` and `?` may be special.
 func genBytes(r *rapid.T, gen *rapid.Generator[byte], minLen, maxLen int, globs bool) Item {
 	var b strings.Builder
 	var special []bool
@@ -85,8 +84,6 @@ func star2(r *rapid.T, s string) Item {
 	return Item{Bytes: s, Special: sp}
 }
 
-// genPath is a path value: a root, elements, and with globs `*`, `?`,
-// `/**/` and a trailing `/**`.
 func genPath(r *rapid.T, globs bool) Item {
 	elemByte := rapid.OneOf(small, small, rapid.SampledFrom([]byte(".*?~ ")), anyByte).Filter(func(b byte) bool { return b != '/' })
 	it := Lit(rapid.SampledFrom([]string{"/", "~"}).Draw(r, "root"))
@@ -154,7 +151,6 @@ func genVersion(r *rapid.T) string {
 	return v
 }
 
-// genValue draws a value of type t: a glob when globs allows it.
 func genValue(r *rapid.T, t Type, globs bool) Item {
 	switch t {
 	case Path:
@@ -203,7 +199,6 @@ var genFilter = rapid.Custom(func(r *rapid.T) Filter {
 	return Filter{Constraints: rapid.SliceOfN(genConstraint, 1, 3).Draw(r, "constraints")}
 })
 
-// genAttr is a notification attribute with a value of its name's type.
 var genAttr = rapid.Custom(func(r *rapid.T) Attr {
 	name := genName.Draw(r, "name")
 	v := genValue(r, types(name), false).Bytes

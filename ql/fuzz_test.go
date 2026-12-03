@@ -7,9 +7,6 @@ import (
 	"github.com/orbit-online/agent-memos/internal/fixture"
 )
 
-// Go native fuzzing, seeded from conformance/query-language.yaml.
-// `go test -fuzz=FuzzX ./ql` runs one; CI runs each for a short budget.
-
 func seedQL(f *testing.F, pick func(qlCase) *string) {
 	f.Helper()
 	for _, c := range fixture.Load[qlCase](f, "../conformance/query-language.yaml") {
