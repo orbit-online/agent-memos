@@ -42,7 +42,8 @@ fun hundredths[n: Number]: Int {
 pred numLess[a, b: Number] { a.h < b.h }
 pred numEqual[a, b: Number] { not numLess[a, b] and not numLess[b, a] }
 
-// Types, `number`: a total preorder. Holds by construction.
+// Types, `number`: a total preorder whose equality is that of the
+// decimals. Holds by construction.
 assert numberOrderIsTotalPreorder {
   all a, b, c: Number {
     not numLess[a, a]

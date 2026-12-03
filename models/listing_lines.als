@@ -68,7 +68,7 @@ assert unescapedSeparatorEndsText {
 check unescapedSeparatorEndsText for 2 but 13 seq, 5 int
 
 // Listings 2 and 4: the first ` # ` ends the text. Without the `#`
-// escape, `a #` would print as `a\ # # x`.
+// escape, `a #` with documentation `x` would print as `a\ # # x`.
 assert firstSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstSep[l] = #l.text
 }

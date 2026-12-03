@@ -111,8 +111,8 @@ assert verbatimIntoCall {
 }
 check verbatimIntoCall for 4 but 4 seq
 
-// Not vacuous: listed values with an escaped `#` and a leading escaped
-// operator byte copy into a call.
+// Not vacuous: a listed value that starts with an escaped operator byte
+// and has an escaped `#` copies into a call.
 run listedEscapesCopy {
   some t: Text, r: Read | listed[t, r] and nonGlob[r] and writtenValue[t]
     and 0 in t.esc and t.tb[1] = BEq and BHash in t.tb.elems

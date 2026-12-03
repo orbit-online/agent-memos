@@ -39,9 +39,10 @@ fact {
 // Pragmas, Absent memos
 pred enabledAs[st: lone State] { st != Disabled }
 
-// `store` and `duplicate-store`. `duplicates` omits the later of two
-// stores with one name; store_model.als checks that this has one
-// answer. `nm` is the name of each store, `out` the stores omitted.
+// `store`, and `duplicate-store` except that `duplicates` omits the
+// later of two stores with one name where the spec omits the earlier;
+// store_model.als checks that this has one answer. `nm` is the name of
+// each store, `out` the stores omitted.
 pred duplicates[out: set St, nm: St -> lone SName] {
   all s: St | s in out iff
     (no s.nm or some t: so/prevs[s] - out | some s.nm and t.nm = s.nm)

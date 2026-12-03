@@ -7,11 +7,11 @@
 // HIDE: Ch L At Dot Sl
 module store_model
 
-// Store problems, `duplicate-store`. `leftOut` omits the later of two
-// stores with one name, and whether a store is omitted depends on which
-// earlier stores are, so `leftOutIsUnique` checks that `leftOut` has
-// exactly one answer. A store without a name (`store`) or with a
-// `version` problem is omitted as a whole.
+// `leftOut` omits the later of two stores with one name, where Store
+// problems, `duplicate-store`, omits the earlier one. Whether a store
+// is omitted depends on which earlier stores are, so `leftOutIsUnique`
+// checks that `leftOut` has exactly one answer. A store without a name
+// (`store`) or with a `version` problem is omitted as a whole.
 
 sig SName {}
 sig LStore { rank: one Int, sname: lone SName, versionBroken: lone LStore }
@@ -31,7 +31,7 @@ assert leftOutIsUnique {
 }
 check leftOutIsUnique for 5
 
-// Store problems, `duplicate-store`
+// Store problems, `duplicate-store`: no two stores left share a name
 assert earlierNameWins {
   all out: set LStore | leftOut[out] implies
     (all disj s, t: LStore - out | some s.sname implies s.sname != t.sname)

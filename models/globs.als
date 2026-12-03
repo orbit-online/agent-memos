@@ -99,7 +99,8 @@ assert starIsOneElement {
   all g: PG | g.ppat = 0 -> PStar implies (pmatches[g] iff #g.pval = 1)
 }
 check starIsOneElement for 2 but 4 seq, 5 int
-// Types, `path`: `/**/**`, read either way, matches what `/**` does
+// Types, `path`: `/**/**` is two `**` elements whichever way it is
+// read, and matches what `/**` does
 assert doubleStarStar {
   all g, h: PG | (g.ppat = 0 -> PDStar + 1 -> PDStar and h.ppat = 0 -> PDStar and g.pval = h.pval)
     implies (pmatches[g] iff pmatches[h])

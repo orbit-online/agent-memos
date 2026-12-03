@@ -109,8 +109,8 @@ assert ownership {
 }
 check ownership for 3 but 2 Line
 
-// Types: one type per attribute name, with `unknown-type` (Merging
-// stores 1) leaving the name out of the notification
+// Types: one type per attribute name; an `unknown-type` name (Merging
+// stores 1, Store problems) is left out of the notification
 assert oneTypeEach {
   all n: Name | one typeOf[n]
   all n: notification.Value | typeOf[n] in Str + Num
@@ -240,7 +240,8 @@ run oneReportPerChange {
 } for 3 but 3 Line
 
 // Merging stores 5 and 6: without `redocumented` or `retyped`, every
-// store documents as the merged result does
+// store documents as the merged result does, so comparing each store
+// with the one it replaces misses no difference
 assert noRedocumentedMeansOneDoc {
   (no redocumented and no redocumentedName and no retyped) implies {
     all l: Line, v: l.members | l -> v in so/last.kept or
@@ -260,6 +261,7 @@ fun nameDocOf[n: Name]: lone Doc {
   (n in omittedNames) implies none else nameDocStore[n].nameDoc[n]
 }
 // Merging stores 5: a store that documents a name without typing it
+// gives the name its documentation
 assert lastDocumenterWins {
   all n: Name - omittedNames, s: Store |
     (some s.nameDoc[n] and no s.types[n] and no t: so/nexts[s] | some t.nameDoc[n] or resets[t, n])
