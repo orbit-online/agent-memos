@@ -3,9 +3,10 @@
 # Every case has a `rule` (see query-language.yaml), `stores` (txtar
 # files in store order), a `lookup` (the text inside the backticks:
 # `memo:get:N`, `memo:list`, `memo:list:N`), optional `injected`
-# attributes (written), optional `unscoped` names among them (from a
-# static value or an unscoped line), an optional `dir`, the store
-# directory of every store, and the expected `answer`, byte for byte.
+# attributes (written) that the store `inj` injects, optional
+# `unscoped` names among them (from a static value or an unscoped
+# line), an optional `dir`, the store directory of every store, and the
+# expected `answer`, byte for byte.
 #
 # A store without a store/properties section gets one prepended:
 # version 1.0, named store-N.
@@ -814,8 +815,8 @@
   lookup: "memo:get:topic=a"
   injected: ["date=tomorrow", "date=tomorrow"]
   answer: |
-    BROKEN: injected: date=tomorrow
-    BROKEN: injected: date=tomorrow
+    BROKEN: injected: inj date=tomorrow
+    BROKEN: injected: inj date=tomorrow
 
     SCOPE: topic=a
     x

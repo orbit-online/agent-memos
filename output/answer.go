@@ -74,7 +74,7 @@ func newAnswer(c Call) *answer {
 func CallProblems(c Call) []store.Problem {
 	var ps []store.Problem
 	for _, at := range c.Read.Injected {
-		ps = append(ps, store.Problem{Name: PInjected, Msg: strings.TrimPrefix(at.Store+" "+at.Raw(), " ")})
+		ps = append(ps, store.Problem{Name: PInjected, Msg: at.Store + " " + at.Raw()})
 	}
 	home := c.Read.Home
 	if !c.Env.HomeOK() {

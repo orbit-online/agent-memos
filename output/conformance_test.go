@@ -49,7 +49,7 @@ func answerLookup(set *store.Set, env ql.Env, lookup string, injected, unscoped 
 	var inj []ql.Injected
 	for _, w := range injected {
 		k, v, _ := strings.Cut(w, "=")
-		inj = append(inj, ql.Injected{Attr: ql.Attr{Name: k, Value: v}, Last: true, Unscoped: slices.Contains(unscoped, k)})
+		inj = append(inj, ql.Injected{Attr: ql.Attr{Name: k, Value: v}, Store: "inj", Last: true, Unscoped: slices.Contains(unscoped, k)})
 	}
 	switch {
 	case strings.HasPrefix(lookup, "memo:get:"):
