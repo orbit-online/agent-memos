@@ -1,9 +1,6 @@
-// Package parse holds the syntax trees and parser combinators shared by
-// the memo parsers. A parse never fails: it turns any input into a
-// lossless tree, every byte of the input in a token, and marks the parts
-// it couldn't read with a diagnostic. A pass over the tree applies the
-// spec. Lines maps byte offsets to lines and columns, so diagnostics and
-// editors can point at the source.
+// Package parse holds the syntax trees and parser combinators of the memo
+// parsers. A parse never fails: every byte of the input lands in a token,
+// and what couldn't be read is marked with a diagnostic.
 package parse
 
 import (
@@ -14,14 +11,11 @@ import (
 // Span is a half-open byte range [Start, End) in a source.
 type Span struct{ Start, End int }
 
-// Diag is a diagnostic about the bytes in Span.
 type Diag struct {
 	Span Span
 	Msg  string
 }
 
-// Kind is what a node is. Each language names its own; Error is bytes no
-// rule could read.
 type Kind string
 
 const Error Kind = "error"
@@ -32,12 +26,11 @@ const Error Kind = "error"
 type Node struct {
 	Kind Kind
 	Span Span
-	Text string // a token's bytes
+	Text string
 	Kids []*Node
 	Diag *Diag
 }
 
-// String prints the tree: the bytes of its tokens, in order.
 func (n *Node) String() string {
 	var b strings.Builder
 	n.Walk(func(n *Node) bool {
@@ -57,7 +50,6 @@ func (n *Node) Walk(f func(*Node) bool) {
 	}
 }
 
-// Diags returns the diagnostics in the tree, in order.
 func (n *Node) Diags() []Diag {
 	var out []Diag
 	n.Walk(func(n *Node) bool {
@@ -69,7 +61,6 @@ func (n *Node) Diags() []Diag {
 	return out
 }
 
-// Kid returns the first child of kind k, nil when there is none.
 func (n *Node) Kid(k Kind) *Node {
 	for _, c := range n.Kids {
 		if c.Kind == k {
@@ -79,14 +70,12 @@ func (n *Node) Kid(k Kind) *Node {
 	return nil
 }
 
-// State is a source and a position in it. Parsers read no further than
-// End.
+// Parsers read no further than End.
 type State struct {
 	Src      string
 	Pos, End int
 }
 
-// Rest is the input left before End.
 func (s *State) Rest() string { return s.Src[s.Pos:s.End] }
 
 // Parser reads a prefix of the input at s.Pos into a node; a nil node
@@ -95,7 +84,6 @@ func (s *State) Rest() string { return s.Src[s.Pos:s.End] }
 // combinators splice its children into the node they build.
 type Parser func(s *State) (*Node, bool)
 
-// Unread is the diagnostic of the bytes a parse leaves.
 const Unread = "unexpected input"
 
 // Parse reads src with p, which should never fail. Bytes it leaves are
@@ -137,7 +125,6 @@ func (s *State) token(k Kind, end int) *Node {
 	return n
 }
 
-// Bytes reads a run of the bytes pred accepts, at least one.
 func Bytes(k Kind, pred func(byte) bool) Parser {
 	return Token(k, func(rest string) int {
 		i := 0
@@ -157,10 +144,8 @@ func Lit(k Kind, lit string) Parser {
 	})
 }
 
-// EOF succeeds at the end of the input, reading nothing.
 func EOF(s *State) (*Node, bool) { return nil, s.Pos == s.End }
 
-// add appends n to kids, splicing a fragment.
 func add(kids []*Node, n *Node) []*Node {
 	switch {
 	case n == nil:
@@ -175,7 +160,6 @@ func (s *State) inner(k Kind, start int, kids []*Node) *Node {
 	return &Node{Kind: k, Span: Span{start, s.Pos}, Kids: kids}
 }
 
-// Seq applies ps in order into a node of kind k; all must match.
 func Seq(k Kind, ps ...Parser) Parser {
 	return func(s *State) (*Node, bool) {
 		start := s.Pos
@@ -192,7 +176,6 @@ func Seq(k Kind, ps ...Parser) Parser {
 	}
 }
 
-// Alt returns the first of ps that matches.
 func Alt(ps ...Parser) Parser {
 	return func(s *State) (*Node, bool) {
 		for _, p := range ps {
@@ -204,9 +187,7 @@ func Alt(ps ...Parser) Parser {
 	}
 }
 
-// Many applies p as often as it matches, zero times included, into a
-// node of kind k. A match that reads nothing is kept once, and ends the
-// run.
+// A match that reads nothing is kept once and ends the run.
 func Many(k Kind, p Parser) Parser {
 	return func(s *State) (*Node, bool) {
 		start := s.Pos
@@ -226,7 +207,6 @@ func Many(k Kind, p Parser) Parser {
 	}
 }
 
-// Opt always succeeds, with p's node or none.
 func Opt(p Parser) Parser {
 	return func(s *State) (*Node, bool) {
 		n, _ := p(s)
@@ -234,7 +214,6 @@ func Opt(p Parser) Parser {
 	}
 }
 
-// Not succeeds, reading nothing, where p doesn't match.
 func Not(p Parser) Parser {
 	return func(s *State) (*Node, bool) {
 		start := s.Pos
@@ -314,7 +293,6 @@ func Check(p Parser, diag func(*Node) *Diag) Parser {
 	}
 }
 
-// Valid applies p and fails where its node is broken.
 func Valid(p Parser) Parser {
 	return func(s *State) (*Node, bool) {
 		start := s.Pos
@@ -350,7 +328,6 @@ func NewLines(src string, cr bool) Lines {
 // Len is the number of lines: one more than the line ends.
 func (ls Lines) Len() int { return len(ls.starts) }
 
-// Pos returns the 1-based line and byte column of offset.
 func (ls Lines) Pos(offset int) (line, col int) {
 	i := sort.Search(len(ls.starts), func(i int) bool { return ls.starts[i] > offset }) - 1
 	return i + 1, offset - ls.starts[i] + 1
