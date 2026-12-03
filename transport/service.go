@@ -50,6 +50,7 @@ func New(setup Setup) Service {
 type loaded struct {
 	set     *store.Set
 	sources map[*store.Store][]byte
+	boms    []store.Problem // of the files that don't decode
 }
 
 type Analysis struct {
@@ -81,6 +82,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 	var stores []*store.Store
 	problems := append([]store.Problem(nil), s.Problems...)
 	sources := map[*store.Store][]byte{}
+	var boms []store.Problem
 	decode := func(src []byte, source string) {
 		st, ps := txtar.Decode(src, source)
 		problems = append(problems, ps...)
@@ -91,6 +93,8 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			st.Dir = storeDir(source)
 			stores = append(stores, st)
 			sources[st] = src
+		} else {
+			boms = append(boms, txtar.BOM(src, source, source)...)
 		}
 	}
 	paths := append([]string(nil), s.Stores...)
@@ -116,7 +120,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 		}
 		decode(src, path)
 	}
-	return loaded{store.Load(stores, problems), sources}
+	return loaded{store.Load(stores, problems), sources, boms}
 }
 
 func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
@@ -281,6 +285,7 @@ func (s Service) warnings(l loaded) []store.Problem {
 	for _, st := range l.set.Stores {
 		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label())...)
 	}
+	ws = append(ws, l.boms...)
 	ignored := map[string]bool{} // sources, which two stores can share
 	for _, st := range l.set.Stores {
 		if !ignored[st.Source] {

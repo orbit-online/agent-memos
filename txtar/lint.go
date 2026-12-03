@@ -18,9 +18,7 @@ func Lint(src []byte, source, label string) []store.Problem {
 	warn := func(name, where string, line int, msg string) {
 		out = append(out, store.Problem{Name: name, Source: source, Store: label, Where: where, Loc: store.Loc{Line: line}, Msg: msg})
 	}
-	if bytes.HasPrefix(src, []byte("\xef\xbb\xbf")) {
-		warn("bom", "", 1, "the file starts with a byte order mark")
-	}
+	out = append(out, BOM(src, source, label)...)
 	// Only the entries the decoder uses: not those a later entry of the
 	// same name replaces (Entry names 2), nor reserved or misnamed ones.
 	f := Split(src)
@@ -52,6 +50,15 @@ func Lint(src []byte, source, label string) []store.Problem {
 		}
 	}
 	return out
+}
+
+// BOM is the case bom, which applies to a file that doesn't decode too: a
+// byte order mark before `-- store/properties --` keeps it from loading.
+func BOM(src []byte, source, label string) []store.Problem {
+	if !bytes.HasPrefix(src, []byte("\xef\xbb\xbf")) {
+		return nil
+	}
+	return []store.Problem{{Name: "bom", Source: source, Store: label, Loc: store.Loc{Line: 1}, Msg: "the file starts with a byte order mark"}}
 }
 
 const PUnusedIgnore = "unused-ignore"

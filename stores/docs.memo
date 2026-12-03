@@ -2046,6 +2046,14 @@ The file starts with a byte order mark.
 ```
 warning: bom: example/go:1: the file starts with a byte order mark
 ```
+
+A mark right before `-- store/properties --` makes that line no marker line,
+so the store doesn't load ([`version`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#version)). `memo lint` still reports
+the mark, and names the store by its file:
+
+```
+warning: bom: go.memo:1: the file starts with a byte order mark
+```
 -- problems-unused-ignore/pragmas --
 filter=doc=problems/unused-ignore
 -- problems-unused-ignore/instructions --

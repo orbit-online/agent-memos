@@ -428,6 +428,14 @@
     warning: unused-ignore: a.memo store/properties:5: lint-ignore bom ignores no warning
   exit: 1
 
+- name: lint reports a byte order mark that keeps the store from loading
+  files:
+    a.memo: "\uFEFF-- store/properties --\nversion=1.0\nname=a.memo\n"
+  args: [lint, --store=a.memo]
+  stdout: |
+    warning: bom: a.memo:1: the file starts with a byte order mark
+  exit: 1
+
 - name: the default config names the stores
   files:
     home/.config/agent-memos/config.yaml: |
