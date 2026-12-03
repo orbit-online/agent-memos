@@ -1,8 +1,7 @@
 name: Pins
 
-# Dependabot's gomod ecosystem bumps go.mod and go.sum, but cannot know that
-# vendorHash in nix/package.nix has to match them, so that is put right on the
-# branch before the pull request is merged.
+# Dependabot bumps go.mod and go.sum but not vendorHash in nix/package.nix,
+# which has to match them.
 on:
   push:
     branches: ['dependabot/**']
@@ -11,18 +10,15 @@ permissions:
   contents: read
 
 jobs:
-  # Hashing runs the actions this very branch may have bumped, so it happens
-  # in a job of its own that never sees the token the push needs. The token
-  # still reaches a bumped actions/checkout: the workflow file comes from the
-  # pushed branch, so the pins job below runs the bumped pin with
-  # AUTOMERGE_TOKEN.
+  # Hashing runs actions this branch may have bumped, so it runs in a job
+  # without the token the push needs. A bumped actions/checkout still gets
+  # the token: the workflow file comes from the pushed branch, so the pins
+  # job runs the bumped pin with AUTOMERGE_TOKEN.
   hash:
     runs-on: ubuntu-latest
     timeout-minutes: 6
-    # The push below matches this workflow's own trigger, so without this the
-    # workflow would run a second time under a human actor - finding nothing to
-    # do, but also unable to read the token, which only Dependabot events can
-    # reach.
+    # The push below triggers this workflow again, under a human actor that
+    # cannot read the token, which only Dependabot events reach.
     if: github.actor == 'dependabot[bot]'
     outputs:
       hash: ${{ steps.hash.outputs.hash }}

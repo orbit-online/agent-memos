@@ -1,8 +1,7 @@
 name: Dependabot auto-merge
 
 # Dependabot pull requests run with read-only default permissions, so this
-# needs its own workflow with elevated permissions rather than a step tacked
-# onto test.yaml - see GitHub's docs on automating Dependabot:
+# needs a workflow of its own with elevated permissions:
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions
 
 on: pull_request
@@ -19,10 +18,10 @@ jobs:
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.actor == 'dependabot[bot]'
     steps:
-    # This only *enables* GitHub's native auto-merge, which then waits for the
-    # required status checks. That needs "Allow auto-merge" turned on for the
-    # repository and the `go`, `nix`, `models`, `vscode` and `action` jobs from test.yaml set as
-    # required checks on main, or it is a no-op.
+    # This only enables auto-merge, which then waits for the required
+    # checks. It is a no-op unless "Allow auto-merge" is on for the repository
+    # and the `go`, `nix`, `models`, `vscode` and `action` jobs of test.yaml
+    # are required checks on main.
     #
     # The merge runs under a personal access token because GITHUB_TOKEN has no
     # permission that covers workflow files, so it cannot merge the

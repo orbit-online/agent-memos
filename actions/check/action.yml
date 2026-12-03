@@ -14,8 +14,6 @@ inputs:
 runs:
   using: composite
   steps:
-  # memo is built from this action's own checkout, at the ref the
-  # workflow asked for.
   - name: Set up Go
     uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
     with:

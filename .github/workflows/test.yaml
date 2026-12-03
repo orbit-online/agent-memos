@@ -1,13 +1,12 @@
 name: Test
 
 on:
-  # ** rather than *, so pushes to branches with a slash in the name - which
-  # is every branch Dependabot opens - are tested too.
+  # ** so that branches with a slash, as every Dependabot branch has, are
+  # tested too.
   push:
     branches: ['**']
-  # So the checks can be re-run by hand.
   workflow_dispatch: {}
-  # release.yaml runs the tests before it publishes.
+  # For release.yaml.
   workflow_call: {}
 
 permissions:
@@ -28,8 +27,7 @@ jobs:
       run: |
         unformatted=$(gofmt -l .)
         [[ -z $unformatted ]] || { echo "gofmt wants to change:"; echo "$unformatted"; exit 1; }
-    # stores/docs.memo and lsp/docs_gen.go come from docs/ and spec/,
-    # through nix/docs/generate.py (python3 is on the runner).
+    # go generate needs python3, which the runner has.
     - name: Check the generated files
       run: |
         go generate ./...
@@ -41,8 +39,8 @@ jobs:
     - name: Test
       run: go test -race -count=1 ./...
 
-  # The tests on Windows, where the embedded stores' injectors run in
-  # PowerShell. Without -race, which needs cgo.
+  # The injectors of the embedded stores run in PowerShell here. No -race:
+  # it needs cgo.
   windows:
     runs-on: windows-latest
     timeout-minutes: 10
@@ -59,7 +57,6 @@ jobs:
     - name: Test
       run: go test -count=1 ./...
 
-  # The Neovim, Helix and Zed setups against memo lsp.
   editors:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -79,7 +76,6 @@ jobs:
     - name: Test the editor setups
       run: editors/test "$RUNNER_TEMP/memo"
 
-  # actions/check, as another repo would use it.
   action:
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -103,11 +99,9 @@ jobs:
         echo "::error::The broken store passed"
         exit 1
 
-  # Go native fuzzing within a budget of 30 s for all Fuzz functions together,
-  # so a new one shrinks the share of the others: 3 s each for the nine, one
-  # after the other, 27 s in all. Not a required check: it can find something
-  # new on any run. Failing inputs are uploaded; commit them under the
-  # package's testdata/fuzz so go test replays them.
+  # Not a required check: it can find something new on any run. Commit an
+  # uploaded failing input under the testdata/fuzz of its package so go test
+  # replays it.
   fuzz:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -145,9 +139,8 @@ jobs:
         name: fuzz
         path: '*/testdata/fuzz'
 
-  # The flake: the package's build runs the Go tests in the Nix sandbox,
-  # and fails when vendorHash doesn't match go.sum (pins.yaml fixes that
-  # on Dependabot's branches).
+  # The build fails when vendorHash doesn't match go.sum; pins.yaml updates
+  # it on Dependabot branches.
   nix:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -163,8 +156,6 @@ jobs:
     - name: Check the flake
       run: nix flake check
 
-  # The Alloy models of the specs: every check holds, every known spec
-  # error still has its counterexample.
   models:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -178,8 +169,6 @@ jobs:
     - name: Check the models
       run: nix shell nixpkgs#alloy6 nixpkgs#jq --command models/check
 
-  # The VS Code extension against memo lsp, inside a real VS Code under
-  # Xvfb, then packaged.
   vscode:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -210,7 +199,6 @@ jobs:
         vscode=$(nix build --no-link --print-out-paths --impure nixpkgs#vscode)
         CODE=$vscode/lib/vscode/code MEMO_BIN=$RUNNER_TEMP/memo \
           nix shell nixpkgs#xvfb-run nixpkgs#nodejs --command xvfb-run -a node test/run.js
-    # The release packs memo.mcpb from this manifest.
     - name: Validate the MCP Bundle manifest
       working-directory: mcpb
       run: nix shell nixpkgs#nodejs --command npx -y @anthropic-ai/mcpb@2.1.2 validate manifest.json

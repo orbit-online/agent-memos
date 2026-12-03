@@ -5,7 +5,6 @@ name: Auto release
 on:
   schedule:
   - cron: '0 4 * * 1'
-  # So a release can also be cut on demand.
   workflow_dispatch: {}
 
 permissions:
@@ -20,7 +19,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        # Deep, so the tags are present for git describe below.
+        # For the tags git describe needs.
         fetch-depth: 0
     - name: Tag the next patch version
       env:
@@ -37,7 +36,6 @@ jobs:
 
         git tag "$next"
         git push origin "$next"
-        # A tag pushed with GITHUB_TOKEN starts no workflow runs, so
-        # release.yaml has to be asked for it by hand - workflow_dispatch is
-        # the one trigger exempt from that suppression.
+        # A tag pushed with GITHUB_TOKEN starts no workflow runs;
+        # workflow_dispatch is the one trigger exempt from that.
         gh workflow run release.yaml --ref "$next"
