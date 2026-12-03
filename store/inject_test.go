@@ -115,9 +115,19 @@ func TestInjectFailure(t *testing.T) {
 			t.Errorf("%s: problems %q", c.sh, got)
 		}
 	}
+	// What fits of the flood is reported as problem lines first.
+	flood := script(t, "echo a=1; yes x | head -c 1048577 >&2", "a", "string")
+	set := store.Load([]*store.Store{flood}, nil)
+	if got := attrs(set.Inject(store.Caller{})); len(got) > 0 {
+		t.Errorf("stderr flood: injected %q", got)
+	}
+	if got := details(set.Problems); len(got) != 2 || !strings.HasPrefix(got[0], "injector: s default:3: x\nx\n") ||
+		got[1] != "injector: s default:3: exceeded the output limit of 1 MiB per stream" {
+		t.Errorf("stderr flood: %d problems, ending in %q", len(got), got[max(len(got)-1, 0):])
+	}
 	s := script(t, "", "a", "string")
 	s.Injectors["default"] = store.Injector{Argv: []string{"memo-test-no-such-program"}}
-	set := store.Load([]*store.Store{s}, nil)
+	set = store.Load([]*store.Store{s}, nil)
 	set.Inject(store.Caller{})
 	if got := details(set.Problems); len(got) != 1 || !strings.HasPrefix(got[0], "injector: s default: can't start: ") {
 		t.Errorf("problems %q", got)

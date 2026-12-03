@@ -2,8 +2,8 @@
 # implementation's own. Every case has `args`, `files` (path → content,
 # created under the working directory), the expected `stdout` and `exit`.
 # HOME is home/ in the working directory, and the default config file
-# home/.config/agent-memos/config.yaml. Exit codes are sysexits', as the usage
-# text lists them.
+# home/.config/agent-memos/config.yaml. Exit codes are sysexits', as docs/cli.md
+# lists them.
 # date and time are injected as the clock says, so cases only use dates
 # in the past. A case with `unix: true` runs only on unix.
 
@@ -635,6 +635,33 @@
   stdout: |
     team=platform
   exit: 1
+
+- name: show disabled prints the disabled memos and exits 1 on a store problem
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- a/pragmas --
+      filter=topic<>x
+      -- a/instructions --
+      x
+      -- b/instructions --
+      y
+    config.yaml: |
+      stores:
+        - store: a.memo
+          disable: [b]
+  args: [show, disabled, --config=config.yaml]
+  stdout: |
+    a.memo b
+  exit: 1
+
+- name: lsp exits 74 when its input ends without a shutdown
+  files: {}
+  args: [lsp, --store=a.memo]
+  stdout: ""
+  exit: 74
 
 - name: relative paths in filters and static values lead from the directory of their store
   files:

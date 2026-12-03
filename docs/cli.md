@@ -223,13 +223,18 @@ $ memo check --format=github
 
 ## Exit codes
 
-`memo` exits with the codes of `sysexits.h`:
+`memo` exits with these codes, 64 and 74 from `sysexits.h`:
 
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
 | 1 | `check`, `show injected` or `show disabled` found a problem, or `lint` a warning. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
-| 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
+| 74 | An input or output error (`EX_IOERR`): a write to standard output failed, `mcp` or `lsp` failed to serve, or the input of `lsp` ended before a `shutdown` request. It wins over 1. |
+| 130 | On Windows, Ctrl+C or the close of its console ended `memo`. |
 
 `get` and `list` exit 0 also when their answer has report lines.
+
+Elsewhere, SIGINT or SIGTERM ends the injectors `memo` runs and then `memo`
+itself by that signal, so a shell reports 130 or 143. A broken pipe ends it by
+SIGPIPE (141).
