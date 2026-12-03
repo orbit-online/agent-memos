@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -120,6 +121,46 @@ func TestInjectFailure(t *testing.T) {
 	set.Inject(store.Caller{})
 	if got := details(set.Problems); len(got) != 1 || !strings.HasPrefix(got[0], "injector: s default: can't start: ") {
 		t.Errorf("problems %q", got)
+	}
+}
+
+// refusedProgram checks that a store with a program named name injects
+// nothing, reports the name and writes nothing outside of MEMO_BIN.
+func refusedProgram(t *testing.T, name string) {
+	t.Helper()
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	t.Setenv("TMP", tmp)
+	s := typed("s", "a", "string")
+	s.Injectors = map[string]store.Injector{"default": {Argv: []string{name}}}
+	s.Programs = map[string]string{name: "echo a=1\n"}
+	set := store.Load([]*store.Store{s}, nil)
+	if got := attrs(set.Inject(store.Caller{})); len(got) > 0 {
+		t.Errorf("%q: injected %q", name, got)
+	}
+	want := "injector: s default: can't write the program " + strconv.Quote(name) + ": not a file name on this system"
+	if got := details(set.Problems); !slices.Equal(got, []string{want}) {
+		t.Errorf("%q: problems %q", name, got)
+	}
+	if left, _ := os.ReadDir(tmp); len(left) > 0 {
+		t.Errorf("%q: left %v behind", name, left)
+	}
+}
+
+// The decoder rejects this name; a store built otherwise still can't
+// write it.
+func TestProgramOutsideBin(t *testing.T) {
+	refusedProgram(t, "../x")
+}
+
+// Off Windows a backslash is part of the file name.
+func TestProgramBackslash(t *testing.T) {
+	s := script(t, "", "a", "string")
+	s.Injectors["default"] = store.Injector{Argv: []string{`..\x`}}
+	s.Programs = map[string]string{`..\x`: "#!/bin/sh\necho a=1\n"}
+	set := store.Load([]*store.Store{s}, nil)
+	if got := attrs(set.Inject(store.Caller{})); !slices.Equal(got, []string{"s a=1"}) {
+		t.Errorf("injected %q, problems %q", got, details(set.Problems))
 	}
 }
 
