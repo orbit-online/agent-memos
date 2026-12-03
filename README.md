@@ -109,6 +109,9 @@ Each point links to a longer explanation in [Why memos](docs/why.md).
   naturally in git.
 - **[Checked like code](docs/why.md#checked-like-code)**: `memo check`,
   `memo lint`, a language server and a GitHub action.
+- **[Explainable](docs/why.md#explainable)**: the scope line of an answer says
+  why a memo loaded, and `memo show` what memo injects and what the config
+  disables.
 - **[Layered](docs/why.md#layered)**: organization, team and personal stores
   stack, and a later store adds to the ones before it.
 - **[Edited in place](docs/why.md#edited-in-place)**: an agent corrects the

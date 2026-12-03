@@ -169,6 +169,15 @@ doesn't exist, a filter nothing can satisfy, a value without documentation.
 The [language server](editors.md) shows them while you type in VS Code,
 Neovim, Helix and Zed, and the GitHub action annotates them on a pull request.
 
+### Explainable
+
+The `SCOPE:` line above the blocks of an answer names the constraints that
+loaded them, without those on attributes that are the same on every call.
+[`memo show injected`](cli.md#memo-show) prints the attributes memo injects
+into every lookup, and [`memo show disabled`](cli.md#memo-show) the memos the
+config turns off. In an [editor](editors.md), hover over a `memo:get:` lookup
+shows its answer, and go to definition leads to the memos it loads.
+
 ### Layered
 
 The config lists stores in order. An organization's store, a team's and your

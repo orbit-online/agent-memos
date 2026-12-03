@@ -150,6 +150,7 @@ doc=why/provenance # Why memos > Instructions that last > Provenance
 doc=why/metadata # Why memos > Instructions that last > Metadata
 doc=why/readable-diffs # Why memos > Instructions that last > Readable diffs
 doc=why/checked-like-code # Why memos > Instructions that last > Checked like code
+doc=why/explainable # Why memos > Instructions that last > Explainable
 doc=why/layered # Why memos > Instructions that last > Layered
 doc=why/edited-in-place # Why memos > Instructions that last > Edited in place
 doc=writing-stores/writing-a-store # Writing a store
@@ -2505,6 +2506,7 @@ filter=doc=why/instructions-that-last
 - Metadata: memo:get:doc=why/metadata
 - Readable diffs: memo:get:doc=why/readable-diffs
 - Checked like code: memo:get:doc=why/checked-like-code
+- Explainable: memo:get:doc=why/explainable
 - Layered: memo:get:doc=why/layered
 - Edited in place: memo:get:doc=why/edited-in-place
 -- why-rationale/pragmas --
@@ -2539,6 +2541,15 @@ filter=doc=why/checked-like-code
 doesn't exist, a filter nothing can satisfy, a value without documentation.
 The [language server](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md) shows them while you type in VS Code,
 Neovim, Helix and Zed, and the GitHub action annotates them on a pull request.
+-- why-explainable/pragmas --
+filter=doc=why/explainable
+-- why-explainable/instructions --
+The `SCOPE:` line above the blocks of an answer names the constraints that
+loaded them, without those on attributes that are the same on every call.
+[`memo show injected`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-show) prints the attributes memo injects
+into every lookup, and [`memo show disabled`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-show) the memos the
+config turns off. In an [editor](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md), hover over a `memo:get:` lookup
+shows its answer, and go to definition leads to the memos it loads.
 -- why-layered/pragmas --
 filter=doc=why/layered
 -- why-layered/instructions --
