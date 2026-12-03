@@ -123,7 +123,10 @@ func TestInjectFailure(t *testing.T) {
 	}
 	if got := details(set.Problems); len(got) != 2 || !strings.HasPrefix(got[0], "injector: s default:3: x\nx\n") ||
 		got[1] != "injector: s default:3: exceeded the output limit of 1 MiB per stream" {
-		t.Errorf("stderr flood: %d problems, ending in %q", len(got), got[max(len(got)-1, 0):])
+		for i, p := range got {
+			got[i] = p[:min(len(p), 100)]
+		}
+		t.Errorf("stderr flood: problems, each cut at 100 bytes: %q", got)
 	}
 	s := script(t, "", "a", "string")
 	s.Injectors["default"] = store.Injector{Argv: []string{"memo-test-no-such-program"}}

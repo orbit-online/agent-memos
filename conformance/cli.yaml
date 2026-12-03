@@ -2,8 +2,7 @@
 # implementation's own. Every case has `args`, `files` (path → content,
 # created under the working directory), the expected `stdout` and `exit`.
 # HOME is home/ in the working directory, and the default config file
-# home/.config/agent-memos/config.yaml. Exit codes are sysexits', as docs/cli.md
-# lists them.
+# home/.config/agent-memos/config.yaml. docs/cli.md lists the exit codes.
 # date and time are injected as the clock says, so cases only use dates
 # in the past. A case with `unix: true` runs only on unix.
 
@@ -659,7 +658,7 @@
 
 - name: lsp exits 74 when its input ends without a shutdown
   files: {}
-  args: [lsp, --store=a.memo]
+  args: [lsp]
   stdout: ""
   exit: 74
 
