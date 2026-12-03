@@ -86,6 +86,72 @@ func TestMCPInjectorEnvironment(t *testing.T) {
 	}
 }
 
+// Every tool that runs injectors runs them with the transport mcp and the
+// _meta of its call; a tool without arguments here fails the test.
+func TestMCPToolsInjectorEnvironment(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("scripts are shell scripts")
+	}
+	dir := t.TempDir()
+	log, inj, plain := filepath.Join(dir, "log"), filepath.Join(dir, "inj.memo"), filepath.Join(dir, "plain.memo")
+	for p, src := range map[string]string{
+		inj: "-- store/properties --\nversion=1.0\nname=inj\n-- store/values/dynamic --\ndefault=x\n-- store/bin/x --\n#!/bin/sh\n" +
+			"echo \"$MEMO_TRANSPORT $MEMO_MCP_META\" >> '" + log + "'\n",
+		plain: "-- store/properties --\nversion=1.0\nname=plain\n-- a/instructions --\nA.\n",
+	} {
+		if err := os.WriteFile(p, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	args := map[string]map[string]any{
+		"get":          {"notification": ""},
+		"list":         {},
+		"check":        {},
+		"lint":         {},
+		"injected":     {},
+		"dump":         {"store": "embed:base"},
+		"show":         {"store": "plain"},
+		"write_memo":   {"store": "plain", "memo": "b", "instructions": "B."},
+		"delete_memo":  {"store": "plain", "memo": "a"},
+		"set_store":    {"store": "plain", "static": []any{}},
+		"create_store": {"file": "new", "dir": dir, "name": "new"},
+	}
+	runs := map[string]bool{"get": true, "list": true, "check": true, "injected": true}
+	svc := New(Setup{Stores: []string{inj, plain}})
+	svc.Config = filepath.Join(dir, "config.yaml")
+	cs := mcpSession(t, svc)
+	ctx := context.Background()
+	tools, err := cs.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range tools.Tools {
+		a, ok := args[tool.Name]
+		if !ok {
+			t.Errorf("tool %s: no arguments to call it with", tool.Name)
+			continue
+		}
+		os.Remove(log)
+		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Meta: mcp.Meta{"k": "v"}, Name: tool.Name, Arguments: a})
+		if err != nil || res.IsError {
+			t.Fatalf("%s: %v %+v", tool.Name, err, res.Content[0])
+		}
+		b, _ := os.ReadFile(log)
+		lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+		if len(b) == 0 {
+			lines = nil
+		}
+		if runs[tool.Name] != (len(lines) > 0) {
+			t.Errorf("%s: injector runs %q, want runs %v", tool.Name, lines, runs[tool.Name])
+		}
+		for _, l := range lines {
+			if !strings.HasPrefix(l, "mcp {") || !strings.Contains(l, `"k":"v"`) {
+				t.Errorf("%s: injector saw %q, want the transport mcp and the call's _meta", tool.Name, l)
+			}
+		}
+	}
+}
+
 // Before protocol version 2026-07-28 an MCP call's injectors see a _meta
 // that holds only the client info of initialize, under the key the later
 // versions use: the call's own _meta stays out.
