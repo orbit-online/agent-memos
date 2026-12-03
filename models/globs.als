@@ -2,13 +2,9 @@
 //
 // Strings: bytes by class (`a`, `g`, `o`); a pattern is literal bytes,
 // `*` and `?`. Paths: element by element, after the root; a pattern
-// element is a literal element, `*` (any one element: "A special `*` or
-// `?` matches as in a `string` value but never matches `/`") or `**`
-// (an element that is exactly `**`: "A trailing `/**` matches the
-// directory itself ... and everything inside it, at any depth. `/**/`
-// matches zero or more directories."). "Any other `**` is two `*`",
-// which inside an element matches as `*` does, so it needs no token of
-// its own.
+// element is a literal element, `*` (any one element) or `**` (an element
+// that is exactly `**`). Any other `**` is two `*`, which inside an
+// element matches as `*` does, so it needs no token of its own.
 //
 // Matching is the usual dynamic programme: `m` holds (i, j) when the
 // first i pattern tokens match the first j bytes or elements.
@@ -66,9 +62,6 @@ assert questionIsOneByte {
   all g: SG | g.pat = 0 -> Q implies (matches[g] iff #g.val = 1)
 }
 check questionIsOneByte for 2 but 4 seq, 5 int
-
-// ---------------------------------------------------------------------
-// Paths, after the root.
 
 abstract sig PSym {}
 abstract sig El extends PSym {}

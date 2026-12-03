@@ -1,7 +1,7 @@
 /*
  * spec/memo.md: Matching (Covers and Overlaps).
  *
- * Abstractions (see README.md):
+ * Abstractions:
  * - A value is an atom. Two values are equal by their type exactly when
  *   they are the same atom, so Types' equalities are already applied.
  * - Ordered types share one strict total order `lt` over all values.
@@ -32,7 +32,6 @@ sig Glob extends Pattern {}
 
 fact values {
   all v: Value | v.matches = v
-  // lt is a strict total order
   no iden & lt
   all a, b, c: Value | a->b in lt and b->c in lt implies a->c in lt
   all disj a, b: Value | a->b in lt or b->a in lt
@@ -55,9 +54,9 @@ sig Constraint {
 fact wellFormed {
   all c: Constraint {
     c.shape = Single implies one c.vals
-    // Covers 4, Types: ordering constraints need an ordered type, no set
+    // Covers 4, Types
     c.op in ordering implies (c.name in OrderedName and c.shape = Single and c.vals in Value)
-    // Types: ordered types take no globs
+    // Types
     c.name in OrderedName implies c.vals in Value
   }
 }
@@ -87,22 +86,19 @@ pred covers[f: Filter, n: Notif] {
 }
 pred memoCovers[m: Memo, n: Notif] { some f: m.fs | covers[f, n] }
 
-// Overlaps 1 and 2: a completion adds a value for every attribute name
-// the notification lacks, and never adds to one it has.
+// Overlaps 1 and 2
 pred overlaps[f: Filter, n: Notif] {
   all nm: f.cs.name |
     nm in names[n] implies (some x: n.a[nm] | satAll[f.on[nm], x])
     else (some x: Value | satAll[f.on[nm], x])
 }
 
-// A shortcut for Overlaps that the spec doesn't state: drop every
-// constraint on an attribute name the notification lacks, check the
-// rest covers it. Modelled to show where it fails (shortcutWrong).
+// A shortcut for Overlaps that the spec doesn't state, modelled to show
+// where it fails.
 pred shortcut[f: Filter, n: Notif] {
   all nm: f.cs.name & names[n] | some x: n.a[nm] | satAll[f.on[nm], x]
 }
 
-// A filter that can be satisfied: some notification satisfies it.
 pred satisfiable[f: Filter] {
   all nm: f.cs.name | some x: Value | satAll[f.on[nm], x]
 }
@@ -110,18 +106,14 @@ pred satisfiable[f: Filter] {
 pred singleValued[s: Notif] { all nm: Name | lone s.a[nm] }
 pred svOf[s, n: Notif] { singleValued[s] and s.a in n.a and names[s] = names[n] }
 
-// Covers 2 to 4 as written: a filter covers a notification when it
-// covers one of its single-valued notifications, which satisfies a
-// constraint when it has an attribute with the constraint's attribute
-// name and that attribute's value satisfies it.
+// Covers 2 to 4 as written.
 pred coversSV[f: Filter, s: Notif] {
   all c: f.cs | some s.a[c.name] and sat[c, s.a[c.name]]
 }
 pred coversLit[f: Filter, n: Notif] { some s: Notif | svOf[s, n] and coversSV[f, s] }
 pred memoCoversLit[m: Memo, n: Notif] { some f: m.fs | coversLit[f, n] }
 
-// Overlaps 1 and 2 as written: a completion of a single-valued
-// notification is single-valued and keeps every attribute it has.
+// Overlaps 1 and 2 as written.
 pred completes[c, s: Notif] { singleValued[c] and s.a in c.a }
 pred overlapsLit[f: Filter, n: Notif] {
   some s, c: Notif | svOf[s, n] and completes[c, s] and coversSV[f, c]
@@ -137,8 +129,6 @@ pred allSV {
   all s: Notif, nm: Name, x: Value | singleValued[s] implies
     some s2: Notif | s2.a = s.a ++ nm -> x
 }
-
-// ---------------------------------------------------------------------
 
 // The header's abstraction: `covers` and `overlaps`, written per
 // attribute name, say what Matching and Overlaps say over single-valued
@@ -272,12 +262,9 @@ assert listedFiltersExample {
 }
 check listedFiltersExample for 4
 
-// Notifications 3: "The implementation omits a malformed attribute."
-// Store model Merging stores 4: "A malformed explicit attribute whose
-// written attribute starts with an attribute name (Notifications 1) and
-// then `=` replaces them too." By monotonicity (Query requirements 7), the memos that cover the notification are then a
-// subset of those that cover the correct one. Explicit E, injected I;
-// the malformed attribute is (nm, bad).
+// Notifications 3 and store model Merging stores 4: the malformed
+// explicit attribute (nm, bad) is omitted and still replaces the
+// injected attributes with its name. Explicit E, injected I.
 fun effective[e, i: Name -> Value]: Name -> Value { e + (i - (e.Value -> Value)) }
 assert malformedGivesSubset {
   all m: Memo, actual, correct: Notif, e, i: Name -> Value, nm: Name, bad: Value |

@@ -3,16 +3,10 @@
  *
  * A path is a root (`/` or `~`) and a sequence of elements. On Windows
  * a drive is a root too, which the model leaves out: it behaves as `/`
- * does. The home directory is `/home/u`. `path`: "A leading `~` denotes the home
- * directory ... Before matching, the implementation replaces the
- * leading `~` of every `path` value in a filter or notification, as
- * read (Filters), with the home directory".
+ * does. The home directory is `/home/u`.
  *
  * Path globs here are a literal path, optionally followed by a trailing
- * `/**`. `path`: "A trailing `/**` matches the directory itself (`/`
- * for `/**`, `C:/` for `C:/**`) and everything inside it, at any
- * depth." A pattern is an
- * `=` or a `!=` constraint on `path`.
+ * `/**`. A pattern is an `=` or a `!=` constraint on `path`.
  */
 // RENDER: Home=home/ U=u/ Src=src/
 // HIDE: Elem Home U Src Root Slash Tilde
@@ -34,13 +28,12 @@ fun expEls[r: Root, e: seq Elem]: seq Elem { r = Tilde implies homeDir.append[e]
 sig Pattern { proot: one Root, pels: seq Elem, starStar: lone Pattern, neg: lone Pattern }
 fact { all g: Pattern | g.starStar in g and g.neg in g }
 
-// An expanded pattern matches an expanded path.
 pred matchesExp[g: Pattern, p: Path] {
   let gel = expEls[g.proot, g.pels], pel = expEls[p.root, p.els] |
     some g.starStar implies (#pel >= #gel and pel.subseq[0, sub[#gel, 1]] = gel)
     else pel = gel
 }
-// Covers 4: `=` holds when the value matches, `!=` when it doesn't.
+// Covers 4
 pred satisfied[g: Pattern, p: Path] { some g.neg implies not matchesExp[g, p] else matchesExp[g, p] }
 
 // A path that is the same after expansion, whichever form it was given
@@ -72,11 +65,8 @@ assert starStarMatchesItself {
 }
 check starStarMatchesItself for 3 but 5 seq
 
-// `path`: with the problem `home`, "a filter with a `path` value
-// starting with `~` covers and overlaps no notification, and a
-// single-valued notification with such an attribute satisfies no
-// constraint on its attribute name". What is satisfied then is a subset
-// of what is satisfied with the home directory known, `!=` included.
+// `path`, the problem `home`: a value starting with `~`, in a filter or
+// a notification, satisfies nothing.
 pred satisfiedBroken[g: Pattern, p: Path] {
   g.proot = Slash and p.root = Slash and satisfied[g, p]
 }

@@ -2,13 +2,10 @@
  * spec/memo.md Types: the order of `number` and `version` values, and
  * their equality.
  *
- * Types: "When a constraint is checked (Covers), each value is first
- * read (Filters). The values are then compared by the equality of their
- * type, or, in an ordering constraint, by the order of their type."
- * The other models take that order as one strict total order on value
- * atoms (README, Abstractions). This model checks that the two orders
- * the spec defines part by part are total preorders, and that their
- * equality is the one the other models assume: an equivalence.
+ * The other models take the order of a type as one strict total order
+ * on value atoms. This model checks that the two orders the spec defines
+ * part by part are total preorders, and that their equality is an
+ * equivalence, as the other models assume.
  *
  * A value here is its parts, not its bytes. A `version` value is its
  * release and pre-release, split into components, integers and texts as
@@ -20,15 +17,10 @@
 // HIDE: Run DRun TRun Comp Pre Zero
 module value_order
 
-// ---------------------------------------------------------------------
-// `number`: "`number` values are equal and ordered as the decimals they
-// denote, without rounding: `0.1` equals `0.10`, and `-0` equals `0`."
-//
-// ABNF: `number = [ "-" ] int [ frac ]`, `int = "0" / ( %x31-39 *DIGIT )`,
-// `frac = "." 1*DIGIT`. The integer part is `0` or `1` and the fraction
-// at most two such digits (`f0`, `f1`; `places` says how many are
-// written), so a value denotes a whole number of hundredths. The scope bounds
-// the checks to those values.
+// `number`. The integer part is `0` or `1` and the fraction at most two
+// such digits (`f0`, `f1`; `places` of them written), so a value denotes
+// a whole number of hundredths. The scope bounds the checks to those
+// values.
 
 sig Number { neg: lone Number, whole, places, f0, f1, h: one Int }
 fact numberForm {
@@ -74,17 +66,7 @@ assert numberExamples {
 }
 check numberExamples for 2 but 8 int, 1 Comp, 1 Run, 0 Version, 0 Pre
 
-// ---------------------------------------------------------------------
-// `version`
-//
-// 3: "Each component is split into integers and texts wherever a digit
-// (`0` to `9`) meets another byte. Two components are compared from the
-// start, an integer or text at a time:
-// - two integers by value, leading zeros ignored;
-// - two texts byte by byte, a prefix of the other first;
-// - an integer before a text (`5` before `latest`).
-// A component that ends before the other sorts first (`5` before `5a`)."
-// An integer is a DRun here, a text a TRun.
+// `version` 3. An integer is a DRun, a text a TRun.
 
 abstract sig Run {}
 sig DRun extends Run { val: one Int }
@@ -93,13 +75,11 @@ sig Comp { runs: seq Run }
 fact runForm {
   all r: DRun | r.val >= 0
   all r: TRun | some r.bytes and (all i: r.bytes.inds | r.bytes[i] >= 1 and r.bytes[i] <= 3)
-  // Runs are longest: no two digit runs, and no two other runs, follow
-  // each other.
+  // Runs are longest: digit runs and other runs alternate.
   all c: Comp, i: c.runs.inds | add[i, 1] in c.runs.inds implies
     (c.runs[i] in DRun iff c.runs[add[i, 1]] in TRun)
 }
 
-// Byte by byte, a prefix first.
 pred bytesLess[s, t: seq Int] {
   (some i: s.inds & t.inds | s[i] < t[i] and (all j: s.inds | j < i implies s[j] = t[j]))
   or (#s < #t and (all j: s.inds | s[j] = t[j]))
@@ -117,15 +97,12 @@ pred compLess[c, d: Comp] {
      and (all j: c.runs.inds | j < i implies runEqual[c.runs[j], d.runs[j]]))
   or (#c.runs < #d.runs and (all j: c.runs.inds | runEqual[c.runs[j], d.runs[j]]))
 }
-// 3 and "equal when neither sorts before the other": as many integers
-// and texts, each equal to the one at the same place.
+// Neither sorts before the other (3).
 pred compEqual[c, d: Comp] {
   #c.runs = #d.runs and (all j: c.runs.inds | runEqual[c.runs[j], d.runs[j]])
 }
 
-// 4: "Two releases are compared component by component. The shorter
-// release is compared as if it ended in `0` components, and an empty
-// component counts as `0`, so `5.5`, `5.5.0` and `5.5.` are equal."
+// `version` 4
 one sig Zero in Comp {}
 fact zero { #Zero.runs = 1 and Zero.runs[0] in DRun and Zero.runs[0].val = 0 }
 fun compAt[r: seq Comp, i: Int]: Comp { (i in r.inds and some r[i].runs) implies r[i] else Zero }
@@ -138,10 +115,7 @@ pred relEqual[r, s: seq Comp] {
   all i: width[r, s] | compEqual[compAt[r, i], compAt[s, i]]
 }
 
-// 5: "When two values have equal releases, one with a pre-release sorts
-// first. Two pre-releases are compared component by component as in 3.
-// When the longer pre-release starts with the components of the shorter
-// one, the shorter one sorts first (`rc` before `rc.1`)."
+// `version` 5
 pred preLess[p, q: seq Comp] {
   (some i: p.inds & q.inds | compLess[p[i], q[i]]
      and (all j: p.inds | j < i implies compEqual[p[j], q[j]]))
@@ -151,11 +125,8 @@ pred preEqual[p, q: seq Comp] {
   #p = #q and (all j: p.inds | compEqual[p[j], q[j]])
 }
 
-// 1 and 2: "Before it, the first `-` ends the release and starts the
-// pre-release. A value without a `-` there has no pre-release." "The
-// release and the pre-release are each split at every `.` into
-// components." Splitting gives at least one component, an empty one
-// for an empty release or pre-release (`-1`, `5-`).
+// `version` 1 and 2. Splitting gives at least one component, an empty
+// one for an empty release or pre-release (`-1`, `5-`).
 sig Pre { comps: seq Comp }
 sig Version { rel: seq Comp, pre: lone Pre }
 fact versionForm {
@@ -168,7 +139,6 @@ pred verLess[a, b: Version] {
   or (relEqual[a.rel, b.rel] and some a.pre and no b.pre)
   or (relEqual[a.rel, b.rel] and some a.pre and some b.pre and preLess[a.pre.comps, b.pre.comps])
 }
-// "Two `version` values are equal when neither sorts before the other."
 pred verEqual[a, b: Version] { not verLess[a, b] and not verLess[b, a] }
 
 // The order is a strict weak order: irreflexive and transitive, with
