@@ -37,10 +37,11 @@ func TestSignalEndsInjectors(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	if started == nil {
+		cmd.Process.Kill()
 		t.Fatal("the injector didn't start")
 	}
 	cmd.Process.Signal(os.Interrupt)
-	if err := cmd.Wait(); err == nil {
+	if err := wait(t, cmd); err == nil {
 		t.Error("memo exited 0 on SIGINT")
 	}
 	for _, s := range started {
@@ -82,14 +83,18 @@ func TestSignalEndsGet(t *testing.T) {
 			if err := cmd.Start(); err != nil {
 				t.Fatal(err)
 			}
-			for range 50 {
+			for i := 0; ; i++ {
 				if _, err := os.Stat(started); err == nil {
 					break
+				}
+				if i == 50 {
+					cmd.Process.Kill()
+					t.Fatal("the injector didn't start")
 				}
 				time.Sleep(100 * time.Millisecond)
 			}
 			cmd.Process.Signal(sig)
-			cmd.Wait()
+			wait(t, cmd)
 			if ws := cmd.ProcessState.Sys().(syscall.WaitStatus); !ws.Signaled() || ws.Signal() != sig {
 				t.Errorf("memo ended with %v", cmd.ProcessState)
 			}
@@ -101,4 +106,14 @@ func TestSignalEndsGet(t *testing.T) {
 			}
 		})
 	}
+}
+
+func wait(t *testing.T, cmd *exec.Cmd) error {
+	t.Helper()
+	timer := time.AfterFunc(10*time.Second, func() { cmd.Process.Kill() })
+	err := cmd.Wait()
+	if !timer.Stop() {
+		t.Fatal("memo hung")
+	}
+	return err
 }
