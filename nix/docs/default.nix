@@ -44,7 +44,6 @@ writeText "mkdocs.yml" (
       { "Writing a store" = "writing-stores.md"; }
       { MCP = "mcp.md"; }
       { Editors = "editors.md"; }
-      { "Web page" = "web.md"; }
       { Problems = "problems.md"; }
       {
         Specs = [

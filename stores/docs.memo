@@ -18,7 +18,6 @@ doc=cli/memo-check # Command line > memo check
 doc=cli/memo-lint # Command line > memo lint
 doc=cli/memo-mcp # Command line > memo mcp
 doc=cli/memo-lsp # Command line > memo lsp
-doc=cli/memo-serve # Command line > memo serve
 doc=cli/memo-show # Command line > memo show
 doc=cli/memo-dump # Command line > memo dump
 doc=cli/-format # Command line > --format
@@ -124,13 +123,6 @@ doc=stores/embedmemos # Embedded stores > embed:memos
 doc=stores/embedconventions # Embedded stores > embed:conventions
 doc=stores/embeddocs # Embedded stores > embed:docs
 doc=stores/embedsetup # Embedded stores > embed:setup
-doc=web/web-page # Web page
-doc=web/answer # Web page > Answer
-doc=web/sidebar # Web page > Sidebar
-doc=web/memos # Web page > Memos
-doc=web/lookups # Web page > Lookups
-doc=web/problems # Web page > Problems
-doc=web/editing # Web page > Editing
 doc=why/why-memos # Why memos
 doc=why/you-own-it # Why memos > You own it
 doc=why/any-agent # Why memos > You own it > Any agent
@@ -158,7 +150,6 @@ doc=why/provenance # Why memos > Instructions that last > Provenance
 doc=why/metadata # Why memos > Instructions that last > Metadata
 doc=why/readable-diffs # Why memos > Instructions that last > Readable diffs
 doc=why/checked-like-code # Why memos > Instructions that last > Checked like code
-doc=why/explainable # Why memos > Instructions that last > Explainable
 doc=why/layered # Why memos > Instructions that last > Layered
 doc=why/edited-in-place # Why memos > Instructions that last > Edited in place
 doc=writing-stores/writing-a-store # Writing a store
@@ -328,8 +319,7 @@ filter=doc=index/where-to-go-next
 2. [Configure](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md) the stores it loads.
 3. [Write a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md).
 4. Connect an agent through the [command line](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md) or [MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md).
-5. Edit stores with [editor support](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md), or browse, explain and edit
-   them on a [web page](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md).
+5. Edit stores with [editor support](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md).
 
 The [memo specification](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md) and the
 [txtar encoding](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md) define the stores, filters, lookups
@@ -339,7 +329,7 @@ and some warnings are memo's own.
 filter=doc=cli/command-line
 -- cli-command-line/instructions --
 `memo` answers lookups, checks stores, serves the MCP and language server
-protocols and serves a web page. The examples on this page use the config of [Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md) and
+protocols. The examples on this page use the config of [Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md) and
 the store `example/go` of [Writing a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md).
 
 ```
@@ -349,7 +339,6 @@ memo check [options] [--store=PATH]... [--format=FMT]
 memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
-memo serve [options] [--no-open] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
 memo show disabled [options]
 memo dump STORE
@@ -496,12 +485,6 @@ filter=doc=cli/memo-lsp
 -- cli-memo-lsp/instructions --
 `memo lsp` serves a language server for store files on standard input and
 output. [Editors](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md) sets it up in an editor.
--- cli-memo-serve/pragmas --
-filter=doc=cli/memo-serve
--- cli-memo-serve/instructions --
-`memo serve` serves a page to browse, explain and edit memos on `127.0.0.1`,
-prints its address and opens it in a browser, unless `--no-open` is given.
-[Web page](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) describes it.
 -- cli-memo-show/pragmas --
 filter=doc=cli/memo-show
 -- cli-memo-show/instructions --
@@ -573,7 +556,7 @@ filter=doc=cli/exit-codes
 | 0 | Success. `check` and `lint` found nothing. |
 | 1 | `check`, `show injected` or `show disabled` found a problem, or `lint` a warning. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
-| 74 | `mcp`, `lsp` or `serve` failed to listen or serve (`EX_IOERR`). |
+| 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
 
 `get` and `list` exit 0 also when their answer has report lines.
 -- config-config/pragmas --
@@ -2357,103 +2340,6 @@ agent that `memo` has no config file yet, and to set `memo` up with the user
 through [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md). Only the
 [built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default) loads it, so it goes away once
 there is a config file. Don't list it in a config.
--- web-web-page/pragmas --
-filter=doc=web/web-page
--- web-web-page/instructions --
-`memo serve` serves a page to browse the stores of the config, see what a call
-answers and why, and edit memos. It reads the config and loads the stores again
-on every request, so the page shows edits made anywhere, in an editor or
-through MCP, and stores the config gains.
-
-```console
-$ memo serve
-http://127.0.0.1:39117/#token=5f0c2a...
-```
-
-memo opens the address it prints in the default browser (`xdg-open` on
-Linux, `open` on macOS). With `--no-open` it doesn't, and you open it yourself.
-memo picks a free port on `127.0.0.1` each time.
-The token in the address lets that browser tab use the page; another tab or
-program without it gets nothing from it.
--- web-answer/pragmas --
-filter=doc=web/answer
--- web-answer/instructions --
-The field at the top is the notification N of `memo:get:N`. Type it, or click
-values in the sidebar to add and remove attributes. The answer is what `memo
-get` prints for it, with each memo's slug, store and size above its text, and
-a bar of the bytes each store adds. The header shows the total, with a rough
-token count (bytes / 4).
-
-The answer is for an agent of the transport picked beside the field, `cli` or
-`mcp`, which decides the attribute `transport` and the memos that filter on it.
-memo runs the stores' injectors for every answer, as it does for `memo get`.
-
-A lookup in a memo's text, such as `` memo:get:topic=memo ``, is a link that
-loads its notification.
--- web-sidebar/pragmas --
-filter=doc=web/sidebar
--- web-sidebar/instructions --
-The sidebar lists every attribute name the stores type, inject or filter on,
-with its type and the values filters use. The number after a value is how many
-filters use it. A dashed value has no documentation; hover over a name or value
-for its documentation. **Injected** lists the attributes the stores inject;
-one struck through comes from a store that isn't the last to claim its name.
--- web-memos/pragmas --
-filter=doc=web/memos
--- web-memos/instructions --
-**Memos** shows every memo of every store as a card, absent ones dimmed:
-its filters, its `before` and `after` pragmas, its `@` annotations, its
-problems and warnings, and the start of its text. A disabled memo says so, and
-whether the config disables it ([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)). A card with a green frame is
-in the answer. With a notification given, it shows only the memos whose
-filters name each of its values, the memos the sidebar's numbers count. Search
-covers slugs, filters, rationale and text. **Group by** groups the cards by the
-value of an `@` annotation, such as `@kind`.
-
-Click a card or a slug in the answer to open the memo. With a notification
-given, it says whether the memo is in the answer, and checks each constraint
-of each filter against the notification:
-
-```
-filter 1 doesn't cover
-✓ topic=go          have go
-✗ activity=coding   have review
-```
-
-Each constraint is checked on its own. A filter with two constraints on one
-attribute name can fail although each holds; the line above the constraints
-gives the filter's result.
--- web-lookups/pragmas --
-filter=doc=web/lookups
--- web-lookups/instructions --
-**Lookups** starts from the memos in the answer and follows each `memo:get`
-lookup in their text to the memos its notification covers, then the lookups
-in those, and so on: what an agent loads when it follows every lookup. A memo
-that is already in the answer, or higher up in its branch, ends the branch. A
-lookup that covers no memo is marked. The line above the tree gives the number
-of memos reached and their size.
--- web-problems/pragmas --
-filter=doc=web/problems
--- web-problems/instructions --
-**Problems** lists what [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) and
-[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) report, grouped by problem. With a notification
-given, it lists only those in the memos **Memos** shows for it. The badge in the
-header opens it.
--- web-editing/pragmas --
-filter=doc=web/editing
--- web-editing/instructions --
-An open memo of a store file has **Edit**, **Move up**, **Move down** and
-**Delete**. **New memo** starts a memo in the store picked under **Memos**
-(the first store file without one), with the notification as its filter. The
-editor has the memo's pragmas, annotations and instructions as
-[`show`](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) gives them.
-
-Edits are those of [MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md): memo refuses an edit that gives the stores
-problems they didn't have, or that was made on a file that changed since the
-editor opened it, and shows why. It edits store files only, never an embedded
-store, and never a store's injectors or programs. When a store file changes
-while you edit, the page says so; your save will then be refused, so copy your
-text before reloading.
 -- why-why-memos/pragmas --
 filter=doc=why/why-memos
 -- why-why-memos/instructions --
@@ -2508,8 +2394,7 @@ filter=doc=why/a-small-start
 -- why-a-small-start/instructions --
 An instruction file is read in full at the start of every session. With memo
 it shrinks to one line that tells the agent to make its first lookup. The rest
-loads when the work calls for it, and the [UI](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) shows what each
-answer costs in bytes and tokens.
+loads when the work calls for it.
 -- why-room-for-detail/pragmas --
 filter=doc=why/room-for-detail
 -- why-room-for-detail/instructions --
@@ -2620,14 +2505,13 @@ filter=doc=why/instructions-that-last
 - Metadata: memo:get:doc=why/metadata
 - Readable diffs: memo:get:doc=why/readable-diffs
 - Checked like code: memo:get:doc=why/checked-like-code
-- Explainable: memo:get:doc=why/explainable
 - Layered: memo:get:doc=why/layered
 - Edited in place: memo:get:doc=why/edited-in-place
 -- why-rationale/pragmas --
 filter=doc=why/rationale
 -- why-rationale/instructions --
 A memo's `rationale` says why it exists: the mistake it fixes, the decision
-behind it. It stays out of answers, next to the memo in its file and in the UI.
+behind it. It stays out of answers, next to the memo in its file.
 Months later, the rationale tells you whether the memo still matters.
 -- why-provenance/pragmas --
 filter=doc=why/provenance
@@ -2640,8 +2524,7 @@ filter=doc=why/metadata
 -- why-metadata/instructions --
 A line in an instruction file is only its text. A memo carries its filters,
 its order relative to other memos (`before`, `after`), whether it's enabled,
-its rationale and provenance, and `@` properties that extensions define. The
-UI groups memos by an `@` annotation.
+its rationale and provenance, and `@` properties that extensions define.
 -- why-readable-diffs/pragmas --
 filter=doc=why/readable-diffs
 -- why-readable-diffs/instructions --
@@ -2656,12 +2539,6 @@ filter=doc=why/checked-like-code
 doesn't exist, a filter nothing can satisfy, a value without documentation.
 The [language server](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md) shows them while you type in VS Code,
 Neovim, Helix and Zed, and the GitHub action annotates them on a pull request.
--- why-explainable/pragmas --
-filter=doc=why/explainable
--- why-explainable/instructions --
-When a memo doesn't load, the [UI](https://github.com/orbit-online/agent-memos/blob/main/docs/web.md) checks each constraint of
-each filter against the notification and shows which one failed. A lookup
-in a memo's text is a link to its answer.
 -- why-layered/pragmas --
 filter=doc=why/layered
 -- why-layered/instructions --

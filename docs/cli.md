@@ -1,7 +1,7 @@
 # Command line
 
 `memo` answers lookups, checks stores, serves the MCP and language server
-protocols and serves a web page. The examples on this page use the config of [Config](config.md) and
+protocols. The examples on this page use the config of [Config](config.md) and
 the store `example/go` of [Writing a store](writing-stores.md).
 
 ```
@@ -11,7 +11,6 @@ memo check [options] [--store=PATH]... [--format=FMT]
 memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
-memo serve [options] [--no-open] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
 memo show disabled [options]
 memo dump STORE
@@ -159,12 +158,6 @@ standard input and output. [MCP](mcp.md) describes its tools.
 `memo lsp` serves a language server for store files on standard input and
 output. [Editors](editors.md) sets it up in an editor.
 
-## `memo serve`
-
-`memo serve` serves a page to browse, explain and edit memos on `127.0.0.1`,
-prints its address and opens it in a browser, unless `--no-open` is given.
-[Web page](web.md) describes it.
-
 ## `memo show`
 
 `memo show` prints what memo knows, without a lookup.
@@ -235,6 +228,6 @@ $ memo check --format=github
 | 0 | Success. `check` and `lint` found nothing. |
 | 1 | `check`, `show injected` or `show disabled` found a problem, or `lint` a warning. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
-| 74 | `mcp`, `lsp` or `serve` failed to listen or serve (`EX_IOERR`). |
+| 74 | `mcp` or `lsp` failed to serve (`EX_IOERR`). |
 
 `get` and `list` exit 0 also when their answer has report lines.

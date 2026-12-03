@@ -39,8 +39,7 @@ repository of stores, in everyone's config.
 
 An instruction file is read in full at the start of every session. With memo
 it shrinks to one line that tells the agent to make its first lookup. The rest
-loads when the work calls for it, and the [UI](web.md) shows what each
-answer costs in bytes and tokens.
+loads when the work calls for it.
 
 ### Room for detail
 
@@ -141,7 +140,7 @@ split into memos that other work reuses.
 ### Rationale
 
 A memo's `rationale` says why it exists: the mistake it fixes, the decision
-behind it. It stays out of answers, next to the memo in its file and in the UI.
+behind it. It stays out of answers, next to the memo in its file.
 Months later, the rationale tells you whether the memo still matters.
 
 ### Provenance
@@ -154,8 +153,7 @@ it still applies and that it fixed what it was written for.
 
 A line in an instruction file is only its text. A memo carries its filters,
 its order relative to other memos (`before`, `after`), whether it's enabled,
-its rationale and provenance, and `@` properties that extensions define. The
-UI groups memos by an `@` annotation.
+its rationale and provenance, and `@` properties that extensions define.
 
 ### Readable diffs
 
@@ -170,12 +168,6 @@ change it is.
 doesn't exist, a filter nothing can satisfy, a value without documentation.
 The [language server](editors.md) shows them while you type in VS Code,
 Neovim, Helix and Zed, and the GitHub action annotates them on a pull request.
-
-### Explainable
-
-When a memo doesn't load, the [UI](web.md) checks each constraint of
-each filter against the notification and shows which one failed. A lookup
-in a memo's text is a link to its answer.
 
 ### Layered
 

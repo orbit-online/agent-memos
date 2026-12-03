@@ -7,8 +7,6 @@ only those. Instructions live in memos, each with filters that name the work
 it is for; the agent names its work, and `memo` prints the memos that match.
 Any agent, one static binary, plain text files in git.
 
-<!-- screenshot: memo serve, an answer with the per-store token bar -->
-
 ## What a memo is
 
 A memo is a few lines of instructions with a filter. Memos live in store
@@ -111,8 +109,6 @@ Each point links to a longer explanation in [Why memos](docs/why.md).
   naturally in git.
 - **[Checked like code](docs/why.md#checked-like-code)**: `memo check`,
   `memo lint`, a language server and a GitHub action.
-- **[Explainable](docs/why.md#explainable)**: the UI shows why a memo
-  loaded or didn't.
 - **[Layered](docs/why.md#layered)**: organization, team and personal stores
   stack, and a later store adds to the ones before it.
 - **[Edited in place](docs/why.md#edited-in-place)**: an agent corrects the
@@ -227,12 +223,11 @@ rationale=v2.3.0 went out without a changelog entry and broke two integrators.
 ```
 
 Each `memo:get:` line is a lookup the agent makes when it gets there. The
-rationale stays out of the answer, next to the memo in its file and in the UI.
+rationale stays out of the answer, next to the memo in its file.
 
 <!-- TODO: provenance on this memo once its syntax is settled -->
 <!-- TODO: an injector example (machine= from the hostname) -->
 <!-- screenshot: an agent session running memo list, then memo get -->
-<!-- screenshot: memo serve explaining why a memo didn't load -->
 
 ## How it works
 
@@ -256,10 +251,9 @@ My instructions live in memo, as short notes (memos) that load by the work at ha
 
 | Component | What it does | Install |
 |---|---|---|
-| `memo` | Lookups, checks, MCP server, language server, UI | [Installing](docs/install.md): Claude Desktop extension, release archive, Nix and Home Manager, Go |
+| `memo` | Lookups, checks, MCP server, language server | [Installing](docs/install.md): Claude Desktop extension, release archive, Nix and Home Manager, Go |
 | MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): Claude Code, Claude Desktop, Codex, Gemini CLI, opencode, Crush, Cline, Roo Code, Goose |
 | Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
-| UI (`memo serve`) | Browse stores, explain answers, edit memos | [UI](docs/web.md) |
 | GitHub action | `memo check` and `memo lint` with annotations on PRs | [actions/check](actions/check/README.md) |
 
 ## Sharing stores
@@ -292,8 +286,7 @@ personal stores -->
 - [Config](docs/config.md), [command line](docs/cli.md), [MCP](docs/mcp.md)
 - [Writing a store](docs/writing-stores.md) and the
   [embedded stores](docs/stores.md)
-- [Editors](docs/editors.md), [UI](docs/web.md),
-  [problems](docs/problems.md)
+- [Editors](docs/editors.md), [problems](docs/problems.md)
 - Specification: [memo](spec/memo.md) and the
   [txtar encoding](spec/encodings/txtar.md)
 
@@ -310,7 +303,7 @@ $ editors/test "$(which memo)" # Neovim, Helix and Zed setups
 $ nix flake check             # the package and the docs site
 ```
 
-<!-- TODO: layout (cmd, internal, ql, store, output, transport, lsp, web,
+<!-- TODO: layout (cmd, internal, ql, store, output, transport, lsp,
 conformance, models), and how releases are cut -->
 
 The specification in `spec/` changes only on purpose. Where the
