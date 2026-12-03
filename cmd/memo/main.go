@@ -74,7 +74,6 @@ var parser = &docopt.Parser{HelpHandler: func(err error, usage string) {
 	os.Exit(0)
 }}
 
-// A broken pipe ends memo by SIGPIPE before Write returns.
 func write(p []byte) {
 	if _, err := os.Stdout.Write(p); err != nil {
 		fmt.Fprintln(os.Stderr, err)
