@@ -316,9 +316,10 @@ These problems depend on the call as well as the stores.
 ### `home`
 
 A `path` value starting with the element `~` (`~` or `~/...`) can't be expanded
-because the home directory is missing or isn't an absolute path. A value such as
-`~foo` is relative instead. Filters with such a value cover no notification
-([`path`](../spec/memo.md#path)).
+because the home directory is missing or isn't an absolute path. Filters with
+such a value cover no notification ([`path`](../spec/memo.md#path)). A value
+such as `~foo` starts with the element `~foo`, so it is relative
+([`relative-path`](#relative-path)).
 
 With this memo in `go.memo`:
 
