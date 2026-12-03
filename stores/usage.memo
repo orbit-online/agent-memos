@@ -83,8 +83,7 @@ loads; `create_store` makes a new one.
 filter=activity=self-diagnostic topic=memo
 -- self-diagnostic/instructions --
 memo works when its answers start with `OK`, every store its config lists
-loads, and the injected values fit the machine, the account and how you
-reach memo.
+loads, and the injected values fit where and how you reach memo.
 -- self-diagnostic-cli/pragmas --
 filter=activity=self-diagnostic topic=memo transport=cli
 after=self-diagnostic
