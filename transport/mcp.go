@@ -126,8 +126,6 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 const mcpInstructions = "Start the session with the lookup session.phase=start: if you can run shell commands, run `memo get -- 'session.phase=start'`, " +
 	"otherwise call the get tool with the notification session.phase=start. Follow what it returns."
 
-// JSON strings carry only UTF-8, which txtar stores and the calls they
-// arrive in already are, so no byte of an answer changes.
 func NewMCP(svc Service) *mcp.Server {
 	version := "devel"
 	if bi, ok := debug.ReadBuildInfo(); ok {
