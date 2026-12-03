@@ -4,17 +4,17 @@
 # Usage: models/check [-v] [--known] [--slow] [MODEL...]
 #
 #   MODEL     a model's file name without .als (default: all of them)
-#   -v        print the requirement and instance of every command, not
-#             only of the failures
-#   --known   print the requirement of every known spec problem (a
-#             check with `expect 1`) and nothing else
+#   -v        print the comment above and the instance of every command,
+#             not only of the failures
+#   --known   print the comment above every known spec problem (a check
+#             with `expect 1`) and nothing else
 #   --slow    also run the models marked `// SLOW:` (minutes to hours)
 #
 # A check passes when it holds, or, with `expect 1`, when it has a
 # counterexample: a known spec problem, shown as `known`. A run passes
 # when it finds an instance, or, with `expect 0`, when it finds none.
-# Anything else is FAIL: the comment above the command, which names the
-# requirement it checks, is printed with the instance Alloy found. A
+# Anything else is FAIL: the comment above the command, which names
+# what it checks, is printed with the instance Alloy found. A
 # known problem that stops failing is a FAIL too, so its `expect 1`
 # can't go stale. Instances with an arithmetic overflow are left out.
 set -euo pipefail
