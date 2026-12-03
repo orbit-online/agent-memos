@@ -171,6 +171,9 @@ and [`embed:agent`](#embedagent) too. Its memos load for
   `activity=auditing`. `writing-store-order` loads only for
   `activity=authoring`, and `writing-prose` loads for `activity=authoring` only
   when `model.vendor=anthropic`.
+- `writing-rationale` and `writing-provenance`: what the annotations
+  `rationale` and `provenance` are for, for `activity=authoring` or
+  `activity=auditing`.
 - `changing`, `changing-amend` and `changing-unasked`: how to change existing
   instructions, for `activity=authoring`; `changing-amend` also for
   `activity=auditing`.
