@@ -1084,8 +1084,8 @@ these rules:
 4. An edit is refused when it adds a [problem](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md) to the stores.
 5. An edit with a `hash` is refused when the file changed since the `show` that
    returned the hash.
-6. An edit is refused when the store file is read-only, also when its
-   directory is writable.
+6. An edit is refused when the user running `memo` can't write the store
+   file, or for a symlink the file it points to.
 7. An edit keeps every other byte of the file, comments and broken lines
    included.
 
