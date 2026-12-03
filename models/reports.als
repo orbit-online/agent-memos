@@ -6,17 +6,13 @@
 // HIDE: Ch A Bs N LF Kind Report Scope Block Listing Empty
 module reports
 
-// ---------------------------------------------------------------------
-// Reports 4: "A line feed in the ATTRIBUTE or DETAIL of a report line
-// is printed as `\n`, so every report line is one line." Nothing else
-// is escaped. Bytes by class: a letter, `\`, `n`, and the line feed.
+// Reports 4. Bytes by class: a letter, `\`, `n` and the line feed.
 
 abstract sig Ch {}
 one sig A, Bs, N, LF extends Ch {}
 
 sig Detail { text: seq Ch }
 
-// `out` is `src` as printed.
 pred printed[src, out: seq Ch] {
   #out = add[#src, #{ i: src.inds | src[i] = LF }]
   all j: src.inds | let q = add[j, #{ i: src.inds | src[i] = LF and i < j }] {
@@ -24,11 +20,8 @@ pred printed[src, out: seq Ch] {
   }
 }
 
-// Reports 3: "The answer to a call has a report line, `BROKEN: PROBLEM:
-// DETAIL`, for every problem ... present in the call". Reports 3 gives
-// every problem its own line, so identical lines stay apart.
-// Problems here share their name and differ by detail; each keeps its
-// own line, even when two details print alike.
+// Reports 3 gives every problem its own line, also when two print alike.
+// Problems here share their name and differ by detail.
 sig Problem { detail: one Detail }
 pred oneLine[p, q: Problem] { p = q }
 
@@ -44,20 +37,11 @@ assert printedHasNoLineFeed {
 }
 check printedHasNoLineFeed for 3 but 4 seq
 
-// ---------------------------------------------------------------------
-// Telling report lines apart. Reports 4: "Report lines are always
-// printed first, before any scope line ... An answer with no report
-// lines starts with the line `OK` instead. One empty line follows the
-// report lines, or `OK`, when blocks or listing lines follow." So a
-// line starting `MALFORMED: ` or `BROKEN: ` after that empty line is
-// part of an instruction or a listing line, and a `list` answer prints
-// its report lines first too.
-//
-// An answer is a sequence of lines of a kind. `marked` lines start with
-// `MALFORMED: ` or `BROKEN: `: every report line, and any other line
-// whose text happens to. A listing line can: the attribute name
-// `MALFORMED:` is valid (`:` is a `namechar`), and with a comment its
-// line is `MALFORMED: # ...` (Listings 4).
+// Reports 4. `marked` lines start with `MALFORMED: ` or `BROKEN: `:
+// every report line, and any other line whose text happens to. A
+// listing line can: the attribute name `MALFORMED:` is valid (`:` is a
+// `namechar`), and with a comment its line is `MALFORMED: # ...`
+// (Listings 4).
 
 abstract sig Kind {}
 one sig Report, Ok, Scope, Block, Listing, Empty extends Kind {}
@@ -70,31 +54,26 @@ fact answers {
     a.marked in a.lines.inds
     all i: a.lines.inds | a.lines[i] = Report implies i in a.marked
     a.lines.elems in (some a.isList implies header + Listing + Empty else header + Scope + Block + Empty)
-    // report lines first, or `OK` alone first (Reports 4, Layout 1)
+    // Reports 4, Layout 1
     some a.lines and a.lines[0] in header
     all i: a.lines.inds | a.lines[i] = Ok implies i = 0
     all i, j: a.lines.inds | i < j and a.lines[j] = Report implies a.lines[i] = Report
-    // one empty line after the header when anything follows it
+    // Reports 4
     all i: a.lines.inds | (a.lines[i] in header and some a.lines[add[i, 1]] and a.lines[add[i, 1]] not in header)
       implies a.lines[add[i, 1]] = Empty
-    // get answers: a scope line right after that empty line and before
-    // every first block (Layout 3); empty lines otherwise only between
-    // blocks (Layout 1)
+    // Layout 1 and 3
     no a.isList implies (all i: a.lines.inds | a.lines[i] = Block and
       (no j: a.lines.inds | j < i and a.lines[j] = Block) implies a.lines[sub[i, 1]] = Scope)
     no a.isList implies (all i: a.lines.inds | a.lines[i] = Empty implies
       (a.lines[sub[i, 1]] in header and a.lines[add[i, 1]] = Scope)
       or (a.lines[sub[i, 1]] = Block and a.lines[add[i, 1]] in Block + Scope))
-    // list answers: the one empty line is the one after the header
+    // Reports 4
     some a.isList implies (all i: a.lines.inds | a.lines[i] = Empty implies
       (a.lines[sub[i, 1]] in header and a.lines[add[i, 1]] = Listing))
-    // a scope line, `OK` and an empty line are never marked
     all i: a.marked | a.lines[i] not in Scope + Ok + Empty
   }
 }
 
-// How a reader classifies a line: a marked line before the first empty
-// line is a report line.
 pred readAsReport[a: Answer, i: Int] {
   i in a.marked and no j: a.lines.inds | a.lines[j] = Empty and j < i
 }

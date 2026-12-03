@@ -4,7 +4,7 @@
  * Builds on query_language.als: constraints, values, globs and
  * satisfaction are the query language's.
  *
- * Abstractions (see README.md):
+ * Abstractions:
  * - A clause is a set of constraints, a scope a sequence of clauses in
  *   the order of the memo's filters (Scope 5).
  * - Scope 2 expands each `=` set constraint into one clause per member.
@@ -34,20 +34,17 @@ fact atMostOneEqSetPerClause {
 
 fun eqSet[c: Clause]: lone Constraint { { k: c.ccs | k.op = Eq and k.shape = SetOf } }
 
-// The expansions of a clause, each named by the member it picks (or by
-// the clause's own constraints when it has no `=` set constraint).
 fun picks[c: Clause]: set Pattern {
   some eqSet[c] implies eqSet[c].vals else NoPick
 }
-// Whether the expansion of `c` picking `p` holds the constraint `k`,
-// written as `d` would be after `d`'s own expansion picking `q`: same
-// attribute name, same operator, values that read the same.
+// Whether the expansion of `c` picking `p` has a constraint with name
+// `n`, operator `o` and values `v`. The parentheses keep the `or` out of
+// `some k`.
 pred holds[c: Clause, p: Pattern, n: Name, o: Op, v: set Pattern] {
   (some k: c.ccs - eqSet[c] | k.name = n and k.op = o and k.vals = v)
   or (some eqSet[c] and eqSet[c].name = n and o = Eq and v = p)
 }
-// Scope 2: "the check finds a scope narrower than another when each of
-// its clauses has all the constraints of some clause of the other".
+// Scope 2, the check on the constraints.
 pred clauseNarrower[c: Clause, p: Pattern, d: Clause, q: Pattern] {
   all k: d.ccs - eqSet[d] | holds[c, p, k.name, k.op, k.vals]
   some eqSet[d] implies holds[c, p, eqSet[d].name, Eq, q]
@@ -58,20 +55,15 @@ pred narrower[s, t: Scope] {
     some d: t.clauses.elems, q: picks[d] | clauseNarrower[c, p, d, q]
 }
 
-// What a scope means: a single-valued notification satisfies a clause
-// when it satisfies every constraint in it, and a scope when it
-// satisfies one of its clauses (Scope 5, ` | `).
+// What a scope means (Scope 5).
 pred clauseHolds[c: Clause, n: Notif] {
   all k: c.ccs | some x: n.a[k.name] | sat[k, x]
 }
 pred scopeHolds[s: Scope, n: Notif] { some c: s.clauses.elems | clauseHolds[c, n] }
-// Scope 2: "A scope is narrower than another ... when it applies only
-// where the other applies too."
+// Scope 2, narrower by meaning.
 pred meansNarrower[s, t: Scope] {
   all n: Notif | singleValued[n] and scopeHolds[s, n] implies scopeHolds[t, n]
 }
-
-// ---------------------------------------------------------------------
 
 // Scope 2: the check on the constraints finds only what is true of
 // their meaning ("Narrower is checked on the constraints, not on what
@@ -108,10 +100,7 @@ assert setExample {
 }
 check setExample for 4 but 2 Scope
 
-// Scope 4: "A clause is dropped when, taken as a scope of its own, it is
-// narrower than another clause of the same scope. When two clauses are
-// each narrower than the other, the clause of the later filter is
-// dropped." Dropping keeps the scope's meaning (absorption law).
+// Scope 4. Dropping keeps the meaning of the scope (absorption law).
 pred clauseNarrowerAll[c, d: Clause] {
   all p: picks[c] | some q: picks[d] | clauseNarrower[c, p, d, q]
 }
@@ -158,9 +147,6 @@ assert orderingOnlyComparedForSameness {
 }
 check orderingOnlyComparedForSameness for 3 but 2 Scope
 
-// Narrower is reflexive (Scope 3: a scope is the same as itself). Found
-// by the Go implementation's differential test: without the parentheses
-// in `holds`, `or` fell inside `some k`, which is false for a clause
-// whose only constraint is its `=` set.
+// Narrower is reflexive (Scope 3: a scope is the same as itself).
 assert narrowerIsReflexive { all s: Scope | narrower[s, s] }
 check narrowerIsReflexive for 4 but 2 Scope

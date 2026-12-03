@@ -1,27 +1,16 @@
 /*
  * spec/memo.md Order 1 to 3, against Output requirements 3 and 4.
  *
- * Blocks are the memos in the result; `Hidden` memos are the memos
- * outside the result, neither absent nor omitted, which order only
- * through store model Pragmas 2.
- * Blocks are ranked by store order (store model, Memo order). Scopes are
- * atoms with a strict partial order `broader` (Scope 2; output.als checks
- * that the narrower check is transitive), one atom per scope after
- * Scope 3's sameness.
+ * Blocks are the memos in the result. `Hidden` memos are the memos
+ * outside the result, neither absent nor omitted, which order blocks
+ * only through store model Pragmas 2. One Sc atom stands for each scope
+ * up to Scope 3's sameness; output.als checks that narrower is
+ * transitive, which `setup` assumes.
  *
- * The candidate orders are atoms: each command fixes exactly N! of
- * them over exactly N blocks, all distinct, so they are every
- * permutation. `final` is the order Order 3's procedure prints.
- * `optimum` is a reference order: among the orders Order 1 allows, the
- * fewest scope lines, then the fewest inversions against pre-order, then
- * the earliest by store order. optimumWithoutCrossScope checks that
- * `final` is `optimum` when no order crosses scopes.
- *
- * Symmetry: store order is `util/ordering` over blocks, and the order
- * atoms are themselves kept in lexicographic order, so the solver sees
- * each answer once instead of once per relabelling. The counts
- * `optimum` compares (`counts`) are only loaded by the commands that
- * need them.
+ * Each command fixes exactly N! Ord atoms over exactly N blocks, all
+ * distinct, so they are every permutation. Store order is
+ * `util/ordering` and the Ord atoms are kept in lexicographic order, so
+ * the solver sees each answer once instead of once per relabelling.
  */
 module order
 open util/ordering[Block] as bo
@@ -33,73 +22,42 @@ sig Block extends Memo { scope: one Sc }
 sig Hidden extends Memo {}
 sig Ord { o: seq Block, nlines, ninv: one Int }
 
-// A block's place in store order (store model, Memo order).
 fun rank[b: Block]: Int { #bo/prevs[b] }
 
 fact setup {
-  // Scope 2: narrower is a strict partial order on distinct scopes
+  // Scope 2
   no iden & broader
   broader.broader in broader
-  // the answer's scopes
   Sc = Block.scope
-  // every order is a permutation, and no two are the same
   all x: Ord | x.o.elems = Block and not x.o.hasDups and #x.o = #Block
   all disj x, y: Ord | x.o != y.o
-  // the order atoms in lexicographic order
   all x: Ord - oo/last | earlier[x, oo/next[x]]
 }
 
 fun pos[x: Ord, b: Block]: Int { x.o.idxOf[b] }
 
-// store model Pragmas 2: "A memo is **placed before** another when it
-// has a `before` pragma referring to the other, or the other has an
-// `after` pragma referring to it." `prec` holds X->A when X is placed
-// before A.
+// X->A when X is placed before A (store model Pragmas 2).
 fun prec: Memo -> Memo { ~afterP + beforeP }
-// store model Pragmas 2: "A memo is **ordered before** another when it
-// is placed before the other, directly or through other memos, and the
-// other isn't placed before it in the same way. Memos placed before
-// each other in that way form a **cycle**."
-// Order 1: "When a memo is ordered before another (Pragmas 2) and both
-// are in the result, the memo is printed before the other."
+// Ordered before (store model Pragmas 2); `allowed` is Order 1.
 fun ord: Block -> Block { { a, b: Block | a -> b in ^prec and b -> a not in ^prec } }
 pred allowed[x: Ord] { all a, b: Block | a -> b in ord implies pos[x, a] < pos[x, b] }
 
-// Layout 3: a scope line before the first block and before every block
-// whose scope differs from the previous block's.
+// The scope lines of Layout 3.
 fun lines[x: Ord]: Int {
   add[1, #{ i: x.o.inds - 0 | x.o[i].scope != x.o[sub[i, 1]].scope }]
 }
-// Order 2: "The scopes in the answer form a tree. `general` is the
-// root. The place of a scope in store order is that of its earliest
-// memo (Memo order). The candidate parents of a scope are the other
-// scopes in the answer that it is narrower than (Scope 2). Its parent
-// is a candidate that no other candidate is narrower than. When several
-// candidates qualify, the parent is the one earliest in store order.
-// Siblings are ordered by store order."
+// Order 2
 fun place[s: Sc]: Block { bo/min[scope.s] }
 pred placedBefore[s, t: Sc] { bo/lt[place[s], place[t]] }
 fun narrowest[s: Sc]: set Sc { { t: s.broader | no u: s.broader | t in u.broader } }
 fun par: Sc -> Sc {
   { s, t: Sc | t in narrowest[s] and no u: narrowest[s] - t | placedBefore[u, t] }
 }
-// "The tree is read in pre-order: a scope, then everything below it,
-// then its next sibling."
 pred preBefore[s, t: Sc] {
   s != t and (s in t.^par or
     some a: s.*par, b: t.*par | a != b and a.par = b.par and placedBefore[a, b])
 }
-// Order 3: "A block **waits on** another block that is ordered before it
-// and not yet printed. A block is **available** when it waits on no
-// block. The **current scope** is the scope of the block printed last.
-// Before the first block there is no current scope. The next block is
-// the earliest available block, in store order, of the current scope.
-// When the current scope has none, the next block is the earliest
-// available block of the first scope in pre-order that has an available
-// block and no block that waits on a block of another scope. When no
-// scope qualifies, it is the earliest available block of the first
-// scope in pre-order that has an available block."
-// At step i the blocks before position i are printed.
+// Order 3. At step i the blocks before position i are printed.
 fun printed[x: Ord, i: Int]: set Block { { k: x.o.inds | k < i }.(x.o) }
 fun available[x: Ord, i: Int]: set Block {
   { b: Block - printed[x, i] | ord.b in printed[x, i] }
@@ -109,7 +67,6 @@ fun waiting[x: Ord, i: Int]: set Sc {
   { s: Sc | some b: scope.s - printed[x, i] |
       some a: ord.b - printed[x, i] | a.scope != s }
 }
-// a is chosen over b at step i.
 pred chosenOver[x: Ord, i: Int, a, b: Block] {
   let c = current[x, i], w = waiting[x, i] |
     (a.scope in c and b.scope not in c) or
@@ -124,32 +81,28 @@ pred final[x: Ord] {
     no b: available[x, i] - x.o[i] | chosenOver[x, i, b, x.o[i]]
 }
 
-// The reference order `optimum`: of the orders Order 1 allows, those
-// with the fewest scope lines,
+// `optimum` is a reference order outside the spec: of the orders Order
+// 1 allows, those with the fewest scope lines, then the fewest pairs of
+// blocks in the opposite order to pre-order, then the earliest by store
+// order.
 fun allowedOrds: set Ord { { x: Ord | allowed[x] } }
 fun fewestLines: set Ord { { x: allowedOrds | x.nlines = min[allowedOrds.nlines] } }
-// then the fewest pairs of blocks in the opposite order to pre-order,
 fun inversions[x: Ord]: Int {
   #{ i, j: x.o.inds | i < j and preBefore[x.o[j].scope, x.o[i].scope] }
 }
 fun closest: set Ord { { x: fewestLines | x.ninv = min[fewestLines.ninv] } }
-// then the earliest by store order, comparing block by block from the
-// first.
 pred earlier[x, y: Ord] {
   some i: x.o.inds |
     (all k: x.o.inds | k < i implies x.o[k] = y.o[k]) and bo/lt[x.o[i], y.o[i]]
 }
 pred optimum[x: Ord] { x in closest and no y: closest | earlier[y, x] }
 
-// The counts `optimum` compares, computed once per order. Only the
-// commands that use `optimum` load them.
+// Outside `setup`, so that only the commands that use `optimum` pay for
+// computing the counts.
 pred counts { all x: Ord | x.nlines = lines[x] and x.ninv = inversions[x] }
 
 pred noPragmas { no afterP and no beforeP }
-// Orders between blocks of different scopes, lifted to their scopes.
 fun scopeOrd: Sc -> Sc { { s, t: Sc | s != t and some a: scope.s, b: scope.t | a -> b in ord } }
-
-// ---------------------------------------------------------------------
 
 // store model Pragmas 2: ordered before only when "the other isn't
 // placed before it in the same way". Some order is always allowed.
@@ -186,12 +139,7 @@ assert shapeGroupsScopes {
 }
 check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Output requirements 4: "The scopes form a tree of broader and
-// narrower ones. Unless pragmas order them otherwise, the output is
-// ordered by that tree, the way subsections follow their section. ...
-// (Order 2 and 3.)" Without pragmas, a block comes after every block
-// whose scope is an ancestor of its own in the tree, and a scope's
-// subtree is contiguous. A block doesn't always come after every
+// Output requirements 4, the tree. A block need not come after every
 // broader scope: a scope under two scopes that aren't narrower than
 // each other (`activity=coding language=go` under `language=go` and
 // `activity=coding`) has only one of them as its parent.
