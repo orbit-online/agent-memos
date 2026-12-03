@@ -31,25 +31,23 @@ type lineKind uint8
 const (
 	kComment lineKind = iota // before the first marker
 	kMarker
-	kKV       // a key-value line, comment and blank lines included
-	kHereBody // inside a here-document
-	kHereEnd  // the line that ends one
-	kFree     // free-form text of instructions
-	kScript   // a line of a store/bin/NAME program
-	kDocs     // a line of store/docs, comment and blank lines included
+	kKV // a key-value line, comment and blank lines included
+	kHereBody
+	kHereEnd
+	kFree   // free-form text of instructions
+	kScript // a line of a store/bin/NAME program
+	kDocs   // a line of store/docs, comment and blank lines included
 )
 
-// line is one line of a document, as its txtar syntax tree has it.
 type line struct {
 	text    string
 	kind    lineKind
-	entry   string // the entry the line is in
+	entry   string
 	section string // the entry's section: a store entry's name, or what follows SLUG/
 	node    *parse.Node
 }
 
-// scan reads the lines of a document from its syntax tree, and adds the
-// empty line an editor shows after a final line feed.
+// scan adds the empty line an editor shows after a final line feed.
 func scan(text string) []line {
 	var out []line
 	last := line{kind: kComment}
@@ -91,7 +89,6 @@ func scan(text string) []line {
 	return out
 }
 
-// contentKind is the kind of the lines of an entry.
 func contentKind(entry string) lineKind {
 	switch {
 	case txtar.SectionOf(entry) == txtar.KeyValueSection:
@@ -106,17 +103,16 @@ func contentKind(entry string) lineKind {
 
 type token struct{ line, start, end, typ int }
 
-// filterTokens tokenizes a filter's text, broken or not, starting at byte
-// off of its line: names, operators, and the strings and glob bytes of
-// values.
+// filterTokens also tokenizes a broken filter. off is where v starts in
+// line n.
 func filterTokens(n int, v string, off int) []token {
 	var out []token
-	str := -1 // where the string being read started
+	strStart := -1
 	flush := func(end int) {
-		if str >= 0 && end > str {
-			out = append(out, token{n, off + str, off + end, tString})
+		if strStart >= 0 && end > strStart {
+			out = append(out, token{n, off + strStart, off + end, tString})
 		}
-		str = -1
+		strStart = -1
 	}
 	ql.FilterTree([]byte(v)).Walk(func(t *parse.Node) bool {
 		if len(t.Kids) > 0 {
@@ -136,8 +132,8 @@ func filterTokens(n int, v string, off int) []token {
 		case ql.KSpace, parse.Error:
 			flush(t.Span.Start)
 		default:
-			if str < 0 {
-				str = t.Span.Start
+			if strStart < 0 {
+				strStart = t.Span.Start
 			}
 		}
 		return false
@@ -155,8 +151,6 @@ func tokens(text string) []token {
 				out = append(out, token{n, start, end, typ})
 			}
 		}
-		// at is where a part of the line starts in it, end where it
-		// ends; a missing part is at the end of the line.
 		at := func(k parse.Kind) int {
 			if p := l.node.Kid(k); p != nil {
 				return p.Span.Start - l.node.Span.Start

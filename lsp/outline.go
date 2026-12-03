@@ -9,10 +9,8 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// DocumentSymbol outlines a document: its store sections and programs,
-// and its memos by slug, each with its entries as children, in the order
-// the document has them. A memo's range runs from its first entry to the
-// end of its last.
+// A memo symbol spans from its first entry to the end of its last, also
+// when other entries lie between them.
 func (s *Server) DocumentSymbol(_ context.Context, p *protocol.DocumentSymbolParams) (protocol.DocumentSymbolResult, error) {
 	_, docs := s.analysis()
 	text := docs[p.TextDocument.URI]

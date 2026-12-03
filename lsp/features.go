@@ -15,15 +15,15 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// at is a cursor in a document, with what the stores say about it.
+// at is a cursor in an open document.
 type at struct {
 	s     *Server
 	a     *analysisView
 	lines []line
 	l     line
-	n     int    // txtar line
-	b     int    // byte in the line
-	pre   string // the line up to the cursor
+	n     int // txtar line
+	b     int // byte in the line
+	pre   string
 	pos   positions
 	// The client line the cursor is on starts and ends at these bytes
 	// of the txtar line: a lone carriage return ends a client line.
@@ -58,9 +58,6 @@ func (s *Server) at(u uri.URI, pos protocol.Position) (at, bool) {
 	return at{s: s, a: v, lines: lines, l: l, n: n, b: b, pre: l.text[:b], pos: m, segStart: segStart, segEnd: segEnd}, true
 }
 
-// names returns every attribute name a loaded filter constrains or a
-// loaded store types, documents or injects as a static value, in store
-// order.
 func (v *analysisView) names() []string {
 	var out []string
 	add := func(n string) {
@@ -89,8 +86,6 @@ func (v *analysisView) names() []string {
 	return out
 }
 
-// values returns the values of name that loaded filters use or loaded
-// stores document or inject as static values.
 func (v *analysisView) values(name string) []ql.Item {
 	var out []ql.Item
 	add := func(it ql.Item) {
@@ -138,9 +133,7 @@ func (v *analysisView) valueDocs(name string, it ql.Item) []string {
 	return nil
 }
 
-// segment returns the start of the constraint the cursor is in, within a
-// filter value: after the last unescaped space or tab before it.
-func segment(v string) int {
+func constraintStart(v string) int {
 	start := 0
 	for i := 0; i < len(v); i++ {
 		switch {
@@ -153,8 +146,6 @@ func segment(v string) int {
 	return min(start, len(v))
 }
 
-// nameOp splits a constraint's text into its name, its operator and the
-// rest.
 func nameOp(c string) (name, op, rest string) {
 	i := 0
 	for i < len(c) && ql.IsNameChar(c[i]) {
@@ -292,13 +283,11 @@ func (c at) complete() []protocol.CompletionItem {
 	return out
 }
 
-// completeConstraint completes the constraint at the end of v, which
-// starts at byte off: an attribute name, or a value after its operator.
-// written means a written notification: values are literal, the operator
-// is `=`.
+// off is where v starts in the line. written marks the notification of a
+// `memo:get:` lookup, whose values are literal.
 func (c at) completeConstraint(off int, v string, written bool) []protocol.CompletionItem {
 	var out []protocol.CompletionItem
-	seg := segment(v)
+	seg := constraintStart(v)
 	name, op, _ := nameOp(v[seg:])
 	if op == "" {
 		for _, n := range c.a.names() {
@@ -338,7 +327,6 @@ func (c at) completeRefs(off int) []protocol.CompletionItem {
 	return out
 }
 
-// ref returns the memo reference of a before or after line.
 func (c at) ref() (store.Ref, bool) {
 	key, v, ok := strings.Cut(c.l.text, "=")
 	if c.l.kind != kKV || c.l.section != "pragmas" || !ok || (key != "before" && key != "after") || c.b <= len(key) {
@@ -358,11 +346,6 @@ func markdown(text string) *protocol.Hover {
 
 func fence(text string) string { return "```\n" + strings.TrimSuffix(text, "\n") + "\n```" }
 
-// Hover shows the memo a reference resolves to; an attribute name's
-// type and merged documentation; a value's merged documentation;
-// elsewhere in a lookup, its answer; and the docs of a section marker, a
-// key of a section the encoding defines and the problems under the
-// cursor.
 func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Hover, error) {
 	c, ok := s.at(p.TextDocument.URI, p.Position)
 	if !ok {
@@ -432,8 +415,6 @@ func (s *Server) hover(c at) string {
 	return ""
 }
 
-// diagnosticDocs returns the docs of the problems and likely mistakes whose
-// diagnostics cover pos.
 func (s *Server) diagnosticDocs(u uri.URI, pos protocol.Position) []string {
 	a, docs := s.analysis()
 	m := s.positions(docs[u])
@@ -455,8 +436,6 @@ func (s *Server) diagnosticDocs(u uri.URI, pos protocol.Position) []string {
 	return out
 }
 
-// CodeAction offers, for each lint warning among the diagnostics, to
-// ignore it on its line, in its memo or in the file, as each applies.
 func (s *Server) CodeAction(_ context.Context, p *protocol.CodeActionParams) ([]protocol.CommandOrCodeAction, error) {
 	a, docs := s.analysis()
 	out := []protocol.CommandOrCodeAction{}

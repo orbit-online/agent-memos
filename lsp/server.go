@@ -1,6 +1,4 @@
-// Package lsp is a language server for txtar memo stores: diagnostics
-// from the problems and likely mistakes, semantic tokens, completion,
-// hover, go-to-definition, references, code actions and an outline.
+// Package lsp is a language server for txtar memo stores.
 package lsp
 
 import (
@@ -27,7 +25,6 @@ import (
 	"github.com/orbit-online/agent-memos/transport"
 )
 
-// Server serves one client.
 type Server struct {
 	protocol.UnimplementedServer
 	svc transport.Service
@@ -38,16 +35,13 @@ type Server struct {
 
 	mu    sync.Mutex
 	docs  map[uri.URI]string // open documents by the URI the client opened them with
-	utf8  atomic.Bool        // positions count bytes, not UTF-16 units
+	utf8  atomic.Bool        // client positions count bytes
 	cache *transport.Analysis
 }
 
-// ErrNoShutdown is Serve's error when the client exits without asking
-// the server to shut down first.
 var ErrNoShutdown = errors.New("Exit without shutdown")
 
-// Serve runs a language server over rwc until the client exits or the
-// connection ends. A blocked read of rwc doesn't hold it up.
+// Serve returns at exit also while a read of rwc blocks.
 func Serve(ctx context.Context, svc transport.Service, rwc io.ReadWriteCloser) error {
 	s := &Server{svc: svc, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	// protocol.NewServer, except that only requests run concurrently: a
@@ -107,9 +101,6 @@ func (codec) Unmarshal(data []byte, v any) error {
 	return protocol.Unmarshal(data, v)
 }
 
-// logError reports a notification's error to the client with
-// window/logMessage, or to stderr when that fails. An unknown `$/`
-// notification is ignored.
 func logError(ctx context.Context, method string, err error) {
 	if strings.HasPrefix(method, "$/") && errors.Is(err, jsonrpc2.ErrMethodNotFound) {
 		return
@@ -120,14 +111,11 @@ func logError(ctx context.Context, method string, err error) {
 	}
 }
 
-// client is the client of the connection a handler's ctx belongs to.
 func client(ctx context.Context) protocol.Client {
 	c, _ := protocol.ClientFromContext(ctx)
 	return c
 }
 
-// path is the store path of a document: its file's path, or the URI
-// itself when it names no file, such as an unsaved `untitled:` one.
 func path(u uri.URI) string {
 	if len(u) < 5 || !strings.EqualFold(string(u[:5]), "file:") {
 		return string(u)
@@ -141,7 +129,6 @@ func path(u uri.URI) string {
 	return p
 }
 
-// uriOf is the URI a store's source is open under, or its file's URI.
 func uriOf(docs map[uri.URI]string, source string) uri.URI {
 	for _, u := range slices.Sorted(maps.Keys(docs)) {
 		if path(u) == source {
@@ -224,9 +211,7 @@ func (s *Server) set(u uri.URI, text *string) {
 	s.cache = nil
 }
 
-// analysis loads the stores with the open documents in place of their
-// files, and caches the result until a document changes. Of two
-// documents with one path, the later URI in byte order is loaded.
+// Of two documents with one path, the later URI in byte order is loaded.
 func (s *Server) analysis() (*transport.Analysis, map[uri.URI]string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -241,9 +226,8 @@ func (s *Server) analysis() (*transport.Analysis, map[uri.URI]string) {
 	return s.cache, maps.Clone(s.docs)
 }
 
-// publish sends every open document its diagnostics, to the URI it was
-// opened with: a change to one store can change another's (imports,
-// duplicate names, cycles).
+// publish covers every open document, since a change to one store can
+// change the problems of another (imports, duplicate names, cycles).
 func (s *Server) publish(ctx context.Context) error {
 	a, docs := s.analysis()
 	for u, text := range docs {
@@ -312,8 +296,6 @@ func (m positions) pos(n, b int) protocol.Position {
 	return protocol.Position{Line: uint32(line), Character: m.s.char(m.text[ls+start:ls+end], at-start)}
 }
 
-// byteAt is the txtar line and byte of a client position; ok is false
-// past the document's last line.
 func (m positions) byteAt(p protocol.Position) (n, b int, ok bool) {
 	if int(p.Line) >= m.client.Len() {
 		return 0, 0, false
@@ -327,7 +309,6 @@ func (m positions) byteAt(p protocol.Position) (n, b int, ok bool) {
 	return n - 1, cs - ls + m.s.byteOf(m.text[cs:ce], p.Character), true
 }
 
-// char converts a byte offset in a line to the client's position unit.
 func (s *Server) char(line string, b int) uint32 {
 	b = min(max(b, 0), len(line))
 	if s.utf8.Load() {
@@ -340,7 +321,6 @@ func (s *Server) char(line string, b int) uint32 {
 	return uint32(n)
 }
 
-// byteOf converts a position in the client's unit back to a byte offset.
 func (s *Server) byteOf(line string, c uint32) int {
 	if s.utf8.Load() {
 		return min(int(c), len(line))
@@ -359,7 +339,6 @@ func (s *Server) byteOf(line string, c uint32) int {
 	return len(line)
 }
 
-// rangeOf converts a store location: Col 0 is the whole line.
 func (m positions) rangeOf(l store.Loc) protocol.Range {
 	line := max(l.Line-1, 0)
 	ls, le := m.line(line)

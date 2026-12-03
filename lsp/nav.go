@@ -14,15 +14,13 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// attr is the attribute name the cursor is on, in a filter, a docs line,
-// a type, a static value or a lookup, and the values of it the cursor is
-// on: none on the name, every member of a set on its braces.
+// attr is the attribute under the cursor. items is nil on its name, and
+// holds every member of a set on its braces.
 type attr struct {
 	name  string
 	items []ql.Item
 }
 
-// rel is where node n starts and ends in the cursor's line.
 func (c at) rel(n *parse.Node) (start, end int) {
 	return n.Span.Start - c.l.node.Span.Start, n.Span.End - c.l.node.Span.Start
 }
@@ -66,8 +64,6 @@ func (c at) attr() (attr, bool) {
 	return attr{}, false
 }
 
-// inFilter is the attribute at byte b of filter text v. A value has
-// items only where its constraint reads.
 func inFilter(v string, b int) (attr, bool) {
 	for _, n := range ql.FilterTree([]byte(v)).Kids {
 		name := n.Kid(ql.KName)
@@ -107,7 +103,6 @@ func inFilter(v string, b int) (attr, bool) {
 	return attr{}, false
 }
 
-// lookup is the lookup the cursor is in.
 func (c at) lookup() (ql.Lookup, bool) {
 	for _, lk := range ql.FindLookups([]byte(c.l.text)) {
 		if c.b >= lk.Span.Start && c.b < lk.Span.End {
@@ -117,7 +112,6 @@ func (c at) lookup() (ql.Lookup, bool) {
 	return ql.Lookup{}, false
 }
 
-// inLookup is the attribute at byte b of a line, in its lookup lk.
 func inLookup(lk ql.Lookup, b int) (attr, bool) {
 	if lk.Kind == ql.List {
 		start := lk.Span.Start + len("`memo:list:")
@@ -140,8 +134,6 @@ func inLookup(lk ql.Lookup, b int) (attr, bool) {
 	return attr{}, false
 }
 
-// covered returns the memos whose filters cover the notification of a
-// `memo:get:N` lookup, in store order.
 func (s *Server) covered(set *store.Set, written string) []*store.Entry {
 	env := set.Env(s.svc.Env)
 	n := env.Read([]byte(written), s.svc.Inject(set, false), nil).Notification
@@ -154,7 +146,6 @@ func (s *Server) covered(set *store.Set, written string) []*store.Entry {
 	return out
 }
 
-// typings returns where the stores type name, the last claimant first.
 func typings(set *store.Set, name string, add func(*store.Store, store.Loc)) {
 	for _, st := range slices.Backward(set.Stores) {
 		for _, ty := range st.Types {
@@ -165,11 +156,6 @@ func typings(set *store.Set, name string, add func(*store.Store, store.Loc)) {
 	}
 }
 
-// Definition goes from a memo reference to its memo and from its alias to
-// the import, from an import to the store, from an attribute name to
-// where the stores type it, from a value to where they document it, the
-// last store first, and from a `memo:get:N` lookup to the memos it
-// covers.
 func (s *Server) Definition(_ context.Context, p *protocol.DefinitionParams) (protocol.DefinitionResult, error) {
 	c, ok := s.at(p.TextDocument.URI, p.Position)
 	if !ok {
@@ -223,8 +209,7 @@ func (s *Server) Definition(_ context.Context, p *protocol.DefinitionParams) (pr
 	return out, nil
 }
 
-// locations returns a function that adds the line of a location in a
-// store to out. A store memo ships has no file to go to.
+// locations skips embedded stores, which have no file to go to.
 func (s *Server) locations(out *protocol.LocationSlice) func(*store.Store, store.Loc) {
 	a, docs := s.analysis()
 	return func(st *store.Store, l store.Loc) {
@@ -236,9 +221,6 @@ func (s *Server) locations(out *protocol.LocationSlice) func(*store.Store, store
 	}
 }
 
-// References returns, for an attribute name, every filter in the loaded
-// stores that constrains it, at the name, in store order; with the
-// declaration, where the stores type it too.
 func (s *Server) References(_ context.Context, p *protocol.ReferenceParams) ([]protocol.Location, error) {
 	out := protocol.LocationSlice{}
 	c, ok := s.at(p.TextDocument.URI, p.Position)
