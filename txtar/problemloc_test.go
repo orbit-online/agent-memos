@@ -11,7 +11,6 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// located is a problem with the file it was found in.
 type located struct {
 	store.Problem
 	lint    bool
@@ -118,7 +117,6 @@ func TestLocationsPointAtTheirConstruct(t *testing.T) {
 					r.Fatalf("%s: %s: line %d is in %s", p.Name, p.Detail(), p.Line, e.Name)
 				}
 			case p.lint && memoWarnings[p.Name]:
-				// A memo, named by its slug.
 				if slug, _, _ := strings.Cut(e.Name, "/"); slug != p.Where {
 					r.Fatalf("%s: %s: line %d is in %s, not memo %s", p.Name, p.Detail(), p.Line, e.Name, p.Where)
 				}

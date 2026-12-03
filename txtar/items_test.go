@@ -47,8 +47,6 @@ var genKVFile = rapid.Custom(func(r *rapid.T) []byte {
 	return []byte(strings.TrimSuffix(b.String(), rapid.SampledFrom([]string{"", "\n"}).Draw(r, "end")))
 })
 
-// mutate keeps, drops or changes the value of each of have, and inserts
-// items gen draws.
 func mutate[T any](r *rapid.T, have []T, gen *rapid.Generator[T], change func(T, string) T) []T {
 	var out []T
 	for _, it := range have {
@@ -66,10 +64,8 @@ func mutate[T any](r *rapid.T, have []T, gen *rapid.Generator[T], change func(T,
 	return out
 }
 
-// contentKids are the line nodes of an entry's content.
 func contentKids(e *parse.Node) []*parse.Node { return e.Kids[1:] }
 
-// entryTexts are the names and line texts of a file's entries.
 func entryTexts(f File) [][]string {
 	var out [][]string
 	for _, e := range f.Entries {
@@ -137,8 +133,6 @@ func TestInsertRemoveKeepStructure(t *testing.T) {
 				if err != nil {
 					return
 				}
-				// The key-value lines are those before, with the new
-				// one where it was inserted.
 				pos := 0
 				for _, k := range kids[:j] {
 					if k.Kind == KKV || k.Kind == KHere || k.Kind == parse.Error {

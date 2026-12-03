@@ -61,14 +61,8 @@ func replace(root *parse.Node, span parse.Span, text string) *parse.Node {
 	return Parse([]byte(src[:span.Start] + text + src[span.End:]))
 }
 
-// Entries and lines are inserted and removed whole: what is inserted is
-// a complete marker line, key-value line, here-document or docs line,
-// written as Encode writes it, at a line boundary, so it reads as
-// itself, and no other line reads otherwise.
-
-// EntryName reports whether name is an entry name a marker line writes
-// as itself (Layout 1, Entry names 1): no element empty, `.` or `..`,
-// no line end, no white space at either end.
+// EntryName reports whether a marker line writes name as itself (Layout 1,
+// Entry names 1).
 func EntryName(name string) bool {
 	if n, ok := MarkerName("-- " + name + " --"); !ok || n != name || strings.ContainsAny(name, "\r\n") {
 		return false
@@ -93,7 +87,6 @@ func InsertEntry(root, before *parse.Node, name string) (*parse.Node, error) {
 	return insert(root, before, "-- "+name+" --\n"), nil
 }
 
-// RemoveEntry removes an entry, its marker line and content.
 func RemoveEntry(root, entry *parse.Node) (*parse.Node, error) {
 	if entry.Kind != KEntry || !slices.Contains(root.Kids, entry) {
 		return nil, errors.New("Not an entry of the file")
@@ -120,8 +113,7 @@ func InsertValue(root, entry, before *parse.Node, key, value string) (*parse.Nod
 }
 
 // InsertDoc inserts a line of store/docs before the line before, or at
-// the end of the entry when before is nil: subject, the attribute name
-// or attribute as written, then ` # ` and text unless text is empty.
+// the end of the entry when before is nil.
 func InsertDoc(root, entry, before *parse.Node, subject, doc string) (*parse.Node, error) {
 	if _, err := lineEntry(root, entry, before, DocsSection); err != nil {
 		return nil, err
@@ -183,8 +175,6 @@ func SetComment(root, n *parse.Node, text string) (*parse.Node, error) {
 	return replace(root, parse.Span{Start: n.Span.Start, End: n.Span.Start + len(LineText(n))}, text), nil
 }
 
-// commentText reports whether text reads back as a comment line in a
-// key-value or docs entry and in the file's comment.
 func commentText(text string) bool {
 	return strings.HasPrefix(text, "#") && !strings.ContainsAny(text, "\r\n")
 }
@@ -201,8 +191,7 @@ func RemoveLine(root, n *parse.Node) (*parse.Node, error) {
 }
 
 // docSubject reports whether s reads back as the subject of a docs line
-// followed by a space: every space and tab escaped, no `\` escaping
-// what follows it, no line end.
+// followed by a space.
 func docSubject(s string) bool {
 	if s == "" || strings.ContainsAny(s, "\r\n") {
 		return false
@@ -241,8 +230,6 @@ func lineEntry(root, entry, before *parse.Node, sec Section) (string, error) {
 
 func insertLine(root, entry, before *parse.Node, text string) (*parse.Node, error) {
 	if before == nil {
-		// The end of the entry is the start of the next one, or the
-		// end of the file.
 		if i := slices.Index(root.Kids, entry); i+1 < len(root.Kids) {
 			before = root.Kids[i+1]
 		}

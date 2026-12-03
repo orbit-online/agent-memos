@@ -55,10 +55,8 @@ func TestMarkerEscapeRoundTrips(t *testing.T) {
 	})
 }
 
-// genCR is "" or a carriage return, for the end of a line of text.
 var genCR = rapid.SampledFrom([]string{"", "", "\r"})
 
-// genText is lines of text, some ending in a carriage return.
 var genText = rapid.Custom(func(r *rapid.T) string {
 	lines := rapid.SliceOfN(gen.Line, 0, 4).Draw(r, "lines")
 	for i := range lines {
@@ -67,7 +65,6 @@ var genText = rapid.Custom(func(r *rapid.T) string {
 	return strings.Join(lines, "\n")
 })
 
-// genValue is a value on one line, which may end in a carriage return.
 var genValue = rapid.Custom(func(r *rapid.T) string {
 	return rapid.StringOfN(gen.TextRune, 0, 6, -1).Draw(r, "value") + genCR.Draw(r, "cr")
 })
@@ -75,7 +72,6 @@ var genValue = rapid.Custom(func(r *rapid.T) string {
 // genDoc is documentation with a txtar form.
 var genDoc = rapid.StringOfN(gen.TextRune, 0, 6, -1).Filter(func(s string) bool { return strings.TrimLeft(s, " \t") == s })
 
-// genInjWord is an injector word.
 var genInjWord = rapid.Custom(func(r *rapid.T) string {
 	return rapid.StringOfN(rapid.OneOf(gen.TextRune, rapid.Just('\\')), 1, 5, -1).Draw(r, "word") + genCR.Draw(r, "cr")
 })
@@ -340,10 +336,7 @@ func TestDuplicatePropertyOnlyRemoves(t *testing.T) {
 }
 
 // models/versions.als versionProblemReadingsAgree, Versions 1 against
-// the `version` row of Store problems: a store is omitted, with the
-// problem `version`, exactly when its version isn't one this
-// implementation supports (1.0), whether it is missing, malformed or
-// unsupported.
+// the `version` row of Store problems.
 func TestVersionProblemReadingsAgree(t *testing.T) {
 	versions := []string{"1.0", "1.0", "1.1", "0.9", "2.0", "01.0", "1.00", "1", "1.0.0", "a.b", "", " 1.0"}
 	rapid.Check(t, func(r *rapid.T) {
@@ -403,9 +396,7 @@ func TestTreeRoundTrips(t *testing.T) {
 	})
 }
 
-// genHostile is text made to forge structure: marker lines, escaped
-// ones, here-document words, comments, key-value lines, with LF, CRLF
-// and lone CR line ends.
+// genHostile is text made to forge structure.
 var genHostile = rapid.Custom(func(r *rapid.T) string {
 	ls := rapid.SliceOfN(rapid.OneOf(gen.Line, rapid.SampledFrom([]string{
 		"-- a/pragmas --", "-- store/docs --", "-- a/instructions --", `\-- x --`, `\\-- y --`, "EOF", "EOF_", "E",
@@ -413,7 +404,6 @@ var genHostile = rapid.Custom(func(r *rapid.T) string {
 	return strings.Join(ls, rapid.SampledFrom([]string{"\n", "\r\n"}).Draw(r, "nl")) + genCR.Draw(r, "cr")
 })
 
-// lineTexts are the texts of an entry's lines.
 func lineTexts(e Entry) []string {
 	var out []string
 	for _, l := range e.Content {

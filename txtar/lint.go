@@ -11,9 +11,8 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Lint returns the likely mistakes the Linting table of the txtar
-// encoding names in the store found at source, named label in the
-// details.
+// Lint covers the Linting table of the txtar encoding. label names the
+// store in the details.
 func Lint(src []byte, source, label string) []store.Problem {
 	var out []store.Problem
 	warn := func(name, where string, line int, msg string) {
@@ -55,17 +54,10 @@ func Lint(src []byte, source, label string) []store.Problem {
 	return out
 }
 
-// PUnusedIgnore is the warning of a lint-ignore directive's name that
-// ignores no warning.
 const PUnusedIgnore = "unused-ignore"
 
-// LintNames are the names of the warnings Lint and store.Lint return.
 var LintNames = append(slices.Clone(store.LintNames), "blank-line", "scattered-memo", "bom")
 
-// The lint-ignore directives: comment lines of a key-value section or
-// store/docs that ignore warnings by name on the next line that isn't a
-// comment or in the whole memo, and lines of the file's comment that
-// ignore them in the whole file.
 const (
 	IgnoreLine = "lint-ignore"
 	IgnoreMemo = "lint-ignore-memo"
@@ -94,8 +86,6 @@ type directive struct {
 	misplaced bool
 }
 
-// parseDirective reads the text of a comment line as a directive: `#`,
-// the scope, and names separated by commas.
 func parseDirective(l string) (scope string, names []ignoreName, ok bool) {
 	rest, ok := strings.CutPrefix(l, "#")
 	t := strings.TrimLeft(rest, " \t")
@@ -115,8 +105,6 @@ func parseDirective(l string) (scope string, names []ignoreName, ok bool) {
 	return scope, names, true
 }
 
-// ignorable reports whether a directive of scope can ignore name: only
-// lint-ignore-file ignores unused-ignore.
 func ignorable(scope, name string) bool {
 	return slices.Contains(LintNames, name) || scope == IgnoreFile && name == PUnusedIgnore
 }

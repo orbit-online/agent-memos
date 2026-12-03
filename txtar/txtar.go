@@ -1,7 +1,4 @@
-// Package txtar is the txtar encoding of memo stores
-// (spec/encodings/txtar.md). Parse reads any file into a lossless syntax
-// tree; Decode is a pass over it that never fails: it reads a whole
-// store, broken or not, and reports every problem with its line.
+// Package txtar is the txtar encoding of memo stores (spec/encodings/txtar.md).
 package txtar
 
 import (
@@ -20,7 +17,6 @@ type Line struct {
 	Node *parse.Node
 }
 
-// Entry is a marker line and the lines up to the next one.
 type Entry struct {
 	Name    string
 	Line    int // the marker line
@@ -29,14 +25,11 @@ type Entry struct {
 	lines   parse.Lines
 }
 
-// File is a txtar file split into its comment and entries.
 type File struct {
 	Comment []Line
 	Entries []Entry
 }
 
-// LineNodes returns the line nodes of a tree in order, those of
-// here-documents included.
 func LineNodes(n *parse.Node) []*parse.Node {
 	var out []*parse.Node
 	n.Walk(func(n *parse.Node) bool {
@@ -50,7 +43,6 @@ func LineNodes(n *parse.Node) []*parse.Node {
 	return out
 }
 
-// LineText is the text of a line node, without its line end.
 func LineText(n *parse.Node) string {
 	if k := n.Kids; len(k) > 0 && k[len(k)-1].Kind == KEOL {
 		return n.String()[:k[len(k)-1].Span.Start-n.Span.Start]
@@ -67,13 +59,11 @@ func lines(ns []*parse.Node, ls parse.Lines) []Line {
 	return out
 }
 
-// Lines splits src into lines. A file that doesn't end in a line feed is
-// read as if it did.
+// A file that doesn't end in a line feed is read as if it did.
 func Lines(src []byte) []Line {
 	return lines(LineNodes(Parse(src)), parse.NewLines(string(src), false))
 }
 
-// MarkerName returns the entry name of a marker line.
 func MarkerName(l string) (string, bool) {
 	if !strings.HasPrefix(l, "-- ") || !strings.HasSuffix(l, " --") || len(l) < 6 {
 		return "", false
@@ -82,8 +72,6 @@ func MarkerName(l string) (string, bool) {
 	return name, name != ""
 }
 
-// unescapeMarker removes one `\` from a line made of one or more `\` and
-// then a marker line.
 func unescapeMarker(l string) string {
 	t := strings.TrimLeft(l, `\`)
 	if len(t) < len(l) {
@@ -94,7 +82,6 @@ func unescapeMarker(l string) string {
 	return l
 }
 
-// escapeMarker is the inverse of unescapeMarker.
 func escapeMarker(l string) string {
 	if _, ok := MarkerName(strings.TrimLeft(l, `\`)); ok {
 		return `\` + l
@@ -122,8 +109,6 @@ func SplitTree(root *parse.Node, src string) File {
 
 func ValidUTF8(src []byte) bool { return utf8.Valid(src) }
 
-// FreeForm reads a free-form section: leading and trailing blank lines
-// trimmed, escaped marker lines unescaped.
 func FreeForm(lines []Line) string {
 	out := make([]string, len(lines))
 	for i, l := range lines {
@@ -132,7 +117,6 @@ func FreeForm(lines []Line) string {
 	return store.TrimBlank(strings.Join(out, "\n"))
 }
 
-// KV is a key-value line, or a here-document.
 type KV struct {
 	Key   string
 	Value string
@@ -143,8 +127,7 @@ type KV struct {
 }
 
 // Here reports whether key may open a here-document in the entry
-// (Key-value 1): description in store/properties, rationale and
-// provenance in annotations, and every `@` key.
+// (Key-value 1).
 func Here(entry, key string) bool {
 	if strings.HasPrefix(key, "@") {
 		return true
@@ -159,7 +142,6 @@ func opens(value string) (string, bool) {
 	return word, ok && word != "" && !strings.ContainsAny(word, " \t")
 }
 
-// KeyValue reads the key-value lines of an entry of a key-value section.
 func KeyValue(e Entry) []KV {
 	var out []KV
 	for _, n := range e.Node.Kids[1:] {

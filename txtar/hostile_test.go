@@ -14,8 +14,6 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// problemKeys writes problems by name, where and message, with their
-// lines moved by shift; problems named in drop are left out.
 func keysOf(ps []store.Problem, shift int, drop ...string) []string {
 	var out []string
 	for _, p := range ps {
@@ -32,11 +30,7 @@ func keysOf(ps []store.Problem, shift int, drop ...string) []string {
 	return out
 }
 
-// Layout: lines end in a line feed or a carriage return and a line feed,
-// read alike, and a file that doesn't end in a line feed reads as if it
-// did. Without carriage returns of its own, a file with CRLF line
-// endings, and a file without the line feed at its end, read
-// as the same store with the same problems and likely mistakes.
+// Layout: the store, its problems and its likely mistakes stay the same.
 func TestLineEndingsDontMatter(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := gen.File.Draw(r, "file")

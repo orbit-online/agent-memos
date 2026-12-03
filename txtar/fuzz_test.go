@@ -9,8 +9,8 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Go native fuzzing, seeded from conformance/txtar.yaml: decoding never
-// panics, is a fixpoint, and locates every problem inside the file.
+// Decoding never panics, is a fixpoint, and locates every problem inside the
+// file.
 func FuzzDecode(f *testing.F) {
 	for _, c := range fixture.Load[txtarCase](f, "../conformance/txtar.yaml") {
 		file := []byte(c.Store)

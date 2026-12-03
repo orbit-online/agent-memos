@@ -9,7 +9,6 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Problem names this encoding adds.
 const (
 	PUTF8              = "utf-8"
 	PEntry             = "entry"
@@ -41,9 +40,8 @@ func (d *decoder) problemAt(name, where string, loc store.Loc, msg string) {
 	d.problems = append(d.problems, store.Problem{Name: name, Source: d.s.Source, Where: where, Loc: loc, Msg: msg})
 }
 
-// Decode reads a store. source names the store while it has no name. The
-// store is nil when it is omitted as a whole. Every problem is returned,
-// with the store's label filled in.
+// source names the store while it has no name. The store is nil when it is
+// omitted as a whole.
 func Decode(src []byte, source string) (*store.Store, []store.Problem) {
 	d := &decoder{s: &store.Store{Source: source}}
 	s := d.decode(src)
@@ -112,9 +110,8 @@ func reserved(name string) bool {
 	return false
 }
 
-// entries checks entry names and returns the entries that name sections
-// or programs, by name, the last of each name. It records memo order in
-// d.order.
+// entries returns the last entry of each valid name and records memo order
+// in d.order.
 func (d *decoder) entries(f File) map[string]*Entry {
 	byName := map[string]*Entry{}
 	var names []string

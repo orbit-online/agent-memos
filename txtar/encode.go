@@ -10,9 +10,7 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Encode writes a store as a txtar file. Instructions are written as the
-// block an implementation prints for them; a store with no txtar form
-// (Writable) is written as well as it can be.
+// A store that has no txtar form (Writable) is written as well as it can be.
 func Encode(s *store.Store) []byte {
 	var b strings.Builder
 	line := func(l string) { b.WriteString(lineOf(l)) }
@@ -126,8 +124,6 @@ func lineOf(l string) string {
 	return l + "\n"
 }
 
-// escape prefixes a `\` to a line that would start a comment, an escape
-// or a marker line.
 func escape(l string) string {
 	if _, marker := MarkerName(l); marker || strings.HasPrefix(l, `\`) || strings.HasPrefix(l, "#") {
 		return `\` + l
@@ -147,9 +143,8 @@ func freeText(text string) string {
 	return b.String()
 }
 
-// kvText writes the key-value line, or here-document, of the entry named
-// section that KeyValue reads as key and value: a here-document where
-// the key may open one and the value spans lines or starts with <<.
+// kvText writes what KeyValue reads as key and value in the entry named
+// section.
 func kvText(section, key, value string) string {
 	if !Here(section, key) || !strings.Contains(value, "\n") && !strings.HasPrefix(value, "<<") {
 		if escape(key+"="+value) != key+"="+value {
@@ -171,8 +166,7 @@ func kvText(section, key, value string) string {
 	return b + lineOf(word)
 }
 
-// escapeWord writes an injector word (store/values/dynamic 2): a space
-// or tab, and a `\` that would escape what follows it, gets a `\`.
+// escapeWord writes an injector word (store/values/dynamic 2).
 func escapeWord(w string) string {
 	var b strings.Builder
 	for i := 0; i < len(w); i++ {
@@ -186,7 +180,7 @@ func escapeWord(w string) string {
 }
 
 // freeForm reports whether text reads back as itself from a free-form
-// entry: "", or no leading or trailing blank line.
+// entry.
 func freeForm(text string) bool {
 	lines := strings.Split(text, "\n")
 	return text == "" || !store.Blank(lines[0]) && !store.Blank(lines[len(lines)-1])
@@ -212,8 +206,7 @@ func Writable(s *store.Store) string {
 			return "extension property " + p.Key + " has no txtar form"
 		}
 	}
-	// key reports why an attribute name can't be a key: `@` keys are
-	// extension properties, and a key holds no carriage return.
+	// `@` keys are extension properties.
 	key := func(what, name string) string {
 		if !ql.IsName(name) || strings.HasPrefix(name, "@") || strings.Contains(name, "\r") {
 			return what + " of " + name + " has no txtar form"

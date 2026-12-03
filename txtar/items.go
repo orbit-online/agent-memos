@@ -7,14 +7,11 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// Pair is the key and value of a key-value line or here-document.
 type Pair struct{ Key, Value string }
 
-// Doc is a line of store/docs: its subject, the attribute name or
-// attribute as written, and its documentation.
+// Subject is the attribute name or attribute as written.
 type Doc struct{ Subject, Text string }
 
-// pairOf reads a key-value line or a terminated here-document.
 func pairOf(n *parse.Node) (Pair, bool) {
 	switch {
 	case n.Diag != nil:
@@ -162,8 +159,6 @@ func setItems[T comparable](root *parse.Node, i int, want []T, read func(*parse.
 	var err error
 	for j := len(gaps) - 1; j >= 0; j-- {
 		g := gaps[j]
-		// Set the lines that keep their keys, up to the first that
-		// doesn't; remove the rest and insert the new ones before next.
 		same := 0
 		for set != nil && same < len(g.old) && same < len(g.add) {
 			old, _ := read(entry.Kids[g.old[same]])

@@ -7,9 +7,9 @@ import (
 	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
-// Syntax tree kinds. A file is its comment and its entries; the comment
-// and the content of an entry are lines, each of a kind its section
-// gives it, with its line end as a token of its own.
+// A file is its comment and its entries; the comment and the content of an
+// entry are lines, each of a kind its section gives it, with its line end as
+// a token of its own.
 const (
 	KFile    parse.Kind = "file"
 	KComment parse.Kind = "comment" // the lines before the first marker
@@ -46,7 +46,6 @@ const (
 	DocsSection
 )
 
-// SectionOf returns how the lines of the entry named name read.
 func SectionOf(name string) Section {
 	switch {
 	case name == "store/docs":
@@ -110,7 +109,6 @@ func lineEnd(s *parse.State) int {
 	return end
 }
 
-// line reads a line whose text p reads, into a node of kind k.
 func line(k parse.Kind, p parse.Parser) parse.Parser {
 	return parse.Seq(k, parse.Within(lineEnd, parse.Seq("", p, parse.EOF)), eol)
 }
@@ -141,8 +139,6 @@ func markerText(s *parse.State) (*parse.Node, bool) {
 	return f, true
 }
 
-// subject is the length of a docs line's subject: up to its first space
-// or tab that no `\` escapes.
 func subject(t string) int {
 	end := 0
 	for end < len(t) && t[end] != ' ' && t[end] != '\t' {
@@ -154,7 +150,6 @@ func subject(t string) int {
 	return min(end, len(t))
 }
 
-// content reads a line of the entry named entry.
 func content(entry string) parse.Parser {
 	switch SectionOf(entry) {
 	case KeyValueSection:
@@ -165,9 +160,8 @@ func content(entry string) parse.Parser {
 	return line(KText, rest)
 }
 
-// here reads a here-document: a key-value line that opens one, its body
-// and the line that closes it. One that isn't closed runs to the end of
-// the entry and is broken.
+// A here-document that isn't closed runs to the end of the entry and is
+// broken.
 func here(entry string) parse.Parser {
 	return parse.Check(parse.Seq(KHere, parse.Then(kvLine, func(n *parse.Node) parse.Parser {
 		word, ok := opens(text(n.Kid(KValue)))

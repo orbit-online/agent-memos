@@ -122,8 +122,6 @@ func TestIgnore(t *testing.T) {
 	}
 }
 
-// AddIgnore writes a new directive where its scope says, or adds the
-// name to one there.
 func TestAddIgnore(t *testing.T) {
 	const src = "-- store/properties --\n" + // 1
 		"version=1.0\n" +
@@ -181,8 +179,7 @@ func TestAddIgnore(t *testing.T) {
 // isn't one line starting with # is refused, and an insertion after an
 // unterminated here-document.
 func TestCommentEditsKeepStructure(t *testing.T) {
-	// The lines of the file but comments, with their kinds.
-	rest := func(f File) (out []string) {
+	nonComments := func(f File) (out []string) {
 		for _, e := range f.Entries {
 			out = append(out, "-- "+e.Name)
 			for _, l := range e.Content {
@@ -238,7 +235,7 @@ func TestCommentEditsKeepStructure(t *testing.T) {
 			return
 		}
 		after := Split([]byte(got.String()))
-		if a, b := rest(after), rest(before); !slices.Equal(a, b) {
+		if a, b := nonComments(after), nonComments(before); !slices.Equal(a, b) {
 			r.Fatalf("%q in %q: lines\n%q\nwere\n%q", set, src, a, b)
 		}
 		n := func(f File) (n int) {

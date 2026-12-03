@@ -9,10 +9,8 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// last tracks keys that don't repeat: the last line is used, earlier
-// ones are a duplicate-property problem and aren't checked. `@` keys
-// repeat, since no extension says otherwise. A line counts once its key
-// reads, so a broken here-document still supersedes earlier lines.
+// `@` keys repeat, since no extension says otherwise. A line counts once
+// its key reads, so a broken here-document still supersedes earlier lines.
 func (d *decoder) last(e *Entry, kvs []KV, repeats func(string) bool) []KV {
 	keyed := func(kv KV) bool { return kv.Err == "" || kv.Here }
 	lastAt := map[string]int{}
@@ -39,9 +37,6 @@ func ext(kv KV) bool { return strings.HasPrefix(kv.Key, "@") }
 
 func oneLine(s string) bool { return !strings.ContainsAny(s, "\n\r") }
 
-// properties reads store/properties: named is false when the name is
-// missing or broken, versioned when the version is missing or
-// malformed. Either omits the store.
 func (d *decoder) properties(e *Entry) (named, versioned bool) {
 	var version *KV
 	for _, kv := range d.last(e, KeyValue(*e), noRepeat) {
@@ -78,7 +73,6 @@ func (d *decoder) properties(e *Entry) (named, versioned bool) {
 	return named, versioned
 }
 
-// deducedAlias is the last element of a store name, up to its first dot.
 func deducedAlias(name string) string {
 	el := name[strings.LastIndex(name, "/")+1:]
 	if i := strings.IndexByte(el, '.'); i >= 0 {
@@ -127,8 +121,6 @@ func (d *decoder) imports(e *Entry) {
 	}
 }
 
-// attrs reads a key-value section keyed by attribute names, each line
-// passed to add. `@` keys are extension properties.
 func (d *decoder) attrs(e *Entry, repeats func(string) bool, add func(KV)) {
 	for _, kv := range d.last(e, KeyValue(*e), repeats) {
 		switch {
@@ -144,8 +136,8 @@ func (d *decoder) attrs(e *Entry, repeats func(string) bool, add func(KV)) {
 	}
 }
 
-// types reads store/types. A type that isn't one of the query language's
-// is the store's to report (unknown-type), since it still claims the name.
+// The store package reports a type that isn't one of the query language
+// (unknown-type), since it still claims the name.
 func (d *decoder) types(e *Entry) {
 	d.attrs(e, noRepeat, func(kv KV) {
 		d.s.Types = append(d.s.Types, store.Typing{Name: kv.Key, Type: kv.Value, Loc: entryLoc(e, kv)})
@@ -182,9 +174,7 @@ func (d *decoder) dynamic(e *Entry) {
 	}
 }
 
-// words splits an injector's command line into words (store/values/dynamic
-// 1-2): at unescaped spaces and tabs, with `\` before a space, a tab or
-// another `\` removed.
+// words splits an injector command line (store/values/dynamic 1-2).
 func words(v string) []string {
 	var out []string
 	var w []byte
@@ -288,7 +278,6 @@ func (d *decoder) docs(e *Entry) {
 	d.s.ValueDocs = append(d.s.ValueDocs, valueDocs...)
 }
 
-// parseRef reads a memo reference: the last `/` separates alias and slug.
 func parseRef(s string) (store.Ref, bool) {
 	i := strings.LastIndex(s, "/")
 	r := store.Ref{Slug: s[i+1:]}
@@ -399,8 +388,6 @@ func entryLoc(e *Entry, kv KV) store.Loc {
 	return l
 }
 
-// valueLoc is the location of a key-value line's value: its columns on a
-// line of its own, the line of its key for a here-document.
 func valueLoc(kv KV) store.Loc {
 	if kv.Here {
 		return store.Loc{Line: kv.Line}
