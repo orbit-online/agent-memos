@@ -19,13 +19,10 @@
           packages = {
             default = pkgs.callPackage ./nix/package.nix { };
             inherit docs-config;
-            # The site, built with every warning an error.
             docs = pkgs.runCommand "agent-memos-site" { nativeBuildInputs = [ pkgs.mkdocs ]; } ''
               mkdocs build --strict --config-file ${docs-config} --site-dir "$out"
             '';
           };
-          # `nix run .#mkdocs -- build` or `serve`: mkdocs with mkdocs.yml
-          # linked into the working directory.
           apps.mkdocs = {
             type = "app";
             program = lib.getExe (
@@ -48,12 +45,13 @@
             packages = with pkgs; [
               gcc # go test -race
               go-tools # staticcheck
-              alloy6 # models/check, models/instances/export
+              alloy6
               jq
-              nodejs # editors/vscode
+              nodejs
               actionlint
               shellcheck
-              # The mkdocs app of the flake as it is now, from its root.
+              # Through nix run, so the docs follow edits made after the shell
+              # started.
               (writeShellScriptBin "mkdocs" ''
                 cd "$(git rev-parse --show-toplevel)"
                 exec nix run .#mkdocs -- "$@"

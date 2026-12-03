@@ -1,6 +1,3 @@
-# Home Manager module: memo on PATH, its config file, checked against the
-# config schema at build time, and optionally its MCP server. Other modules
-# add their stores to settings.stores; the embedded ones go first.
 self:
 {
   config,
@@ -24,7 +21,7 @@ in
     mcp.enable = lib.mkEnableOption "`memo mcp` in `programs.mcp.servers`, for the agents that read it";
     embeds = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      # transport.Shipped
+      # As transport.Shipped.
       default = [
         "base"
         "agent"

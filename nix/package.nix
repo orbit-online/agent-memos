@@ -2,8 +2,7 @@
 buildGo126Module {
   name = "memo";
   meta.mainProgram = "memo";
-  # The Go module, the stores it embeds, and the conformance cases its
-  # tests read.
+  # conformance/ is for the tests the build runs.
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [

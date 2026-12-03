@@ -17,9 +17,6 @@ they work on GitHub, and are rewritten to their place on the site
 (`../spec/memo.md` becomes `spec/memo.md`). A fragment that is the GitHub
 slug of a heading of the target becomes the mkdocs slug of that heading
 (`#--store` becomes `#-store`).
-
-The build fails when a problem of the tables, a key of the schema or an
-embedded store of the schema has no heading, or a marker has no source.
 """
 
 import glob
@@ -46,7 +43,7 @@ def fail(msg):
 
 
 def problems(src):
-    """Returns {name: [(spec, section, rule, omitted)]} in table order."""
+    """Returns {name: [(spec, anchor, section, rule, omitted)]} in table order."""
     out = {}
     for spec, section in SPECS.items():
         with open(os.path.join(src, spec), encoding="utf-8") as f:

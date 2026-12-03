@@ -1,5 +1,4 @@
-# mkdocs.yml for the agent-memos site, as JSON. Its docs_dir is docs/ with
-# the specs and the generated reference (generate.py).
+# mkdocs.yml, written as JSON, which YAML reads.
 {
   lib,
   stdenvNoCC,
