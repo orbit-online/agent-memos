@@ -37,16 +37,45 @@ func injectTimeoutFor(goos string) time.Duration {
 	return 5 * time.Second
 }
 
-var running sync.Map // *exec.Cmd to its kill
+var (
+	mu          sync.Mutex
+	interrupted bool
+	running     = map[*exec.Cmd]func() error{} // to its kill
+	runs        sync.WaitGroup
+)
 
 // Interrupt kills every running injector and what it started, for a
 // memo that is about to end on a signal: an injector runs in a process
-// group of its own, so a signal to memo's group doesn't reach it.
+// group of its own, so a signal to memo's group doesn't reach it. It
+// returns once every run has removed its bin directory. From then on no
+// run returns, so memo can't answer with what the kills broke.
 func Interrupt() {
-	running.Range(func(_, kill any) bool {
-		kill.(func() error)()
-		return true
-	})
+	mu.Lock()
+	interrupted = true
+	for _, kill := range running {
+		kill()
+	}
+	mu.Unlock()
+	runs.Wait()
+}
+
+func enter() bool {
+	mu.Lock()
+	defer mu.Unlock()
+	if !interrupted {
+		runs.Add(1)
+	}
+	return !interrupted
+}
+
+func leave() {
+	mu.Lock()
+	park := interrupted
+	runs.Done()
+	mu.Unlock()
+	if park {
+		select {}
+	}
 }
 
 // maxOutput is in bytes, per stream.
@@ -176,6 +205,10 @@ func unscopedNames(l string) ([]string, bool) {
 }
 
 func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
+	if !enter() {
+		select {}
+	}
+	defer leave()
 	bin, err := os.MkdirTemp("", "memo-bin-")
 	if err != nil {
 		return nil, nil, err
@@ -213,9 +246,16 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	late := false
 	cmd.Cancel = func() error { late = true; return kill() }
 	if err = cmd.Start(); err == nil {
-		running.Store(cmd, kill)
+		mu.Lock()
+		if interrupted {
+			kill()
+		}
+		running[cmd] = kill
+		mu.Unlock()
 		err = cmd.Wait()
-		running.Delete(cmd)
+		mu.Lock()
+		delete(running, cmd)
+		mu.Unlock()
 		kill() // what it started ends with it
 	}
 	var exit *exec.ExitError

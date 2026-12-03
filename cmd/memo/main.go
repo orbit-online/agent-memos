@@ -78,7 +78,12 @@ func main() {
 	// An injector runs in a process group of its own, so the signal that
 	// ends memo has to end the injectors it is running too.
 	sigs := make(chan os.Signal, 1)
-	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	for _, s := range []os.Signal{os.Interrupt, syscall.SIGTERM} {
+		// The re-raise of an inherited ignored signal wouldn't end memo.
+		if !signal.Ignored(s) {
+			signal.Notify(sigs, s)
+		}
+	}
 	go func() {
 		s := <-sigs
 		store.Interrupt()
