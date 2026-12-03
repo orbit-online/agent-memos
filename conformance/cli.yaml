@@ -340,6 +340,21 @@
   stdout: ""
   exit: 0
 
+- name: lint leaves extension attribute names undocumented
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- a/pragmas --
+      filter=@owner=x kind=z
+      -- a/instructions --
+      A.
+  args: [lint, --store=a.memo]
+  stdout: |
+    warning: undocumented: a.memo a:5: no loaded store documents kind
+  exit: 1
+
 - name: the default config names the stores
   files:
     home/.config/agent-memos/config.yaml: |

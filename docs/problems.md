@@ -558,7 +558,8 @@ warning: undocumented: example/go tests:5: no loaded store documents kind
 ```
 
 `memo lint` reports each such name once, at the first filter in store
-order that uses it, so a `lint-ignore` for it goes there.
+order that uses it, so a `lint-ignore` for it goes there. It skips names that
+start with `@`, which a store can't document.
 
 ### `unfit-documentation`
 

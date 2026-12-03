@@ -135,7 +135,7 @@ func (set *Set) Lint(env ql.Env) []Problem {
 		for _, m := range s.Memos {
 			for i, f := range m.Filters {
 				for _, c := range f.Constraints {
-					if _, ok := set.NameDoc(c.Name); !ok && !reported[c.Name] {
+					if _, ok := set.NameDoc(c.Name); !ok && !reported[c.Name] && !strings.HasPrefix(c.Name, "@") {
 						warn("undocumented", s, m.Slug, filterLoc(m, i), "no loaded store documents "+c.Name)
 						reported[c.Name] = true
 					}
