@@ -42,9 +42,7 @@ fun hundredths[n: Number]: Int {
 pred numLess[a, b: Number] { a.h < b.h }
 pred numEqual[a, b: Number] { not numLess[a, b] and not numLess[b, a] }
 
-// `number`: the order is a total preorder, and its equality is "as the
-// decimals they denote". Holds by construction: the order is that of
-// Int.
+// Types, `number`: a total preorder. Holds by construction.
 assert numberOrderIsTotalPreorder {
   all a, b, c: Number {
     not numLess[a, a]
@@ -55,7 +53,7 @@ assert numberOrderIsTotalPreorder {
 }
 check numberOrderIsTotalPreorder for 3 but 8 int, 1 Comp, 1 Run, 0 Version, 0 Pre
 
-// `number`: "`0.1` equals `0.10`, and `-0` equals `0`."
+// Types, `number`: the examples
 assert numberExamples {
   all a, b: Number {
     (no a.neg and a.whole = 0 and a.places = 1 and a.f0 = 1
@@ -141,12 +139,9 @@ pred verLess[a, b: Version] {
 }
 pred verEqual[a, b: Version] { not verLess[a, b] and not verLess[b, a] }
 
-// The order is a strict weak order: irreflexive and transitive, with
-// "neither sorts before the other" transitive too. Its reflexive
-// closure is then a total preorder, and equality an equivalence, which
-// is what Covers and the other models assume. The scope bounds it to
-// three values of up to two components each, three components in all,
-// `0` included, with up to two runs each.
+// Types, `version`: a strict weak order, so equality is an equivalence,
+// as Covers and the other models assume. Bounded to three values, three
+// components in all, `0` included, up to two runs each.
 assert versionOrderIsTotalPreorder {
   all a, b, c: Version {
     not verLess[a, a]
@@ -156,10 +151,7 @@ assert versionOrderIsTotalPreorder {
 }
 check versionOrderIsTotalPreorder for 3 but 0 Number, 3 Comp, 3 Run, 2 seq, 3 int
 
-// "Two `version` values are equal when neither sorts before the other"
-// against the equality the parts state: integers and texts equal (3),
-// "`5.5`, `5.5.0` and `5.5.` are equal" (4), equal releases (5) and pre-releases compared "as
-// in 3".
+// Types, `version`: equality against the parts (3 to 5)
 assert versionEqualityIsPartwise {
   all a, b: Version | verEqual[a, b] iff
     (relEqual[a.rel, b.rel] and (no a.pre iff no b.pre)
@@ -170,15 +162,14 @@ check versionEqualityIsPartwise for 3 but 0 Number, 3 Comp, 3 Run, 2 seq, 3 int
 // The examples. Byte codes stand for letters, so `latest`, `a` and
 // `rc` are any non-digit runs, and `5` any digit run.
 
-// 3: "an integer before a text (`5` before `latest`)".
+// Types, `version` 3: `5` before `latest`
 assert digitRunFirst {
   all c, d: Comp |
     (#c.runs = 1 and c.runs[0] in DRun and #d.runs = 1 and d.runs[0] in TRun) implies compLess[c, d]
 }
 check digitRunFirst for 3 but 0 Number, 0 Version, 0 Pre, 2 seq, 3 int
 
-// 3: "A component that ends before the other sorts first (`5` before
-// `5a`)."
+// Types, `version` 3: `5` before `5a`
 assert fewerRunsFirst {
   all c, d: Comp |
     (#c.runs = 1 and c.runs[0] in DRun and #d.runs = 2 and runEqual[c.runs[0], d.runs[0]])
@@ -186,8 +177,7 @@ assert fewerRunsFirst {
 }
 check fewerRunsFirst for 3 but 0 Number, 0 Version, 0 Pre, 2 seq, 3 int
 
-// 4: "The shorter release is compared as if it ended in `0` components",
-// "so `5.5` [and] `5.5.0` [...] are equal."
+// Types, `version` 4: `5.5` equals `5.5.0`
 assert missingIsZero {
   all a, b: Version |
     (no a.pre and no b.pre and #a.rel = 2 and #b.rel = 3
@@ -196,8 +186,7 @@ assert missingIsZero {
 }
 check missingIsZero for 2 but 0 Number, 0 Pre, 4 Comp, 4 Run, 3 seq, 3 int
 
-// 5: "When the longer pre-release starts with the components of the
-// shorter one, the shorter one sorts first (`rc` before `rc.1`)."
+// Types, `version` 5: `rc` before `rc.1`
 assert missingPreFirst {
   all a, b: Version |
     (relEqual[a.rel, b.rel] and some a.pre and some b.pre
@@ -206,8 +195,7 @@ assert missingPreFirst {
 }
 check missingPreFirst for 2 but 0 Number, 4 Comp, 4 Run, 2 seq, 3 int
 
-// 4: "an empty component counts as `0`, so `5.5` [and] `5.5.` [...] are
-// equal."
+// Types, `version` 4: `5.5` equals `5.5.`
 assert emptyIsZero {
   all a, b: Version |
     (no a.pre and no b.pre and #a.rel = 2 and no a.rel[1].runs

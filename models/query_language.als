@@ -130,11 +130,9 @@ pred allSV {
     some s2: Notif | s2.a = s.a ++ nm -> x
 }
 
-// The header's abstraction: `covers` and `overlaps`, written per
-// attribute name, say what Matching and Overlaps say over single-valued
-// notifications and completions. Every check below that uses them rests
-// on these two. Two names and two values already need 9
-// single-valued notifications.
+// `covers` and `overlaps` against Covers 2 to 4 and Overlaps 1 and 2 as
+// written; the checks below rest on these two. Two names and two values
+// already need 9 single-valued notifications.
 assert coversIsMatching {
   allSV implies all f: Filter, n: Notif | covers[f, n] iff coversLit[f, n]
 }
@@ -143,27 +141,22 @@ assert overlapsIsOverlaps {
   allSV implies all f: Filter, n: Notif | overlaps[f, n] iff overlapsLit[f, n]
 }
 check overlapsIsOverlaps for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
-// The closure leaves instances to check: some has two names, two
-// values and a filter that covers a notification with two values for
-// one attribute name.
+// Not vacuous: a closed instance in which a filter covers a
+// notification with two values for one attribute name.
 pred closedInstance {
   allSV and #Name = 2 and #Value = 2
   some f: Filter, n: Notif | coversLit[f, n] and some nm: Name | #n.a[nm] > 1
 }
 run closedInstance for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif expect 1
 
-// Query requirements 7 (Monotonicity): "Adding an attribute to a
-// notification never removes a memo that would otherwise be covered."
+// Query requirements 7
 assert monotonicity {
   allSV implies all m: Memo, n1, n2: Notif | n1.a in n2.a and memoCoversLit[m, n1] implies memoCoversLit[m, n2]
 }
 check monotonicity for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
-// Store model Merging stores 4: "the explicit attributes with that
-// attribute name replace the injected attributes of the last claimant".
-// That removes an attribute as well as adding one, so monotonicity
-// doesn't cover it. An instance: replacing an injected attribute stops
-// a filter from covering.
+// Merging stores 4 removes attributes, which Query requirements 7
+// doesn't cover: a replacement can stop a filter from covering.
 pred replacementBreaksMonotonicity {
   some f: Filter, n1, n2: Notif, nm: Name |
     n2.a = n1.a - (nm -> Value) + (nm -> (n2.a[nm])) and some n2.a[nm]
@@ -171,73 +164,60 @@ pred replacementBreaksMonotonicity {
 }
 run replacementBreaksMonotonicity for 4 expect 1
 
-// Query requirements 7: "Overlaps is not monotone, by design: a
-// notification with more attributes has fewer completions."
+// Query requirements 7: Overlaps is not monotone
 pred overlapsNotMonotone {
   some f: Filter, n1, n2: Notif | n1.a in n2.a and overlaps[f, n1] and not overlaps[f, n2]
 }
 run overlapsNotMonotone for 4 expect 1
 
-// Query requirements 5 (Gating on demand): "A filter that constrains a
-// facet can only cover notifications containing that facet."
+// Query requirements 5
 assert gating {
   allSV implies all f: Filter, n: Notif | coversLit[f, n] implies f.cs.name in names[n]
 }
 check gating for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
-// Query requirements 8 (Union): "The memos that cover a notification
-// are the union of the memos that cover each of its single-valued
-// notifications".
+// Query requirements 8
 assert union {
   allSV implies all m: Memo, n: Notif |
     memoCoversLit[m, n] iff some s: Notif | svOf[s, n] and memoCoversLit[m, s]
 }
 check union for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
 
-// Every filter that covers a notification overlaps it: Overlaps 1 and 2
-// with zero attributes added.
+// Overlaps 1 and 2: a filter that covers a notification overlaps it
 assert coversImpliesOverlaps {
   all f: Filter, n: Notif | covers[f, n] implies overlaps[f, n]
 }
 check coversImpliesOverlaps for 4
 
-// When the notification has an attribute with every attribute name a
-// filter constrains, the filter covers the notification exactly when it
-// overlaps it: Overlaps 1 adds no attribute with a name the
-// notification has.
+// Overlaps 1: with every constrained attribute name present, overlaps
+// is covers
 assert overlapsIsCoversWhenComplete {
   all f: Filter, n: Notif | f.cs.name in names[n] implies (covers[f, n] iff overlaps[f, n])
 }
 check overlapsIsCoversWhenComplete for 4
 
-// For every filter that can be satisfied, the shortcut and Overlaps
-// agree.
+// The shortcut agrees with Overlaps for every satisfiable filter.
 assert shortcutAgreesWhenSatisfiable {
   all f: Filter, n: Notif | satisfiable[f] implies (shortcut[f, n] iff overlaps[f, n])
 }
 check shortcutAgreesWhenSatisfiable for 4
 
-// The shortcut is wrong for filters whose constraints on a missing
-// attribute name can't be satisfied together: it accepts them, where
-// Overlaps rejects them.
+// The shortcut accepts a filter whose constraints on a missing
+// attribute name can't be satisfied together; Overlaps rejects it.
 pred shortcutWrong {
   some f: Filter, n: Notif | shortcut[f, n] and not overlaps[f, n]
 }
 run shortcutWrong for 4 expect 1
 
-// Filters: "A set may be empty: an `=` constraint with the empty set
-// (`NAME={}`) can't be satisfied." So by Overlaps 2 the filter
-// overlaps nothing.
+// Filters, the empty set, with Overlaps 2
 assert emptySetNeverOverlaps {
   all f: Filter, n: Notif |
     (some c: f.cs | c.op = Eq and c.shape = SetOf and no c.vals) implies not overlaps[f, n]
 }
 check emptySetNeverOverlaps for 4
 
-// Two `=` constraints on one attribute name, neither a set constraint,
-// can be satisfied together only when their values are equal by their
-// type or one of them is a glob: Covers 4, `NAME=VALUE`, and Types,
-// "compared by the equality of their type".
+// Covers 4 and Types: two `=` constraints on one attribute name hold
+// together only for equal values or a glob
 assert twoEquals {
   all c1, c2: Constraint, x: Value |
     (c1.name = c2.name and c1.op = Eq and c2.op = Eq and c1.shape = Single and c2.shape = Single
@@ -246,11 +226,8 @@ assert twoEquals {
 }
 check twoEquals for 4
 
-// Lookups 4: "The listed filters are the filters that overlap the
-// notification whose attributes are the injected attributes of the
-// call." With the filters `arch=amd64 topic=x` and `topic=y` and
-// the injected attribute `arch=arm64`, `` `memo:list:topic` `` lists
-// `y` and not `x`.
+// Lookups 4: with `arch=arm64` injected, `topic=y` is listed and
+// `arch=amd64 topic=x` isn't
 assert listedFiltersExample {
   all f1, f2: Filter, inj: Notif, arch, topic: Name, amd64, arm64, x, y: Value |
     (arch != topic and amd64 != arm64

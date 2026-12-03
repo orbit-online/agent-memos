@@ -36,18 +36,16 @@ pred matchesExp[g: Pattern, p: Path] {
 // Covers 4
 pred satisfied[g: Pattern, p: Path] { some g.neg implies not matchesExp[g, p] else matchesExp[g, p] }
 
-// A path that is the same after expansion, whichever form it was given
-// in, satisfies the same constraints.
+// Types, `path`: a path given as `~/...` or expanded satisfies the same
+// constraints
 assert formsAgree {
   all g: Pattern, p, q: Path |
     (expEls[p.root, p.els] = expEls[q.root, q.els]) implies (satisfied[g, p] iff satisfied[g, q])
 }
 check formsAgree for 3 but 5 seq
 
-// `/**` and `/home/**` match every path under the home directory, given
-// as `~/...` or as `/home/u/...`. Without replacing the leading `~`
-// with the home directory (`path`), both would miss a notification
-// given as `~/...`.
+// Types, `path`: `/**` and `/home/**` match a path under the home
+// directory given as `~/...`
 assert globAboveHomeSeesHome {
   all g: Pattern, p: Path |
     (some g.starStar and no g.neg and g.proot = Slash
@@ -57,8 +55,7 @@ assert globAboveHomeSeesHome {
 }
 check globAboveHomeSeesHome for 3 but 5 seq
 
-// `path`: "A trailing `/**` matches the directory itself (`/` for
-// `/**`, `C:/` for `C:/**`)".
+// Types, `path`: a trailing `/**` matches the directory itself
 assert starStarMatchesItself {
   all g: Pattern, p: Path |
     (some g.starStar and p.root = g.proot and p.els = g.pels) implies matchesExp[g, p]
@@ -75,7 +72,7 @@ assert brokenHomeOnlyRemoves {
 }
 check brokenHomeOnlyRemoves for 3 but 5 seq
 
-// `/**` against `~/src`: with the `~` replaced, the glob matches.
+// Types, `path`: `/**` matches `~/src`
 run starStarSeesTilde {
   some g: Pattern, p: Path |
     some g.starStar and no g.neg and g.proot = Slash and no g.pels

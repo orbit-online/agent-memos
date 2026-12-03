@@ -31,16 +31,13 @@ fact stringMatching {
 pred matches[g: SG] { let a = #g.pat, b = #g.val | a -> b in g.m }
 
 
-// Types: "A glob always matches the whole value: `go*` doesn't match
-// `ago`".
+// Types: a glob matches the whole value
 assert goStarNotAgo {
   all g: SG | (g.pat = 0 -> GG + 1 -> GO + 2 -> Star and g.val = 0 -> GA + 1 -> GG + 2 -> GO) implies not matches[g]
 }
 check goStarNotAgo for 2 but 4 seq, 5 int
 
-// `string`: "A special `*` matches any sequence of bytes, the empty one
-// included", so `a*` is prefix, `*a` suffix, `*a*` substring and `*`
-// any.
+// Types, `string`: `*`, as prefix, suffix, substring and any value
 assert prefix {
   all g: SG, b: Byte | g.pat = 0 -> b + 1 -> Star implies (matches[g] iff (some g.val and g.val[0] = b))
 }
@@ -57,7 +54,7 @@ assert anyValue {
   all g: SG | g.pat = 0 -> Star implies matches[g]
 }
 check anyValue for 2 but 4 seq, 5 int
-// `string`: "a special `?` matches one byte."
+// Types, `string`: `?`
 assert questionIsOneByte {
   all g: SG | g.pat = 0 -> Q implies (matches[g] iff #g.val = 1)
 }
@@ -81,8 +78,7 @@ fact pathMatching {
 }
 pred pmatches[g: PG] { let a = #g.ppat, b = #g.pval | a -> b in g.pm }
 
-// `path`: "A trailing `/**` matches the directory itself (`/` for
-// `/**`, `C:/` for `C:/**`) and everything inside it, at any depth."
+// Types, `path`: a trailing `/**`
 assert trailingStarStar {
   all g: PG, e: El | g.ppat = 0 -> e + 1 -> PDStar implies
     (pmatches[g] iff (some g.pval and g.pval[0] = e))
@@ -92,27 +88,25 @@ assert rootStarStar {
   all g: PG | g.ppat = 0 -> PDStar implies pmatches[g]
 }
 check rootStarStar for 2 but 4 seq, 5 int
-// `path`: "`/**/` matches zero or more directories."
+// Types, `path`: `/**/`
 assert middleStarStar {
   all g: PG, e: El | g.ppat = 0 -> PDStar + 1 -> e implies
     (pmatches[g] iff (some g.pval and g.pval.last = e))
 }
 check middleStarStar for 2 but 4 seq, 5 int
-// `path`: "A special `*` ... never matches `/`": one element exactly.
+// Types, `path`: `*` matches one element
 assert starIsOneElement {
   all g: PG | g.ppat = 0 -> PStar implies (pmatches[g] iff #g.pval = 1)
 }
 check starIsOneElement for 2 but 4 seq, 5 int
-// `/**/**` reads two ways (a `/**/` then `**`, or `/**` then `/**`); at
-// element level both are two `**` elements, and match what `/**` does.
+// Types, `path`: `/**/**`, read either way, matches what `/**` does
 assert doubleStarStar {
   all g, h: PG | (g.ppat = 0 -> PDStar + 1 -> PDStar and h.ppat = 0 -> PDStar and g.pval = h.pval)
     implies (pmatches[g] iff pmatches[h])
 }
 check doubleStarStar for 2 but 4 seq, 5 int
 
-// The matching facts are satisfiable: a glob matches a non-empty value,
-// and another doesn't.
+// Not vacuous: one glob matches a non-empty value, another doesn't.
 pred someStringMatch { some g, h: SG | matches[g] and not matches[h] and some g.val and some h.val }
 run someStringMatch for 2 but 4 seq, 5 int expect 1
 pred somePathMatch { some g, h: PG | pmatches[g] and not pmatches[h] and #g.pval > 1 }
