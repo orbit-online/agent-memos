@@ -6,7 +6,8 @@
 # attributes (written) that the last claimant of their names injects,
 # from the store `inj` (see query-language.yaml), optional `unscoped`
 # names among them (from a static value or an unscoped line), an
-# optional `dir`, the store directory of every store, and the expected
+# optional `dir`, the store directory of every store, an optional `home`,
+# the home directory (default /home/u, "" when unknown), and the expected
 # `answer`, byte for byte.
 #
 # A store without a store/properties section gets one prepended:
@@ -1064,3 +1065,37 @@
     OK
 
     topic # From the first
+
+- rule: memo#path
+  name: without a store directory a value starting with ~foo is relative-path
+  stores:
+  - |
+    -- store/types --
+    path=path
+    -- a/pragmas --
+    filter=path=~foo/* topic=x
+    -- a/instructions --
+    In ~foo.
+  lookup: "memo:get:topic=x"
+  answer: |
+    BROKEN: relative-path: a relative path leads from no store directory or above /
+
+- rule: memo#path
+  name: without a home directory a value starting with ~foo isn't the problem home
+  stores:
+  - |
+    -- store/types --
+    path=path
+    -- a/pragmas --
+    filter=path=~foo/* topic=x
+    -- a/instructions --
+    In ~foo.
+  dir: /p
+  home: ""
+  lookup: "memo:get:topic=x"
+  injected: ["path=/p/~foo/a"]
+  answer: |
+    OK
+
+    SCOPE: path=/p/~foo/* topic=x
+    In ~foo.

@@ -394,6 +394,84 @@
   attrs: ["path=/x"]
   malformed: []
   home_problem: false
+- rule: memo#path
+  name: tilde alone expands in filters
+  types: {path: path}
+  filter: "path=~"
+  notification: "path=/home/u"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a tilde element expands with a store directory
+  types: {path: path}
+  dir: /s
+  filter: "path=~/x"
+  notification: "path=/home/u/x"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: an escaped tilde is a literal tilde and expands
+  types: {path: path}
+  filter: 'path=\~/src'
+  notification: "path=/home/u/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a value starting with ~foo is relative and leads from the store directory
+  types: {path: path}
+  dir: /s
+  filter: "path=~foo/*"
+  notification: "path=/s/~foo/a"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a value starting with ~foo doesn't expand
+  types: {path: path}
+  dir: /s
+  filter: "path=~foo/*"
+  notification: "path=/home/ufoo/a"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: a value starting with a glob after the tilde doesn't match a sibling home
+  types: {path: path}
+  dir: /s
+  filter: "path=~*/x"
+  notification: "path=/home/u2/x"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: a value starting with a glob after the tilde leads from the store directory
+  types: {path: path}
+  dir: /s
+  filter: "path=~*/x"
+  notification: "path=/s/~u2/x"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: without a store directory a value starting with ~foo leads nowhere
+  types: {path: path}
+  filter: "path!=~foo"
+  notification: "path=/x"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: without a home directory a value starting with ~foo leads from the store directory
+  types: {path: path}
+  home: ""
+  dir: /s
+  filter: "path=~foo"
+  notification: "path=/s/~foo"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a value starting with ~foo doesn't fit a notification and isn't the problem home
+  types: {path: path}
+  home: ""
+  notification: "path=~foo topic=a"
+  attrs: ["topic=a"]
+  malformed: ["type path: path=~foo"]
+  home_problem: false
 
 - rule: memo#number
   name: a number
@@ -736,6 +814,24 @@
   windows: true
   home: 'C:\Users\u'
   filter: "path=~/src"
+  notification: "path=C:/Users/u/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: on Windows a notification tilde element before a backslash expands
+  types: {path: path}
+  windows: true
+  home: 'C:\Users\u'
+  filter: "path=C:/Users/u/src"
+  notification: 'path=~\\src'
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: on Windows a filter tilde element before a backslash expands
+  types: {path: path}
+  windows: true
+  home: 'C:\Users\u'
+  filter: 'path=~\\src'
   notification: "path=C:/Users/u/src"
   covers: true
   overlaps: true

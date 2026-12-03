@@ -171,7 +171,7 @@ func (e Env) typed(name, v string, home *bool) (string, bool) {
 	if t == Path {
 		v = ReadPath(v)
 	}
-	if t == Path && IsPathForm(v) && strings.HasPrefix(v, "~") {
+	if t == Path && IsPathForm(v) && fromHome(v) {
 		if !e.HomeOK() {
 			*home = true
 			return v, true

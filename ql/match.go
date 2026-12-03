@@ -33,7 +33,7 @@ func (e Env) TypeOf(name string) Type {
 	return e.Types(name)
 }
 
-func tilde(it Item) bool { return strings.HasPrefix(it.Bytes, "~") && !it.special(0) }
+func tilde(it Item) bool { return fromHome(it.Bytes) }
 
 func (e Env) expand(it Item) Item {
 	if !tilde(it) {
@@ -716,7 +716,7 @@ func alphabet(ns []*nfa) []byte {
 }
 
 func (e Env) UsesTilde(f Filter) bool {
-	for _, c := range f.Constraints {
+	for _, c := range e.Resolve(f).Constraints {
 		if e.TypeOf(c.Name) == Path && slices.ContainsFunc(c.Value.Items, tilde) {
 			return true
 		}

@@ -68,13 +68,15 @@ func DefaultTypes(name string) Type {
 	return String
 }
 
+func fromHome(s string) bool { return s == "~" || strings.HasPrefix(s, "~/") }
+
 func IsPathForm(s string) bool {
 	switch n := rootLen(s); {
 	case s == "~" || n == len(s) && n > 0:
 		return true
 	case n > 0:
 		s = s[n:]
-	case strings.HasPrefix(s, "~/"):
+	case fromHome(s):
 		s = s[2:]
 	default:
 		return false
@@ -88,7 +90,7 @@ func IsPathForm(s string) bool {
 }
 
 func IsRelativePathForm(s string) bool {
-	if s == "" || rootLen(s) > 0 || s == "~" || strings.HasPrefix(s, "~/") {
+	if s == "" || rootLen(s) > 0 || fromHome(s) {
 		return false
 	}
 	lead := true

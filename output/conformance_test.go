@@ -20,6 +20,7 @@ type outCase struct {
 	Injected []string
 	Unscoped []string
 	Dir      string
+	Home     *string
 	Answer   string
 }
 
@@ -64,9 +65,13 @@ func answerLookup(set *store.Set, env ql.Env, lookup string, injected, unscoped 
 
 func TestConformance(t *testing.T) {
 	cases := fixture.Load[outCase](t, "../conformance/output.yaml")
-	env := ql.NewEnv(ql.DefaultTypes, "/home/u")
 	for _, c := range cases {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {
+			home := "/home/u"
+			if c.Home != nil {
+				home = *c.Home
+			}
+			env := ql.NewEnv(ql.DefaultTypes, home)
 			got := answerLookup(load(c.Stores, env, c.Dir), env, c.Lookup, c.Injected, c.Unscoped)
 			if got != c.Answer {
 				t.Errorf("answer:\n%s\nwant:\n%s", got, c.Answer)
