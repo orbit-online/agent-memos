@@ -23,9 +23,7 @@ fun firstFilters[l: Line]: set LFilter {
   { f: names.l | no g: names.l | filterBefore[g, f] }
 }
 
-// Two lines first named by different filters are ordered by those
-// filters. Without the order of filters in Listings 3, two filters of
-// one memo would tie.
+// Listings 3: lines first named by different filters are ordered
 assert listingOrderIsDetermined {
   all disj l1, l2: Line | (some names.l1 and some names.l2) implies
     (firstFilters[l1] = firstFilters[l2]

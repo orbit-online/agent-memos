@@ -60,26 +60,23 @@ fun firstUnescapedSep[l: Line]: lone Int {
   min[{ k: l.printed.inds | sepAt[l.printed, k] and sub[k, 1] not in l.esc }]
 }
 
-// Where the comment starts is where the text ends, for a reader that
-// knows the text's escapes: holds.
+// Listings 4: the comment starts where the text ends, for a reader that
+// knows the escapes of the text
 assert unescapedSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstUnescapedSep[l] = #l.text
 }
 check unescapedSeparatorEndsText for 2 but 13 seq, 5 int
 
-// "A comment starts with exactly ` # ` after the line": the first ` # `
-// is where the text ends, for a reader that knows nothing of escapes.
-// Without Listings 2's `#` escape, the value `a #` would print as `a\ #`
-// and put a ` # ` across the end of the text: `a\ # # x`.
+// Listings 2 and 4: the first ` # ` ends the text. Without the `#`
+// escape, `a #` would print as `a\ # # x`.
 assert firstSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstSep[l] = #l.text
 }
 check firstSeparatorEndsText for 2 but 13 seq, 5 int
 
-// A comment that starts with `[` and closes it with `]` has tags. Without
-// Listings 4's `\` before documentation that starts with `[`, a line
-// without tags whose documentation starts with a bracketed word (`topic #
-// [draft] notes`) would read as tags followed by documentation.
+// Listings 4: a comment that opens with `[...]` has tags. Without the
+// `\` before documentation that starts with `[`, `topic # [draft] notes`
+// would read as tags.
 assert bracketMeansTags {
   all l: Line | (some l.hasTags or some l.def) implies
     let c = add[#l.text, 3] |

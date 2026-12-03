@@ -65,28 +65,25 @@ pred meansNarrower[s, t: Scope] {
   all n: Notif | singleValued[n] and scopeHolds[s, n] implies scopeHolds[t, n]
 }
 
-// Scope 2: the check on the constraints finds only what is true of
-// their meaning ("Narrower is checked on the constraints, not on what
-// they match"), never the other way round.
+// Scope 2: the check finds only what is true of the meaning
 assert narrowerIsSound {
   all s, t: Scope | narrower[s, t] implies meansNarrower[s, t]
 }
 check narrowerIsSound for 4 but 2 Scope
 
-// Scope 2 and Order 2 use narrower as an order: it is transitive.
+// Scope 2: narrower is transitive, as Order 2 needs
 assert narrowerIsTransitive {
   all s, t, u: Scope | narrower[s, t] and narrower[t, u] implies narrower[s, u]
 }
 check narrowerIsTransitive for 4 but 3 Scope
 
-// Scope 2: "every scope [is narrower] than `general`". Scope 5: "A scope
-// with one empty clause is written `general`."
+// Scope 2 and 5: every scope is narrower than `general`
 assert everythingNarrowerThanGeneral {
   all s, g: Scope | (g.clauses.elems.ccs = none and one g.clauses.elems) implies narrower[s, g]
 }
 check everythingNarrowerThanGeneral for 4 but 2 Scope
 
-// Scope 2: "`topic=memos` [is narrower] than `topic={memos,nix}`".
+// Scope 2: `topic=memos` is narrower than `topic={memos,nix}`
 assert setExample {
   all s, t: Scope, a, b: Value |
     (one s.clauses and one t.clauses and a != b
@@ -116,26 +113,21 @@ assert absorptionKeepsMeaning {
 }
 check absorptionKeepsMeaning for 3 but 1 Scope
 
-// Scope 4 drops every clause narrower than an empty one, so a scope
-// with an empty clause keeps only that clause.
+// Scope 4: a scope with an empty clause keeps only that clause
 assert emptyClauseLeavesItself {
   all s: Scope | (some c: s.clauses.elems | no c.ccs) implies (one kept[s] and no kept[s].ccs)
 }
 check emptyClauseLeavesItself for 4 but 1 Scope
 
-// Scope 3: "Two scopes are the same when each is narrower than the
-// other." Same scopes mean the same.
+// Scope 3: same scopes mean the same
 assert sameScopesMeanTheSame {
   all s, t: Scope | narrower[s, t] and narrower[t, s] implies
     (all n: Notif | singleValued[n] implies (scopeHolds[s, n] iff scopeHolds[t, n]))
 }
 check sameScopesMeanTheSame for 3 but 2 Scope
 
-// Scope 2: "Narrower is checked on the constraints, not on what they
-// match", so globs, `!=` and ordering constraints are only compared for
-// sameness, and a scope can be narrower in meaning without the check
-// finding it. Example: `date>V` means narrower than `date>=V` (any
-// value above V is at least V), and the check doesn't find it.
+// Scope 2: `date>V` is narrower than `date>=V` in meaning, and the
+// check doesn't find it
 assert orderingOnlyComparedForSameness {
   all s, t: Scope, v: Value |
     (one s.clauses and one t.clauses
@@ -147,6 +139,6 @@ assert orderingOnlyComparedForSameness {
 }
 check orderingOnlyComparedForSameness for 3 but 2 Scope
 
-// Narrower is reflexive (Scope 3: a scope is the same as itself).
+// Scope 3: narrower is reflexive
 assert narrowerIsReflexive { all s: Scope | narrower[s, s] }
 check narrowerIsReflexive for 4 but 2 Scope

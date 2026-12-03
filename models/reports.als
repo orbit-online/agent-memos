@@ -25,13 +25,13 @@ pred printed[src, out: seq Ch] {
 sig Problem { detail: one Detail }
 pred oneLine[p, q: Problem] { p = q }
 
-// Two problems with different details keep a report line each.
+// Reports 3
 assert noReportLost {
   all p, q: Problem | oneLine[p, q] implies p.detail.text = q.detail.text
 }
 check noReportLost for 3 but 4 seq
 
-// Every printed report line is one line.
+// Reports 4: every report line is one line
 assert printedHasNoLineFeed {
   all d, p: Detail | printed[d.text, p.text] implies LF not in p.text.elems
 }
@@ -78,17 +78,16 @@ pred readAsReport[a: Answer, i: Int] {
   i in a.marked and no j: a.lines.inds | a.lines[j] = Empty and j < i
 }
 
-// A reader classifies every line correctly, in `get` and `list`
-// answers. Without `OK` and the empty line in `list` answers, a listing
-// line for the attribute name `MALFORMED:` would read as a report line.
+// Reports 4: a reader tells report lines from the rest. Without `OK`
+// and the empty line, a `list` line for `MALFORMED:` would read as a
+// report line.
 assert reportLinesAreRecognised {
   all a: Answer, i: a.lines.inds | readAsReport[a, i] iff a.lines[i] = Report
 }
 check reportLinesAreRecognised for 3 but 5 seq
 
-// The check isn't vacuous: there are `list` answers with `OK` and a
-// listing line starting `MALFORMED: `, and `get` answers with report
-// lines and a block line starting `MALFORMED: `.
+// Not vacuous: answers with a listing or block line starting
+// `MALFORMED: ` exist.
 run listWithMarkedListing {
   some a: Answer | some a.isList and a.lines[0] = Ok and some i: a.marked | a.lines[i] = Listing
 } for 3 but 5 seq

@@ -104,36 +104,30 @@ pred counts { all x: Ord | x.nlines = lines[x] and x.ninv = inversions[x] }
 pred noPragmas { no afterP and no beforeP }
 fun scopeOrd: Sc -> Sc { { s, t: Sc | s != t and some a: scope.s, b: scope.t | a -> b in ord } }
 
-// store model Pragmas 2: ordered before only when "the other isn't
-// placed before it in the same way". Some order is always allowed.
+// store model Pragmas 2: some order is always allowed
 assert someOrderAllowed { some x: Ord | allowed[x] }
 check someOrderAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// Output requirements 3 (Determinism): Order 1 to 3 pick one order.
+// Output requirements 3
 assert oneFinalOrder { one x: Ord | final[x] }
 check oneFinalOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// Order 3's procedure prints an order 1 allows.
+// Order 3 against Order 1
 assert finalIsAllowed { all x: Ord | final[x] implies allowed[x] }
 check finalIsAllowed for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// store model Pragmas 2: ordered before when "placed before the other,
-// directly or through other memos, and the other isn't placed before it
-// in the same way". Two blocks joined by pragmas through any memos, a
-// cycle included, keep their order unless they are in one cycle.
+// store model Pragmas 2: ordered before is transitive through any memos,
+// outside a cycle
 assert orderIsTransitive {
   all x: Ord, a, c: Block, m: Memo |
     (final[x] and a -> m in ^prec and m -> c in ^prec and c -> a not in ^prec)
       implies pos[x, a] < pos[x, c]
 }
 check orderIsTransitive for 4 but exactly 3 Block, exactly 6 Ord, 5 int
-// Order 3: "earliest available block, in store order". With no pragmas
-// and one scope, the output is the store order.
+// Order 3: with no pragmas and one scope, store order
 assert stableWithOneScope {
   (noPragmas and one Sc) implies (all x: Ord | final[x] implies all b: Block | pos[x, b] = rank[b])
 }
 check stableWithOneScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Output requirements 4 (Document shape): "Blocks that share a scope
-// are grouped under one scope line." Without pragmas, each scope gets
-// one line.
+// Output requirements 4: without pragmas, one scope line per scope
 assert shapeGroupsScopes {
   noPragmas implies (all x: Ord | final[x] implies lines[x] = #Sc)
 }
@@ -154,31 +148,25 @@ assert shapeFollowsTree {
 }
 check shapeFollowsTree for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Output requirements 4: "Apart from that, memos are printed in store
-// order (store model, Memo order)." Without pragmas, blocks that share
-// a scope keep their store order.
+// Output requirements 4: without pragmas, store order within a scope
 assert sameScopeKeepsStoreOrder {
   noPragmas implies (all x: Ord | final[x] implies
     (all a, b: Block | a.scope = b.scope and bo/lt[a, b] implies pos[x, a] < pos[x, b]))
 }
 check sameScopeKeepsStoreOrder for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// With no order between blocks of different scopes, Order 3 prints
-// `optimum`.
+// With no order across scopes, Order 3 prints `optimum`.
 assert optimumWithoutCrossScope {
   (counts and no scopeOrd) implies (all x: Ord | final[x] iff optimum[x])
 }
 check optimumWithoutCrossScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// When the orders between scopes form no cycle among scopes, every
-// scope gets one scope line.
+// Without a cycle of orders among scopes, one scope line per scope.
 assert oneLinePerScope {
   no iden & ^scopeOrd implies (all x: Ord | final[x] implies lines[x] = #Sc)
 }
 check oneLinePerScope for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// A pragma can split a scope's blocks and cost a scope line. An
-// instance where the output has more scope lines than the answer has
-// scopes.
+// A pragma can cost a scope line: more scope lines than scopes.
 pred pragmaCostsALine { some x: Ord | final[x] and lines[x] > #Sc }
 run pragmaCostsALine for 4 but exactly 3 Block, exactly 6 Ord, 5 int expect 1

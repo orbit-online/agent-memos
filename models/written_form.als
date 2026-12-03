@@ -85,38 +85,34 @@ pred writtenValue[t: Text] {
 
 pred nonGlob[r: Read] { no r.special }
 
-// output Listings 1 and 2, query-language Lookups 3: a listed attribute
-// name fits a lookup and a call. Holds by construction: `namechar` has
-// no backtick, and `name` is the only rule.
+// Listings 1 and 2, Lookups 3: a listed attribute name fits a lookup
+// and a call. Holds by construction.
 assert listedNameFitsLookup {
   all n: AttrName | n.nb.elems in namechar
 }
 check listedNameFitsLookup for 4 but 4 seq
 
-// Listings 2 prints one text per value: the listing is a function of the
-// value as read.
+// Listings 2: one text per value
 assert listingIsUnique {
   all t1, t2: Text, r: Read | listed[t1, r] and listed[t2, r] implies t1.tb = t2.tb
 }
 check listingIsUnique for 4 but 4 seq
 
-// Filters: "Notation is never ambiguous". A text reads one way only.
+// Filters: notation is never ambiguous
 assert readingIsUnique {
   all t: Text, r1, r2: Read | reads[t, r1] and reads[t, r2] implies (r1.rb = r2.rb and r1.special = r2.special)
 }
 check readingIsUnique for 4 but 4 seq
 
-// Reading instruction 10: a line not marked `matching=glob`, "without
-// its comment, can be copied unchanged into a lookup", and so into a
-// call. A listed value that isn't a glob is a written value, and
-// reading it gives back the value listed, whatever its first byte.
+// Reading instruction 10: a listed value that isn't a glob copies into
+// a call and reads back as listed
 assert verbatimIntoCall {
   all t: Text, r: Read | listed[t, r] and nonGlob[r] implies (writtenValue[t] and reads[t, r])
 }
 check verbatimIntoCall for 4 but 4 seq
 
-// A listed value with an escaped `#` and one starting with an escaped
-// operator byte exist and copy into a call.
+// Not vacuous: listed values with an escaped `#` and a leading escaped
+// operator byte copy into a call.
 run listedEscapesCopy {
   some t: Text, r: Read | listed[t, r] and nonGlob[r] and writtenValue[t]
     and 0 in t.esc and t.tb[1] = BEq and BHash in t.tb.elems
