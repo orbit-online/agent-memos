@@ -4419,7 +4419,8 @@ refers to the memo SLUG in the store imported as ALIAS
 -- spec-txtar-memo-order/pragmas --
 filter=doc=spec/txtar/memo-order
 -- spec-txtar-memo-order/instructions --
-A store orders its memos by the position of their `instructions` entries.
+A store orders its memos by the position of their `instructions` entries. Memos
+without an `instructions` entry follow, by the position of their first entry.
 -- spec-txtar-problems/pragmas --
 filter=doc=spec/txtar/problems
 -- spec-txtar-problems/instructions --

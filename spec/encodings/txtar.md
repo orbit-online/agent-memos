@@ -351,7 +351,8 @@ refers to the memo SLUG in the store imported as ALIAS
 
 ## Memo order
 
-A store orders its memos by the position of their `instructions` entries.
+A store orders its memos by the position of their `instructions` entries. Memos
+without an `instructions` entry follow, by the position of their first entry.
 
 ## Problems
 
