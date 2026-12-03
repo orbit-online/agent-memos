@@ -7,7 +7,8 @@
 #   filter + notification   expect `covers` and `overlaps`
 #   filter                  expect `problem` (true when the filter has one)
 #   notification            expect `attrs` (as written) and `malformed`
-#                           ("REASON: WRITTEN"), `home` (the problem)
+#                           ("REASON: WRITTEN"), `home_problem` (true
+#                           when the call has the home problem)
 #   text                    expect `lookups` ("list", "list:N", "get:N")
 #
 # Optional: `types`, the types of attribute names (no store claims the
@@ -17,13 +18,11 @@
 # attributes the store `early` injects, which isn't the last claimant;
 # `home`, the home directory (default /home/u, "" when unknown); `dir`,
 # the store directory of the filter (none by default); `windows`, true
-# when the implementation runs on Windows. With
-# `injected_problems`, a notification case also expects the malformed
-# injected attributes ("STORE RAW"). `skip`, with a reason, skips a case
-# the implementation doesn't pass yet.
+# when the implementation runs on Windows. With `injected_problems`, a
+# notification case also expects the malformed injected attributes
+# ("STORE RAW"). `skip`, with a reason, skips a case the implementation
+# doesn't pass yet.
 # Values are YAML strings, so quote anything YAML would read otherwise.
-
-# Filters
 
 - rule: memo#filters
   name: unknown operator
@@ -86,8 +85,6 @@
   name: missing attribute name
   filter: "=a"
   problem: true
-
-# Types
 
 - rule: memo#types
   name: date out of range
@@ -398,8 +395,6 @@
   malformed: []
   home_problem: false
 
-# Number and version
-
 - rule: memo#number
   name: a number
   types: {n: number}
@@ -567,8 +562,6 @@
   notification: "v=1-a-b.0"
   covers: false
   overlaps: false
-
-# Globs
 
 - rule: memo#types
   name: go* doesn't match ago
@@ -841,8 +834,6 @@
   filter: "path=foo*"
   problem: false
 
-# Notifications
-
 - rule: memo#notifications/3
   name: double equals
   notification: "topic==a"
@@ -962,8 +953,6 @@
   malformed: ["syntax: lang==x"] # lang=go is omitted without a report
   injected_problems: []
 
-# Covers
-
 - rule: memo#covers/3
   name: several values are alternatives
   filter: "topic=a"
@@ -1018,8 +1007,6 @@
   notification: "topic=ab topic=ac"
   covers: true
   overlaps: true
-
-# Overlaps
 
 - rule: memo#overlaps
   name: missing name can be completed
@@ -1185,8 +1172,6 @@
   covers: false
   overlaps: false
 
-# Extensions
-
 - rule: memo#extensions/1
   name: an unknown extension never overlaps
   filter: "@kind=fact"
@@ -1198,8 +1183,6 @@
   notification: "@kind=fact"
   attrs: ["@kind=fact"]
   malformed: []
-
-# Lookups
 
 - rule: memo#lookups
   name: all three kinds
