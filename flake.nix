@@ -4,6 +4,10 @@
     systems.url = "github:nix-systems/default";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-parts.url = "github:hercules-ci/flake-parts";
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     { systems, flake-parts, ... }@inputs:
@@ -39,6 +43,25 @@
             # The package's build runs the Go tests.
             default = self'.packages.default;
             inherit (self'.packages) docs;
+            home-module =
+              (inputs.home-manager.lib.homeManagerConfiguration {
+                inherit pkgs;
+                modules = [
+                  self.homeModules.default
+                  {
+                    home = {
+                      username = "test";
+                      homeDirectory = "/home/test";
+                      stateVersion = "26.11";
+                    };
+                    programs.agent-memos = {
+                      enable = true;
+                      mcp.enable = true;
+                    };
+                    programs.mcp.enable = true;
+                  }
+                ];
+              }).activationPackage;
           };
           devShells.default = pkgs.mkShell {
             inputsFrom = [ self'.packages.default ];
