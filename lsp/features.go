@@ -457,9 +457,6 @@ func (s *Server) CodeAction(_ context.Context, p *protocol.CodeActionParams) ([]
 		for _, sc := range []struct{ scope, where string }{
 			{txtar.IgnoreLine, "on this line"}, {txtar.IgnoreMemo, "in this memo"}, {txtar.IgnoreFile, "in this file"},
 		} {
-			if w.Name == txtar.PUnusedIgnore && sc.scope != txtar.IgnoreFile {
-				continue
-			}
 			to, err := txtar.AddIgnore([]byte(text), sc.scope, w.Name, w.Line)
 			if err != nil {
 				continue

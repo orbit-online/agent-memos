@@ -76,27 +76,19 @@ func TestIgnoreActions(t *testing.T) {
 			t.Errorf("unexpected action %s", title)
 		}
 	}
-	// unused-ignore is ignored file-wide only, by adding to the
-	// directive there, but not a lint-ignore-file's own.
+	// No directive ignores unused-ignore.
 	text2 := "# lint-ignore-file bom\n" + strings.Replace(text, "k=string", "# lint-ignore x\nk=string", 1)
 	_, got = actions(t, newServer(u, text2), u)
-	if w := strings.Replace(text2, "bom", "bom,unused-ignore", 1); got["Ignore unused-ignore in this file unused-ignore"] != w {
-		t.Errorf("actions %q, want one giving %q", got, w)
-	}
-	n := 0
 	for title := range got {
 		if strings.HasSuffix(title, " unused-ignore") {
-			n++
+			t.Errorf("unexpected action %s", title)
 		}
-	}
-	if n != 1 {
-		t.Errorf("actions %q, want one for unused-ignore", got)
 	}
 }
 
 // Every action's edit gives what txtar.AddIgnore writes, and ignores at
 // least one warning of its name without adding any; ignoring every
-// reported name file-wide leaves no warning.
+// reported name file-wide leaves only unused-ignore warnings.
 func TestIgnoreActionsIgnore(t *testing.T) {
 	u := uri.File("/tmp/d.memo")
 	count := func(s *Server, name string) (n int) {
@@ -112,7 +104,7 @@ func TestIgnoreActionsIgnore(t *testing.T) {
 		lines := strings.Split(headed(rapid.OneOf(genDoc, genCRDoc)).Draw(r, "doc"), "\n")
 		for range rapid.IntRange(0, 3).Draw(r, "directives") {
 			d := rapid.SampledFrom([]string{"# lint-ignore ", "#lint-ignore-memo ", "# lint-ignore-file "}).Draw(r, "scope") +
-				rapid.SampledFrom([]string{"blank-line", "no-filter", "empty", "unused-ignore", "bom", "x", "", "empty, blank-line"}).Draw(r, "names")
+				rapid.SampledFrom([]string{"blank-line", "no-filter", "empty", "unused-ignore", "bom", "x", "", "empty, blank-line", "empty?", "unused-ignore?"}).Draw(r, "names")
 			lines = slices.Insert(lines, rapid.IntRange(0, len(lines)).Draw(r, "at"), d)
 		}
 		text := strings.Join(lines, "\n")
@@ -145,8 +137,6 @@ func TestIgnoreActionsIgnore(t *testing.T) {
 			}
 		}
 		for _, n := range names {
-			// The one name a file directive can have and still report
-			// is unused-ignore, ignoring no other directive's.
 			if to, err := txtar.AddIgnore([]byte(text), txtar.IgnoreFile, n, 0); err == nil {
 				text = string(to)
 			} else if n != txtar.PUnusedIgnore {
@@ -155,7 +145,7 @@ func TestIgnoreActionsIgnore(t *testing.T) {
 		}
 		a, _ := newServer(u, text).analysis()
 		for _, w := range a.Warnings {
-			if w.Msg != "lint-ignore-file unused-ignore ignores no warning" {
+			if w.Name != txtar.PUnusedIgnore {
 				r.Fatalf("%s left in %q", w.Detail(), text)
 			}
 		}

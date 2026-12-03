@@ -72,7 +72,8 @@ var ignorePlace = map[string]string{
 
 type ignoreName struct {
 	name string
-	col  int // 1-based byte column
+	col  int  // 1-based byte column
+	opt  bool // followed by ?, allowed to ignore none
 	used bool
 }
 
@@ -99,20 +100,21 @@ func parseDirective(l string) (scope string, names []ignoreName, ok bool) {
 	col := len(l) - len(t) + i + 1
 	for _, n := range strings.Split(t[i:], ",") {
 		trimmed := strings.TrimLeft(n, " \t")
-		names = append(names, ignoreName{name: strings.TrimRight(trimmed, " \t"), col: col + len(n) - len(trimmed)})
+		in := ignoreName{name: strings.TrimRight(trimmed, " \t"), col: col + len(n) - len(trimmed)}
+		if base, ok := strings.CutSuffix(in.name, "?"); ok && strings.TrimRight(base, " \t") == base {
+			in.name, in.opt = base, true
+		}
+		names = append(names, in)
 		col += len(n) + 1
 	}
 	return scope, names, true
 }
 
-func ignorable(scope, name string) bool {
-	return slices.Contains(LintNames, name) || scope == IgnoreFile && name == PUnusedIgnore
-}
-
 // Ignore applies the lint-ignore directives of the store found at
 // source to the warnings ws: it drops those of the store that a
-// directive covers, and adds an unused-ignore warning for each name of
-// a directive that ignores none.
+// directive covers, and adds an unused-ignore warning for each
+// misplaced directive and each name that names no case, or that ignores
+// none without a ?.
 func Ignore(src []byte, source, label string, ws []store.Problem) []store.Problem {
 	f := Split(src)
 	used := (&decoder{s: &store.Store{Source: source}}).entries(f)
@@ -176,7 +178,7 @@ func Ignore(src []byte, source, label string, ws []store.Problem) []store.Proble
 				continue
 			}
 			for k := range d.names {
-				if n := &d.names[k]; n.name == w.Name && ignorable(d.scope, n.name) {
+				if n := &d.names[k]; n.name == w.Name && slices.Contains(LintNames, n.name) {
 					n.used, hit = true, true
 				}
 			}
@@ -189,35 +191,30 @@ func Ignore(src []byte, source, label string, ws []store.Problem) []store.Proble
 			out = append(out, w)
 		}
 	}
-	// A lint-ignore-file unused-ignore ignores the other names' warnings,
-	// so its own comes last, and nothing ignores it.
-	self := func(d *directive, n ignoreName) bool {
-		return !d.misplaced && d.scope == IgnoreFile && n.name == PUnusedIgnore
-	}
-	for _, last := range []bool{false, true} {
-		for _, d := range ds {
-			for _, n := range d.names {
-				if n.used || self(d, n) != last {
-					continue
-				}
-				u := store.Problem{Name: PUnusedIgnore, Source: source, Store: label, Where: d.where,
-					Loc: store.Loc{Line: d.line, Col: n.col, EndCol: n.col + len(n.name)}, Msg: d.scope + " " + n.name + " ignores no warning"}
-				switch {
-				case d.misplaced:
-					u.Loc, u.Msg = store.Loc{Line: d.line}, d.scope+" belongs in "+ignorePlace[d.scope]
-				case n.name == "":
-					u.Msg = d.scope + " names no warning"
-				case n.name == PUnusedIgnore && d.scope != IgnoreFile:
-					u.Msg = "only " + IgnoreFile + " ignores " + PUnusedIgnore
-				case !ignorable(d.scope, n.name):
-					u.Msg = n.name + " names no warning"
-				}
-				if last || !ignore(u) {
-					out = append(out, u)
-				}
-				if d.misplaced {
-					break
-				}
+	for _, d := range ds {
+		for _, n := range d.names {
+			if n.used || !d.misplaced && n.opt && (n.name == PUnusedIgnore || slices.Contains(LintNames, n.name)) {
+				continue
+			}
+			end := n.col + len(n.name)
+			if n.opt {
+				end++
+			}
+			u := store.Problem{Name: PUnusedIgnore, Source: source, Store: label, Where: d.where,
+				Loc: store.Loc{Line: d.line, Col: n.col, EndCol: end}, Msg: d.scope + " " + n.name + " ignores no warning"}
+			switch {
+			case d.misplaced:
+				u.Loc, u.Msg = store.Loc{Line: d.line}, d.scope+" belongs in "+ignorePlace[d.scope]
+			case n.name == "":
+				u.Msg = d.scope + " names no warning"
+			case n.name == PUnusedIgnore:
+				u.Msg = "no lint directive ignores " + PUnusedIgnore
+			case !slices.Contains(LintNames, n.name):
+				u.Msg = n.name + " names no warning"
+			}
+			out = append(out, u)
+			if d.misplaced {
+				break
 			}
 		}
 	}
@@ -230,6 +227,9 @@ func Ignore(src []byte, source, label string, ws []store.Problem) []store.Proble
 // first line of the memo's pragmas entry (added before the memo's first
 // entry when it has none), or at the end of the file's comment.
 func AddIgnore(src []byte, scope, name string, line int) ([]byte, error) {
+	if name == PUnusedIgnore {
+		return nil, errors.New("No lint directive ignores " + PUnusedIgnore)
+	}
 	root := Parse(src)
 	ls := parse.NewLines(string(src), false)
 	num := func(n *parse.Node) int { l, _ := ls.Pos(n.Span.Start); return l }
@@ -264,7 +264,7 @@ func AddIgnore(src []byte, scope, name string, line int) ([]byte, error) {
 			return nil, errors.New(scope + " ignores " + name + " there already")
 		case strings.HasSuffix(t, ","):
 			sep = ""
-		case len(names) == 1 && names[0].name == "":
+		case len(names) == 1 && names[0].name == "" && !names[0].opt:
 			sep = " "
 		}
 		return done(SetComment(root, n, t+sep+name))
@@ -334,10 +334,6 @@ func AddIgnore(src []byte, scope, name string, line int) ([]byte, error) {
 				case !is(l, IgnoreFile):
 				case slices.ContainsFunc(names, func(x ignoreName) bool { return x.name == name }):
 					return nil, errors.New(IgnoreFile + " ignores " + name + " already")
-				case name == PUnusedIgnore && num(l) == line && names[len(names)-1].name == "":
-					// The name goes in place of the empty one the
-					// warning is about.
-					return nil, errors.New(IgnoreFile + " can't ignore its own " + PUnusedIgnore)
 				case first == nil:
 					first = l
 				}

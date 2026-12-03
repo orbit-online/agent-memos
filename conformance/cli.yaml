@@ -355,6 +355,79 @@
     warning: undocumented: a.memo a:5: no loaded store documents kind
   exit: 1
 
+- name: lint ignores a warning a name followed by ? names
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- a/pragmas --
+      # lint-ignore-memo undocumented?
+      filter=kind=z
+      -- a/instructions --
+      A.
+  args: [lint, --store=a.memo]
+  stdout: ""
+  exit: 0
+
+- name: a name followed by ? that ignores no warning is no unused-ignore
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/types --
+      kind=string
+      -- store/docs --
+      kind # The kind of work
+      -- a/pragmas --
+      # lint-ignore-memo undocumented?
+      filter=kind=z
+      -- a/instructions --
+      A.
+  args: [lint, --store=a.memo]
+  stdout: ""
+  exit: 0
+
+- name: a name that ignores no warning is unused-ignore
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/types --
+      kind=string
+      -- store/docs --
+      kind # The kind of work
+      -- a/pragmas --
+      # lint-ignore-memo undocumented
+      filter=kind=z
+      -- a/instructions --
+      A.
+  args: [lint, --store=a.memo]
+  stdout: |
+    warning: unused-ignore: a.memo a/pragmas:9: lint-ignore-memo undocumented ignores no warning
+  exit: 1
+
+- name: no lint directive ignores unused-ignore
+  files:
+    a.memo: |
+      # lint-ignore-file unused-ignore
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      # lint-ignore bom
+      -- a/pragmas --
+      filter=kind=z
+      -- a/instructions --
+      A.
+  args: [lint, --store=a.memo]
+  stdout: |
+    warning: undocumented: a.memo a:7: no loaded store documents kind
+    warning: unused-ignore: a.memo:1: no lint directive ignores unused-ignore
+    warning: unused-ignore: a.memo store/properties:5: lint-ignore bom ignores no warning
+  exit: 1
+
 - name: the default config names the stores
   files:
     home/.config/agent-memos/config.yaml: |

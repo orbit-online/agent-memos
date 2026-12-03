@@ -96,24 +96,35 @@ func TestIgnore(t *testing.T) {
 		"unused-documentation x:12", "unknown-lookup x:16", "no-filter x:17", "empty x:0", "empty x:23", "bom y:1",
 		"unused-ignore x:1:25 nope names no warning",
 		"unused-ignore x:11:15 lint-ignore empty-documentation ignores no warning",
-		"unused-ignore x:14:30 only lint-ignore-file ignores unused-ignore",
+		"unused-ignore x:14:30 no lint directive ignores unused-ignore",
 		"unused-ignore x:20:0 lint-ignore-memo belongs in a memo's pragmas or annotations",
 		"unused-ignore x:21:14 lint-ignore names no warning",
 	}
 	if got := ignored(src, "x", ws); !slices.Equal(got, want) {
 		t.Errorf("ignored\n%q\nwant\n%q", got, want)
 	}
-	// lint-ignore-file unused-ignore covers the other directives'
-	// unused-ignore, and its own when it covers none is reported.
-	if got, want := ignored("# lint-ignore-file unused-ignore\n"+src, "x", ws[:1]), []string{}; len(got) != 0 {
+	// No directive ignores unused-ignore.
+	got := ignored("# lint-ignore-file unused-ignore,bom\n-- store/properties --\n# lint-ignore x\n", "x", ws[:1])
+	want = []string{
+		"unused-ignore x:1:20 no lint directive ignores unused-ignore",
+		"unused-ignore x:3:15 x names no warning",
+	}
+	if !slices.Equal(got, want) {
 		t.Errorf("ignored %q, want %q", got, want)
 	}
-	got := ignored("# lint-ignore-file unused-ignore,bom\n-- store/properties --\n", "x", ws[:1])
-	if want := []string{"unused-ignore x:1:20 lint-ignore-file unused-ignore ignores no warning"}; !slices.Equal(got, want) {
+	// A name with ? ignores like the plain name and may ignore none,
+	// but must still name a case, right after it.
+	got = ignored("# lint-ignore-file bom?, empty?,nope?, empty ?,unused-ignore?,?\n-- store/properties --\n", "x", ws[:1])
+	want = []string{
+		"unused-ignore x:1:33 nope names no warning",
+		"unused-ignore x:1:40 empty ? names no warning",
+		"unused-ignore x:1:63 lint-ignore-file names no warning",
+	}
+	if !slices.Equal(got, want) {
 		t.Errorf("ignored %q, want %q", got, want)
 	}
-	// Misplaced directives in the file's comment.
-	got = ignored("# lint-ignore bom\n# lint-ignore-memo bom\n-- store/properties --\n", "x", ws[:1])
+	// Misplaced directives in the file's comment, with or without ?.
+	got = ignored("# lint-ignore bom?\n# lint-ignore-memo bom\n-- store/properties --\n", "x", ws[:1])
 	want = []string{"bom x:1",
 		"unused-ignore x:1:0 lint-ignore belongs in a key-value section or store/docs",
 		"unused-ignore x:2:0 lint-ignore-memo belongs in a memo's pragmas or annotations"}
@@ -163,8 +174,9 @@ func TestAddIgnore(t *testing.T) {
 		{"# lint-ignore-file a,\r\n" + src, IgnoreFile, "x", 0, "# lint-ignore-file a,x\r\n" + src},
 		{"# lint-ignore-file a\n" + src, IgnoreFile, "a", 0, ""},
 		{"# lint-ignore-file b\n# lint-ignore-file a\n" + src, IgnoreFile, "a", 0, ""},
-		{"# lint-ignore-file b\n" + src, IgnoreFile, PUnusedIgnore, 1, "# lint-ignore-file b,unused-ignore\n" + src},
-		{"# lint-ignore-file b,\n" + src, IgnoreFile, PUnusedIgnore, 1, ""}, // the warning is the empty name's
+		{"# lint-ignore-file a?\n" + src, IgnoreFile, "a", 0, ""},
+		{"# lint-ignore-file ?\n" + src, IgnoreFile, "x", 0, "# lint-ignore-file ?,x\n" + src},
+		{"# lint-ignore-file b\n" + src, IgnoreFile, PUnusedIgnore, 1, ""},
 		{"note", IgnoreFile, "x", 0, "note\n# lint-ignore-file x\n"},
 	} {
 		got, err := AddIgnore([]byte(c.src), c.scope, c.name, c.line)

@@ -475,7 +475,8 @@ after=errors
 Separate several names with commas, as in
 `# lint-ignore-memo undocumented,unknown-lookup`. Problems can't be ignored. A
 name that ignores no warning, or that isn't the name of a warning, is the
-warning `unused-ignore`. Only `lint-ignore-file` ignores `unused-ignore`.
+warning `unused-ignore`, which no comment ignores. A name followed by `?`, as
+in `# lint-ignore-memo undocumented?`, may ignore no warning.
 -- cli-memo-mcp/pragmas --
 filter=doc=cli/memo-mcp
 -- cli-memo-mcp/instructions --
@@ -2046,7 +2047,8 @@ warning: bom: example/go:1: the file starts with a byte order mark
 filter=doc=problems/unused-ignore
 -- problems-unused-ignore/instructions --
 A `lint-ignore` comment names no warning, a warning that doesn't exist, or a
-warning that doesn't occur where the comment applies.
+warning that doesn't occur where the comment applies (unless the name is
+followed by `?`). No comment ignores `unused-ignore`.
 
 ```
 \-- store/properties --
