@@ -59,13 +59,14 @@ func Interrupt() {
 	runs.Wait()
 }
 
-func enter() bool {
+func enter() {
 	mu.Lock()
-	defer mu.Unlock()
-	if !interrupted {
-		runs.Add(1)
+	if interrupted {
+		mu.Unlock()
+		select {}
 	}
-	return !interrupted
+	runs.Add(1)
+	mu.Unlock()
 }
 
 func leave() {
@@ -205,9 +206,7 @@ func unscopedNames(l string) ([]string, bool) {
 }
 
 func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
-	if !enter() {
-		select {}
-	}
+	enter()
 	defer leave()
 	bin, err := os.MkdirTemp("", "memo-bin-")
 	if err != nil {
