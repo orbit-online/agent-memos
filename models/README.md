@@ -20,7 +20,7 @@ models/check
 command. `known` is a check with `expect 1` that has its
 counterexample. A known check that holds is a `FAIL`: the spec error
 is gone and the `expect 1` is stale. For a failure `check` also prints
-the spec text the command encodes and the instance. Instances with an
+the comment above the command and the instance. Instances with an
 arithmetic overflow are left out (`alloy6 exec -n`). Without `alloy6`
 and `jq` on `PATH`, it re-runs itself in
 `nix shell nixpkgs#alloy6 nixpkgs#jq`.
@@ -41,7 +41,7 @@ Prints the instance of every command, not only of the failures.
 models/check --known
 ```
 
-Lists the known spec errors: each `expect 1` check with its spec text
+Lists the known spec errors: each `expect 1` check with the comment above it
 and `// KNOWN:` comment.
 
 ```bash
