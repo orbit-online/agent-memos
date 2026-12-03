@@ -8,9 +8,8 @@ module txtar
 open lines
 open util/ordering[Entry] as eo
 
-// ---------------------------------------------------------------------
-// Lines. A line is a sequence of byte classes: `-`, space (0x20), every
-// other White_Space byte (tab included), `\`, and anything else.
+// Byte classes: `-`, space (0x20), every other White_Space byte (tab
+// included), `\` and anything else.
 
 abstract sig Ch {}
 one sig D, S, W, B, X extends Ch {}
@@ -19,23 +18,22 @@ sig Line { cs: seq Ch }
 
 pred marker[s: seq Ch] { lines/marker[s, D, S, S + W] }
 
-// "A line made of one or more `\` and then a marker line"
+// Free-form
 pred escapedMarker[s: seq Ch] {
   s[0] = B
   some k: s.inds | k >= 1 and (all i: s.inds | i < k implies s[i] = B) and marker[s.subseq[k, sub[#s, 1]]]
 }
 
-// Reading free-form text or a here-document: such a line "loses one `\`".
+// Reading free-form text or a here-document (Free-form).
 pred readLine[w, r: seq Ch] {
   escapedMarker[w] implies r = w.rest else r = w
 }
-// Writing: the inverse an encoder needs, one more `\` on such lines and
-// on marker lines.
+// Writing: the inverse an encoder needs.
 pred writeLine[r, w: seq Ch] {
   (marker[r] or escapedMarker[r]) implies (w = r.insert[0, B]) else w = r
 }
 
-// Text with a marker line in it now has a txtar form: the written line
+// Text with a marker line in it has a txtar form: the written line
 // is never a marker line, and reading it gives the line back.
 assert escapeRoundTrips {
   all r, w: Line | #r.cs < 9 and writeLine[r.cs, w.cs] implies (not marker[w.cs] and readLine[w.cs, r.cs])
@@ -59,15 +57,9 @@ assert wordIsNeverMarker {
 }
 check wordIsNeverMarker for 3 but 9 seq, 5 int
 
-// ---------------------------------------------------------------------
-// Entry-name problems.
-//
-// Entries are named from a small vocabulary: the store section `store`,
-// the slug `go`, the memo section `instructions`, and the author element
-// `@a`. Entry names 3: an entry with an `@` element is ignored beyond
-// Entry names 1 and 2. Entry names 5: "Every other entry is a problem
-// unless this spec defines it", the problem `entry`, which omits "The
-// entry". `a` beside `a/b` is no problem.
+// Entry names. Entries are named from a small vocabulary: the store
+// section `store`, the slug `go`, the memo section `instructions` and the
+// author element `@a`. `a` beside `a/b` is no problem.
 
 abstract sig Elem {}
 one sig EStore, EGo, EInstr, EAt extends Elem {}
@@ -76,32 +68,26 @@ sig Entry { name: seq Elem }
 fact { all e: Entry | some e.name and not e.name.hasDups }
 
 pred atEntry[e: Entry] { EAt in e.name.elems }
-// The entries this spec defines: the store section `store`, and
-// `go/instructions`.
 pred defined[e: Entry] { e.name = 0 -> EStore or e.name = 0 -> EGo + 1 -> EInstr }
 pred twice[e1, e2: Entry] { e1 != e2 and e1.name = e2.name }
 
-// The slug an entry name starts with, when it has one: `SLUG/...` with
-// SLUG neither a store section nor an `@` element (Entry names 3 and 4).
+// Entry names 3 and 4
 fun slugOf[e: Entry]: lone Elem {
   { s: Elem | #e.name >= 2 and e.name[0] = s and s not in EStore + EAt }
 }
 
-// Entry names 2: "When an entry name appears more than once, the
-// implementation uses the last entry. Earlier entries with that name
-// are not checked." Entries are in file order (`eo`).
+// Entry names 2. Entries are in file order (`eo`).
 fun taken[es: set Entry]: set Entry {
   { e: es | no f: es | twice[e, f] and f in eo/nexts[e] }
 }
 
-// Problems. `duplicate-entry`: "Nothing." `entry`: "The entry."
+// What `duplicate-entry` and `entry` omit (Problems).
 fun leftOut[es: set Entry]: set Entry {
   { e: taken[es] | not atEntry[e] and not defined[e] }
 }
 
 // An `@` entry, given twice or beside other entries, never costs an
-// entry this spec defines: each keeps its last entry. Under the old
-// rows `go/@a` given twice cost the memo `go`.
+// entry this spec defines: each keeps its last entry.
 assert atNeverCostsMore {
   all es: set Entry, e: es | defined[e] implies some t: taken[es] - leftOut[es] | t.name = e.name
 }

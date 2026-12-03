@@ -4,9 +4,8 @@
  * and its documentation starts.
  *
  * Byte classes: a letter, `\`, `#`, `=`, `-`, space (0x20), and every
- * other White_Space byte (tab included). Values here are inline: "A
- * value that is exactly `<<WORD` opens a here-document" (Key-value 1),
- * and here-documents are txtar.als's.
+ * other White_Space byte (tab included). Values here are inline;
+ * here-documents (Key-value 1) are txtar.als's.
  */
 // RENDER: K=k Bs=\\ Hash=# Eq== D=- Sp=␣ W=⇥
 // HIDE: Ch K Bs Hash Eq D Sp W
@@ -19,14 +18,11 @@ one sig K, Bs, Hash, Eq, D, Sp, W extends Ch {}
 fun one_[c: Ch]: seq Ch { 0 -> c }
 
 pred marker[s: seq Ch] { lines/marker[s, D, Sp, Sp + W] }
-// Key-value: "Outside a here-document, a line that is blank ... or
-// starts with `#` is dropped when parsing."
+// Key-value
 pred comment[s: seq Ch] { s[0] = Hash }
 pred blank[s: seq Ch] { s.elems in Sp + W }
 
-// A key and a value, and the line an encoder writes for them: the key
-// escaped with `\` when it starts with `\` or `#`, or when the line
-// would otherwise be a marker line.
+// A key and a value, and the line an encoder writes for them.
 sig KV { key, value, line: seq Ch }
 fact {
   all kv: KV {
@@ -38,8 +34,7 @@ fact {
   }
 }
 
-// Key-value: "The first `=` ends the key ... A key written with `\` as
-// its first byte has that byte removed".
+// Key-value
 pred parses[line, key, value: seq Ch] {
   let e = min[{ i: line.inds | line[i] = Eq }], raw = line.subseq[0, sub[e, 1]] {
     some e
@@ -56,11 +51,8 @@ assert keyValueRoundTrips {
 }
 check keyValueRoundTrips for 3 but 10 seq, 5 int
 
-// ---------------------------------------------------------------------
-// `store/docs` 2: "The attribute name or attribute ends at the first
-// space or tab that isn't escaped, so a space in a value is `\ `." A
-// value as a filter writes it, escapes included, then optionally a
-// space and the rest of the line (`#` and the documentation, 3).
+// `store/docs` 2 and 3: a value as a filter writes it, escapes
+// included, then optionally a space and the rest of the line.
 
 sig Term { tv: seq Ch, tesc: set Int, tdef: seq Ch, tline: seq Ch }
 fact {

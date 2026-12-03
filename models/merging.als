@@ -4,9 +4,8 @@
  * what a call's notification, types and documentation are when several
  * stores type, inject and document the same attribute names.
  *
- * Stores are in store order (`so`). A value is an atom (README,
- * Abstractions): it reads the same as another exactly when it is that
- * atom. A documented set is the set of its members' atoms, so two sets
+ * A value is an atom: it reads the same as another exactly when it is
+ * that atom. A documented set is the set of its members' atoms, so two sets
  * read the same when they have the same members, and a value that
  * isn't a set is the set of itself (Filters). Documentation is an atom
  * too: two documentations differ in some byte when they are different
@@ -21,9 +20,8 @@
  * cover: a broken type (`property`) is gone, and so is a static value
  * with a broken value.
  *
- * Every attribute name here is one that doesn't start with `@`.
- * Principle: "The rules of this part cover no attribute name that starts
- * with `@` ([Extensions](#extensions)), except where a rule names one."
+ * Every attribute name here is one that doesn't start with `@`
+ * (Principle).
  */
 // HIDE: Doc Type Str Num
 module merging
@@ -42,93 +40,66 @@ fact { all v: Value | Str in v.fits }
 sig Doc {}
 
 sig Store {
-  // Typing: "A store types an attribute name at most once."
   types: Name -> lone Type,
   static: Name -> Value,
-  // What the injector writes, as attributes (Injectors 3 and 4).
+  // What the injector writes (Injectors 3 and 4).
   written: Name -> Value,
-  // Documentation 2: "A store documents an attribute name at most
-  // once".
   nameDoc: Name -> lone Doc,
-  // The value documentation in effect after the store (`merge`), by
-  // line and member.
+  // The value documentation in effect after the store (`merge`).
   kept: Line -> Value
 }
-// Stores whose injector failed or was refused (Injectors 6, 7).
+// Injectors 6, 7
 sig Failed in Store {}
 
-// A line of value documentation: the attribute name, the value as a
-// set of members (Documentation 3), the documentation.
+// A line of value documentation (Documentation 3).
 sig Line { st: one Store, ln: one Name, members: set Value, doc: one Doc }
 
-// The call: its well-formed explicit attributes, and the attribute
-// names of its malformed explicit attributes whose written attribute
-// "starts with an attribute name (Notifications 1) and then `=`"
-// (Merging stores 4), such as `NAME=`.
+// `prefixed` holds the attribute names of malformed explicit attributes
+// written as an attribute name and then `=`, such as `NAME=` (Merging
+// stores 4).
 one sig Call { explicit: Name -> Value, prefixed: set Name }
 
 fact setup {
-  // Documentation 2: "a value at most once. Values that read the same
-  // ... are one value, and a set is each of its members".
+  // Documentation 2
   all disj a, b: Line | a.st = b.st and a.ln = b.ln implies no a.members & b.members
-  // A notification has no globs.
   no (Store.(static + written) + Call.explicit).Glob
 }
 
-// ---------------------------------------------------------------------
-// Merging, as the rules say it.
-
-// Injectors 6, 7: "A failed injector injects no attributes, not even
-// those it wrote." "A refused injector injects no attributes."
+// Injectors 6, 7
 fun sourced[s: Store]: Name -> Value {
   s.static + ((s in Failed) implies none -> none else s.written)
 }
-// Typing: an attribute with a name the store doesn't type is
-// `untyped`, omitted. Documentation is never `untyped`.
+// Typing, `untyped`. Documentation is never `untyped`.
 fun own[s: Store]: Name -> Value { s.types.Type <: sourced[s] }
 
-// 1: "A store claims each attribute name it types".
+// Merging stores 1
 fun claimants[n: Name]: set Store { { s: Store | some s.types[n] } }
-// 2: "The last claimant of an attribute name is the last store that
-// claims it, in store order".
+// Merging stores 2
 fun lastClaimant[n: Name]: lone Store { so/max[claimants[n]] }
-// 2: "The type of the attribute name and its injected attributes are
-// those of the last claimant." 3: "An attribute name that no store claims has the type
-// `string`."
+// Merging stores 2 and 3
 fun typeOf[n: Name]: one Type {
   (some claimants[n]) implies lastClaimant[n].types[n] else Str
 }
-// `unknown-type`, omitted: "When the store is the last claimant of the
-// attribute name ...: the attribute name, that is, every filter that
-// constrains it, every attribute with it, and the documentation of it
-// and of its values."
+// Store problems, `unknown-type`
 fun omittedNames: set Name { { n: Name | typeOf[n] in UnknownType } }
 
-// Notifications 3: a value that doesn't fit the type of its attribute
-// name makes the attribute malformed, and it is omitted.
+// Notifications 3
 fun fitting[r: Name -> Value]: Name -> Value {
   { n: Name - omittedNames, v: Value | n -> v in r and typeOf[n] in v.fits }
 }
 
-// 4: "For each attribute name the call passes, the explicit attributes
-// with that attribute name replace the injected attributes of the last
-// claimant. A malformed explicit attribute whose written attribute
-// starts with an attribute name ... and then `=` replaces them too."
+// Merging stores 4
 fun passed: set Name { Call.explicit.Value + Call.prefixed }
 fun explicitN: Name -> Value { fitting[Call.explicit] }
 
-// 2: "its injected attributes are those of the last claimant. When the
-// last claimant has no attribute with that attribute name, the
-// notification has none from any store". An attribute name no store
-// claims has no injected attribute: Typing makes each `untyped`.
+// Merging stores 2. An attribute name no store claims has no injected
+// attribute: Typing makes each `untyped`.
 fun injectedN: Store -> Name -> Value {
   { s: Store, n: Name - passed, v: Value |
       n -> v in fitting[own[s]] and (some claimants[n] implies s = lastClaimant[n]) }
 }
 
 fun notification: Name -> Value { explicitN + Store.injectedN }
-
-// ---------------------------------------------------------------------
 
 // Ownership. Merging stores: "Stores are merged per attribute name: in
 // a notification, the attributes with one attribute name are either all
@@ -177,9 +148,8 @@ assert emptyValueRemoves {
 }
 check emptyValueRemoves for 3 but 2 Line
 
-// 6: "A store that claims an attribute name with a type other than that
-// of the previous store that claims it is a problem (`retyped`)."
-// Without one, every claimant has the type the call uses (2).
+// Merging stores 6, `retyped`. Without one, every claimant has the type
+// the call uses (2).
 fun prevClaimant[s: Store, n: Name]: lone Store { so/max[so/prevs[s] & claimants[n]] }
 fun retyped: Store -> Store -> Name {
   { p, s: Store, n: Name | s in claimants[n] and p = prevClaimant[s, n] and p.types[n] != s.types[n] }
@@ -189,21 +159,10 @@ assert noRetypedMeansOneType {
 }
 check noRetypedMeansOneType for 3 but 2 Line
 
-// ---------------------------------------------------------------------
-// Documentation of values, merged store by store.
-//
-// 5: "Documenting doesn't make a store claim the attribute name. The
-// documentation of an attribute name, and of each value of it
-// ([Documentation 2](#documentation)), is that of the last store that
-// documents it. When a store claims an attribute name with a type other
-// than that of the previous store that claims it, the documentation of
-// the name and its values in the earlier stores is ignored."
-// Documenting claims nothing by construction: `claimants` looks only at
-// `types`.
-//
-// `kept` is the documentation in effect after each store, value by
-// value: its own lines, and of the earlier ones the members it neither
-// documents nor ignores.
+// Merging stores 5, for values. Documenting claims nothing because
+// `claimants` looks only at `types`. `kept` after a store holds its own
+// lines and, of the earlier ones, the members it neither documents nor
+// ignores.
 pred resets[s: Store, n: Name] { some p: Store | p -> s -> n in retyped }
 fact merge {
   all s: Store | s.kept = { l: Line, v: Value | v in l.members and
@@ -212,22 +171,17 @@ fact merge {
 }
 fun keptAll: Line -> Value { so/last.kept }
 
-// Linting, unfit-documentation: "Documentation of a value that doesn't
-// fit the type of its attribute name, or that is a glob of a type without
-// globs (Types)" is valid, only likely unintended. Types: the types with
-// globs are `string` and `path`. The `unknown-type` row omits
-// the documentation of the values of an omitted name.
+// Linting, unfit-documentation. Of the types with globs (Types), the
+// model has only `string`. `listedLines` leaves out the values of names
+// that `unknown-type` omits.
 pred broken[l: Line] {
   some v: l.members | typeOf[l.ln] not in v.fits or (v in Glob and typeOf[l.ln] != Str)
 }
 fun listedLines: Line -> Value {
   { l: Line, v: Value | l -> v in keptAll and l.ln not in omittedNames }
 }
-// Listings 5: "An attribute is listed with the documentation of its
-// value. ... The documentation of a value applies to every value that
-// reads the same". Documentation 3: "The documentation of a set
-// documents each of its members separately." Documentation 4: the
-// documentation of a glob documents the glob, here its own atom.
+// Listings 5, Documentation 3 and 4. A glob is documented as its own
+// atom.
 fun valueDocs[n: Name, v: Value]: set Doc { { l: listedLines.v | l.ln = n }.doc }
 
 // Documentation 2: "A store documents ... a value at most once. ... a
@@ -274,13 +228,9 @@ assert brokenIsListed {
 }
 check brokenIsListed for 3 but 3 Line
 
-// ---------------------------------------------------------------------
-// `redocumented`. 6: "Documentation that differs in any byte from the
-// documentation it replaces (5) is a problem (`redocumented`)." Store
-// problems: "For a `retyped` or `redocumented` problem, it names both
-// stores." What a store's documentation of a value replaces is the
-// documentation of that value in effect before the store, which a store
-// between them may already have replaced.
+// Merging stores 6, `redocumented`, naming both stores (Store
+// problems). A store replaces the documentation in effect before it,
+// which a store in between may already have replaced.
 fun redocumented: Store -> Store {
   { p, s: Store | some l, m: Line | m.st = s and l.st = p
       and some so/prev[s].kept[l] & m.members
@@ -321,11 +271,8 @@ assert noRedocumentedMeansOneDoc {
 }
 check noRedocumentedMeansOneDoc for 3 but 3 Line
 
-// ---------------------------------------------------------------------
-// Documentation of attribute names. 5: the documentation of an
-// attribute name is that of the last store that documents it, unless a
-// later store retypes the name. The `unknown-type` row omits the
-// documentation of an omitted name.
+// Merging stores 5, for attribute names, and the `unknown-type` row of
+// Store problems.
 fun nameDocStore[n: Name]: lone Store {
   so/max[{ s: Store | some s.nameDoc[n] and no r: so/nexts[s] | resets[r, n] }]
 }

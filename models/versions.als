@@ -17,13 +17,10 @@ fact smallVersions {
 pred missing[s: Store] { no s.major }
 pred supported[s: Store] { some s.major and s.major -> s.minor in Impl.supports }
 
-// Reading A, Versions 1: "It rejects a store whose version it doesn't
-// support". A missing version is none it supports.
+// Reading A, Versions 1. A missing version is none it supports.
 pred leftOutA[s: Store] { not supported[s] }
-// Reading B, by the problem's row: "The version of the store is
-// missing, isn't of the form `MAJOR.MINOR`, or is one the
-// implementation doesn't support". Omitted: "The store." Every version
-// here has the form.
+// Reading B, the `version` row of Store problems. Every version here
+// has the form `MAJOR.MINOR`.
 pred leftOutB[s: Store] { missing[s] or not supported[s] }
 
 // The two readings agree.

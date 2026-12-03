@@ -4,11 +4,8 @@
  */
 module lines
 
-// encodings/txtar.md Layout 1: "A marker line starts with `-- `, ends
-// with ` --`, and has text between the two. That text, with leading
-// and trailing white space ... removed, is the name of the entry. If nothing
-// remains, the line is not a marker line." `sp` is space (0x20),
-// `white` every class of White_Space bytes, `sp` included.
+// encodings/txtar.md Layout 1. `sp` is space (0x20), `white` every
+// class of White_Space bytes, `sp` included.
 pred marker[s: seq univ, dash, sp: univ, white: set univ] {
   #s >= 7
   s[0] = dash and s[1] = dash and s[2] = sp
@@ -16,11 +13,10 @@ pred marker[s: seq univ, dash, sp: univ, white: set univ] {
   some i: s.inds | i >= 3 and i <= sub[#s, 4] and s[i] not in white
 }
 
-// memo.md Filters: "a backslash makes the next byte literal".
-// `esc` holds the index of every `\` (`bs`) that starts an escape.
+// memo.md Filters. `esc` holds the index of every `\` (`bs`) that
+// starts an escape.
 pred escapes[s: seq univ, esc: set Int, bs: univ] {
   esc in s.inds
   all i: s.inds | i in esc iff (s[i] = bs and sub[i, 1] not in esc)
-  // an escape needs a byte after it
   all i: esc | add[i, 1] in s.inds
 }

@@ -7,14 +7,11 @@
 // HIDE: Ch L At Dot Sl
 module store_model
 
-// ---------------------------------------------------------------------
-// Store problems: "A store omitted as a whole participates in neither
-// `duplicate-store` nor imports." `duplicate-store`: "A store has the
-// same name as one before it in store order", omitted: "The later
-// store". The rule refers to itself: whether a store is omitted
-// depends on which earlier stores are. The checks ask whether that has
-// exactly one answer. A store without a name is omitted as a whole
-// (`store`), and so is one with a `version` problem.
+// Store problems, `duplicate-store`. The rule refers to itself: whether
+// a store is omitted depends on which earlier stores are, so
+// `leftOutIsUnique` checks that it has exactly one answer. A store
+// without a name (`store`) or with a `version` problem is omitted as a
+// whole.
 
 sig SName {}
 sig LStore { rank: one Int, sname: lone SName, versionBroken: lone LStore }
@@ -42,27 +39,15 @@ assert earlierNameWins {
 }
 check earlierNameWins for 5
 
-// ---------------------------------------------------------------------
-// txtar `store/imports`. store model Name: "A name is one or more bytes
-// other than line feed (0x0A) and carriage return (0x0D)." Names are
-// byte classes: a letter (any byte Name allows but `.`, `/` and `@`),
-// `@`, `.`, and `/`.
-//
-// 1: "A store name splits at each `/` into elements. The deduced alias
-// is the last element of the store name, up to the first dot in the
-// element, or the whole element if it has no dot". 2: "An `import` line
-// whose deduced alias would be empty or would start with `@` (0x40) is
-// broken. A broken import has no alias." 3: "The rule on shared aliases
-// (4) and the `import` problem ... don't apply to an import whose alias
-// starts with `@`."
+// txtar `store/imports` 1 to 3. Names (store model Name) are byte
+// classes: a letter (any byte Name allows but `.`, `/` and `@`), `@`,
+// `.` and `/`.
 
 abstract sig Ch {}
 one sig L, At, Dot, Sl extends Ch {}
 sig SNameText { t: seq Ch }
 fact { all n: SNameText | some n.t }
 
-// The deduced alias: from after the last `/` up to the first dot after
-// it, or to the end.
 fun aliasStart[s: seq Ch]: Int {
   (some s.Sl) implies add[max[s.Sl], 1] else 0
 }
@@ -103,16 +88,8 @@ assert importAliasUsable {
 }
 check importAliasUsable for 2 but 8 seq, 5 int
 
-// ---------------------------------------------------------------------
-// txtar Memo references: "A qualified memo reference is written
-// `ALIAS/SLUG`, where the last `/` ends the alias". An alias is a key
-// (txtar Key-value: "one or more bytes other than carriage return") or
-// a deduced alias, so it may contain `/`. store model Slug: "A slug is
-// one or more bytes other than `/` (0x2F), line feed (0x0A) and
-// carriage return (0x0D)".
-//
-// Every import alias and slug pair is written as ALIAS/SLUG; the check
-// is that the reading of ALIAS/SLUG gives back that pair.
+// txtar Memo references. An alias is a key (txtar Key-value) or a
+// deduced alias, so it may contain `/`; a slug can't (store model Slug).
 sig Ref { alias: seq Ch, slug: seq Ch, written: seq Ch }
 fact {
   all r: Ref {
