@@ -340,7 +340,7 @@
   stdout: ""
   exit: 0
 
-- name: lint leaves extension attribute names undocumented
+- name: lint leaves extension attribute names out of undocumented
   files:
     a.memo: |
       -- store/properties --
