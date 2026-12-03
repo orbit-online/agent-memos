@@ -2,6 +2,7 @@ package output
 
 import (
 	"fmt"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -21,6 +22,7 @@ type outCase struct {
 	Unscoped []string
 	Dir      string
 	Home     *string
+	Windows  bool
 	Answer   string
 }
 
@@ -67,6 +69,8 @@ func TestConformance(t *testing.T) {
 	cases := fixture.Load[outCase](t, "../conformance/output.yaml")
 	for _, c := range cases {
 		t.Run(c.Rule+"/"+c.Name, func(t *testing.T) {
+			ql.Windows = c.Windows
+			defer func() { ql.Windows = runtime.GOOS == "windows" }()
 			home := "/home/u"
 			if c.Home != nil {
 				home = *c.Home

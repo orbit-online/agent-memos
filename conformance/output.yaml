@@ -7,8 +7,9 @@
 # from the store `inj` (see query-language.yaml), optional `unscoped`
 # names among them (from a static value or an unscoped line), an
 # optional `dir`, the store directory of every store, an optional `home`,
-# the home directory (default /home/u, "" when unknown), and the expected
-# `answer`, byte for byte.
+# the home directory (default /home/u, "" when unknown), an optional
+# `windows`, true when the implementation runs on Windows, and the
+# expected `answer`, byte for byte.
 #
 # A store without a store/properties section gets one prepended:
 # version 1.0, named store-N.
@@ -1099,3 +1100,19 @@
 
     SCOPE: path=/p/~foo/* topic=x
     In ~foo.
+
+- rule: memo#path
+  name: on Windows without a home directory a tilde element before a backslash is the problem home
+  stores:
+  - |
+    -- store/types --
+    path=path
+    -- a/pragmas --
+    filter=path=~\\x topic=x
+    -- a/instructions --
+    In ~/x.
+  home: ""
+  windows: true
+  lookup: "memo:get:topic=x"
+  answer: |
+    BROKEN: home: the home directory  can't expand ~
