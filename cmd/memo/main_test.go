@@ -97,3 +97,47 @@ func TestDump(t *testing.T) {
 		}
 	}
 }
+
+// A write to standard output that fails exits 74, also over the exit code
+// of a command that found a problem.
+func TestFailedWrite(t *testing.T) {
+	full, err := os.OpenFile("/dev/full", os.O_WRONLY, 0)
+	if err != nil {
+		t.Skip("no /dev/full")
+	}
+	defer full.Close()
+	bin := build(t)
+	dir := t.TempDir()
+	files := map[string]string{
+		"bad.memo":    "-- store/properties --\nversion=1.0\nname=bad\n-- a/pragmas --\nfilter=topic<>x\n-- a/instructions --\nx\n",
+		"static.memo": "-- store/properties --\nversion=1.0\nname=s\n-- store/types --\nteam=string\n-- store/values/static --\nteam=platform\n",
+		"config.yaml": "stores:\n  - store: embed:memos\n    disable: [writing-general]\n",
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{
+		{"dump", "embed:base"},
+		{"get", "--store=embed:base", "--", "a=b"},
+		{"list", "--store=embed:base"},
+		{"check", "--store=bad.memo"},
+		{"lint", "--store=bad.memo"},
+		{"show", "injected", "--store=static.memo"},
+		{"show", "disabled", "--config=config.yaml"},
+		{"--version"},
+		{"--help"},
+	} {
+		cmd := exec.Command(bin, args...)
+		cmd.Dir = dir
+		cmd.Stdout = full
+		var stderr strings.Builder
+		cmd.Stderr = &stderr
+		err := cmd.Run()
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() != 74 || !strings.Contains(stderr.String(), "write /dev/stdout: no space left on device\n") {
+			t.Errorf("%s: %v, stderr %q", strings.Join(args, " "), err, stderr.String())
+		}
+	}
+}

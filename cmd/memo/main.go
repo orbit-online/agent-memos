@@ -70,9 +70,17 @@ var parser = &docopt.Parser{HelpHandler: func(err error, usage string) {
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(exUsage)
 	}
-	fmt.Println(usage)
+	write([]byte(usage + "\n"))
 	os.Exit(0)
 }}
+
+// A broken pipe ends memo by SIGPIPE before Write returns.
+func write(p []byte) {
+	if _, err := os.Stdout.Write(p); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(exIOErr)
+	}
+}
 
 func main() {
 	// An injector runs in a process group of its own, so the signal that
@@ -109,7 +117,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "memo ships no store "+arg)
 			os.Exit(exUsage)
 		}
-		os.Stdout.Write(src)
+		write(src)
 		return
 	}
 	given, _ := opts["--store"].([]string)
@@ -126,14 +134,14 @@ func main() {
 	case opts["get"] == true:
 		// A space in a value is written escaped, so joining loses nothing.
 		n, _ := opts["NOTIFICATION"].([]string)
-		os.Stdout.Write(svc.Get([]byte(strings.Join(n, " "))))
+		write(svc.Get([]byte(strings.Join(n, " "))))
 	case opts["list"] == true:
 		name, _ := opts["NAME"].(string)
 		if err := transport.CheckName(name); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exUsage)
 		}
-		os.Stdout.Write(svc.List(name))
+		write(svc.List(name))
 	case opts["check"] == true, opts["lint"] == true:
 		format := transport.Format(opts["--format"].(string))
 		if format != transport.Text && format != transport.GitHub {
@@ -145,14 +153,14 @@ func main() {
 			check = svc.Lint
 		}
 		report, ok := check(format)
-		os.Stdout.Write(report)
+		write(report)
 		if !ok {
 			os.Exit(1)
 		}
 	case opts["show"] == true && opts["injected"] == true:
 		attrs, ps := svc.Injected()
 		for _, a := range attrs {
-			fmt.Println(a.Name + "=" + a.Value)
+			write([]byte(a.Name + "=" + a.Value + "\n"))
 		}
 		if len(ps) > 0 {
 			os.Stderr.Write(transport.Text.Lines("error", ps))
@@ -161,7 +169,7 @@ func main() {
 	case opts["show"] == true && opts["disabled"] == true:
 		ms, ps := svc.Disabled()
 		for _, m := range ms {
-			fmt.Println(m.Store + " " + m.Slug)
+			write([]byte(m.Store + " " + m.Slug + "\n"))
 			for _, n := range m.Notes {
 				fmt.Fprintln(os.Stderr, "# "+n)
 			}
