@@ -133,8 +133,11 @@ func TestMCPToolsInjectorEnvironment(t *testing.T) {
 		}
 		os.Remove(log)
 		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Meta: mcp.Meta{"k": "v"}, Name: tool.Name, Arguments: a})
-		if err != nil || res.IsError {
-			t.Fatalf("%s: %v %+v", tool.Name, err, res.Content[0])
+		if err != nil {
+			t.Fatalf("%s: %v", tool.Name, err)
+		}
+		if res.IsError {
+			t.Fatalf("%s: %+v", tool.Name, res.Content[0])
 		}
 		b, _ := os.ReadFile(log)
 		lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
