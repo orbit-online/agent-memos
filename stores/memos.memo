@@ -97,9 +97,24 @@ after=writing-documented
 -- writing-disable/instructions --
 To switch a memo off without deleting it, give it the pragma
 `state=disabled`.
--- writing-checks/pragmas --
+-- writing-rationale/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=writing-disable
+-- writing-rationale/instructions --
+The annotation `rationale` explains why the instructions of a memo exist:
+the mistake they fix or the decision behind them. It is for the people and
+tools maintaining the memo, and stays out of answers.
+-- writing-provenance/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-rationale
+-- writing-provenance/instructions --
+The annotation `provenance` records where the instructions of a memo came
+from, so that someone can go back to that context later and judge whether
+the memo still applies and whether it fixed what it was written for. It is
+for the people and tools maintaining the memo, and stays out of answers.
+-- writing-checks/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-provenance
 -- writing-checks/instructions --
 A store passes memo's check and lint before it's saved for good.
 -- writing-store-order/pragmas --
