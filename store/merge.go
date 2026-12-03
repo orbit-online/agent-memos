@@ -16,7 +16,6 @@ type claim struct {
 	ok    bool // false when the type is unknown-type, which omits the name
 }
 
-// valueDoc is the merged documentation of one value.
 type valueDoc struct {
 	store *Store
 	item  ql.Item
@@ -40,18 +39,12 @@ func (set *Set) merge() {
 	set.claims = map[string]claim{}
 	set.nameDocs = map[string]Documentation{}
 	set.valDocs = map[string][]valueDoc{}
-	// where names the property when msg doesn't; loc names its entry.
 	p := func(name string, s *Store, where string, loc Loc, msg string) {
 		set.problem(Problem{Name: name, Source: s.Source, Store: s.Label(), Where: where, Loc: loc, Msg: msg})
 	}
-	// both reports a problem of store b with an earlier store a, which
-	// msg ends by naming.
 	both := func(name string, a, b *Store, where string, loc Loc, msg string) {
 		p(name, b, where, loc, msg+a.Label())
 	}
-	// Types and claims, in store order. retyped records the stores that
-	// retype a name, which drop the earlier documentation of it and its
-	// values.
 	typeText := map[string]string{}
 	retyped := map[*Store]map[string]bool{}
 	for _, s := range set.Stores {
@@ -73,7 +66,6 @@ func (set *Set) merge() {
 			return false
 		})
 	}
-	// Untyped and omitted parts of each store.
 	for _, s := range set.Stores {
 		// Documentation of an @ name isn't covered (memo.md, Principle).
 		omitted := func(d Documentation) bool { return ext(d.Name) || set.Omitted(d.Name) }
@@ -93,8 +85,6 @@ func (set *Set) merge() {
 			set.checkFilters(s, m)
 		}
 	}
-	// Documentation, in store order: the last store that documents a
-	// name or value wins, and a retype clears the earlier documentation.
 	for _, s := range set.Stores {
 		for n := range retyped[s] {
 			delete(set.nameDocs, n)
@@ -125,7 +115,6 @@ func (set *Set) merge() {
 	}
 }
 
-// docStore returns the store a merged name documentation is from.
 func (set *Set) docStore(d Documentation) *Store {
 	for _, s := range slices.Backward(set.Stores) {
 		if slices.Contains(s.NameDocs, d) {
@@ -168,13 +157,10 @@ func diagLoc(loc Loc, d parse.Diag) Loc {
 	return Loc{Line: loc.Line, Col: loc.Col + d.Span.Start, EndCol: loc.Col + max(end, d.Span.Start)}
 }
 
-// DiagText is a query-language diagnostic as a problem's message.
 func DiagText(d parse.Diag) string {
 	return d.Msg + " at byte " + strconv.Itoa(d.Span.Start+1)
 }
 
-// Types gives the merged type of an attribute name: the last claimant's.
-// An attribute name no store claims is a string.
 func (set *Set) Types(name string) ql.Type {
 	if c, ok := set.claims[name]; ok && c.ok {
 		return c.typ
@@ -182,31 +168,25 @@ func (set *Set) Types(name string) ql.Type {
 	return ql.String
 }
 
-// Omitted reports whether the last claimant of an attribute name has a
-// type that isn't one (unknown-type), which omits the name.
 func (set *Set) Omitted(name string) bool {
 	c, ok := set.claims[name]
 	return ok && !c.ok
 }
 
-// LastClaimant returns the last claimant of an attribute name, or nil.
 func (set *Set) LastClaimant(name string) *Store { return set.claims[name].store }
 
-// Env returns env with the merged types and omitted names.
 func (set *Set) Env(env ql.Env) ql.Env {
 	env.Types, env.Omitted = set.Types, set.Omitted
 	return env
 }
 
-// NameDoc returns the merged documentation of an attribute name.
 func (set *Set) NameDoc(name string) (Documentation, bool) {
 	d, ok := set.nameDocs[name]
 	return d, ok
 }
 
-// ValueDocs returns the merged documentation of the values of an
-// attribute name, one value each, in the order stores first document
-// them.
+// ValueDocs returns one documentation per value, in the order stores first
+// document the values.
 func (set *Set) ValueDocs(name string) []Documentation {
 	var out []Documentation
 	for _, v := range set.valDocs[name] {
@@ -215,7 +195,6 @@ func (set *Set) ValueDocs(name string) []Documentation {
 	return out
 }
 
-// ValueDoc returns the merged documentation of a value.
 func (set *Set) ValueDoc(name string, it ql.Item) (Documentation, bool) {
 	for _, v := range set.valDocs[name] {
 		if v.item.Same(it) {

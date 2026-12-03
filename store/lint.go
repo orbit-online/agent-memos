@@ -8,14 +8,11 @@ import (
 	"github.com/orbit-online/agent-memos/ql"
 )
 
-// LintNames are the names of the warnings Lint returns.
 var LintNames = []string{"no-filter", "empty", "dangling-reference", "empty-documentation", "unused-documentation",
 	"undocumented", "version-mismatch", "unused-injector", "bad-version", "circular-reference", "unfit-documentation",
 	"unclaimed-documentation", "unsatisfiable", "overlap-limit", "unknown-lookup"}
 
-// Lint returns likely mistakes in the loaded stores, as problems that
-// omit nothing: the cases of Linting and one of memo's own, `unknown-lookup`
-// (a lookup naming an attribute name no loaded filter constrains).
+// Lint covers Linting, plus unknown-lookup, which memo adds.
 func (set *Set) Lint(env ql.Env) []Problem {
 	var out []Problem
 	warn := func(name string, s *Store, where string, loc Loc, msg string) {
@@ -26,8 +23,6 @@ func (set *Set) Lint(env ql.Env) []Problem {
 			warn("bad-version", s, where, loc, "a release component of version "+v+" doesn't start with a digit")
 		}
 	}
-	// Documentation of a name that neither its store nor an earlier one
-	// types: a later first claim with another type wouldn't clear it.
 	claimed := map[string]bool{}
 	for _, s := range set.Stores {
 		for _, t := range s.Types {
@@ -137,14 +132,14 @@ func (set *Set) Lint(env ql.Env) []Problem {
 			}
 		}
 	}
-	documented := map[string]bool{} // attribute names, once each
+	reported := map[string]bool{}
 	for _, s := range set.Stores {
 		for _, m := range s.Memos {
 			for i, f := range m.Filters {
 				for _, c := range f.Constraints {
-					if _, ok := set.NameDoc(c.Name); !ok && !documented[c.Name] {
+					if _, ok := set.NameDoc(c.Name); !ok && !reported[c.Name] {
 						warn("undocumented", s, m.Slug, filterLoc(m, i), "no loaded store documents "+c.Name)
-						documented[c.Name] = true
+						reported[c.Name] = true
 					}
 				}
 			}

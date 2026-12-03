@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// Entry is a memo of a loaded store.
 type Entry struct {
 	Store *Store
 	Memo  *Memo
@@ -33,10 +32,8 @@ func CheckVersion(s *Store) (Problem, bool) {
 	return Problem{Name: PVersion, Source: s.Source, Store: s.Label(), Loc: s.Loc, Msg: "unsupported version " + s.Version.String()}, false
 }
 
-// Load checks the stores against each other: duplicate names, imports,
-// types, documentation, filters and cycles. stores are the ones their
-// encodings didn't reject; problems are the encodings' problems, kept in
-// the result. What a problem omits is removed from the stores.
+// Load takes the stores their encodings didn't reject and the problems of
+// the encodings. What a problem omits is removed from the stores.
 func Load(stores []*Store, problems []Problem) *Set {
 	set := &Set{Problems: problems, byName: map[string]*Store{}, bySlug: map[*Store]map[string]*Entry{}}
 	last := map[string]*Store{}
@@ -74,7 +71,6 @@ func Load(stores []*Store, problems []Problem) *Set {
 
 func (set *Set) problem(p Problem) { set.Problems = append(set.Problems, p) }
 
-// Resolve returns the present memo r refers to from store s, or nil.
 func (set *Set) Resolve(s *Store, r Ref) *Entry {
 	if t := set.Target(s, r); t != nil {
 		return set.bySlug[t][r.Slug]
@@ -82,7 +78,6 @@ func (set *Set) Resolve(s *Store, r Ref) *Entry {
 	return nil
 }
 
-// Target returns the loaded store r refers into from store s, or nil.
 func (set *Set) Target(s *Store, r Ref) *Store {
 	if r.Alias == "" {
 		return s

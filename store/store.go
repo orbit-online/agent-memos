@@ -1,6 +1,5 @@
-// Package store is the memo store model (spec/memo.md, Store model) and
-// the versions rules (spec/memo.md, Versions): what a store contains,
-// whatever encoding it is stored in, and the checks across loaded stores.
+// Package store holds the store model and the versions rules of
+// spec/memo.md, independent of encoding, and the checks across loaded stores.
 package store
 
 import (
@@ -11,13 +10,10 @@ import (
 	"github.com/orbit-online/agent-memos/ql"
 )
 
-// Version is MAJOR.MINOR.
 type Version struct{ Major, Minor int }
 
 func (v Version) String() string { return fmt.Sprintf("%d.%d", v.Major, v.Minor) }
 
-// ParseVersion reads MAJOR.MINOR: two decimal numbers without leading
-// zeros.
 func ParseVersion(s string) (Version, bool) {
 	maj, min, ok := strings.Cut(s, ".")
 	num := func(p string) (int, bool) {
@@ -46,7 +42,6 @@ type Loc struct {
 	Line, Col, EndCol int
 }
 
-// Store is a store as the model defines it.
 type Store struct {
 	Source      string // where the store was found, to name it while its name is missing or broken
 	Dir         string // the store directory, that relative path values lead from; "" when it has none
@@ -56,17 +51,15 @@ type Store struct {
 	Version     Version
 	Imports     []Import
 	Types       []Typing
-	NameDocs    []Documentation // documentation of attribute names
-	ValueDocs   []Documentation // documentation of values
+	NameDocs    []Documentation
+	ValueDocs   []Documentation
 	Static      []Static
 	Injectors   map[string]Injector // by injector name
 	Programs    map[string]string   // by program name, the text of each
 	Memos       []*Memo             // in store order
-	Ext         []Property          // extension properties
+	Ext         []Property
 }
 
-// Label names the store in problem details: by its name, or for a
-// store with a missing or broken name by its source.
 func (s *Store) Label() string {
 	if s.Name != "" {
 		return s.Name
@@ -74,22 +67,19 @@ func (s *Store) Label() string {
 	return s.Source
 }
 
-// Import names another store by its name, under an alias.
 type Import struct {
 	Alias string
 	Name  string
 	Loc   Loc
 }
 
-// Typing is a type a store assigns an attribute name. Type is the text
-// of the type as written, so an unknown type still claims the name.
+// Type is the text of the type as written, so an unknown type still claims
+// the name.
 type Typing struct {
 	Name, Type string
 	Loc        Loc
 }
 
-// Documentation is one line of prose for an attribute name, or for a
-// value of one.
 type Documentation struct {
 	Name  string
 	Value *ql.Value // nil for documentation of the attribute name
@@ -102,19 +92,17 @@ type Static struct {
 	Loc Loc
 }
 
-// Injector is a program and its arguments.
 type Injector struct {
 	Argv []string
 	Loc  Loc
 }
 
-// The injector names, from most to least specific.
+// InjectorNames runs from most to least specific.
 var InjectorNames = []string{"linux", "darwin", "windows", "unix", "default"}
 
 // Property is an extension property: an `@` key and its value.
 type Property struct{ Key, Value string }
 
-// Memo is a memo with its pragmas, annotations and instructions.
 type Memo struct {
 	Slug       string
 	Loc        Loc // of the memo's first entry
@@ -135,12 +123,10 @@ type Memo struct {
 	Ext              []Property
 }
 
-// Absent reports whether the memo is absent from answers.
 func (m *Memo) Absent() bool {
 	return m.Disabled || strings.Trim(m.Instructions, " \t\n\r") == ""
 }
 
-// Ref is a memo reference: unqualified when Alias is "".
 type Ref struct {
 	Alias, Slug string
 	Loc         Loc
@@ -153,7 +139,6 @@ func (r Ref) String() string {
 	return r.Alias + "/" + r.Slug
 }
 
-// Problem names.
 const (
 	PVersion        = "version"
 	PStore          = "store"
@@ -179,8 +164,6 @@ type Problem struct {
 	Msg string
 }
 
-// Located reports whether the problem is on a line of its source. Its
-// detail shows the line exactly then, as a report's location does.
 func (p Problem) Located() bool { return p.Source != "" && p.Line > 0 }
 
 // Detail names the store, then the entry and where in it, then what is
@@ -217,8 +200,8 @@ func (p Problem) Detail() string {
 // terminology).
 func Blank(l string) bool { return strings.Trim(l, " \t") == "" }
 
-// TrimBlank drops the leading and trailing blank lines of text. It splits
-// at line feeds alone, so a carriage return stays part of its line.
+// TrimBlank splits at line feeds alone, so a carriage return stays part of
+// its line.
 func TrimBlank(text string) string {
 	lines := strings.Split(text, "\n")
 	for len(lines) > 0 && Blank(lines[0]) {

@@ -17,7 +17,6 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// script is a store whose default injector is the script x.
 func script(t *testing.T, sh string, types ...string) *store.Store {
 	t.Helper()
 	if runtime.GOOS == "windows" {
@@ -45,9 +44,6 @@ func details(ps []store.Problem) []string {
 	return out
 }
 
-// An unscoped line marks the names it lists, wherever it is in the
-// output; one not of its form is the problem injector. Static values are
-// unscoped too.
 func TestInjectUnscoped(t *testing.T) {
 	s := script(t, `printf 'a=1\nUNSCOPED: a c\nb=2\nUNSCOPED:  b\nUNSCOPED: b!\nUNSCOPED:\n'`, "a", "string", "b", "string", "c", "string")
 	s.Static = []store.Static{{Attr: ql.Attr{Name: "c", Value: "3"}}}
@@ -167,7 +163,6 @@ func TestInjectEnvironment(t *testing.T) {
 	}
 }
 
-// Every store's attributes are returned, the last claimant's marked.
 func TestInjectLast(t *testing.T) {
 	a, b := typed("a", "x", "string"), typed("b", "x", "string")
 	a.Static = []store.Static{{Attr: ql.Attr{Name: "x", Value: "1"}}}
@@ -178,8 +173,6 @@ func TestInjectLast(t *testing.T) {
 	}
 }
 
-// The base store injects datetime as a date-time, the time of the call
-// in UTC.
 func TestBaseDatetime(t *testing.T) {
 	src, _ := agentmemos.Store("base")
 	s, problems := txtar.Decode(src, "base")
@@ -203,8 +196,6 @@ func TestBaseDatetime(t *testing.T) {
 	}
 }
 
-// The agent store injects the transport of the call, a shell for a call
-// from a command line, and the agent, on every operating system.
 func TestAgentTransport(t *testing.T) {
 	set := agentStore(t)
 	t.Setenv("CLAUDE_CODE_CHILD_SESSION", "1")
@@ -220,8 +211,6 @@ func TestAgentTransport(t *testing.T) {
 	}
 }
 
-// Through MCP, the agent store finds the agent in the client info of a
-// call and Codex's model in its turn metadata.
 func TestAgentMCPMeta(t *testing.T) {
 	set := agentStore(t)
 	for _, c := range []struct{ meta, drop, want string }{
@@ -252,7 +241,6 @@ func TestAgentDesktopPool(t *testing.T) {
 	}
 }
 
-// agentStore loads embed:agent with the markers of every agent unset.
 func agentStore(t *testing.T) *store.Set {
 	t.Helper()
 	for _, v := range []string{"CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE", "CLAUDE_PID", "CODEX_THREAD_ID", "GEMINI_CLI", "OPENCODE_SESSION_ID", "CRUSH", "CLINE_ACTIVE", "ROO_ACTIVE"} {
@@ -263,9 +251,7 @@ func agentStore(t *testing.T) *store.Set {
 	return store.Load([]*store.Store{s}, problems)
 }
 
-// agentAttrs injects for c and returns the attributes sorted, without
-// those whose name starts with drop: an ancestor of the test may be an
-// agent that names a model.
+// An ancestor of the test may be an agent that names a model, hence drop.
 func agentAttrs(set *store.Set, c store.Caller, drop string) string {
 	var got []string
 	for _, a := range attrs(set.Inject(c)) {
@@ -277,8 +263,6 @@ func agentAttrs(set *store.Set, c store.Caller, drop string) string {
 	return strings.Join(got, ",")
 }
 
-// The agent store's program model splits a model id into its vendor, name
-// and version, in sh and in PowerShell alike.
 func TestAgentModel(t *testing.T) {
 	src, _ := agentmemos.Store("agent")
 	s, _ := txtar.Decode(src, "agent")
@@ -319,9 +303,6 @@ func TestAgentModel(t *testing.T) {
 	}
 }
 
-// The session store injects how the session was started: from the
-// entrypoint of Claude Code and the session that launched it, and in
-// Paseo from the labels of the agent, which it caches unless unknown.
 func TestSessionOrigin(t *testing.T) {
 	src, _ := agentmemos.Store("session")
 	s, problems := txtar.Decode(src, "session")

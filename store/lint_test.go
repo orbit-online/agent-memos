@@ -8,8 +8,6 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// version-mismatch, unused-injector, bad-version, circular-reference and
-// unfit-documentation (Linting).
 func TestLint(t *testing.T) {
 	a := typed("a", "v", "version")
 	a.Version = store.Version{Major: 1, Minor: 0}
@@ -43,8 +41,8 @@ func TestLint(t *testing.T) {
 	}
 }
 
-// unused-documentation (Linting): documentation of a name the documenting store types isn't
-// unused, nor is that of its values.
+// Documentation of a name the documenting store types, or of its values, is
+// never unused.
 func TestLintUnusedDocumentation(t *testing.T) {
 	a := typed("a", "t", "string")
 	a.NameDocs = []store.Documentation{{Name: "t", Text: "T"}}
@@ -65,8 +63,7 @@ func TestLintUnusedDocumentation(t *testing.T) {
 	}
 }
 
-// Documentation of a name that neither its store nor an earlier one
-// types; `@` names have no type.
+// Documentation of an `@` name is never unclaimed.
 func TestLintUnclaimedDocumentation(t *testing.T) {
 	a := typed("a")
 	a.NameDocs = []store.Documentation{{Name: "n", Text: "N"}, {Name: "@x", Text: "X"}}
@@ -85,8 +82,6 @@ func TestLintUnclaimedDocumentation(t *testing.T) {
 	}
 }
 
-// dangling-reference (Linting): a reference from an absent memo, disabled or
-// without instructions, isn't checked; one from a present memo is.
 func TestLintDanglingFromAbsent(t *testing.T) {
 	a := typed("a", "v")
 	f := []ql.Filter{filter(t, "v=1")}

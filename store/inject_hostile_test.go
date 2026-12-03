@@ -18,22 +18,17 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// An injector fails only as Injectors 6 says, and its failure says why:
-// a status other than zero, the time limit, or a program that can't
-// start. One that exits with status 0 in time injects what it wrote,
-// also when a child it leaves running still holds its standard output.
+// Covers an injector that exits with status 0 in time while a child it
+// leaves running still holds its standard output.
 func TestInjectorFailsOnlyAsInjectors6Says(t *testing.T) {
 	injectorFailures(t, true)
 }
 
-// The same without children left running, also for an injector killed
-// by a signal: it has no exit status, so its failure names the signal.
+// TestInjectorFailsOnlyAsInjectors6Says without children left running.
 func TestInjectorKilledBySignal(t *testing.T) {
 	injectorFailures(t, false)
 }
 
-// injectorFailures runs every script of zero to two attributes, a child
-// left running when children allows, and an ending.
 func injectorFailures(t *testing.T, children bool) {
 	// Restored in a cleanup: a deferred call would run before the parallel
 	// subtests do.
@@ -124,7 +119,6 @@ func TestInjectorOutputBounded(t *testing.T) {
 	store.InjectTimeout = 2 * time.Second
 	rapid.Check(t, func(r *rapid.T) {
 		size := rapid.SampledFrom([]int{1 << 28, 1 << 29}).Draw(r, "size")
-		// One long line that isn't an attribute, or many that are.
 		sh := rapid.SampledFrom([]string{
 			fmt.Sprintf(`head -c %d /dev/zero | tr '\0' a`, size),
 			fmt.Sprintf(`yes a=1 | head -c %d`, size),
@@ -156,13 +150,9 @@ func TestInjectorOutputBounded(t *testing.T) {
 	})
 }
 
-// An injector that runs past its time limit leaves nothing running: the
-// processes it started end with it, so a call that runs injectors, which
-// the MCP transport makes for every tool call, doesn't pile them up.
 func TestInjectorLeavesNothingRunning(t *testing.T) {
 	defer func(d time.Duration) { store.InjectTimeout = d }(store.InjectTimeout)
 	store.InjectTimeout = 200 * time.Millisecond
-	// The child holds standard output, or doesn't.
 	for held, redirect := range map[string]string{"held": "", "redirected": " >/dev/null 2>&1"} {
 		for _, end := range []string{"exec sleep 30", "sleep 30"} {
 			t.Run(end+" "+held, func(t *testing.T) {

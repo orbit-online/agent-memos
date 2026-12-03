@@ -28,9 +28,8 @@ type Caller struct {
 // InjectTimeout is the time limit of an injector (Injectors 6).
 var InjectTimeout = injectTimeoutFor(runtime.GOOS)
 
-// injectTimeoutFor is the time limit on an operating system. PowerShell,
-// which runs the embedded stores' Windows injectors, can take more than
-// 5 s to start the first time after boot.
+// PowerShell, which runs the Windows injectors of the embedded stores, can
+// take more than 5 s to start the first time after boot.
 func injectTimeoutFor(goos string) time.Duration {
 	if goos == "windows" {
 		return 30 * time.Second
@@ -38,7 +37,6 @@ func injectTimeoutFor(goos string) time.Duration {
 	return 5 * time.Second
 }
 
-// running holds the kill of every injector running now, for Interrupt.
 var running sync.Map // *exec.Cmd to its kill
 
 // Interrupt kills every running injector and what it started, for a
@@ -51,12 +49,11 @@ func Interrupt() {
 	})
 }
 
-// maxOutput is the output limit of an injector, per stream: writing
-// more is a failure, like the time limit.
+// maxOutput is in bytes, per stream.
 const maxOutput = 1 << 20
 
-// capped holds what a stream writes up to maxOutput. A write past it
-// fails, which closes the pipe, so the rest is never read.
+// A write past maxOutput fails, which closes the pipe, so the rest is never
+// read.
 type capped struct {
 	buf  bytes.Buffer
 	over bool
@@ -100,8 +97,6 @@ func (set *Set) inject(c *Caller) []ql.Injected {
 	return out
 }
 
-// injectorFor returns the name of the most specific injector the store
-// has for an operating system, or "".
 func injectorFor(goos string, injectors map[string]Injector) string {
 	var names []string
 	if goos == "linux" || goos == "darwin" || goos == "windows" {
@@ -118,8 +113,6 @@ func injectorFor(goos string, injectors map[string]Injector) string {
 	return ""
 }
 
-// runInjector runs the injector of a store and returns its attributes,
-// those it lists on an unscoped line marked.
 func (set *Set) runInjector(s *Store, c Caller) []ql.Injected {
 	name := injectorFor(runtime.GOOS, s.Injectors)
 	if name == "" {
@@ -173,8 +166,6 @@ func (set *Set) runInjector(s *Store, c Caller) []ql.Injected {
 	return out
 }
 
-// unscopedNames reads an unscoped line: `UNSCOPED:` and a space, then one
-// or more attribute names separated by single spaces.
 func unscopedNames(l string) ([]string, bool) {
 	rest, ok := strings.CutPrefix(l, "UNSCOPED: ")
 	if !ok {
@@ -184,8 +175,6 @@ func unscopedNames(l string) ([]string, bool) {
 	return names, !slices.ContainsFunc(names, func(n string) bool { return !isName(n) })
 }
 
-// run runs an injector's program, the store's programs in a directory of their
-// own, and returns what it wrote. The error says why it failed.
 func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	bin, err := os.MkdirTemp("", "memo-bin-")
 	if err != nil {
@@ -261,8 +250,6 @@ func environ() []string {
 	return env
 }
 
-// lines splits output into lines without their line endings, `\r\n` or
-// `\n`, and drops empty lines.
 func lines(b []byte) []string {
 	var out []string
 	for _, l := range strings.SplitAfter(string(b), "\n") {

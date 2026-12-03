@@ -12,14 +12,10 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Properties ported from models/merging.als: stores that type, inject
-// and document the same attribute names, and a call that passes some of
-// them.
+// Properties of models/merging.als.
 
 var mergeNames = []string{"p", "q", "r"}
 
-// merged is a drawn merge: the stores, the call, and what the model
-// says about each attribute name.
 type merged struct {
 	stores  []*store.Store
 	written string
@@ -42,13 +38,11 @@ func (m merged) String() string {
 	return b.String()
 }
 
-// fits reports whether a value fits a type text, which is a type of the
-// query language.
+// fits holds only for the values drawMerge draws.
 func fits(typ, v string) bool {
 	return typ != "number" || v != "x"
 }
 
-// drawnValue reads the value of a one-constraint filter.
 func drawnValue(r *rapid.T, f string) *ql.Value {
 	g, ds := ql.ParseFilter([]byte(f))
 	if len(ds) > 0 {
@@ -98,8 +92,7 @@ func drawMerge(r *rapid.T) merged {
 	return m
 }
 
-// fitting returns the values of vs that fit the merged type of n, each
-// once, sorted; none when n is omitted.
+// fitting is empty when n is omitted (type numbr).
 func (m merged) fitting(n string, vs []string) []string {
 	var out []string
 	typ := "string"
@@ -121,10 +114,8 @@ func (m merged) got(n string) []string {
 	return slices.Compact(vs)
 }
 
-// ownership: the attributes with one attribute name are all
-// explicit, or all injected by one store, its last claimant
-// (lastClaimantDecides): every attribute of a passed name is one the
-// call passed, and every other is the last claimant's.
+// ownership and lastClaimantDecides: every attribute of a passed name is one
+// the call passed, and every other is from the last claimant.
 func TestOwnership(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		m := drawMerge(r)
@@ -143,9 +134,6 @@ func TestOwnership(t *testing.T) {
 	})
 }
 
-// unclaimedIsString: an attribute name no store claims is a string, so
-// every explicit attribute with it is in the notification, and no
-// injected one.
 func TestUnclaimedIsString(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		m := drawMerge(r)
@@ -167,8 +155,6 @@ func TestUnclaimedIsString(t *testing.T) {
 	})
 }
 
-// emptyValueRemoves: passing `NAME=` alone leaves the notification
-// without NAME.
 func TestEmptyValueRemoves(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		m := drawMerge(r)
@@ -182,9 +168,8 @@ func TestEmptyValueRemoves(t *testing.T) {
 	})
 }
 
-// retypeIgnoresEarlier: after a store retypes an attribute name, the
-// documentation of it and its values comes from that store or a later
-// one; the name's is the last documenting store's (Merging stores 5).
+// Also covers that the documentation of the name is from the last
+// documenting store (Merging stores 5).
 func TestRetypeIgnoresEarlier(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		var stores []*store.Store
@@ -223,9 +208,6 @@ func TestRetypeIgnoresEarlier(t *testing.T) {
 	})
 }
 
-// unfit-documentation (Linting): the documentation of a value that doesn't fit the type of
-// its attribute name, or of a glob of a type that has none, is kept and
-// linted, once per documentation line.
 func TestBrokenValueDocsLinted(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		var stores []*store.Store
