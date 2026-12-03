@@ -7,11 +7,11 @@
 // HIDE: Ch L At Dot Sl
 module store_model
 
-// Store problems, `duplicate-store`. The rule refers to itself: whether
-// a store is omitted depends on which earlier stores are, so
-// `leftOutIsUnique` checks that it has exactly one answer. A store
-// without a name (`store`) or with a `version` problem is omitted as a
-// whole.
+// Store problems, `duplicate-store`. `leftOut` omits the later of two
+// stores with one name, and whether a store is omitted depends on which
+// earlier stores are, so `leftOutIsUnique` checks that `leftOut` has
+// exactly one answer. A store without a name (`store`) or with a
+// `version` problem is omitted as a whole.
 
 sig SName {}
 sig LStore { rank: one Int, sname: lone SName, versionBroken: lone LStore }
@@ -31,8 +31,7 @@ assert leftOutIsUnique {
 }
 check leftOutIsUnique for 5
 
-// Store problems: of two stores with the same name, the later one is
-// omitted, unless the earlier one already is.
+// Store problems, `duplicate-store`
 assert earlierNameWins {
   all out: set LStore | leftOut[out] implies
     (all disj s, t: LStore - out | some s.sname implies s.sname != t.sname)
@@ -60,9 +59,8 @@ fun deducedAlias[s: seq Ch]: seq Ch {
 }
 pred brokenImport[s: seq Ch] { no deducedAlias[s] or deducedAlias[s][0] = At }
 
-// 1's examples: "`best-practices` for
-// `github.com/example/handbook/best-practices.memo`, `foo`
-// for `foo.bar.memo`", with every run of letters one letter.
+// txtar.md, `store/imports` 1: the examples, every run of letters one
+// letter
 assert deducedAliasExamples {
   all n: SNameText {
     n.t = (0 -> L + 1 -> Dot + 2 -> L + 3 -> Sl + 4 -> L + 5 -> Sl + 6 -> L + 7 -> Dot + 8 -> L)
@@ -72,15 +70,14 @@ assert deducedAliasExamples {
 }
 check deducedAliasExamples for 2 but 9 seq, 5 int
 
-// Name doesn't keep a deduced alias from being empty: `.memo` and `a/`
-// are names, and 2 makes an `import` line of such a name broken.
+// txtar.md, `store/imports` 2: Name allows names whose deduced alias is
+// empty (`.memo`, `a/`)
 run emptyDeducedAlias {
   some n: SNameText | no deducedAlias[n.t]
 } for 2 but 4 seq, 5 int
 
-// An `import` line that isn't broken has an alias that is one or more
-// bytes and doesn't start with `@`, so 3 never applies to it, and the
-// alias has no `/` or `.`.
+// txtar.md, `store/imports` 2 and 3: an alias that isn't broken is
+// non-empty, doesn't start with `@` and has no `/` or `.`
 assert importAliasUsable {
   all n: SNameText | not brokenImport[n.t] implies
     (some deducedAlias[n.t] and deducedAlias[n.t][0] != At

@@ -33,25 +33,23 @@ pred writeLine[r, w: seq Ch] {
   (marker[r] or escapedMarker[r]) implies (w = r.insert[0, B]) else w = r
 }
 
-// Text with a marker line in it has a txtar form: the written line
-// is never a marker line, and reading it gives the line back.
+// txtar.md, Free-form: a written line is never a marker line and reads
+// back as the line
 assert escapeRoundTrips {
   all r, w: Line | #r.cs < 9 and writeLine[r.cs, w.cs] implies (not marker[w.cs] and readLine[w.cs, r.cs])
 }
 check escapeRoundTrips for 3 but 9 seq, 5 int
 
-// Reading is one to one: two written lines that read the same are the
-// same line.
+// txtar.md, Free-form: reading is one to one
 assert readingIsInjective {
   all w1, w2, r: Line | readLine[w1.cs, r.cs] and readLine[w2.cs, r.cs] and not marker[w1.cs] and not marker[w2.cs]
     implies w1.cs = w2.cs
 }
 check readingIsInjective for 3 but 9 seq, 5 int
 
-// Key-value 1: WORD is "one or more bytes other than space (0x20), tab
-// (0x09) and line feed (0x0A)". A WORD line is never a marker line or an
-// escaped one, so the end of a here-document is never in doubt. Tab is
-// in W, so the lines checked here include every WORD line.
+// txtar.md, Key-value 1: a WORD line is never a marker line or an
+// escaped one. Tab is in W, so the lines checked include every WORD
+// line.
 assert wordIsNeverMarker {
   all l: Line | (some l.cs and S not in l.cs.elems) implies not (marker[l.cs] or escapedMarker[l.cs])
 }
@@ -86,21 +84,21 @@ fun leftOut[es: set Entry]: set Entry {
   { e: taken[es] | not atEntry[e] and not defined[e] }
 }
 
-// An `@` entry, given twice or beside other entries, never costs an
-// entry this spec defines: each keeps its last entry.
+// txtar.md, Entry names 2, 3 and 5: an `@` entry, twice or beside
+// others, costs no entry this spec defines
 assert atNeverCostsMore {
   all es: set Entry, e: es | defined[e] implies some t: taken[es] - leftOut[es] | t.name = e.name
 }
 check atNeverCostsMore for 4 but 3 seq
 
-// Every name in a store keeps exactly one entry, its last.
+// txtar.md, Entry names 2
 assert lastEntryKept {
   all es: set Entry, e: es | one t: taken[es] | t.name = e.name and no x: eo/nexts[t] & es | x.name = e.name
 }
 check lastEntryKept for 4 but 3 seq
 
-// `go/@a` given twice beside `go/instructions`: the memo keeps its
-// instructions.
+// txtar.md, Entry names 2 and 3: `go/@a` twice beside
+// `go/instructions` keeps the memo
 run atTwiceBesideMemo {
   some disj e, f, g: Entry |
     twice[e, f] and atEntry[e] and slugOf[e] = EGo and

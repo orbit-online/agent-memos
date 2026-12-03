@@ -101,48 +101,38 @@ fun injectedN: Store -> Name -> Value {
 
 fun notification: Name -> Value { explicitN + Store.injectedN }
 
-// Ownership. Merging stores: "Stores are merged per attribute name: in
-// a notification, the attributes with one attribute name are either all
-// injected by exactly one store or all explicit."
+// Merging stores: the attributes with one attribute name are all
+// injected by one store or all explicit
 assert ownership {
   all n: Name | let by = { s: Store | some s.injectedN[n] } |
     (no explicitN[n] or no by) and lone by
 }
 check ownership for 3 but 2 Line
 
-// Types: "In a call, every attribute name has exactly one type." With
-// `unknown-type` (1, "still claims the attribute name") the type is none
-// of the query language's, and the attribute name is omitted: no
-// attribute of the notification has it.
+// Types: one type per attribute name, with `unknown-type` (Merging
+// stores 1) leaving the name out of the notification
 assert oneTypeEach {
   all n: Name | one typeOf[n]
   all n: notification.Value | typeOf[n] in Str + Num
 }
 check oneTypeEach for 3 but 2 Line
 
-// 1: "A store with an `unknown-type` type ... still claims the attribute
-// name", and 2: "When the last claimant has no attribute with that
-// attribute name, the notification has none from any store, also when
-// the injector of the last claimant failed or was refused." No earlier
-// store's attribute is in a notification, whatever the last claimant
-// has. Follows from 2 by construction.
+// Merging stores 1 and 2: only the last claimant injects. Holds by
+// construction.
 assert lastClaimantDecides {
   all n: Name, s: Store | some claimants[n] and some s.injectedN[n] implies s = lastClaimant[n]
 }
 check lastClaimantDecides for 3 but 2 Line
 
-// 3: "An attribute name that no store claims has the type `string`":
-// every explicit attribute with it is in the notification, and, with
-// Typing's `untyped`, no injected one.
+// Merging stores 3, with Typing `untyped`
 assert unclaimedIsString {
   all n: Name | no claimants[n] implies
     (notification[n] = Call.explicit[n] and no Store.injectedN[n])
 }
 check unclaimedIsString for 3 but 2 Line
 
-// 4: passing `NAME=` alone (malformed: "A value is never empty", and
-// Notifications 3 `topic=`) leaves the notification without NAME, so a
-// caller can remove the injected attributes of a name.
+// Merging stores 4: passing `NAME=` alone removes the injected
+// attributes of NAME
 assert emptyValueRemoves {
   all n: Name | n in Call.prefixed and no Call.explicit[n] implies no notification[n]
 }
@@ -184,17 +174,13 @@ fun listedLines: Line -> Value {
 // atom.
 fun valueDocs[n: Name, v: Value]: set Doc { { l: listedLines.v | l.ln = n }.doc }
 
-// Documentation 2: "A store documents ... a value at most once. ... a
-// set is each of its members". Listings 5 lists an attribute "with the
-// documentation of its value", one: a store that documents `{a,b}`
-// doesn't document `a` again.
+// Documentation 2
 assert oneDocPerValueInStore {
   all s: Store, n: Name, v: Value | lone { l: Line | l.st = s and l.ln = n and v in l.members }.doc
 }
 check oneDocPerValueInStore for 2 but 2 Line
 
-// The same after merging (5): a later store's `a` replaces an earlier
-// store's `{a,b}` for `a` only, and `b` keeps the set's documentation.
+// Merging stores 5: one documentation per value after merging
 assert oneDocPerValueMerged {
   all n: Name, v: Value | lone valueDocs[n, v]
 }
@@ -205,24 +191,20 @@ run laterValueReplacesSetMember {
     and valueDocs[l.ln, a] = m.doc and valueDocs[l.ln, b] = l.doc and l.doc != m.doc
 } for 3 but 2 Line
 
-// 5: a retype ignores the earlier stores' documentation, so what
-// remains comes from the last store that changed the type, or later.
+// Merging stores 5: a retype, for values
 assert retypeIgnoresEarlier {
   all l: keptAll.Value, s: Store | resets[s, l.ln] implies l.st in s + so/nexts[s]
 }
 check retypeIgnoresEarlier for 3 but 3 Line
 
-// 5: a claim with the type of the previous claimant clears nothing. A
-// store's documentation of a value stays in effect when no later store
-// documents that value and none retypes the name.
+// Merging stores 5: a claim with the same type, for values
 assert sameTypeKeepsValueDocs {
   all l: Line, v: l.members | (no m: Line | m.st in so/nexts[l.st] and m.ln = l.ln and v in m.members)
     and (no r: so/nexts[l.st] | resets[r, l.ln]) implies l -> v in keptAll
 }
 check sameTypeKeepsValueDocs for 3 but 3 Line
 
-// Linting, unfit-documentation: broken documentation is valid, so no rule omits it: it
-// is listed like any other, and it replaces earlier documentation.
+// Linting, `unfit-documentation`: listed like any other documentation
 assert brokenIsListed {
   all l: keptAll.Value | broken[l] and l.ln not in omittedNames implies l in listedLines.Value
 }
@@ -248,8 +230,7 @@ fun redocumentedName: Store -> Store {
       and not resets[s, n] and p.nameDoc[n] != s.nameDoc[n] }
 }
 
-// 6: one report per change. With `a` documented as X, then Y, then Y,
-// only the first two stores are reported: the third replaces Y with Y.
+// Merging stores 6: documenting X, then Y, then Y is one `redocumented`
 run oneReportPerChange {
   some disj p, q, s: Store, disj l, m, k: Line, v: Value |
     q in so/nexts[p] and s in so/nexts[q] and l.st = p and m.st = q and k.st = s
@@ -258,9 +239,8 @@ run oneReportPerChange {
     and redocumented = p -> q
 } for 3 but 3 Line
 
-// 6 with 5: without a `redocumented` or `retyped` problem, every
-// store's documentation of a value or of a name is the merged one, so
-// comparing each store with the one it replaces misses no difference.
+// Merging stores 5 and 6: without `redocumented` or `retyped`, every
+// store documents as the merged result does
 assert noRedocumentedMeansOneDoc {
   (no redocumented and no redocumentedName and no retyped) implies {
     all l: Line, v: l.members | l -> v in so/last.kept or
@@ -279,10 +259,7 @@ fun nameDocStore[n: Name]: lone Store {
 fun nameDocOf[n: Name]: lone Doc {
   (n in omittedNames) implies none else nameDocStore[n].nameDoc[n]
 }
-// 5: "Documenting doesn't make a store claim the attribute name", and
-// the last store that documents it decides: a store that documents a
-// name without typing it still gives it its documentation, unless a
-// later store retypes it.
+// Merging stores 5: a store that documents a name without typing it
 assert lastDocumenterWins {
   all n: Name - omittedNames, s: Store |
     (some s.nameDoc[n] and no s.types[n] and no t: so/nexts[s] | some t.nameDoc[n] or resets[t, n])
@@ -290,9 +267,7 @@ assert lastDocumenterWins {
 }
 check lastDocumenterWins for 3 but 1 Line
 
-// 5: a claim with the type of the previous claimant clears nothing: the
-// documentation of an earlier store stays when the later claimants keep
-// the type and document nothing.
+// Merging stores 5: a claim with the same type, for names
 assert sameTypeKeepsNameDoc {
   all n: Name - omittedNames, s: Store |
     (some s.nameDoc[n] and some so/nexts[s] & claimants[n]
@@ -301,15 +276,14 @@ assert sameTypeKeepsNameDoc {
 }
 check sameTypeKeepsNameDoc for 3 but 1 Line
 
-// 5: a retype clears the documentation of the name in the earlier
-// stores, also when the retyping store documents it nowhere.
+// Merging stores 5: a retype, for names
 assert retypeClearsNameDoc {
   all n: Name, s: Store | resets[s, n] implies nameDocStore[n] in s + so/nexts[s]
 }
 check retypeClearsNameDoc for 3 but 1 Line
 
-// The retype runs: a name documented by its first claimant and retyped
-// by a later store that documents nothing has no documentation.
+// Merging stores 5: a retype by a store that documents nothing leaves
+// the name undocumented
 run retypeLeavesNoNameDoc {
   some n: Name, s, t: Store | s in claimants[n] & so/prevs[t] and some s.nameDoc[n]
     and resets[t, n] and no t.nameDoc[n] and no nameDocOf[n]

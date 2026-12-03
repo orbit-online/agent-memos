@@ -23,7 +23,7 @@ pred leftOutA[s: Store] { not supported[s] }
 // has the form `MAJOR.MINOR`.
 pred leftOutB[s: Store] { missing[s] or not supported[s] }
 
-// The two readings agree.
+// Versions 1 and the `version` row of Store problems
 assert versionProblemReadingsAgree {
   all s: Store | leftOutA[s] iff leftOutB[s]
 }

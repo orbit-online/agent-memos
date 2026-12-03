@@ -39,9 +39,9 @@ fact {
 // Pragmas, Absent memos
 pred enabledAs[st: lone State] { st != Disabled }
 
-// `store` and `duplicate-store`; store_model.als checks that the rule
-// has one answer. `nm` is the name of each store, `out` the stores
-// omitted.
+// `store` and `duplicate-store`. `duplicates` omits the later of two
+// stores with one name; store_model.als checks that this has one
+// answer. `nm` is the name of each store, `out` the stores omitted.
 pred duplicates[out: set St, nm: St -> lone SName] {
   all s: St | s in out iff
     (no s.nm or some t: so/prevs[s] - out | some s.nm and t.nm = s.nm)
@@ -62,15 +62,14 @@ fun lastPrinted: set M { { m: M | m.store not in Last.out and enabledAs[m.state]
 fun givenName: St -> lone SName { name }
 fun givenPrinted: set M { { m: M | m.store not in Given.out and enabledAs[m.state] } }
 
-// The promise, for `state` and `name` given twice with any values.
+// Store problems: the promise, for `state` and `name` given twice
 assert promise {
   givenPrinted in lastPrinted
 }
 check promise for 3 but exactly 3 St
 
-// A store gives `state` twice with different values, and the memo is
-// printed: the case of an earlier `state` with a value other than the
-// last one is reachable.
+// Not vacuous: a printed memo whose earlier `state` differs from the
+// last one.
 run stateTwiceDiffers {
   some m: givenPrinted | some m.stateEarlier and m.stateEarlier != m.state
 } for 3 but exactly 3 St

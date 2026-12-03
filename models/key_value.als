@@ -43,8 +43,8 @@ pred parses[line, key, value: seq Ch] {
   }
 }
 
-// Every key and value has a line, and the line reads back as them: not a
-// marker line, not a comment, not blank.
+// txtar.md, Key-value: the line an encoder writes reads back as its
+// key and value
 assert keyValueRoundTrips {
   all kv: KV | not marker[kv.line] and not comment[kv.line] and not blank[kv.line]
     and parses[kv.line, kv.key, kv.value]
@@ -66,7 +66,7 @@ fact {
 fun valueEnd[t: Term]: lone Int {
   min[{ k: t.tline.inds | t.tline[k] in Sp + W and sub[k, 1] not in t.tesc }]
 }
-// The value comes back whole: the split is where the writer put it.
+// txtar.md, `store/docs` 2: the value ends where the writer ended it
 assert termSplitIsExact {
   all t: Term | some t.tdef implies valueEnd[t] = #t.tv
 }
