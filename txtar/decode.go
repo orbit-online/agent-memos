@@ -151,12 +151,21 @@ func (d *decoder) entries(f File) map[string]*Entry {
 		}
 		out[n] = e
 	}
-	// Memo order: the position of the instructions entry in use.
+	// Memo order: the position of the instructions entry in use. Memos
+	// without one follow, by their first entry in use.
+	var rest []string
 	for i := range f.Entries {
 		e := &f.Entries[i]
-		if slug, ok := strings.CutSuffix(e.Name, "/instructions"); ok && out[e.Name] == e {
+		slug, sec, _ := strings.Cut(e.Name, "/")
+		if out[e.Name] != e || !memoSections[sec] {
+			continue
+		}
+		if sec == "instructions" {
 			d.order = append(d.order, slug)
+		} else if out[slug+"/instructions"] == nil && !slices.Contains(rest, slug) {
+			rest = append(rest, slug)
 		}
 	}
+	d.order = append(d.order, rest...)
 	return out
 }

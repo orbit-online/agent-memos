@@ -265,16 +265,15 @@ func memoSlugs(f txtar.File) []string {
 	var out, rest []string
 	for i, e := range f.Entries {
 		slug, sec, ok := strings.Cut(e.Name, "/")
-		if !ok || !slices.Contains(memoSections, sec) || CheckSlug(slug) != nil || slices.Contains(out, slug) || slices.Contains(rest, slug) {
+		if !ok || last[e.Name] != i || !slices.Contains(memoSections, sec) || CheckSlug(slug) != nil || slices.Contains(rest, slug) {
 			continue
 		}
-		if sec == "instructions" && last[e.Name] == i {
+		if sec == "instructions" {
 			out = append(out, slug)
 		} else if _, has := last[slug+"/instructions"]; !has {
 			rest = append(rest, slug)
 		}
 	}
-	slices.Sort(rest)
 	return append(out, rest...)
 }
 

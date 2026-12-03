@@ -1,7 +1,6 @@
 package txtar
 
 import (
-	"maps"
 	"slices"
 	"strings"
 
@@ -288,18 +287,7 @@ func parseRef(s string) (store.Ref, bool) {
 }
 
 func (d *decoder) memos(entries map[string]*Entry) {
-	slugs := append([]string(nil), d.order...)
-	seen := map[string]bool{}
-	for _, s := range slugs {
-		seen[s] = true
-	}
-	for _, name := range slices.Sorted(maps.Keys(entries)) {
-		if slug, _, ok := strings.Cut(name, "/"); ok && slug != "store" && !seen[slug] {
-			seen[slug] = true
-			slugs = append(slugs, slug)
-		}
-	}
-	for _, slug := range slugs {
+	for _, slug := range d.order {
 		m := &store.Memo{Slug: slug}
 		for _, sec := range []string{"pragmas", "annotations", "instructions"} {
 			if e, has := entries[slug+"/"+sec]; has && (m.Loc.Line == 0 || e.Line < m.Loc.Line) {

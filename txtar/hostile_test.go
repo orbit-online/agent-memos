@@ -129,6 +129,21 @@ func TestLintSkipsEarlierDuplicates(t *testing.T) {
 	})
 }
 
+// Memos without an instructions entry follow the others, by their first
+// entry in use.
+func TestMemosWithoutInstructionsKeepFileOrder(t *testing.T) {
+	src := "-- store/properties --\nversion=1.0\nname=x.memo\n" +
+		"-- a/pragmas --\n-- z/annotations --\n-- m/instructions --\nM.\n-- a/pragmas --\n-- z/pragmas --\n"
+	s, _ := Decode([]byte(src), "x")
+	var got []string
+	for _, m := range s.Memos {
+		got = append(got, m.Slug)
+	}
+	if want := []string{"m", "z", "a"}; !slices.Equal(got, want) {
+		t.Errorf("memos %q, want %q", got, want)
+	}
+}
+
 // at returns bytes [Col, EndCol) of the line a location names.
 func at(lines []Line, l store.Loc) (string, bool) {
 	if l.Line < 1 || l.Line > len(lines) || l.Col < 1 || l.EndCol < l.Col || l.EndCol > len(lines[l.Line-1].Text)+1 {

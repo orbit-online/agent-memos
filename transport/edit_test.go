@@ -65,6 +65,20 @@ func call(t *testing.T, cs *mcp.ClientSession, tool string, args map[string]any)
 	return res.Content[0].(*mcp.TextContent).Text, res.IsError
 }
 
+// Memos without an instructions entry follow the others, by their first
+// entry in use, as in the store.
+func TestShowListsMemosWithoutInstructionsInFileOrder(t *testing.T) {
+	path := writeStore(t, "-- store/properties --\nversion=1.0\nname=a.memo\n"+
+		"-- a/pragmas --\n-- z/annotations --\n-- m/instructions --\nM.\n-- a/pragmas --\n-- z/pragmas --\n")
+	sh, err := New(Setup{Stores: []string{path}}).Show(path, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(sh.Memos, " "); got != "m z a" {
+		t.Errorf("memos %s, want m z a", got)
+	}
+}
+
 func TestMCPEdit(t *testing.T) {
 	path := writeStore(t, editStore)
 	cs := mcpSession(t, New(Setup{Stores: []string{path, Embed + "base"}}))
