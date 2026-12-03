@@ -21,7 +21,7 @@ const (
 	KChars   parse.Kind = "chars"
 	KEscape  parse.Kind = "escape" // `\` and the byte it escapes
 	KGlob    parse.Kind = "glob"
-	KPunct   parse.Kind = "punct" // braces and commas, `memo:, : and backticks
+	KPunct   parse.Kind = "punct" // braces, commas, `memo:, : and backticks, and bytes a value has unescaped where it may not
 	KKeyword parse.Kind = "keyword"
 )
 

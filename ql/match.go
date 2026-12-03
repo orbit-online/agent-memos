@@ -178,7 +178,7 @@ func (e Env) Compile(f Filter) Matcher {
 	for _, c := range f.Constraints {
 		t := e.TypeOf(c.Name)
 		if strings.HasPrefix(c.Name, "@") || e.omitted(c.Name) {
-			m.never = true // no extensions; an omitted name constrains nothing
+			m.never = true // no extensions (Extensions 1); unknown-type omits every filter on an omitted name
 		}
 		k := cons{op: c.Op, t: t}
 		for _, it := range c.Value.Items {

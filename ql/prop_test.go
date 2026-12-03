@@ -340,9 +340,7 @@ func TestOrderedWitness(t *testing.T) {
 	})
 }
 
-// models/query_language.als gating, Query requirements 5: a filter
-// that constrains an attribute name covers only notifications that have
-// it.
+// models/query_language.als gating, Query requirements 5.
 func TestGating(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		f := genFilter.Draw(r, "f")
@@ -358,8 +356,6 @@ func TestGating(t *testing.T) {
 	})
 }
 
-// malformedValue returns a malformed written attribute that starts with
-// name and `=` (Merging stores 4).
 func malformedValue(r *rapid.T, name string) string {
 	bad := []string{"", "=x", "*", "x\\", "`"}
 	switch types(name) {
@@ -373,9 +369,7 @@ func malformedValue(r *rapid.T, name string) string {
 }
 
 // models/query_language.als malformedGivesSubset, Notifications 3 with
-// Merging stores 4: a call whose explicit attribute is malformed, but
-// starts with its name and `=`, gets a subset of the memos the call with
-// a correct attribute in its place gets.
+// Merging stores 4.
 func TestMalformedGivesSubset(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		f := genFilter.Draw(r, "f")
@@ -415,8 +409,7 @@ func hundredths(v string) int {
 	return w*100 + f
 }
 
-// models/value_order.als numberOrderIsTotalPreorder: number values are
-// equal and ordered as the decimals they denote.
+// models/value_order.als numberOrderIsTotalPreorder.
 func TestNumberOrder(t *testing.T) {
 	sign := func(x int) int { return min(max(x, -1), 1) }
 	rapid.Check(t, func(r *rapid.T) {
@@ -467,10 +460,7 @@ func versionParts(v string) (rel, pre [][]string, hasPre bool) {
 	return rel, pre, hasPre
 }
 
-// models/value_order.als versionEqualityIsPartwise: two version values
-// are equal, neither sorting before the other, exactly when their
-// releases are equal component by component, a missing or empty
-// component counting as 0, and both have no pre-release or equal ones.
+// models/value_order.als versionEqualityIsPartwise.
 func TestVersionEqualityIsPartwise(t *testing.T) {
 	zero := []string{"d"}
 	rapid.Check(t, func(r *rapid.T) {

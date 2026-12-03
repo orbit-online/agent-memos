@@ -37,7 +37,7 @@ type Constraint struct {
 	Op    Op
 	Value Value
 	Span  parse.Span
-	// Text is the constraint as written in its filter, "" when it wasn't
+	// Text is the constraint as written in the filter, "" when it wasn't
 	// read from one.
 	Text string
 }

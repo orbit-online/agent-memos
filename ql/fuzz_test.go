@@ -62,7 +62,6 @@ func FuzzRead(f *testing.F) {
 	})
 }
 
-// Every lookup found starts with `memo: and ends with a backtick.
 func FuzzFindLookups(f *testing.F) {
 	seedQL(f, func(c qlCase) *string { return c.Text })
 	f.Fuzz(func(t *testing.T, text []byte) {

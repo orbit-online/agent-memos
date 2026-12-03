@@ -208,9 +208,7 @@ var genAttr = rapid.Custom(func(r *rapid.T) Attr {
 	return Attr{name, v}
 }).Filter(func(a Attr) bool { return Fits(types(a.Name), a.Value) })
 
-// genNear draws a notification near f: for some of its constraints an
-// attribute made from one of the constraint's values, special bytes
-// filled in at random, plus random attributes. Without it random
+// genNear draws a notification from the values of f, since random
 // notifications rarely meet a filter.
 func genNear(r *rapid.T, f Filter) Notification {
 	var as []Attr
