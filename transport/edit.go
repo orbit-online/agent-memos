@@ -392,6 +392,15 @@ func newProblems(before, after []store.Problem) []store.Problem {
 }
 
 func replaceFile(path string, perm fs.FileMode, was string, data []byte) (err error) {
+	// The rename needs only a writable directory, so it would replace a
+	// file the user made read-only.
+	f, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if errors.Is(err, fs.ErrPermission) {
+		return fmt.Errorf("Can't write %s: the file is read-only", path)
+	} else if err != nil {
+		return fmt.Errorf("Can't write %s: %s", path, cause(err))
+	}
+	f.Close()
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
 		return fmt.Errorf("Can't write next to %s: %s", path, cause(err))

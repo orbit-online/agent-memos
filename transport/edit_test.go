@@ -168,6 +168,37 @@ func TestMCPEditRefused(t *testing.T) {
 	}
 }
 
+// A store file that is read-only is refused even in a writable directory,
+// also through a symlink to it.
+func TestEditReadOnly(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes a read-only file")
+	}
+	path := writeStore(t, editStore)
+	if err := os.Chmod(path, 0o444); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(path, 0o644) })
+	stores := []string{path}
+	if runtime.GOOS != "windows" {
+		link := filepath.Join(t.TempDir(), "link.memo")
+		if err := os.Symlink(path, link); err != nil {
+			t.Fatal(err)
+		}
+		stores = append(stores, link)
+	}
+	for _, s := range stores {
+		cs := mcpSession(t, New(Setup{Stores: []string{s}}))
+		out, isErr := call(t, cs, "write_memo", map[string]any{"store": s, "memo": "n", "instructions": "N."})
+		if !isErr || !strings.Contains(out, "Can't write "+path+": the file is read-only") {
+			t.Errorf("%s: %q (error %v), want a refusal", s, out, isErr)
+		}
+		if fi, err := os.Stat(path); readFile(t, path) != editStore || err != nil || fi.Mode().Perm() != 0o444 {
+			t.Fatalf("%s: the file changed: %v %v\n%s", s, fi.Mode(), err, readFile(t, path))
+		}
+	}
+}
+
 // A file that changes between reading it and replacing it is left as
 // it changed, and so is one whose replacing fails; no temporary file
 // stays behind.
