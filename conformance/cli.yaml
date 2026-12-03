@@ -436,6 +436,21 @@
     warning: bom: a.memo:1: the file starts with a byte order mark
   exit: 1
 
+- name: lint-ignore-file ignores bom in a store that doesn't load, with no unused-ignore
+  files:
+    a.memo: "\uFEFF-- store/properties --\nversion=1.0\nname=a.memo\n# lint-ignore-file bom, undocumented\n"
+  args: [lint, --store=a.memo]
+  stdout: ""
+  exit: 0
+
+- name: bom names a store that doesn't load by the name it has
+  files:
+    a.memo: "\uFEFF# Notes.\n-- store/properties --\nversion=9.0\nname=d\n"
+  args: [lint, --store=a.memo]
+  stdout: |
+    warning: bom: d:1: the file starts with a byte order mark
+  exit: 1
+
 - name: the default config names the stores
   files:
     home/.config/agent-memos/config.yaml: |
