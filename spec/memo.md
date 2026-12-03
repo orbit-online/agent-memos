@@ -225,15 +225,15 @@ resolved. Special bytes count as literal bytes when a filter value is checked
 against this form. On Windows, reading a `path` value ([Filters](#filters)) also
 replaces every `\` with `/`: `C:\Users\u` reads as `C:/Users/u`.
 
-A leading `~` denotes the home directory of the environment the implementation
+A leading element `~` denotes the home directory of the environment the implementation
 runs in. The home directory, as found, is read as a `path` value with every byte
 literal, and every trailing `/` is removed. Before matching, the implementation
-replaces the leading `~` of every `path` value in a filter or notification, as
+replaces the leading element `~` of every `path` value in a filter or notification, as
 read ([Filters](#filters)), with the home directory: `~/src` becomes
 `/home/u/src` or, on Windows, `C:/Users/u/src`, and `~` becomes `/home/u` or
 `C:/Users/u`. When the implementation finds no home directory, or one that
-doesn't fit `path`, a call with a `path` value starting with `~` has the problem
-`home`. In such a call, a filter with a `path` value starting with `~` covers
+doesn't fit `path`, a call with a `path` value starting with the element `~` has the problem
+`home`. In such a call, a filter with a `path` value starting with the element `~` covers
 and overlaps no notification, and a single-valued notification with such an
 attribute satisfies no constraint on its attribute name.
 

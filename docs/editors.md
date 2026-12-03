@@ -62,8 +62,8 @@ name on `PATH` or as a path. It defaults to `memo`.
 
 `agent-memos.config` sets the config file that the language server loads in
 VS Code. An empty value, the default, selects the default config of `memo`. A
-leading `~` is the home directory. A relative path is relative to the first
-workspace folder.
+leading element `~` (`~` or `~/...`) is the home directory. A relative path is
+relative to the first workspace folder.
 
 ```json
 "agent-memos.config": "~/.config/agent-memos/config.yaml"
