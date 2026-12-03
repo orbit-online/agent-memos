@@ -17,15 +17,10 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Generated stores that go wrong in every way the spec names a problem
-// for: broken and duplicate store properties, entries and pragmas,
-// imports of stores that aren't loaded, unknown-type, untyped, retyped and
-// redocumented names, failing and chatty injectors, malformed injected
-// values, `~` without a home directory, and cycles. The injectors are
-// scripts of the store, so they run anywhere sh does.
+// The generated stores below go wrong in every way the spec names a
+// problem for. The injectors are scripts of the store, so they run
+// anywhere sh does.
 
-// probScripts are injector scripts, each with what it does wrong, if
-// anything.
 var probScripts = []string{
 	"echo n=1",
 	"echo n=xyz",                          // injected: n is a number
@@ -67,8 +62,6 @@ var probImports = rapid.SampledFrom([]string{"s1", "s2", "nope", "x=s1", "x=s2",
 
 var probProps = rapid.SampledFrom([]string{"description=d", "description=d2", "bogus=1", "@ext=1", "name=dup", "version=2.0"})
 
-// genProbStore writes store i of a call: named s1, s2 or a name another
-// store has.
 func genProbStore(r *rapid.T, i int) []byte {
 	var b strings.Builder
 	w := func(lines ...string) {
@@ -117,8 +110,6 @@ func genProbStore(r *rapid.T, i int) []byte {
 	return []byte(b.String())
 }
 
-// probService is a call over one to three generated stores, written to a
-// directory of their own, with or without a home directory.
 func probService(r *rapid.T) Service {
 	dir, err := os.MkdirTemp("", "memo-prob")
 	if err != nil {
@@ -163,8 +154,6 @@ func lines(b []byte) []string {
 	return strings.Split(s, "\n")
 }
 
-// knownName reports whether a reported problem name is one the spec
-// defines, or one an injector's problem line names (Injectors 5).
 func knownName(name string) bool {
 	return slices.Contains(specProblems, name) || slices.Contains(injectorProblems, name)
 }

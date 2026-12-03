@@ -20,33 +20,19 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// Edits change the store files of a call, never an embedded store and
-// never a new file. An edit may change anything in a store but its
-// injectors and programs (store/values/dynamic, store/bin/NAME), since
-// memo runs those: an agent that may edit memos can't make memo run
-// code. Every edit goes through the txtar setters, which write text so
-// that it forges no structure and keep every other byte of the file; it
-// is refused when the store would have problems it didn't have, or the
-// file changed since it was read, and written to a temporary file that
-// replaces the store file.
-
-// StoreSections are the store sections an edit may change, by the names
-// the edits give them.
 var StoreSections = []struct{ Field, Entry string }{
 	{"properties", "store/properties"}, {"imports", "store/imports"}, {"types", "store/types"},
 	{"docs", "store/docs"}, {"static", "store/values/static"},
 }
 
-// Locked reports whether no edit changes the entry named name.
+// Memo runs injectors and programs, so an agent that may edit memos must
+// not be able to change them.
 func Locked(name string) bool {
 	return name == "store/values/dynamic" || strings.HasPrefix(name, "store/bin/")
 }
 
 var memoSections = []string{"pragmas", "annotations", "instructions"}
 
-// Shown is a store's sections an edit may change, or one of its memos,
-// as written. Items are the lines that read; comments, blank lines and
-// broken lines are left out, and edits keep them.
 type Shown struct {
 	Store    string   `json:"store" jsonschema:"the store as loaded: its path, or embed:NAME"`
 	Name     string   `json:"name,omitempty" jsonschema:"the store's name"`
@@ -74,15 +60,11 @@ type Item struct {
 	Value string `json:"value"`
 }
 
-// DocItem is a line of store/docs.
 type DocItem struct {
 	Subject string `json:"subject" jsonschema:"an attribute name, or an attribute with its value in filter notation: topic, or topic=release\\ notes"`
 	Text    string `json:"text,omitempty" jsonschema:"the documentation"`
 }
 
-// MemoEdit is a memo as WriteMemo writes it. BeforeMemo or AfterMemo,
-// when one isn't "", places it in memo order right before or after
-// another memo of the store, moving its entries there.
 type MemoEdit struct {
 	Slug                  string
 	Pragmas               []Item
@@ -91,8 +73,7 @@ type MemoEdit struct {
 	BeforeMemo, AfterMemo string
 }
 
-// StoreEdit is the store sections set_store sets; a nil section is left
-// as it is, an empty one removed.
+// A nil section is left as it is, an empty one removed.
 type StoreEdit struct {
 	Properties, Imports, Types, Static *[]Item
 	Docs                               *[]DocItem
@@ -112,18 +93,13 @@ func (e StoreEdit) pairs(field string) *[]Item {
 	return nil
 }
 
-// ErrChanged is the error of an edit of a file that changed since it
-// was read.
 var ErrChanged = errors.New("The store file changed since it was read; show it again and redo the edit")
 
-// Hash is the hash Shown carries for a file.
 func Hash(src []byte) string {
 	h := sha256.Sum256(src)
 	return hex.EncodeToString(h[:])
 }
 
-// source reads the store at path; an `embed:` name is read from the
-// binary.
 func source(path string) ([]byte, error) {
 	if name, ok := strings.CutPrefix(path, Embed); ok {
 		return agentmemos.Store(name)
@@ -131,8 +107,6 @@ func source(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// resolve returns the store of the call that arg names: by its path as
-// loaded, or by its name.
 func (s Service) resolve(arg string) (string, error) {
 	s = s.Current()
 	if slices.Contains(s.Stores, arg) {
@@ -157,8 +131,7 @@ func (s Service) resolve(arg string) (string, error) {
 	return "", fmt.Errorf("Several stores are named %q; name one by its path: %s", arg, strings.Join(paths, ", "))
 }
 
-// lastEntry is the index in root.Kids of the entry named name that is
-// in use, the last of that name, -1 when there is none.
+// The last entry of a name is the one in use.
 func lastEntry(root *parse.Node, name string) int {
 	for i := len(root.Kids) - 1; i >= 0; i-- {
 		if e := root.Kids[i]; e.Kind == txtar.KEntry && e.Kids[0].Kid(txtar.KName).Text == name {
@@ -191,10 +164,6 @@ func pairs(its []Item) []txtar.Pair {
 	return out
 }
 
-// CheckSlug returns an error when slug can't name a memo of a txtar
-// store, or would name a store section: a slug is an element of an
-// entry name (txtar.md, Entry names), not `store`, not reserved for
-// extensions, and without white space at either end.
 func CheckSlug(slug string) error {
 	switch {
 	case slug == "store":
@@ -207,8 +176,6 @@ func CheckSlug(slug string) error {
 	return nil
 }
 
-// Show returns the sections of the store arg that an edit may change,
-// or the memo slug of it when slug isn't "".
 func (s Service) Show(arg, slug string) (Shown, error) {
 	path, err := s.resolve(arg)
 	if err != nil {
@@ -292,8 +259,7 @@ func (sh *Shown) fields(field string) *[]Item {
 	return &sh.Static
 }
 
-// memoSlugs are the slugs of a file's memos in memo order: by the
-// instructions entries in use, then the memos without one by slug.
+// In memo order (txtar.md, Memo order).
 func memoSlugs(f txtar.File) []string {
 	last := map[string]int{}
 	for i, e := range f.Entries {
@@ -326,10 +292,6 @@ var (
 	beforeRename = func(string) {}
 )
 
-// edit applies f to the tree of the store file arg names and writes the
-// result, refusing it when the file's hash isn't hash (unless hash is
-// ""), or when the stores would have problems they didn't have. It
-// returns the hash of the file written.
 func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, error)) (string, error) {
 	editMu.Lock()
 	defer editMu.Unlock()
@@ -384,9 +346,8 @@ func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, e
 	return Hash(out), nil
 }
 
-// LockedEntries returns the entries no edit changes, each as its name
-// and bytes, in order. A line feed that ends the file is added, as an
-// insertion at the end adds it.
+// An insertion at the end adds a line feed to the last entry, so one is
+// added here too.
 func LockedEntries(src []byte) []string {
 	root := txtar.Parse(src)
 	var out []string
@@ -402,9 +363,8 @@ func LockedEntries(src []byte) []string {
 	return out
 }
 
-// keepsLocked returns an error when out changes an entry no edit
-// changes. The setters never do; this guards the code that picks the
-// entries they edit.
+// The setters never change a locked entry; this guards the code that
+// picks the entries they edit.
 func keepsLocked(src, out []byte) error {
 	if !slices.Equal(LockedEntries(src), LockedEntries(out)) {
 		return errors.New("The edit would change store/values/dynamic or store/bin/, which no edit changes")
@@ -418,8 +378,6 @@ func problemKey(p store.Problem) string {
 	return strings.Join([]string{p.Name, p.Source, p.Where, p.Entry, p.Msg}, "\x00")
 }
 
-// newProblems returns the problems of after that before doesn't have,
-// counting each problem as often as it appears.
 func newProblems(before, after []store.Problem) []store.Problem {
 	had := map[string]int{}
 	for _, p := range before {
@@ -436,9 +394,6 @@ func newProblems(before, after []store.Problem) []store.Problem {
 	return out
 }
 
-// replaceFile writes data to a temporary file next to path with the mode
-// perm and renames it over path, unless the hash of path is no longer
-// `was`. A failure leaves path as it was.
 func replaceFile(path string, perm fs.FileMode, was string, data []byte) (err error) {
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
@@ -509,8 +464,6 @@ func setSection(root *parse.Node, name string, ps []txtar.Pair, ds []txtar.Doc, 
 	return txtar.SetPairs(root, i, ps)
 }
 
-// afterStore is where a new store section goes: after the last store
-// entry, else before the first entry.
 func afterStore(root *parse.Node) int {
 	at := -1
 	for i, e := range root.Kids {
@@ -529,8 +482,6 @@ func afterStore(root *parse.Node) int {
 	return at + 1
 }
 
-// memoEntries are the indexes in root.Kids of the entries of the memo
-// slug.
 func memoEntries(root *parse.Node, slug string) []int {
 	var out []int
 	for i, e := range root.Kids {
@@ -541,7 +492,6 @@ func memoEntries(root *parse.Node, slug string) []int {
 	return out
 }
 
-// SetStore sets the store sections e names in the store file arg names.
 func (s Service) SetStore(arg, hash string, e StoreEdit) (string, error) {
 	return s.edit(arg, hash, func(root *parse.Node) (*parse.Node, error) {
 		var err error
@@ -568,10 +518,6 @@ func (s Service) SetStore(arg, hash string, e StoreEdit) (string, error) {
 	})
 }
 
-// WriteMemo creates or replaces the memo m.Slug in the store file arg
-// names. A new memo's entries go at the end of the file, so it is last
-// in memo order; an existing memo's entries stay where they are. Either
-// moves to m.BeforeMemo or m.AfterMemo when one is given.
 func (s Service) WriteMemo(arg, hash string, m MemoEdit) (string, error) {
 	if err := CheckSlug(m.Slug); err != nil {
 		return "", err
@@ -596,10 +542,8 @@ func (s Service) WriteMemo(arg, hash string, m MemoEdit) (string, error) {
 	})
 }
 
-// placeMemo moves the entries of the memo slug, in their order, right
-// before or right after the instructions entry of the memo target, which
-// is its place in memo order (txtar.md, Memo order); a memo without one
-// has no place to be next to.
+// The instructions entry of a memo fixes its place in memo order
+// (txtar.md, Memo order).
 func placeMemo(root *parse.Node, slug, target string, after bool) (*parse.Node, error) {
 	at := lastEntry(root, target+"/instructions")
 	if at < 0 {
@@ -624,8 +568,6 @@ func placeMemo(root *parse.Node, slug, target string, after bool) (*parse.Node, 
 	return txtar.MoveEntries(root, moving, before)
 }
 
-// writeMemo sets the instructions, pragmas and annotations of m. A memo
-// without an instructions entry gets one after its last entry.
 func writeMemo(root *parse.Node, m MemoEdit) (*parse.Node, error) {
 	var err error
 	name := m.Slug + "/instructions"
@@ -652,8 +594,6 @@ func writeMemo(root *parse.Node, m MemoEdit) (*parse.Node, error) {
 	return root, nil
 }
 
-// DeleteMemo removes every entry of the memo slug from the store file
-// arg names.
 func (s Service) DeleteMemo(arg, hash, slug string) (string, error) {
 	if err := CheckSlug(slug); err != nil {
 		return "", err

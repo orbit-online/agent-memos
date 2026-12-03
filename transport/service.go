@@ -1,8 +1,5 @@
-// Package transport is what every transport of memo shares: a Service
-// that loads the stores of a call, adds the injected attributes and
-// answers. A transport (the CLI in cmd/memo, MCP, the language server in
-// lsp) only turns its requests into calls of a Service and passes the
-// answers on.
+// Package transport holds the Service that the CLI, the MCP server and
+// the language server answer through.
 package transport
 
 import (
@@ -22,33 +19,26 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// PRead is the problem of a store file that can't be read, or an
-// embedded store memo doesn't ship.
 const PRead = "read"
 
-// Embed starts a store that names an embedded store instead of a file,
-// in a config's stores and in --store: `embed:base`.
 const Embed = "embed:"
 
-// Service answers calls over stores.
 type Service struct {
 	Setup
 	// Resolve, when set, gives the Setup anew for every call, so a server
 	// picks up a changed config or a new file a glob matches.
 	Resolve func() Setup
 	// Config is the config file of the call, given or default; "" when
-	// there is no config directory. CreateStore writes next to it.
+	// there is no config directory.
 	Config string
 	Env    ql.Env
-	// Caller is what the call adds to the environment of injectors.
 	Caller store.Caller
 	// Transmits reports which bytes the transport can transmit; nil means
 	// every byte.
 	Transmits func(byte) bool
 }
 
-// New returns a Service for command-line calls over a setup with the
-// environment's home directory.
+// New returns a Service for command-line calls.
 func New(setup Setup) Service {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -63,8 +53,6 @@ type loaded struct {
 	sources map[*store.Store][]byte
 }
 
-// Analysis is the loaded stores with their sources, problems and likely
-// mistakes.
 type Analysis struct {
 	Set      *store.Set
 	Sources  map[*store.Store][]byte
@@ -72,9 +60,8 @@ type Analysis struct {
 	Warnings []store.Problem
 }
 
-// Analyze loads the stores with the files in overlay read from it instead
-// of disk, the way an editor sees them. Overlay files that aren't stores
-// of the call are loaded after them, in path order.
+// Analyze reads the files in overlay from it instead of disk, the way an
+// editor sees them.
 func (s Service) Analyze(overlay map[string][]byte) Analysis {
 	l := s.loadWith(overlay)
 	return Analysis{Set: l.set, Sources: l.sources, Problems: l.set.Problems, Warnings: s.warnings(l)}
@@ -82,7 +69,6 @@ func (s Service) Analyze(overlay map[string][]byte) Analysis {
 
 func (s Service) load() loaded { return s.loadWith(nil) }
 
-// Current returns the service with the Setup as Resolve gives it now.
 func (s Service) Current() Service {
 	if s.Resolve != nil {
 		s.Setup = s.Resolve()
@@ -133,8 +119,6 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 	return loaded{store.Load(stores, problems), sources}
 }
 
-// Inject returns the attributes a call over set injects: the stores',
-// from their static values and, when run is set, their injectors.
 func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
 	if run {
 		return set.Inject(s.Caller)
@@ -148,9 +132,6 @@ func (s Service) call(written []byte) output.Call {
 	return output.Call{Set: set, Env: env, Read: env.Read(written, s.Inject(set, true), s.Transmits), Transmits: s.Transmits}
 }
 
-// editProblems returns the problems an edit is checked for, with the
-// files in overlay read from it: the stores' and those of a call
-// (output.CallProblems) from static values, without running injectors.
 func (s Service) editProblems(overlay map[string][]byte) []store.Problem {
 	set := s.loadWith(overlay).set
 	env := set.Env(s.Env)
@@ -158,8 +139,6 @@ func (s Service) editProblems(overlay map[string][]byte) []store.Problem {
 	return append(slices.Clone(set.Problems), output.CallProblems(c)...)
 }
 
-// Injected returns the attributes a get call injects here, as the
-// notification has them, and the problems `memo check` reports.
 func (s Service) Injected() ([]ql.Attr, []store.Problem) {
 	c := s.call(nil)
 	return c.Read.Notification.Attrs(), append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
@@ -172,8 +151,6 @@ type DisabledMemo struct {
 	Notes       []string
 }
 
-// Disabled returns the memos the config disables, in store order, and the
-// stores' problems.
 func (s Service) Disabled() ([]DisabledMemo, []store.Problem) {
 	s = s.Current()
 	set := s.load().set
@@ -205,9 +182,6 @@ func (s Service) Disabled() ([]DisabledMemo, []store.Problem) {
 	return out, set.Problems
 }
 
-// disabledRefs calls f for each before (after false) and after pragma that
-// is in a memo the config disables or refers to one, with the store it
-// refers into.
 func (s Service) disabledRefs(set *store.Set, f func(st *store.Store, m *store.Memo, r store.Ref, after bool, to *store.Store)) {
 	if len(s.Disable) == 0 {
 		return
@@ -224,16 +198,13 @@ func (s Service) disabledRefs(set *store.Set, f func(st *store.Store, m *store.M
 	}
 }
 
-// Get answers `memo:get:N` for the written notification N.
 func (s Service) Get(written []byte) []byte { return output.Get(s.call(written)) }
 
-// List answers `memo:list` (name "") and `memo:list:N`. Callers check
-// N with CheckName first.
+// Callers check name with CheckName first.
 func (s Service) List(name string) []byte { return output.List(s.call(nil), name) }
 
-// CheckName returns an error when name, the N of `memo:list:N`, isn't an
-// attribute name (memo.md, Filters: `name`), so that `memo:list:N` isn't
-// a lookup. The empty name is `memo:list`.
+// With any byte that can't be in an attribute name, `memo:list:N` would be
+// no lookup (memo.md, Filters: `name`).
 func CheckName(name string) error {
 	for i := 0; i < len(name); i++ {
 		if !ql.IsNameChar(name[i]) {
@@ -243,25 +214,19 @@ func CheckName(name string) error {
 	return nil
 }
 
-// Check returns the problems of the stores and their injectors, and those
-// every answer of a call reports (output.CallProblems), one per line, and
-// whether there are none.
 func (s Service) Check(format Format) (report []byte, ok bool) {
 	c := s.call(nil)
 	ps := append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
 	return format.lines("error", ps), len(ps) == 0
 }
 
-// Lint returns the likely mistakes in the stores, one per line, and
-// whether there are none.
 func (s Service) Lint(format Format) (report []byte, ok bool) {
 	ws := s.Warnings()
 	return format.lines("warning", ws), len(ws) == 0
 }
 
-// Findings returns the problems Check reports (lint false) or the likely
-// mistakes Lint reports (lint true): all of them, or those of the store
-// arg names when it isn't "" (see resolve).
+// An arg other than "" limits the findings to the store resolve finds for
+// it.
 func (s Service) Findings(lint bool, arg string) ([]store.Problem, error) {
 	s = s.Current()
 	var ps []store.Problem
@@ -281,8 +246,6 @@ func (s Service) Findings(lint bool, arg string) ([]store.Problem, error) {
 	return ps, nil
 }
 
-// TextLines formats findings as Check (lint false) and Lint (lint true)
-// print them, a line each without its line feed.
 func TextLines(lint bool, ps []store.Problem) []string {
 	level := "error"
 	if lint {
@@ -297,7 +260,6 @@ func TextLines(lint bool, ps []store.Problem) []string {
 	return lines
 }
 
-// Warnings returns the likely mistakes in the stores.
 func (s Service) Warnings() []store.Problem { return s.warnings(s.load()) }
 
 func (s Service) warnings(l loaded) []store.Problem {
@@ -329,19 +291,13 @@ func (s Service) warnings(l loaded) []store.Problem {
 	return ws
 }
 
-// Format is how Check and Lint write their reports.
 type Format string
 
 const (
-	// Text is a line per problem: LEVEL: NAME: DETAIL.
-	Text Format = "text"
-	// GitHub is a GitHub Actions workflow command per problem, which
-	// annotates the file at the problem's location.
+	Text   Format = "text"
 	GitHub Format = "github"
 )
 
-// Lines formats problems one per line, as check (level error) and lint
-// (level warning) print them.
 func (f Format) Lines(level string, ps []store.Problem) []byte { return f.lines(level, ps) }
 
 func (f Format) lines(level string, ps []store.Problem) []byte {

@@ -13,10 +13,7 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// genEditHostile is text made to forge structure: marker lines of the
-// locked entries and of memos, escaped ones and `\` runs before them,
-// here-document words, comments, key-value lines, lookups, with LF,
-// CRLF and lone CR line ends.
+// genEditHostile is text made to forge structure.
 var genEditHostile = rapid.Custom(func(r *rapid.T) string {
 	ls := rapid.SliceOfN(rapid.SampledFrom([]string{
 		"-- store/values/dynamic --", "-- store/bin/x --", "-- store/bin/y --", "-- m1/instructions --", "-- store/properties --",
@@ -26,12 +23,8 @@ var genEditHostile = rapid.Custom(func(r *rapid.T) string {
 	return strings.Join(ls, rapid.SampledFrom([]string{"\n", "\r\n"}).Draw(r, "nl")) + rapid.SampledFrom([]string{"", "", "\r", "\n"}).Draw(r, "end")
 })
 
-// genOneLineHostile is genEditHostile on one line.
 var genOneLineHostile = rapid.Map(genEditHostile, func(s string) string { return strings.ReplaceAll(s, "\n", " ") })
 
-// genEditStore is a store with injectors and programs, memos, comments
-// and blank lines, its entries in any order, with LF or CRLF line ends
-// and maybe without the line feed at its end.
 var genEditStore = rapid.Custom(func(r *rapid.T) string {
 	nl := rapid.SampledFrom([]string{"\n", "\r\n"}).Draw(r, "nl")
 	entries := []string{
@@ -58,8 +51,8 @@ var genSlug = rapid.SampledFrom([]string{"m1", "m2", "new", "a b", "ü", "m1 "})
 // genPlace is a memo to place another next to, or text that names none.
 var genPlace = rapid.SampledFrom([]string{"m1", "m2", "new", "ü", "a b", "nope", "store", ""})
 
-// memoOrder is the store's memo order as show lists it, which is the
-// order the decoded store has its memos in.
+// memoOrder also checks that show lists the memos in the order the
+// decoded store has them.
 func memoOrder(r *rapid.T, svc Service, path string) []string {
 	sh, err := svc.Show(path, "")
 	if err != nil {
@@ -86,9 +79,8 @@ var genAnnotation = rapid.OneOf(rapid.SampledFrom([]Item{{"bogus", "x"}}),
 	rapid.Custom(func(r *rapid.T) Item { return Item{"provenance", genEditHostile.Draw(r, "provenance")} }),
 	rapid.Custom(func(r *rapid.T) Item { return Item{"@y", genEditHostile.Draw(r, "ext")} }))
 
-// editEntries are a file's entries by name and bytes, a line feed added
-// to the last one as an insertion at the end adds it, without those
-// keep reports true for.
+// An insertion at the end adds a line feed to the last entry, so one is
+// added here too.
 func editEntries(src string, drop func(string) bool) []string {
 	f := txtar.Split([]byte(src))
 	var out []string

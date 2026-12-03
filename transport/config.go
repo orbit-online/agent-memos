@@ -17,30 +17,21 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// PConfig is the problem of a config file that can't be used.
 const PConfig = "config"
 
 type Config struct {
-	// Schema names the config's JSON Schema for editors; memo ignores it.
-	Schema string `yaml:"$schema"`
-	// Stores are store files, globs, and embedded stores (`embed:base`),
-	// in store order. A relative path is relative to the config file's
-	// directory; `~` is the home directory. A glob's matches are in file
-	// name order.
+	// Schema exists so that KnownFields accepts $schema.
+	Schema string  `yaml:"$schema"`
 	Stores []Entry `yaml:"stores"`
 }
 
-// Entry is an entry of the stores list: a store, written alone or as the
-// store key of a mapping that also has disable.
 type Entry struct {
-	Store string `yaml:"store"`
-	// Disable are globs of the slugs of memos to disable in the store, or
-	// in each store a glob matches.
+	Store   string   `yaml:"store"`
 	Disable []string `yaml:"disable"`
 }
 
-// UnmarshalYAML reads an entry from a string or a mapping. KnownFields
-// doesn't reach a custom unmarshaler, so it checks the keys itself.
+// KnownFields doesn't reach a custom unmarshaler, so this checks the keys
+// itself.
 func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind == yaml.ScalarNode {
 		return n.Decode(&e.Store)
@@ -62,17 +53,12 @@ func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
-// Setup is what a call loads: the stores, in store order, the slug globs
-// of the memos the config disables in each, and the problems found
-// before loading, such as the config's.
 type Setup struct {
 	Stores   []string
 	Disable  map[string][]string // by store as loaded
-	Problems []store.Problem
+	Problems []store.Problem     // found before loading, such as the config's
 }
 
-// Disables reports whether the config disables the memo slug of the store
-// loaded from source.
 func (s Setup) Disables(source, slug string) bool {
 	for _, g := range s.Disable[source] {
 		if ok, _ := path.Match(g, slug); ok {
@@ -82,10 +68,6 @@ func (s Setup) Disables(source, slug string) bool {
 	return false
 }
 
-// DefaultConfig is config.yaml in the agent-memos directory of the user's
-// config directory: $XDG_CONFIG_HOME/agent-memos on Linux,
-// ~/Library/Application Support/agent-memos on macOS, %AppData%\agent-memos
-// on Windows.
 func DefaultConfig() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
@@ -106,8 +88,6 @@ func readPortable(path string) ([]byte, error) {
 	return src, err
 }
 
-// LoadConfig reads a config file and returns its stores as paths, with
-// the memos it disables.
 func LoadConfig(file string) (Setup, error) {
 	src, err := readPortable(file)
 	if err != nil {
@@ -147,9 +127,6 @@ func LoadConfig(file string) (Setup, error) {
 	return out, nil
 }
 
-// expand returns the stores an entry of the config file names: an
-// embedded store as written, a path relative to the config file's
-// directory or from ~, or the matches of a glob.
 func expand(s, file, home string) ([]string, error) {
 	if strings.HasPrefix(s, Embed) {
 		return []string{s}, nil
@@ -171,7 +148,6 @@ func expand(s, file, home string) ([]string, error) {
 	return matches, nil // Glob sorts them
 }
 
-// expandHome replaces a leading ~ of p, alone or before a /, with home.
 func expandHome(p, home string) (string, error) {
 	if p != "~" && !strings.HasPrefix(p, "~/") {
 		return p, nil
@@ -182,19 +158,10 @@ func expandHome(p, home string) (string, error) {
 	return home + p[1:], nil
 }
 
-// Shipped is every store memo ships for a config to name, in the order
-// Builtin loads them.
 var Shipped = []string{Embed + "base", Embed + "agent", Embed + "session", Embed + "facets", Embed + "usage", Embed + "memos", Embed + "conventions", Embed + "docs"}
 
-// Builtin is the config's stores when there is no config file at the
-// default path: Shipped, then embed:setup, which says there is none yet.
 var Builtin = append(Shipped[:len(Shipped):len(Shipped)], Embed+"setup")
 
-// Stores resolves the setup of a call: the given stores when there are
-// any, which disable nothing, otherwise those of the config file at
-// config, or of the default config file when config is "", or Builtin
-// when there is none there. A config file that can't be used is a
-// problem, and so is a missing one that config names.
 func Stores(given []string, config string) Setup {
 	if len(given) > 0 {
 		return Setup{Stores: given}

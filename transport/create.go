@@ -12,29 +12,18 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// Created is the result of CreateStore: where the store file is, and
-// what the user adds to the config so that calls load it.
 type Created struct {
-	Path   string `json:"path" jsonschema:"the store file written"`
-	Config string `json:"config" jsonschema:"the config file to list it in"`
-	// Loaded is set when the config already loads the file, through a
-	// glob that matches it: there's no entry to add then.
-	Loaded bool   `json:"loaded,omitempty" jsonschema:"true when the config already loads the store, so there is nothing to add"`
-	Entry  string `json:"entry,omitempty" jsonschema:"the entry to add to the stores list of the config: relative to the config's directory, or from ~ or the root"`
-	// ConfigText is set when the config file doesn't exist: the whole
-	// file to create, the stores memo ships for a config (Shipped) and
-	// then the new store.
+	Path       string `json:"path" jsonschema:"the store file written"`
+	Config     string `json:"config" jsonschema:"the config file to list it in"`
+	Loaded     bool   `json:"loaded,omitempty" jsonschema:"true when the config already loads the store, so there is nothing to add"`
+	Entry      string `json:"entry,omitempty" jsonschema:"the entry to add to the stores list of the config: relative to the config's directory, or from ~ or the root"`
 	ConfigText string `json:"config_text,omitempty" jsonschema:"when the config file doesn't exist: the whole file for the user to create"`
 	Hash       string `json:"hash" jsonschema:"SHA-256 of the file as written"`
 }
 
-// storeFile is the file name CreateStore takes, without .memo: no path,
-// nothing hidden.
+// No path and no hidden file.
 var storeFile = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
-// CreateStore writes a new store file file.memo with the given name and
-// description, in dir or, when dir is "", next to the config file. It
-// refuses when the file exists and never writes the config.
 func (s Service) CreateStore(file, name, description, dir string) (Created, error) {
 	if s.Config == "" {
 		return Created{}, errors.New("There is no config file to list the store in")
@@ -121,8 +110,6 @@ func (s Service) CreateStore(file, name, description, dir string) (Created, erro
 	return out, nil
 }
 
-// under returns path relative to dir, with forward slashes, when it is
-// inside dir.
 func under(dir, path string) (string, bool) {
 	rel, err := filepath.Rel(dir, path)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {

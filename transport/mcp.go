@@ -72,20 +72,15 @@ type setStoreInput struct {
 	Hash       string     `json:"hash,omitempty" jsonschema:"the hash show gave; the edit is refused when the file changed since"`
 }
 
-// written is the result of an edit.
 type written struct {
 	Hash     string   `json:"hash" jsonschema:"SHA-256 of the file as written, for the next edit"`
 	Warnings []string `json:"warnings,omitempty" jsonschema:"what memo lint finds in the store after the edit that it didn't before, a line per finding"`
 }
 
-// report is the result of check and lint.
 type report struct {
 	Findings []string `json:"findings" jsonschema:"a line per finding, as the command line prints it: LEVEL: NAME: DETAIL; empty when there are none"`
 }
 
-// linted runs an edit of the store arg names and adds to its result the
-// lint findings in the store that the edit added, compared without their
-// lines, which an edit moves.
 func linted(svc Service, arg string, edit func() (string, error)) (*mcp.CallToolResult, written, error) {
 	before, _ := svc.Findings(true, arg)
 	h, err := edit()
@@ -100,9 +95,8 @@ func text(b []byte) *mcp.CallToolResult {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}
 }
 
-// mcpCall is svc for one call through MCP. Its injectors see the `_meta`
-// of the call from protocol version 2026-07-28 on, and before that the
-// client info from initialize under the same key. docs/mcp.md defines it.
+// docs/mcp.md defines the `_meta` that injectors see for each protocol
+// version.
 func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	svc.Caller.Transport = "mcp"
 	if req == nil {
@@ -127,20 +121,13 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	return svc
 }
 
-// mcpInstructions start an agent on memo, through the command line where
-// it has one, since only a lookup from there carries path and the
-// environment of the session; embed:usage's memos then say how
-// lookups map to these tools.
+// The command line comes first because only a lookup from there carries
+// the path and environment of the session.
 const mcpInstructions = "Start the session with the lookup session.phase=start: if you can run shell commands, run `memo get -- 'session.phase=start'`, " +
 	"otherwise call the get tool with the notification session.phase=start. Follow what it returns."
 
-// NewMCP returns an MCP server over svc with the tools get, list, check,
-// lint, injected and dump; show, write_memo, delete_memo and set_store,
-// which edit store files but never their injectors or programs (see
-// Locked); and create_store. It loads the stores on every call, so edits
-// show up without a restart. JSON strings carry only UTF-8, which txtar
-// stores and the calls they arrive in already are, so no byte of an
-// answer is changed.
+// JSON strings carry only UTF-8, which txtar stores and the calls they
+// arrive in already are, so no byte of an answer changes.
 func NewMCP(svc Service) *mcp.Server {
 	version := "devel"
 	if bi, ok := debug.ReadBuildInfo(); ok {
@@ -241,7 +228,6 @@ func NewMCP(svc Service) *mcp.Server {
 	return s
 }
 
-// ServeMCP serves NewMCP over stdio until the client disconnects.
 func ServeMCP(ctx context.Context, svc Service) error {
 	return NewMCP(svc).Run(ctx, &mcp.StdioTransport{})
 }

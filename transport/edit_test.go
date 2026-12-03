@@ -40,7 +40,6 @@ func readFile(t interface {
 	return string(b)
 }
 
-// mcpSession connects a client to NewMCP(svc).
 func mcpSession(t *testing.T, svc Service) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
