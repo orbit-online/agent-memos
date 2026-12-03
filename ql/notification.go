@@ -181,10 +181,6 @@ func (e Env) typed(name, v string, home *bool) (string, bool) {
 	return v, Fits(t, v)
 }
 
-func (e Env) readAttr(w []byte, transmits func(byte) bool, home *bool) (Attr, Malformed, bool) {
-	return e.attr(parse.Parse(attr, string(w)), transmits, home)
-}
-
 func (e Env) attr(n *parse.Node, transmits func(byte) bool, home *bool) (Attr, Malformed, bool) {
 	w := n.String()
 	m := Malformed{Written: w, Name: text(n.Kid(KName))}

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/orbit-online/agent-memos/internal/fixture"
+	"github.com/orbit-online/agent-memos/internal/parse"
 )
 
 type qlCase struct {
@@ -61,7 +62,7 @@ func (c qlCase) call() Call {
 	var inj []Injected
 	add := func(store string, last bool, ws []string) {
 		for _, w := range ws {
-			a, _, ok := NewEnv(func(string) Type { return String }, "").readAttr([]byte(w), nil, new(bool))
+			a, _, ok := NewEnv(func(string) Type { return String }, "").attr(parse.Parse(attr, w), nil, new(bool))
 			if !ok {
 				panic("bad injected attribute " + w)
 			}
