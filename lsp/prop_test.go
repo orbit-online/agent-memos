@@ -15,10 +15,6 @@ import (
 	"github.com/orbit-online/agent-memos/transport"
 )
 
-// Documents built line by line from the lines of a store file
-// (gen.FileLine), key-value lines with real keys and random ones,
-// here-documents, lookups, and random text, all over runes that are
-// often small and special, sometimes anything.
 var (
 	smallRune   = rapid.SampledFrom([]rune("ab"))
 	specialRune = rapid.SampledFrom([]rune("-=#\\<@/ .\t{}*?,`:!~  é😀"))
@@ -63,8 +59,6 @@ func TestTokensOnRandomDocuments(t *testing.T) {
 	})
 }
 
-// Positions convert to the client's unit and back, at every rune
-// boundary, in both encodings.
 func TestPositionsRoundTrip(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		line := genText.Draw(r, "line")
@@ -130,8 +124,6 @@ func TestFeaturesAnywhere(t *testing.T) {
 	})
 }
 
-// checkSymbols checks that each symbol has a name, lies in its parent's
-// range and selects a part of its own.
 func checkSymbols(r *rapid.T, syms []protocol.DocumentSymbol, parent protocol.Range) {
 	in := func(p protocol.Position, rg protocol.Range) bool {
 		return (p.Line > rg.Start.Line || p.Line == rg.Start.Line && p.Character >= rg.Start.Character) &&

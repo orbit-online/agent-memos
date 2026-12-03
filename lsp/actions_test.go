@@ -13,9 +13,8 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// actions returns the server's diagnostics of the document at u and the
-// code actions for all of them, by title, with the text each action's
-// edit gives.
+// actions returns the diagnostics of the document at u, and the text the
+// edit of each code action for them gives, by title and diagnostic code.
 func actions(t interface{ Fatalf(string, ...any) }, s *Server, u uri.URI) ([]protocol.Diagnostic, map[string]string) {
 	c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 	ctx := protocol.WithClient(context.Background(), c)

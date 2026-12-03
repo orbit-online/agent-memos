@@ -75,7 +75,6 @@ func (w *wire) send(t *rapid.T, body string) {
 	}
 }
 
-// call sends a request and waits for its response.
 func (w *wire) call(t *rapid.T, id int, method, params string) map[string]any {
 	w.send(t, fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"method":%q,"params":%s}`, id, method, params))
 	deadline := time.After(5 * time.Second)
@@ -134,8 +133,6 @@ var genPos = rapid.Custom(func(r *rapid.T) string {
 	return fmt.Sprintf(`{"line":%d,"character":%d}`, n, c)
 })
 
-// genBroken is a notification with params that don't fit its method, or
-// one no server implements.
 var genBroken = rapid.SampledFrom([]string{
 	`{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":5}}`,
 	`{"jsonrpc":"2.0","method":"textDocument/didChange","params":null}`,
@@ -144,9 +141,6 @@ var genBroken = rapid.SampledFrom([]string{
 	`{"jsonrpc":"2.0","method":"textDocument/didClose"}`,
 })
 
-// genMessage is a notification a client may send while documents are
-// open: its params fit its method, but its text, ranges and URIs are
-// anything.
 var genMessage = rapid.Custom(func(r *rapid.T) string {
 	u := genURI.Draw(r, "uri")
 	td := fmt.Sprintf(`{"uri":%q}`, u)

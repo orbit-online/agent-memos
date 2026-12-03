@@ -13,7 +13,6 @@ import (
 	"github.com/orbit-online/agent-memos/transport"
 )
 
-// newServer is a server over no stores but the open document text at u.
 func newServer(u uri.URI, text string) *Server {
 	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	s.set(u, &text)

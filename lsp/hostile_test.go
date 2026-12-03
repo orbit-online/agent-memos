@@ -23,7 +23,6 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// captureClient records the last diagnostics published for each URI.
 type captureClient struct {
 	protocol.UnimplementedClient
 	mu    sync.Mutex
@@ -345,8 +344,6 @@ func FuzzDiagnosticRanges(f *testing.F) {
 	})
 }
 
-// genKVDoc is a document of key-value sections whose keys are often
-// `@` keys with carriage returns and here-documents.
 var genKVDoc = rapid.Custom(func(r *rapid.T) string {
 	var lines []string
 	for range rapid.IntRange(1, 10).Draw(r, "lines") {

@@ -119,7 +119,6 @@ func TestDefinition(t *testing.T) {
 	}
 }
 
-// A store memo ships has no file to go to.
 func TestNoDefinitionInEmbeddedStores(t *testing.T) {
 	u := uri.File("/doc.memo")
 	s := newServer(u, "-- store/properties --\nversion=1.0\nname=doc\n-- a/pragmas --\nfilter=date>=2026-01-01\n")
