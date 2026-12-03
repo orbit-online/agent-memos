@@ -1079,7 +1079,7 @@
     In ~foo.
   lookup: "memo:get:topic=x"
   answer: |
-    BROKEN: relative-path: a relative path leads from no store directory or above /
+    BROKEN: relative-path: store-1 a/pragmas:7: filter path=~foo/* topic=x leads nowhere: its store has no store directory
 
 - rule: memo#path
   name: without a home directory a value starting with ~foo isn't the problem home
@@ -1115,4 +1115,47 @@
   windows: true
   lookup: "memo:get:topic=x"
   answer: |
-    BROKEN: home: the home directory  can't expand ~
+    BROKEN: home: store-1 a/pragmas:7: can't expand ~ in filter path=~\\x topic=x: no home directory
+
+- rule: memo#path
+  name: without a home directory every filter with a tilde path is the problem home
+  stores:
+  - |
+    -- store/types --
+    path=path
+    -- a/pragmas --
+    filter=path=~/a topic=x
+    -- a/instructions --
+    In a.
+  - |
+    -- b/pragmas --
+    filter=path=~/b topic=x
+    filter=topic=x
+    -- b/instructions --
+    In b.
+  home: ""
+  lookup: "memo:get:topic=x path=~/c"
+  injected: ["path=~/d"]
+  answer: |
+    BROKEN: home: can't expand ~ in path=~/c: no home directory
+    BROKEN: home: inj: can't expand ~ in path=~/d: no home directory
+    BROKEN: home: store-1 a/pragmas:7: can't expand ~ in filter path=~/a topic=x: no home directory
+    BROKEN: home: store-2 b/pragmas:5: can't expand ~ in filter path=~/b topic=x: no home directory
+
+    SCOPE: topic=x
+    In b.
+
+- rule: memo#path
+  name: a home directory that isn't absolute is named in the problem home
+  stores:
+  - |
+    -- store/types --
+    path=path
+    -- a/pragmas --
+    filter=path=~/a topic=x
+    -- a/instructions --
+    In a.
+  home: "home/u"
+  lookup: "memo:get:topic=x"
+  answer: |
+    BROKEN: home: store-1 a/pragmas:7: can't expand ~ in filter path=~/a topic=x: the home directory home/u isn't an absolute path

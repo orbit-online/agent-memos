@@ -76,28 +76,59 @@ func CallProblems(c Call) []store.Problem {
 	for _, at := range c.Read.Injected {
 		ps = append(ps, store.Problem{Name: PInjected, Msg: at.Store + " " + at.Raw()})
 	}
-	home := c.Read.Home
-	if !c.Env.HomeOK() {
-		// Absent memos are checked for problems too (Absent memos).
-		for _, s := range c.Set.Stores {
-			for _, m := range s.Memos {
-				home = home || slices.ContainsFunc(m.Filters, c.Env.UsesTilde)
+	badHome := "no home directory"
+	if c.Env.Home != "" {
+		badHome = "the home directory " + c.Env.Home + " isn't an absolute path"
+	}
+	for _, at := range c.Read.Home {
+		p := staticAt(c.Set, at)
+		p.Name, p.Msg = PHome, "can't expand ~ in "+at.Raw()+": "+badHome
+		ps = append(ps, p)
+	}
+	for _, at := range c.Read.RelativePath {
+		p := staticAt(c.Set, at)
+		p.Name, p.Msg = PRelative, "static value "+at.Raw()+" leads nowhere: "+nowhere(at.Dir)
+		ps = append(ps, p)
+	}
+	// Absent memos are checked for problems too (Absent memos).
+	for _, s := range c.Set.Stores {
+		for _, m := range s.Memos {
+			for i, f := range m.Filters {
+				p := store.Problem{Source: s.Source, Store: s.Label(), Where: m.PragmasWhere, Loc: m.FilterLocs[i]}
+				if !c.Env.HomeOK() && c.Env.UsesTilde(f) {
+					p.Name, p.Msg = PHome, "can't expand ~ in filter "+f.String()+": "+badHome
+					ps = append(ps, p)
+				}
+				if c.Env.LeadsNowhere(f) {
+					p.Name, p.Msg = PRelative, "filter "+f.String()+" leads nowhere: "+nowhere(s.Dir)
+					ps = append(ps, p)
+				}
 			}
 		}
 	}
-	if home {
-		ps = append(ps, store.Problem{Name: PHome, Msg: "the home directory " + c.Env.Home + " can't expand ~"})
+	return ps
+}
+
+func staticAt(set *store.Set, at ql.Injected) store.Problem {
+	p := store.Problem{Store: at.Store}
+	if !at.Static {
+		return p
 	}
-	relative := c.Read.RelativePath
-	for _, s := range c.Set.Stores {
-		for _, m := range s.Memos {
-			relative = relative || slices.ContainsFunc(m.Filters, c.Env.LeadsNowhere)
+	for _, s := range set.Stores {
+		for _, st := range s.Static {
+			if s.Label() == at.Store && st.Attr == at.Attr {
+				p.Source, p.Loc = s.Source, st.Loc
+			}
 		}
 	}
-	if relative {
-		ps = append(ps, store.Problem{Name: PRelative, Msg: "a relative path leads from no store directory or above /"})
+	return p
+}
+
+func nowhere(dir string) string {
+	if dir == "" {
+		return "its store has no store directory"
 	}
-	return ps
+	return "a .. goes above the root"
 }
 
 // normalize is Layout 2.

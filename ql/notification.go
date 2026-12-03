@@ -1,6 +1,7 @@
 package ql
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/orbit-online/agent-memos/internal/parse"
@@ -90,8 +91,11 @@ type Call struct {
 	Notification Notification
 	Malformed    []Malformed // malformed explicit attributes, in order, once each
 	Injected     []Injected  // malformed injected attributes
-	Home         bool        // the `home` problem
-	RelativePath bool        // the `relative-path` problem
+	// Home are the attributes of the `home` problem, an explicit one
+	// without a Store.
+	Home []Injected
+	// RelativePath are the static values of the `relative-path` problem.
+	RelativePath []Injected
 	// InjectedNames are the attribute names whose attributes in the
 	// notification are all injected.
 	InjectedNames map[string]bool
@@ -113,7 +117,11 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		if n.Kind != KAttr || n.Span.Start == n.Span.End {
 			continue
 		}
-		a, m, ok := e.attr(n, transmits, &call.Home)
+		var home bool
+		a, m, ok := e.attr(n, transmits, &home)
+		if home && !slices.Contains(call.Home, Injected{Attr: a}) {
+			call.Home = append(call.Home, Injected{Attr: a})
+		}
 		switch {
 		case ok && e.omitted(a.Name):
 			continue
@@ -136,13 +144,18 @@ func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool
 		if e.omitted(a.Name) {
 			continue
 		}
-		v, ok := e.typed(a.Name, a.Value, &call.Home)
+		var home bool
+		v, ok := e.typed(a.Name, a.Value, &home)
+		if home {
+			call.Home = append(call.Home, a)
+		}
 		if !ok && a.Static && e.TypeOf(a.Name) == Path && IsRelativePathForm(v) {
 			// A relative static value leads from its store directory; one
 			// that leads nowhere stays and satisfies no constraint.
 			rel := v
 			if v, ok = ResolvePath(a.Dir, rel); !ok {
-				v, ok, call.RelativePath = rel, true, true
+				v, ok = rel, true
+				call.RelativePath = append(call.RelativePath, a)
 			}
 		}
 		if !ok {

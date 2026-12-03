@@ -140,8 +140,8 @@ func TestConformance(t *testing.T) {
 						t.Errorf("injected problems %q, want %q", bad, c.InjectedBad)
 					}
 				}
-				if call.Home != c.HomeProblem {
-					t.Errorf("home problem %v, want %v", call.Home, c.HomeProblem)
+				if home := len(call.Home) > 0; home != c.HomeProblem {
+					t.Errorf("home problem %v, want %v", home, c.HomeProblem)
 				}
 			}
 		})

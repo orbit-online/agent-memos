@@ -704,8 +704,32 @@
       Above the root.
   args: [get, --store=embed:base, --store=a.memo]
   stdout: |
-    BROKEN: relative-path: a relative path leads from no store directory or above /
+    BROKEN: relative-path: a.memo up/pragmas:5: filter path=../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../.. leads nowhere: a .. goes above the root
   exit: 0
+
+- name: every filter and static value with a relative path above the root is a problem of its own
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- up/pragmas --
+      filter=path=../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../..
+      -- up/instructions --
+      Above the root.
+    b.memo: |
+      -- store/properties --
+      version=1.0
+      name=b.memo
+      -- store/types --
+      path=path
+      -- store/values/static --
+      path=../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../..
+  args: [check, --format=github, --store=embed:base, --store=a.memo, --store=b.memo]
+  stdout: |
+    ::error file=b.memo,line=7,col=6,endColumn=128,title=memo relative-path::b.memo store/values/static:7: static value path=../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../.. leads nowhere: a .. goes above the root
+    ::error file=a.memo,line=5,col=8,endColumn=135,title=memo relative-path::a.memo up/pragmas:5: filter path=../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../.. leads nowhere: a .. goes above the root
+  exit: 1
 
 - name: base leaves os out of scopes and keeps date in them
   files:

@@ -319,18 +319,22 @@ A `path` value starting with the element `~` (`~` or `~/...`) can't be expanded
 because the home directory is missing or isn't an absolute path. Filters with
 such a value cover no notification ([`path`](../spec/memo.md#path)). A value
 such as `~foo` starts with the element `~foo`, so it is relative
-([`relative-path`](#relative-path)).
+([`relative-path`](#relative-path)). Each filter, static value or attribute
+with such a value is a problem of its own.
 
-With this memo in `go.memo`:
+With this `go.memo`:
 
 ```
+-- store/properties --
+version=1.0
+name=example/go
 -- errors/pragmas --
 filter=topic=go path=~/src/api/**
 ```
 
 ```console
 $ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
-error: home: the home directory  can't expand ~
+error: home: example/go errors/pragmas:5: can't expand ~ in filter topic=go path=~/src/api/**: no home directory
 ```
 
 ### `relative-path`
@@ -338,18 +342,22 @@ error: home: the home directory  can't expand ~
 A relative `path` value leads nowhere: its store wasn't found in a directory,
 as an embedded store isn't, or a `..` leads above `/`. Filters with such a
 value cover no notification, and a static value with one satisfies no
-constraint ([`path`](../spec/memo.md#path)).
+constraint ([`path`](../spec/memo.md#path)). Each filter or static value with
+such a value is a problem of its own.
 
-With this memo in `/home/u/.config/agent-memos/go.memo`:
+With this store in `/home/u/.config/agent-memos/go.memo`:
 
 ```
+-- store/properties --
+version=1.0
+name=example/go
 -- errors/pragmas --
 filter=topic=go path=../../../../../src/**
 ```
 
 ```console
 $ memo check
-error: relative-path: a relative path leads from no store directory or above /
+error: relative-path: example/go errors/pragmas:5: filter topic=go path=../../../../../src/** leads nowhere: a .. goes above the root
 ```
 
 ### `injected`
