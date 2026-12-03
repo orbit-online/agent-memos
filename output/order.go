@@ -4,26 +4,23 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// block is one memo's instructions in a get answer.
 type block struct {
 	e     *store.Entry
 	scope Scope
-	group int // index into the answer's scope groups
+	group int // index into the groups
 	text  string
 }
 
-// group is a set of blocks with the same scope.
 type group struct {
 	scope Scope // as its earliest memo spells it
 	rank  int   // store rank of its earliest memo
 	pre   int   // place in the tree's pre-order
 }
 
-// groups puts blocks with the same scope into one group, numbered in
-// store order, and ranks the groups by the tree's pre-order (Order 2).
+// groups follows Order 2, with blocks in store order.
 func groups(blocks []*block) []*group {
 	var gs []*group
-	for _, b := range blocks { // blocks are in store order
+	for _, b := range blocks {
 		b.group = -1
 		for i, g := range gs {
 			if Same(b.scope, g.scope) {
@@ -74,8 +71,7 @@ func groups(blocks []*block) []*group {
 	return gs
 }
 
-// order prints blocks as Order 1 to 3 specify, following the informative
-// Order procedure in spec/memo.md.
+// order follows the informative Order procedure of spec/memo.md.
 func order(set *store.Set, blocks []*block, gs []*group) []*block {
 	comp, _ := set.Components()
 	edges := set.Edges()

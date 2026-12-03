@@ -7,10 +7,9 @@ import (
 	"github.com/orbit-online/agent-memos/internal/fixture"
 )
 
-// Go native fuzzing over a store and a lookup, seeded from
-// conformance/output.yaml: an answer is never empty, ends in a line
-// feed, and starts with its report lines or OK. A listing line has no
-// empty comment and no continuation line follows it (Listings 4).
+// An answer ends in a line feed and starts with its report lines or OK. A
+// listing line has no empty comment and no continuation line follows it
+// (Listings 4).
 func FuzzAnswer(f *testing.F) {
 	for _, c := range fixture.Load[outCase](f, "../conformance/output.yaml") {
 		f.Add(strings.Join(c.Stores, "\x00"), c.Lookup)

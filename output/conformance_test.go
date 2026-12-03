@@ -23,11 +23,8 @@ type outCase struct {
 	Answer   string
 }
 
-// header is the store/properties section prepended to a store without
-// one, with the name store-N.
 const header = "-- store/properties --\nversion=1.0\nname=store-%d\n"
 
-// load decodes txtar stores.
 func load(files []string, env ql.Env, dir ...string) *store.Set {
 	var stores []*store.Store
 	var problems []store.Problem
@@ -47,7 +44,6 @@ func load(files []string, env ql.Env, dir ...string) *store.Set {
 	return store.Load(stores, problems)
 }
 
-// answerLookup carries out a lookup's text.
 func answerLookup(set *store.Set, env ql.Env, lookup string, injected, unscoped []string) string {
 	env = set.Env(env)
 	var inj []ql.Injected

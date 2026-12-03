@@ -1,5 +1,4 @@
-// Package output is what an implementation prints (spec/memo.md, Output):
-// scopes, order, layout, reports and listings.
+// Package output writes answers (spec/memo.md, Output).
 package output
 
 import (
@@ -9,14 +8,12 @@ import (
 	"github.com/orbit-online/agent-memos/ql"
 )
 
-// Clause is one filter's constraints in a scope.
 type Clause []ql.Constraint
 
-// Scope is what a block applies to: clauses after absorption, in the order
-// of the memo's filters. One empty clause is `general`.
+// Scope keeps the clauses in the order of the memo filters. One empty
+// clause is `general`.
 type Scope []Clause
 
-// expand expands each `=` set constraint into one clause per member.
 func expand(c Clause) []Clause {
 	out := []Clause{{}}
 	for _, k := range c {
@@ -48,8 +45,7 @@ func hasAll(c, d Clause) bool {
 	return true
 }
 
-// Narrower reports whether s is narrower than t (Scope 2): each expanded
-// clause of s has all the constraints of some expanded clause of t.
+// Narrower is Scope 2.
 func Narrower(s, t Scope) bool {
 	var te []Clause
 	for _, d := range t {
@@ -65,12 +61,9 @@ func Narrower(s, t Scope) bool {
 	return true
 }
 
-// Same reports whether two scopes are the same: each narrower than the
-// other.
 func Same(s, t Scope) bool { return Narrower(s, t) && Narrower(t, s) }
 
-// absorb drops each clause narrower than another; of two that are each
-// narrower than the other, the later one.
+// Of two clauses each narrower than the other, absorb drops the later one.
 func absorb(cs []Clause) Scope {
 	var out Scope
 	for i, c := range cs {
@@ -88,8 +81,6 @@ func absorb(cs []Clause) Scope {
 	return out
 }
 
-// scopeOf builds a memo's scope from the filters that cover the call's
-// notification, without constraints on injected attribute names.
 func scopeOf(covering []ql.Filter, unscoped map[string]bool) Scope {
 	var cs []Clause
 	for _, f := range covering {
@@ -104,7 +95,6 @@ func scopeOf(covering []ql.Filter, unscoped map[string]bool) Scope {
 	return absorb(cs)
 }
 
-// General reports whether the scope is written `general`.
 func (s Scope) General() bool { return len(s) == 1 && len(s[0]) == 0 }
 
 func (s Scope) String() string {
@@ -115,15 +105,14 @@ func (s Scope) String() string {
 	for i, c := range s {
 		ks := make([]string, len(c))
 		for j, k := range c {
-			ks[j] = k.Written() // Scope 1: as written in the filter
+			ks[j] = k.Written() // Scope 1
 		}
 		parts[i] = strings.Join(ks, " ")
 	}
 	return strings.Join(parts, " | ")
 }
 
-// share orders the constraints within each clause by how many of the
-// scopes have them, most first; ties keep their order (Scope 6).
+// share is Scope 6.
 func share(scopes []Scope) []Scope {
 	count := func(k ql.Constraint) int {
 		n := 0

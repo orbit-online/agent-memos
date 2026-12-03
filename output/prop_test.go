@@ -29,8 +29,6 @@ var genScope = rapid.Custom(func(r *rapid.T) Scope {
 	return Scope(rapid.SliceOfN(genClause, 1, 3).Draw(r, "scope"))
 })
 
-// holds reports whether a scope applies to a notification: one of its
-// clauses, read as a filter, covers it.
 func holds(s Scope, n ql.Notification) bool {
 	for _, c := range s {
 		if env.Compile(ql.Filter{Constraints: c}).Covers(n) {
@@ -151,11 +149,8 @@ var genCovering = rapid.Custom(func(r *rapid.T) ql.Filter {
 	return f
 })
 
-// everyShortValue is a and b with every value of up to two bytes x and y.
 const everyShortValue = "a=x a=y a=xx a=xy a=yx a=yy b=x b=y b=xx b=xy b=yx b=yy"
 
-// listedText cuts a listing line's comment: text up to the first ` # `
-// that isn't escaped.
 func listedText(l string) string {
 	for i := 0; i+3 <= len(l); i++ {
 		if l[i] == '\\' {
@@ -223,8 +218,6 @@ func TestListingLinesCopyIntoCalls(t *testing.T) {
 	})
 }
 
-// Each clause of a scope as written reads back as a filter with the
-// same constraints.
 func TestScopeClausesReadBack(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		s := absorb(genScope.Draw(r, "scope"))
@@ -254,7 +247,6 @@ func TestAbsorbIsIdempotent(t *testing.T) {
 	})
 }
 
-// Sharing reorders the constraints within each clause and nothing else.
 func TestShareOnlyReorders(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		scopes := rapid.SliceOfN(genScope, 1, 4).Draw(r, "scopes")
@@ -327,9 +319,7 @@ func TestReportLinesAreOneLine(t *testing.T) {
 	})
 }
 
-// genListed is a filter that overlaps the empty notification: = and !=
-// constraints, on distinct names from a, b and c, with literal values or
-// sets of x, y and z.
+// genListed is a filter that overlaps the empty notification.
 var genListed = rapid.Custom(func(r *rapid.T) ql.Filter {
 	var f ql.Filter
 	for _, name := range rapid.SliceOfNDistinct(rapid.SampledFrom([]string{"a", "b", "c"}), 1, 3, rapid.ID[string]).Draw(r, "names") {
@@ -403,9 +393,8 @@ func TestListingOrder(t *testing.T) {
 	})
 }
 
-// genListedItem is a value of bytes that listing lines escape, or that
-// look like their comments: space, #, brackets, backslash, backtick and
-// =, and * literal or special.
+// genListedItem draws bytes that listing lines escape or that look like
+// listing comments.
 func genListedItem(r *rapid.T) ql.Item {
 	var b []byte
 	var sp []bool

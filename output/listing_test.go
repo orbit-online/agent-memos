@@ -11,9 +11,6 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Stores built directly, for what the txtar encoding in use can't write
-// yet: types and documentation from several stores.
-
 func mustFilter(t interface{ Fatalf(string, ...any) }, s string) ql.Filter {
 	f, ds := ql.ParseFilter([]byte(s))
 	if len(ds) > 0 {

@@ -8,17 +8,13 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// Call is everything an answer depends on.
 type Call struct {
-	Set  *store.Set
-	Env  ql.Env
-	Read ql.Call // the call's notification, read
-	// Transmits reports whether the transport can transmit a byte; nil
-	// means every byte.
-	Transmits func(byte) bool
+	Set       *store.Set
+	Env       ql.Env
+	Read      ql.Call
+	Transmits func(byte) bool // nil means every byte
 }
 
-// Problem names this package adds.
 const (
 	PTransport = "transport"
 	PInjected  = "injected"
@@ -51,8 +47,6 @@ func (a *answer) problem(name, detail string) {
 
 func oneLine(s string) string { return strings.ReplaceAll(s, "\n", `\n`) }
 
-// bytes lays the answer out: report lines or OK, then, after an empty
-// line, the rest.
 func (a *answer) bytes() []byte {
 	var head []string
 	for _, m := range a.c.Read.Malformed {
@@ -77,9 +71,6 @@ func newAnswer(c Call) *answer {
 	return a
 }
 
-// CallProblems are the problems of a call beyond its stores': each
-// malformed injected or static value (`injected`), and a `~` the home
-// directory can't expand (`home`).
 func CallProblems(c Call) []store.Problem {
 	var ps []store.Problem
 	for _, at := range c.Read.Injected {
@@ -87,8 +78,7 @@ func CallProblems(c Call) []store.Problem {
 	}
 	home := c.Read.Home
 	if !c.Env.HomeOK() {
-		// Absent memos are checked for problems too (memo.md, Absent
-		// memos), so every memo of a loaded store counts.
+		// Absent memos are checked for problems too (Absent memos).
 		for _, s := range c.Set.Stores {
 			for _, m := range s.Memos {
 				home = home || slices.ContainsFunc(m.Filters, c.Env.UsesTilde)
@@ -110,13 +100,11 @@ func CallProblems(c Call) []store.Problem {
 	return ps
 }
 
-// normalize is Layout 2: carriage returns before line feeds removed,
-// leading and trailing blank lines removed, the final line feed removed.
+// normalize is Layout 2.
 func normalize(text string) string {
 	return store.TrimBlank(strings.ReplaceAll(text, "\r\n", "\n"))
 }
 
-// Get answers `memo:get:N`.
 func Get(c Call) []byte {
 	a := newAnswer(c)
 	var blocks []*block
@@ -158,10 +146,6 @@ func Get(c Call) []byte {
 	return a.bytes()
 }
 
-// listed returns the listed filters of the present memos, in store order
-// and filter order: those that overlap the notification of the call's
-// injected attributes. A filter for which that can't be decided is left
-// out, with the problem `overlap-limit`.
 func (a *answer) listed() []ql.Filter {
 	c := a.c
 	var inj []ql.Attr
@@ -188,8 +172,7 @@ func (a *answer) listed() []ql.Filter {
 
 func escapeListed(b byte) bool { return b == '`' || b == '#' }
 
-// line writes a listing line with its tags and documentation (Listings 4
-// and 5), leaving out what the transport can't transmit (Transport 2).
+// line follows Listings 4 and 5 and Transport 2.
 func (a *answer) line(text string, tags []string, doc string) {
 	if !a.transmits(text) {
 		a.problem(PTransport, "can't transmit the listing line "+text)
@@ -228,7 +211,7 @@ func (a *answer) nameLine(name string) {
 	a.line(name, tags, doc)
 }
 
-// List answers `memo:list` (name "") and `memo:list:N`.
+// List answers `memo:list` for the name "" and `memo:list:N` otherwise.
 func List(c Call, name string) []byte {
 	a := newAnswer(c)
 	fs := a.listed()
