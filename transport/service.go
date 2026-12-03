@@ -1,8 +1,8 @@
 // Package transport is what every transport of memo shares: a Service
 // that loads the stores of a call, adds the injected attributes and
 // answers. A transport (the CLI in cmd/memo, MCP, the language server in
-// lsp, the browser UI in web) only turns its requests into calls of a
-// Service and passes the answers on.
+// lsp) only turns its requests into calls of a Service and passes the
+// answers on.
 package transport
 
 import (

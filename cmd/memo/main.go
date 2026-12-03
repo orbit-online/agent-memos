@@ -5,22 +5,17 @@ package main
 import (
 	"context"
 	"fmt"
-	"net"
-	"net/http"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
-	"time"
 
-	"github.com/cli/browser"
 	"github.com/docopt/docopt-go"
 
 	agentmemos "github.com/orbit-online/agent-memos"
 	"github.com/orbit-online/agent-memos/lsp"
 	"github.com/orbit-online/agent-memos/store"
 	"github.com/orbit-online/agent-memos/transport"
-	"github.com/orbit-online/agent-memos/web"
 )
 
 const usage = `memo - instructions selected by what the work is about
@@ -32,7 +27,6 @@ Usage:
   memo lint [options] [--store=PATH]... [--format=FMT]
   memo mcp [options] [--store=PATH]...
   memo lsp [options] [--store=PATH]...
-  memo serve [options] [--no-open] [--store=PATH]...
   memo show injected [options] [--store=PATH]...
   memo show disabled [options]
   memo dump STORE
@@ -46,7 +40,6 @@ Commands:
   lint   Report likely mistakes in the stores
   mcp    Serve lookups and memo editing over MCP on stdio
   lsp    Serve a language server for stores on stdio
-  serve  Serve a page to browse, explain and edit memos on 127.0.0.1
   show   Print what memo knows without a lookup:
            injected  the attributes a get injects here, one NAME=VALUE a line
            disabled  the memos the config disables, one STORE SLUG a line
@@ -56,7 +49,6 @@ Options:
   --store=PATH     A store to load in place of the config's, in store order
   --config=PATH    The config file, by default ` + "$CONFIG" + `
   --format=FMT     text, or github for GitHub Actions [default: text]
-  --no-open        Don't open the page in a browser
   -h --help        Show this help
   --version        Show memo's version
 
@@ -125,7 +117,7 @@ func main() {
 	if config == "" {
 		svc.Config, _ = transport.DefaultConfig()
 	}
-	if opts["mcp"] == true || opts["lsp"] == true || opts["serve"] == true {
+	if opts["mcp"] == true || opts["lsp"] == true {
 		svc.Resolve = func() transport.Setup { return transport.Stores(given, config) }
 	}
 	switch {
@@ -180,38 +172,6 @@ func main() {
 		}
 	case opts["lsp"] == true:
 		if err := lsp.Serve(context.Background(), svc, stdio{os.Stdin, os.Stdout}); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(exIOErr)
-		}
-	case opts["serve"] == true:
-		ln, err := web.Listen(0)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(exIOErr)
-		}
-		port := ln.Addr().(*net.TCPAddr).Port
-		token := web.NewToken()
-		url := fmt.Sprintf("http://127.0.0.1:%d/#token=%s", port, token)
-		fmt.Println(url)
-		if opts["--no-open"] != true {
-			// Only the URL goes to stdout; what the browser prints goes
-			// to stderr.
-			browser.Stdout = os.Stderr
-			go func() {
-				if err := browser.OpenURL(url); err != nil {
-					fmt.Fprintln(os.Stderr, "Can't open a browser:", err)
-				}
-			}()
-		}
-		// Handlers read the body before they run injectors, so only
-		// writing waits on them: no WriteTimeout.
-		srv := &http.Server{
-			Handler:           web.Handler(svc, token, port),
-			ReadHeaderTimeout: 10 * time.Second,
-			ReadTimeout:       time.Minute,
-			IdleTimeout:       2 * time.Minute,
-		}
-		if err := srv.Serve(ln); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exIOErr)
 		}

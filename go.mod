@@ -3,7 +3,6 @@ module github.com/orbit-online/agent-memos
 go 1.26.8
 
 require (
-	github.com/cli/browser v1.3.0
 	github.com/docopt/docopt-go v0.0.0-20180111231733-ee0de3bc6815
 	go.lsp.dev/jsonrpc2 v1.0.1
 	go.lsp.dev/protocol v1.0.1

@@ -88,7 +88,7 @@ func injectorFailures(t *testing.T, children bool) {
 	}
 }
 
-// Concurrent Inject calls in one process, as `memo serve` makes, all
+// Concurrent Inject calls in one process, as `memo mcp` makes, all
 // start their programs: none finds its program file held open for writing
 // by the child of another call ("text file busy").
 func TestInjectConcurrently(t *testing.T) {
