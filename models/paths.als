@@ -65,8 +65,8 @@ assert starStarMatchesItself {
 }
 check starStarMatchesItself for 3 but 5 seq
 
-// `path`, the problem `home`: a value starting with `~`, in a filter or
-// a notification, satisfies nothing.
+// `path`, the problem `home`: no constraint with a value starting with
+// `~` is satisfied, and no attribute with one satisfies a constraint.
 pred satisfiedBroken[g: Pattern, p: Path] {
   g.proot = Slash and p.root = Slash and satisfied[g, p]
 }
