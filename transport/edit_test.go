@@ -179,6 +179,10 @@ func TestEditReadOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(path, 0o644) })
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		t.Fatal(err)
+	}
 	stores := []string{path}
 	if runtime.GOOS != "windows" {
 		link := filepath.Join(t.TempDir(), "link.memo")
@@ -190,7 +194,7 @@ func TestEditReadOnly(t *testing.T) {
 	for _, s := range stores {
 		cs := mcpSession(t, New(Setup{Stores: []string{s}}))
 		out, isErr := call(t, cs, "write_memo", map[string]any{"store": s, "memo": "n", "instructions": "N."})
-		if !isErr || !strings.Contains(out, "Can't write "+path+": the file is read-only") {
+		if !isErr || !strings.Contains(out, "Can't write "+real+": the file is read-only") {
 			t.Errorf("%s: %q (error %v), want a refusal", s, out, isErr)
 		}
 		if fi, err := os.Stat(path); readFile(t, path) != editStore || err != nil || fi.Mode().Perm() != 0o444 {
