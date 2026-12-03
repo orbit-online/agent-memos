@@ -99,6 +99,7 @@ jobs:
         echo "::error::The broken store passed"
         exit 1
 
+  # The targets share about 30 s of fuzzing: adding one lowers -fuzztime.
   # Not a required check: it can find something new on any run. Commit an
   # uploaded failing input under the testdata/fuzz of its package so go test
   # replays it.

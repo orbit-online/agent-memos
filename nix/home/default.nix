@@ -21,7 +21,7 @@ in
     mcp.enable = lib.mkEnableOption "`memo mcp` in `programs.mcp.servers`, for the agents that read it";
     embeds = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      # As transport.Shipped.
+      # Keep equal to transport.Shipped.
       default = [
         "base"
         "agent"

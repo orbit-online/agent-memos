@@ -8,7 +8,7 @@
 #   filter                  expect `problem` (true when the filter has one)
 #   notification            expect `attrs` (as written) and `malformed`
 #                           ("REASON: WRITTEN"), `home_problem` (true
-#                           when the call has the home problem)
+#                           when the call has the problem `home`)
 #   text                    expect `lookups` ("list", "list:N", "get:N")
 #
 # Optional: `types`, the types of attribute names (no store claims the
