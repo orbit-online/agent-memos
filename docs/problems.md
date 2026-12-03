@@ -737,9 +737,9 @@ The file starts with a byte order mark.
 warning: bom: example/go:1: the file starts with a byte order mark
 ```
 
-A mark right before `-- store/properties --` makes that line no marker line,
-so the store doesn't load ([`version`](#version)). `memo lint` still reports
-the mark, and names the store by its file:
+With the mark right before `-- store/properties --`, that line is no
+marker line, so the store doesn't load ([`version`](#version)). `memo lint`
+still reports the mark, and names the store by its file:
 
 ```
 warning: bom: go.memo:1: the file starts with a byte order mark
