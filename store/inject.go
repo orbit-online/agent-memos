@@ -255,10 +255,9 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 		mu.Lock()
 		delete(running, cmd)
 		mu.Unlock()
-		// Past the output limit memo closed the pipe, which ends the injector
-		// on its next write, so what it started ends with it. Otherwise what
-		// it leaves in the background runs on, as after a make recipe or a git
-		// hook.
+		// Past the output limit memo ends the injector by closing the pipe,
+		// so it ends what the injector started too. What an injector that
+		// ends on its own leaves in the background runs on.
 		if out.over || errOut.over {
 			kill()
 		}
