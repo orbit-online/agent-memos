@@ -12,8 +12,6 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Load returns the cases of the file at path: JSON when its name ends in
-// .json, YAML otherwise.
 func Load[T any](t testing.TB, path string) []T {
 	t.Helper()
 	src, err := os.ReadFile(path)

@@ -9,10 +9,8 @@ import (
 )
 
 // Scopes need constraints that collide to be narrower than each other,
-// and answers need notifications that meet filters, so a name is often a
-// or b, otherwise one or two of the bytes a, b, c, _, . and -. A value
-// byte is often x or y, sometimes `*`, otherwise any byte but a line
-// feed.
+// and answers need notifications that meet filters, so names and value
+// bytes come from a small alphabet most of the time.
 var (
 	Name  = rapid.OneOf(rapid.SampledFrom([]string{"a", "b"}), rapid.StringOfN(rapid.RuneFrom([]rune("abc_.-")), 1, 2, -1))
 	vByte = rapid.OneOf(rapid.SampledFrom([]byte("xy")), rapid.SampledFrom([]byte("xy*")), rapid.Byte().Filter(func(b byte) bool { return b != '\n' }))
@@ -33,7 +31,6 @@ func item(r *rapid.T) ql.Item {
 	return it
 }
 
-// Constraint is an = or != constraint on a Name, a set or a single value.
 var Constraint = rapid.Custom(func(r *rapid.T) ql.Constraint {
 	c := ql.Constraint{Name: Name.Draw(r, "name"), Op: rapid.SampledFrom([]ql.Op{ql.Eq, ql.Ne}).Draw(r, "op")}
 	if rapid.IntRange(0, 2).Draw(r, "set") == 0 {
@@ -47,7 +44,6 @@ var Constraint = rapid.Custom(func(r *rapid.T) ql.Constraint {
 	return c
 })
 
-// Notification has up to three attributes over the same names and bytes.
 var Notification = rapid.Custom(func(r *rapid.T) ql.Notification {
 	var as []ql.Attr
 	for range rapid.IntRange(0, 3).Draw(r, "n") {

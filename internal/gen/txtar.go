@@ -23,8 +23,6 @@ var marker = rapid.Custom(func(r *rapid.T) string {
 	return "-- " + rapid.StringOfN(TextRune, 0, 6, -1).Draw(r, "name") + " --"
 })
 
-// Line is a random line: a marker, an escaped marker, a key-value line,
-// the start of a here-document, or text.
 var Line = rapid.OneOf(
 	marker,
 	rapid.Custom(func(r *rapid.T) string {
@@ -40,18 +38,14 @@ var Line = rapid.OneOf(
 
 var OneLine = rapid.StringOfN(TextRune, 1, 6, -1)
 
-// Slug is a slug with a txtar form: no /, not . or .., no white space at
-// either end, not starting with @, not store.
 var Slug = rapid.StringOfN(TextRune, 1, 4, -1).Filter(func(s string) bool {
 	return !strings.Contains(s, "/") && s != "." && s != ".." && strings.TrimSpace(s) == s && !strings.HasPrefix(s, "@") && s != "store"
 })
 
-// Key is an attribute name that can be a key.
 var Key = rapid.StringOfN(rapid.OneOf(smallRune, specialRune, anyRune).Filter(func(c rune) bool {
 	return c >= 0x80 || ql.IsNameChar(byte(c)) && c != '@'
 }), 1, 3, -1)
 
-// FilterText writes a filter of random constraints and values.
 var FilterText = rapid.Custom(func(r *rapid.T) string {
 	var cs []string
 	for range rapid.IntRange(1, 3).Draw(r, "constraints") {
@@ -68,8 +62,7 @@ var FilterText = rapid.Custom(func(r *rapid.T) string {
 	return len(ds) == 0 && len(ql.Check(fl, ql.DefaultTypes)) == 0
 })
 
-// FileLine is a line of a store file, or a few lines of one: real
-// sections and keys mixed with random ones.
+// FileLine is one line of a store file or, for a whole section, several.
 var FileLine = rapid.OneOf(
 	Line,
 	rapid.Custom(func(r *rapid.T) string {
@@ -112,8 +105,7 @@ var FileLine = rapid.OneOf(
 	}),
 )
 
-// File is a store file, usually with a valid store section, whose lines
-// are FileLines: broken more often than not.
+// File is a store file, broken more often than not.
 var File = rapid.Custom(func(r *rapid.T) []byte {
 	var lines []string
 	if rapid.IntRange(0, 4).Draw(r, "header") > 0 {
