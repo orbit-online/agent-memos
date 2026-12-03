@@ -104,14 +104,14 @@ with `\` as its first byte has that byte removed: `\#x` is the key `#x`, `\\x`
 is `\x`. Every later rule on keys applies to the key after that removal. A key
 is one or more bytes other than carriage return (0x0D).
 
-1. In `description` in `store/properties`, `rationale` in `annotations` and
-   every key that starts with `@`, a value that is exactly `<<WORD` opens a
-   **here-document**. The value of a here-document is the lines that follow, up
-   to the first line that is exactly `WORD`. WORD is one or more bytes other
-   than space (0x20), tab (0x09) and line feed (0x0A). The line feed before that
-   line is not part of the value. In a here-document, a line made of one or more
-   `\` and then a marker line loses one `\`. Nothing else in it is expanded or
-   escaped.
+1. In `description` in `store/properties`, `rationale` and `provenance` in
+   `annotations` and every key that starts with `@`, a value that is exactly
+   `<<WORD` opens a **here-document**. The value of a here-document is the lines
+   that follow, up to the first line that is exactly `WORD`. WORD is one or more
+   bytes other than space (0x20), tab (0x09) and line feed (0x0A). The line feed
+   before that line is not part of the value. In a here-document, a line made of
+   one or more `\` and then a marker line loses one `\`. Nothing else in it is
+   expanded or escaped.
 2. A here-document whose entry ends before its WORD line is a broken property.
 3. A key that starts with `@` is an extension property ([store model, Extension
    properties](../memo.md#extension-properties)). Any other key is a problem
@@ -318,8 +318,8 @@ before=best-practices/errors
 ### `annotations`
 
 [Key-value](#key-value), one line per annotation ([store model,
-Annotations](../memo.md#annotations)), keyed `rationale`. Every byte of a value
-is literal ([query language, Filters](../memo.md#filters)).
+Annotations](../memo.md#annotations)), keyed `rationale` and `provenance`. Every
+byte of a value is literal ([query language, Filters](../memo.md#filters)).
 
 ```
 -- go-errors/annotations --
@@ -329,6 +329,7 @@ rationale=<<EOF
 The call site's context ends up in the message, so a failure deep in a
 call chain still says where it started.
 EOF
+provenance=A review that found an error with no hint of where it was raised.
 ```
 
 ### `instructions`

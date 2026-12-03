@@ -650,6 +650,7 @@ restrict slugs further.
 | Annotation | Repeats | Value |
 |---|---|---|
 | `rationale` | yes | Why the instructions exist, as prose. |
+| `provenance` | yes | Where the instructions came from, as prose. |
 
 #### Instructions
 
