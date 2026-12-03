@@ -1,22 +1,5 @@
 #!/usr/bin/env python3
-"""Export instances of the models in this directory to conformance/alloy.
-
-Usage: models/instances/export [N] [MODEL...]
-
-Runs every command of each model here (default: all of them) for up to
-N solutions each (default 150) and writes conformance/alloy/MODEL.json,
-with the instances and the answers the model gives for them:
-
-  query_language  names, values, globs, filters, notifications; which
-                  filters cover and overlap which notifications
-  output          scopes of clauses of constraints; which scopes are
-                  narrower than which
-  order           scopes and which are broader, blocks in store order
-                  with their scopes, hidden memos, before and after
-                  pragmas; the order Order 3 prints
-
-Needs alloy6 on PATH, or nix.
-"""
+"""Export instances of the models in this directory to conformance/alloy."""
 import json, os, shutil, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 
