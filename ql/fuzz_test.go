@@ -35,6 +35,7 @@ func FuzzParseFilter(f *testing.F) {
 			}
 		}
 		if len(Check(fl, DefaultTypes)) == 0 {
+			fl.Dir = "/a"
 			m := testEnv.Compile(fl)
 			m.Covers(Notification{})
 			if ok, decided := m.Overlaps(Notification{}); ok && !decided {

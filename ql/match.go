@@ -151,7 +151,10 @@ func (e Env) Resolve(f Filter) Filter {
 			if p, ok := ResolvePath(f.Dir, it.Bytes); ok {
 				r := Item{Bytes: p}
 				if it.Special != nil {
-					r.Special = append(make([]bool, len(p)-len(it.Bytes)), it.Special...)
+					// p ends with the value after its leading `..` elements,
+					// which hold no special byte.
+					n := min(len(p), len(it.Bytes))
+					r.Special = append(make([]bool, len(p)-n), it.Special[len(it.Bytes)-n:]...)
 				}
 				c.Value.Items[j] = r
 			}

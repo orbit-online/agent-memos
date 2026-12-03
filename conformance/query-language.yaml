@@ -272,6 +272,63 @@
   covers: false
   overlaps: false
 - rule: memo#path
+  name: a glob whose dot-dot elements remove more than the store directory adds
+  types: {path: path}
+  dir: /a/b
+  filter: "path=../../src/**"
+  notification: "path=/src/x/y"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a question mark after dot-dot elements matches one byte of the path it leads to
+  types: {path: path}
+  dir: /a/b
+  filter: "path=../../?rc"
+  notification: "path=/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: an escaped star after dot-dot elements stays literal
+  types: {path: path}
+  dir: /a/b
+  filter: 'path=../../\*/*'
+  notification: "path=/s/x"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: an escaped star after dot-dot elements matches a star
+  types: {path: path}
+  dir: /a/b
+  filter: 'path=../../\*/*'
+  notification: 'path=/\*/x'
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a glob after dot-dot elements in a set leads from the store directory
+  types: {path: path}
+  dir: /a/b
+  filter: "path={/y,../../x*}"
+  notification: "path=/xz"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a glob after dot-dot elements above the root leads nowhere, != included
+  types: {path: path}
+  dir: /a
+  filter: "path!=../../x*"
+  notification: "path=/y"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: a glob after dot-dot elements leads to a drive on Windows
+  types: {path: path}
+  windows: true
+  dir: C:/a/b
+  filter: "path=../../src/*"
+  notification: "path=C:/src/x"
+  covers: true
+  overlaps: true
+- rule: memo#path
   name: without a store directory a relative path leads nowhere
   types: {path: path}
   filter: "path=src"
@@ -360,6 +417,14 @@
   home: "/home/u//"
   filter: "path=~/src"
   notification: "path=/home/u/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a glob after the tilde keeps its place with a short home directory
+  types: {path: path}
+  home: "/h"
+  filter: "path=~/?/*"
+  notification: "path=/h/a/b"
   covers: true
   overlaps: true
 - rule: memo#path
