@@ -1,14 +1,6 @@
-// Command docgen generates what memo takes from its docs and specs, from
-// the repository root (go generate in the root package):
-//
-//   - stores/docs.memo, the store embed:docs: a memo per heading of
-//     docs/*.md and the specs, selected by doc=PAGE/ANCHOR.
-//   - lsp/docs_gen.go: the hover texts of the txtar sections, their keys
-//     and the problems, the first paragraph under their heading or their
-//     row of a key table.
-//
-// It reads the docs as the site has them, filled in by
-// nix/docs/generate.py, so it needs python3.
+// Command docgen generates stores/docs.memo and lsp/docs_gen.go from
+// docs/ and spec/. It runs from the repository root and needs python3:
+// it reads the docs as nix/docs/generate.py fills them in for the site.
 package main
 
 import (
@@ -29,11 +21,9 @@ import (
 	"github.com/orbit-online/agent-memos/txtar"
 )
 
-// Base is where a link's target is read, followed by its path in the
-// repository.
 const Base = "https://github.com/orbit-online/agent-memos/blob/main/"
 
-// specs are the specs on the site, in the order of its navigation.
+// In the order of the site navigation.
 var specs = []string{"spec/memo.md", "spec/encodings/txtar.md"}
 
 // keyTables are the tables that define the keys of a txtar section: the
@@ -75,14 +65,11 @@ func main() {
 	}
 }
 
-// Page is a page of the site: its path there and its text.
 type Page struct {
 	Path string
 	Text string
 }
 
-// readSite reads the pages of the assembled site: index.md, the other
-// docs in name order, then the specs.
 func readSite(dir string) ([]Page, error) {
 	names, err := filepath.Glob(filepath.Join(dir, "*.md"))
 	if err != nil {
@@ -112,10 +99,9 @@ func readSite(dir string) ([]Page, error) {
 	return out, nil
 }
 
-// section is a heading and the lines up to the next heading.
 type section struct {
 	level  int
-	title  string // as written
+	title  string // backticks included
 	anchor string
 	body   []string
 }
@@ -129,7 +115,6 @@ var (
 	schemeRE   = regexp.MustCompile(`^[a-z]+:`)
 )
 
-// sections splits a page at its headings, outside fenced code blocks.
 func sections(text string) []section {
 	var out []section
 	fence := ""
@@ -164,8 +149,6 @@ func slugify(title string) string {
 	return dashRE.ReplaceAllString(s, "-")
 }
 
-// memoSlug turns a doc value into a kebab-case memo slug: page and anchor
-// joined by a hyphen, anything but lowercase letters and digits a hyphen.
 func memoSlug(value string) string {
 	return strings.Trim(nonKebabRE.ReplaceAllString(strings.ToLower(value), "-"), "-")
 }
@@ -187,7 +170,6 @@ func unique(a string, seen map[string]int) string {
 	}
 }
 
-// repoPath is the path in the repository of a page of the site.
 func repoPath(page string) string {
 	if strings.HasPrefix(page, "spec/") {
 		return page
@@ -195,12 +177,10 @@ func repoPath(page string) string {
 	return path.Join("docs", page)
 }
 
-// docPage is PAGE of doc=PAGE/ANCHOR.
 func docPage(page string) string {
 	return strings.TrimSuffix(strings.Replace(page, "encodings/", "", 1), ".md")
 }
 
-// absolute rewrites the relative links of text on page to Base.
 func absolute(text, page string) string {
 	return linkRE.ReplaceAllStringFunc(text, func(m string) string {
 		href := m[2 : len(m)-1]
@@ -230,7 +210,6 @@ func defuse(text string) string {
 	return text
 }
 
-// trim drops the leading and trailing blank lines.
 func trim(lines []string) []string {
 	blank := func(l string) bool { return strings.TrimSpace(l) == "" }
 	for len(lines) > 0 && blank(lines[0]) {
@@ -242,7 +221,6 @@ func trim(lines []string) []string {
 	return lines
 }
 
-// paragraph is the first paragraph of a section.
 func paragraph(body []string) string {
 	lines := trim(body)
 	if i := slices.IndexFunc(lines, func(l string) bool { return strings.TrimSpace(l) == "" }); i >= 0 {
@@ -270,7 +248,6 @@ func keyRows(body []string) map[string]string {
 	return out
 }
 
-// generate returns stores/docs.memo and lsp/docs_gen.go.
 func generate(pages []Page) (memo, hover []byte, err error) {
 	s := &store.Store{
 		Name:        "memo/docs",
