@@ -71,7 +71,7 @@ var (
 		"unsatisfiable":           "A filter can't be satisfied by any notification, such as `topic=x topic=y`.",
 		"untyped":                 "An attribute from the value sources of a store whose attribute name the store doesn't type ([Typing](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#typing)).",
 		"unused-documentation":    "A store documents an attribute name or value that no loaded filter uses. A\nstore that types the attribute name is exempt.",
-		"unused-ignore":           "A `lint-ignore` comment names no warning, a warning that doesn't exist, or a\nwarning that doesn't occur where the comment applies (unless the name is\nfollowed by `?`). No comment ignores `unused-ignore`.",
+		"unused-ignore":           "A `lint-ignore` comment names no warning, a warning that doesn't exist, or a\nwarning that doesn't occur where the comment applies and isn't followed by\n`?`. No comment ignores `unused-ignore`.",
 		"unused-injector":         "A store has a `default` injector beside `windows` and `unix` ones, which leave\nno operating system for it.",
 		"utf-8":                   "The file isn't UTF-8 ([Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout)).",
 		"version":                 "The version of the store is missing, isn't of the form `MAJOR.MINOR`, or is one the implementation doesn't support ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)).",

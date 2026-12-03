@@ -178,7 +178,7 @@ func Ignore(src []byte, source, label string, ws []store.Problem) []store.Proble
 				continue
 			}
 			for k := range d.names {
-				if n := &d.names[k]; n.name == w.Name && slices.Contains(LintNames, n.name) {
+				if n := &d.names[k]; n.name == w.Name {
 					n.used, hit = true, true
 				}
 			}

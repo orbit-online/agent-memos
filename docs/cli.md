@@ -147,7 +147,8 @@ Separate several names with commas, as in
 `# lint-ignore-memo undocumented,unknown-lookup`. Problems can't be ignored. A
 name that ignores no warning, or that isn't the name of a warning, is the
 warning `unused-ignore`, which no comment ignores. A name followed by `?`, as
-in `# lint-ignore-memo undocumented?`, may ignore no warning.
+in `# lint-ignore-memo undocumented?`, is no `unused-ignore` when it ignores no
+warning.
 
 ## `memo mcp`
 

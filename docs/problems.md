@@ -740,8 +740,8 @@ warning: bom: example/go:1: the file starts with a byte order mark
 ### `unused-ignore`
 
 A `lint-ignore` comment names no warning, a warning that doesn't exist, or a
-warning that doesn't occur where the comment applies (unless the name is
-followed by `?`). No comment ignores `unused-ignore`.
+warning that doesn't occur where the comment applies and isn't followed by
+`?`. No comment ignores `unused-ignore`.
 
 ```
 -- store/properties --
