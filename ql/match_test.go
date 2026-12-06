@@ -3,7 +3,20 @@ package ql
 import (
 	"runtime"
 	"testing"
+	"unicode/utf8"
 )
+
+// A transport judges the whole written attribute: 0xC3 is valid UTF-8
+// only before a continuation byte.
+func TestReadTransmits(t *testing.T) {
+	call := testEnv.Read([]byte("topic=\xc3\xa9 activity=\xc3"), nil, utf8.ValidString)
+	if got := call.Notification.Values("topic"); len(got) != 1 || got[0] != "\xc3\xa9" {
+		t.Errorf("topic is %q, want [\"\\xc3\\xa9\"]", got)
+	}
+	if len(call.Malformed) != 1 || call.Malformed[0].Written != "activity=\xc3" || call.Malformed[0].Reason != Transport {
+		t.Errorf("malformed %+v, want activity=\\xc3 for transport", call.Malformed)
+	}
+}
 
 func TestReadHome(t *testing.T) {
 	defer func() { Windows = runtime.GOOS == "windows" }()

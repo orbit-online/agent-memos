@@ -64,6 +64,7 @@ var (
 		"retyped":                 "A store types an attribute name differently from the previous store that claims it ([Merging stores 6](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#merging-stores)).",
 		"scattered-memo":          "The entries of a memo are not next to each other in the file.",
 		"store":                   "A missing or broken name, a broken description, or a store property this part doesn't define, other than an extension property ([Extension properties](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#extension-properties)).",
+		"transport":               "The transport of the call can't carry a byte of the answer. MCP carries only\nvalid UTF-8, and a store directory can bring other bytes into a scope or a\nlisting line through a relative `path` value. The answer leaves out the memo or\nthe listing line ([Transport](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#transport)). The command line\ncarries every byte.",
 		"unclaimed-documentation": "A store documents an attribute name, or a value of it, and neither that store\nnor any store before it types the name. Type the name in the store that\ndocuments it.",
 		"undocumented":            "A filter uses an attribute name that no loaded store documents.",
 		"unfit-documentation":     "A store documents a value that would be a problem as the value of an `=`\nconstraint on its attribute name, such as a glob for a `version` name.",

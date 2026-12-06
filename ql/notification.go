@@ -111,10 +111,10 @@ type Call struct {
 	UnscopedNames map[string]bool
 }
 
-// transmits nil means every byte. Attributes with an omitted name are
+// transmits nil means every string. Attributes with an omitted name are
 // left out without a report, since the problem `unknown-type` gives the
 // cause; one that is malformed by transport or syntax still has one.
-func (e Env) Read(written []byte, injected []Injected, transmits func(byte) bool) Call {
+func (e Env) Read(written []byte, injected []Injected, transmits func(string) bool) Call {
 	call := Call{InjectedNames: map[string]bool{}, UnscopedNames: map[string]bool{}}
 	scoped := map[string]bool{}
 	var explicit []Attr
@@ -208,16 +208,12 @@ func (e Env) typed(name, v string, home *bool) (string, bool) {
 	return v, Fits(t, v)
 }
 
-func (e Env) attr(n *parse.Node, transmits func(byte) bool, home *bool) (Attr, Malformed, bool) {
+func (e Env) attr(n *parse.Node, transmits func(string) bool, home *bool) (Attr, Malformed, bool) {
 	w := n.String()
 	m := Malformed{Written: w, Name: text(n.Kid(KName))}
-	if transmits != nil {
-		for i := range len(w) {
-			if !transmits(w[i]) {
-				m.Reason = Transport
-				return Attr{}, m, false
-			}
-		}
+	if transmits != nil && !transmits(w) {
+		m.Reason = Transport
+		return Attr{}, m, false
 	}
 	m.Reason = Syntax
 	if len(n.Diags()) > 0 {

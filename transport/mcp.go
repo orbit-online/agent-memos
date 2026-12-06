@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -116,6 +117,8 @@ func addTool[In, Out any](s *mcp.Server, svc Service, t *mcp.Tool, h func(Servic
 // version.
 func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	svc.Caller.Transport = "mcp"
+	// MCP carries answers as JSON strings, which hold only valid UTF-8.
+	svc.Transmits = utf8.ValidString
 	if req == nil {
 		return svc
 	}

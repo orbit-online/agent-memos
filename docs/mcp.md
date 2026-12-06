@@ -83,6 +83,10 @@ The tool `list` carries out the lookup `memo:list`, or `memo:list:N` with N as
 { "name": "activity" }
 ```
 
+MCP carries only valid UTF-8. Where `memo get` or `memo list` would print other
+bytes in a memo or a listing line, the tool leaves that memo or line out of the
+answer and reports the problem [`transport`](problems.md#transport).
+
 ## Checking stores
 
 The tools `check` and `lint` return what [`memo check`](cli.md#memo-check) and

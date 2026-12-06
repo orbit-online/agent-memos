@@ -87,6 +87,7 @@ doc=problems/home # Problems > Problems of a call > home
 doc=problems/relative-path # Problems > Problems of a call > relative-path
 doc=problems/injected # Problems > Problems of a call > injected
 doc=problems/overlap-limit # Problems > Problems of a call > overlap-limit
+doc=problems/transport # Problems > Problems of a call > transport
 doc=problems/mcp-meta # Problems > Problems of a call > mcp-meta
 doc=problems/problems-of-the-config # Problems > Problems of the config
 doc=problems/config # Problems > Problems of the config > config
@@ -1103,6 +1104,10 @@ The tool `list` carries out the lookup memo:list, or memo:list:N with N as
 ```json
 { "name": "activity" }
 ```
+
+MCP carries only valid UTF-8. Where `memo get` or `memo list` would print other
+bytes in a memo or a listing line, the tool leaves that memo or line out of the
+answer and reports the problem [`transport`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#transport).
 -- mcp-checking-stores/pragmas --
 filter=doc=mcp/checking-stores
 -- mcp-checking-stores/instructions --
@@ -1767,6 +1772,22 @@ The detail names the memo and the filter:
 
 ```
 BROKEN: overlap-limit: example/go errors: can't decide whether filter FILTER overlaps
+```
+-- problems-transport/pragmas --
+filter=doc=problems/transport
+-- problems-transport/instructions --
+The transport of the call can't carry a byte of the answer. MCP carries only
+valid UTF-8, and a store directory can bring other bytes into a scope or a
+listing line through a relative `path` value. The answer leaves out the memo or
+the listing line ([Transport](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#transport)). The command line
+carries every byte.
+
+The detail names the memo or the listing line. In it, MCP shows a byte that
+isn't valid UTF-8 as `�` (U+FFFD):
+
+```
+BROKEN: transport: example/go errors: can't transmit the block
+BROKEN: transport: can't transmit the listing line path=/home/u/d�/src/**
 ```
 -- problems-mcp-meta/pragmas --
 filter=doc=problems/mcp-meta

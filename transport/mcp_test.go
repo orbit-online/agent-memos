@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -46,6 +47,56 @@ func TestMCP(t *testing.T) {
 		}
 		if got := res.Content[0].(*mcp.TextContent).Text; got != c.want {
 			t.Errorf("%s %v: %q, want %q", c.tool, c.args, got, c.want)
+		}
+	}
+}
+
+// MCP carries only valid UTF-8 (Transport): a memo whose scope has a byte
+// that isn't is left out and reported, and so is a listing line. The command
+// line answers with the byte.
+func TestMCPLeavesOutInvalidUTF8(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "d\xff")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Skip("the file system refuses the name:", err)
+	}
+	path := filepath.Join(dir, "a.memo")
+	src := "-- store/properties --\nversion=1.0\nname=a.memo\n-- store/types --\npath=path\n-- x/pragmas --\nfilter=topic=a path!=x\n-- x/instructions --\nIn x.\n-- y/pragmas --\nfilter=topic=b\n-- y/instructions --\nIn é.\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	x := filepath.ToSlash(dir) + "/x"
+	svc := New(Setup{Stores: []string{path}})
+	cs := mcpSession(t, svc)
+	for _, c := range []struct {
+		tool     string
+		args     map[string]any
+		mcp, cli string
+	}{
+		{"get", map[string]any{"notification": "topic=a path=/"},
+			"BROKEN: transport: a.memo x: can't transmit the block\n",
+			"OK\n\nSCOPE: topic=a path!=" + x + "\nIn x.\n"},
+		{"get", map[string]any{"notification": "topic=b"},
+			"OK\n\nSCOPE: topic=b\nIn é.\n",
+			"OK\n\nSCOPE: topic=b\nIn é.\n"},
+		{"list", map[string]any{"name": "path"},
+			strings.ToValidUTF8("BROKEN: transport: can't transmit the listing line path="+x, "�") + "\n\npath # [type=path]\n",
+			"OK\n\npath # [type=path]\npath=" + x + "\n"},
+	} {
+		res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: c.tool, Arguments: c.args})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := res.Content[0].(*mcp.TextContent).Text; got != c.mcp || !utf8.ValidString(got) {
+			t.Errorf("mcp %s %v: %q, want %q", c.tool, c.args, got, c.mcp)
+		}
+		var cli []byte
+		if c.tool == "get" {
+			cli = svc.Get([]byte(c.args["notification"].(string)))
+		} else {
+			cli = svc.List(c.args["name"].(string))
+		}
+		if string(cli) != c.cli {
+			t.Errorf("cli %s %v: %q, want %q", c.tool, c.args, cli, c.cli)
 		}
 	}
 }

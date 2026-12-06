@@ -400,6 +400,22 @@ The detail names the memo and the filter:
 BROKEN: overlap-limit: example/go errors: can't decide whether filter FILTER overlaps
 ```
 
+### `transport`
+
+The transport of the call can't carry a byte of the answer. MCP carries only
+valid UTF-8, and a store directory can bring other bytes into a scope or a
+listing line through a relative `path` value. The answer leaves out the memo or
+the listing line ([Transport](../spec/memo.md#transport)). The command line
+carries every byte.
+
+The detail names the memo or the listing line. In it, MCP shows a byte that
+isn't valid UTF-8 as `�` (U+FFFD):
+
+```
+BROKEN: transport: example/go errors: can't transmit the block
+BROKEN: transport: can't transmit the listing line path=/home/u/d�/src/**
+```
+
 ### `mcp-meta`
 
 The JSON that `MEMO_MCP_META` would hold for a call through MCP is more than

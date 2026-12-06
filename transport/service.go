@@ -36,9 +36,9 @@ type Service struct {
 	// CallProblems are what the transport finds in the call, reported by
 	// every call that runs injectors.
 	CallProblems []store.Problem
-	// Transmits reports which bytes the transport can transmit; nil means
-	// every byte.
-	Transmits func(byte) bool
+	// Transmits reports whether the transport can transmit a string; nil
+	// means every string.
+	Transmits func(string) bool
 	// Version is the version of memo that the servers report.
 	Version string
 }

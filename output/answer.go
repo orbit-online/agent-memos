@@ -12,7 +12,7 @@ type Call struct {
 	Set       *store.Set
 	Env       ql.Env
 	Read      ql.Call
-	Transmits func(byte) bool // nil means every byte
+	Transmits func(string) bool // nil means every string
 }
 
 const (
@@ -30,15 +30,7 @@ type answer struct {
 }
 
 func (a *answer) transmits(s string) bool {
-	if a.c.Transmits == nil {
-		return true
-	}
-	for i := range len(s) {
-		if !a.c.Transmits(s[i]) {
-			return false
-		}
-	}
-	return true
+	return a.c.Transmits == nil || a.c.Transmits(s)
 }
 
 func (a *answer) problem(name, detail string) {
