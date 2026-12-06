@@ -203,10 +203,11 @@ func Ignore(src []byte, source, label string, ws []store.Problem) []store.Proble
 			if n.used || !d.misplaced && n.opt && (n.name == PUnusedIgnore || slices.Contains(LintNames, n.name)) {
 				continue
 			}
-			end := n.col + len(n.name)
+			written := n.name
 			if n.opt {
-				end++
+				written += "?"
 			}
+			end := n.col + len(written)
 			u := store.Problem{Name: PUnusedIgnore, Source: source, Store: label, Where: d.where,
 				Loc: store.Loc{Line: d.line, Col: n.col, EndCol: end}, Msg: d.scope + " " + n.name + " ignores no warning"}
 			switch {
@@ -217,7 +218,7 @@ func Ignore(src []byte, source, label string, ws []store.Problem) []store.Proble
 			case n.name == PUnusedIgnore:
 				u.Msg = "no lint directive ignores " + PUnusedIgnore
 			case !slices.Contains(LintNames, n.name):
-				u.Msg = n.name + " names no warning"
+				u.Msg = written + " names no warning"
 			}
 			out = append(out, u)
 			if d.misplaced {

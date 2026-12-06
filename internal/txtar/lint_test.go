@@ -59,7 +59,7 @@ func ignored(src, source string, ws []store.Problem) []string {
 	for _, p := range Ignore([]byte(src), "x", "x", ws) {
 		s := fmt.Sprintf("%s %s:%d", p.Name, p.Source, p.Line)
 		if p.Name == PUnusedIgnore {
-			s += fmt.Sprintf(":%d %s", p.Col, p.Msg)
+			s += fmt.Sprintf(":%d-%d %s", p.Col, p.EndCol, p.Msg)
 		}
 		got = append(got, s)
 	}
@@ -105,11 +105,11 @@ func TestIgnore(t *testing.T) {
 	}
 	want := []string{
 		"unused-documentation x:12", "unknown-lookup x:16", "no-filter x:17", "empty x:0", "empty x:23", "bom y:1",
-		"unused-ignore x:1:25 nope names no warning",
-		"unused-ignore x:11:15 lint-ignore empty-documentation ignores no warning",
-		"unused-ignore x:14:30 no lint directive ignores unused-ignore",
-		"unused-ignore x:20:0 lint-ignore-memo belongs in a memo's pragmas or annotations",
-		"unused-ignore x:21:14 lint-ignore names no warning",
+		"unused-ignore x:1:25-29 nope names no warning",
+		"unused-ignore x:11:15-34 lint-ignore empty-documentation ignores no warning",
+		"unused-ignore x:14:30-43 no lint directive ignores unused-ignore",
+		"unused-ignore x:20:0-0 lint-ignore-memo belongs in a memo's pragmas or annotations",
+		"unused-ignore x:21:14-14 lint-ignore names no warning",
 	}
 	if got := ignored(src, "x", ws); !slices.Equal(got, want) {
 		t.Errorf("ignored\n%q\nwant\n%q", got, want)
@@ -117,8 +117,8 @@ func TestIgnore(t *testing.T) {
 	// No directive ignores unused-ignore.
 	got := ignored("# lint-ignore-file unused-ignore,bom\n-- store/properties --\n# lint-ignore x\n", "x", ws[:1])
 	want = []string{
-		"unused-ignore x:1:20 no lint directive ignores unused-ignore",
-		"unused-ignore x:3:15 x names no warning",
+		"unused-ignore x:1:20-33 no lint directive ignores unused-ignore",
+		"unused-ignore x:3:15-16 x names no warning",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("ignored %q, want %q", got, want)
@@ -127,9 +127,9 @@ func TestIgnore(t *testing.T) {
 	// but must still name a case, right after it.
 	got = ignored("# lint-ignore-file bom?, empty?,nope?, empty ?,unused-ignore?,?\n-- store/properties --\n", "x", ws[:1])
 	want = []string{
-		"unused-ignore x:1:33 nope names no warning",
-		"unused-ignore x:1:40 empty ? names no warning",
-		"unused-ignore x:1:63 lint-ignore-file names no warning",
+		"unused-ignore x:1:33-38 nope? names no warning",
+		"unused-ignore x:1:40-47 empty ? names no warning",
+		"unused-ignore x:1:63-64 lint-ignore-file names no warning",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("ignored %q, want %q", got, want)
@@ -137,8 +137,8 @@ func TestIgnore(t *testing.T) {
 	// Misplaced directives in the file's comment, with or without ?.
 	got = ignored("# lint-ignore bom?\n# lint-ignore-memo bom\n-- store/properties --\n", "x", ws[:1])
 	want = []string{"bom x:1",
-		"unused-ignore x:1:0 lint-ignore belongs in a key-value section or store/docs",
-		"unused-ignore x:2:0 lint-ignore-memo belongs in a memo's pragmas or annotations"}
+		"unused-ignore x:1:0-0 lint-ignore belongs in a key-value section or store/docs",
+		"unused-ignore x:2:0-0 lint-ignore-memo belongs in a memo's pragmas or annotations"}
 	if !slices.Equal(got, want) {
 		t.Errorf("ignored %q, want %q", got, want)
 	}
