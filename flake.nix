@@ -22,14 +22,20 @@
         {
           packages = {
             default = pkgs.callPackage ./nix/package.nix {
-              # A flake knows no tags, so memo reports the date and commit of the source.
+              # A flake knows no tags. The release commits on the stable branch
+              # add nix/version, from which memo reports the tag, as the release
+              # binaries do. Elsewhere it reports the date and commit of the
+              # source.
               version =
                 let
                   d = self.lastModifiedDate;
                   rev = self.shortRev or self.dirtyShortRev or null;
                 in
-                "0-unstable-${lib.substring 0 4 d}-${lib.substring 4 2 d}-${lib.substring 6 2 d}"
-                + lib.optionalString (rev != null) "-${rev}";
+                if builtins.pathExists ./nix/version then
+                  "v${lib.fileContents ./nix/version}"
+                else
+                  "0-unstable-${lib.substring 0 4 d}-${lib.substring 4 2 d}-${lib.substring 6 2 d}"
+                  + lib.optionalString (rev != null) "-${rev}";
             };
             inherit docs-config;
             docs = pkgs.runCommand "agent-memos-site" { nativeBuildInputs = [ pkgs.mkdocs ]; } ''
