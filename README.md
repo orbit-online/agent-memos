@@ -367,9 +367,10 @@ stores:
 
 Each store adds its memos to those before it. Of the stores that type an
 attribute name, the last sets its type and injected values, also when it
-injects none. `disable` turns off memos of a store by slug, for a store you
-share but don't edit. [Config](docs/config.md#store-order) explains store
-order and the problems `memo check` reports when stores disagree.
+injects none. For a store you share but don't edit, `disable` turns off memos
+by slug and `exclude` drops them from the store.
+[Config](docs/config.md#store-order) explains store order and the problems
+`memo check` reports when stores disagree.
 
 ## Compared to
 
