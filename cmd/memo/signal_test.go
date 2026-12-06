@@ -18,34 +18,112 @@ import (
 func TestSignalEndsInjectors(t *testing.T) {
 	bin := build(t)
 	dir := t.TempDir()
-	pids := filepath.Join(dir, "pids")
-	src := "-- store/properties --\nversion=1.0\nname=s\n-- store/values/dynamic --\nunix=x\n" +
-		"-- store/bin/x --\n#!/bin/sh\nsleep 30 & echo $! >>" + pids + "\necho $$ >>" + pids + "\nwait\n"
-	if err := os.WriteFile(filepath.Join(dir, "s.memo"), []byte(src), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cmd := exec.Command(bin, "check", "--store="+filepath.Join(dir, "s.memo"))
+	cmd := exec.Command(bin, "check", "--store="+injectorStore(t, dir, 30))
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	var started []string
-	for range 50 {
-		if b, _ := os.ReadFile(pids); strings.Count(string(b), "\n") == 2 {
-			started = strings.Fields(string(b))
-			break
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	if started == nil {
-		cmd.Process.Kill()
-		t.Fatal("the injector didn't start")
-	}
+	started := injectorPids(t, cmd, dir)
 	cmd.Process.Signal(os.Interrupt)
 	wait(t, cmd)
 	if ws := cmd.ProcessState.Sys().(syscall.WaitStatus); !ws.Signaled() || ws.Signal() != syscall.SIGINT {
 		t.Errorf("memo ended with %v", cmd.ProcessState)
 	}
-	for _, s := range started {
+	gone(t, started)
+}
+
+// A get that a signal interrupts answers nothing, ends the injector and
+// what it started, removes its bin directory and ends by the signal. The
+// re-raised SIGQUIT ends memo with the goroutine dump of Go and exit
+// status 2.
+func TestSignalEndsGet(t *testing.T) {
+	bin := build(t)
+	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP, syscall.SIGQUIT} {
+		t.Run(sig.String(), func(t *testing.T) {
+			dir := t.TempDir()
+			tmp := filepath.Join(dir, "tmp")
+			if err := os.Mkdir(tmp, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			var out, errOut strings.Builder
+			cmd := exec.Command(bin, "get", "--store="+injectorStore(t, dir, 30), "--", "a=b")
+			cmd.Env = append(os.Environ(), "TMPDIR="+tmp, "XDG_RUNTIME_DIR="+tmp)
+			cmd.Stdout = &out
+			cmd.Stderr = &errOut
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			started := injectorPids(t, cmd, dir)
+			cmd.Process.Signal(sig)
+			wait(t, cmd)
+			ws := cmd.ProcessState.Sys().(syscall.WaitStatus)
+			if sig == syscall.SIGQUIT {
+				if ws.ExitStatus() != 2 || !strings.HasPrefix(errOut.String(), "SIGQUIT: quit") {
+					t.Errorf("memo ended with %v, stderr %.40q", cmd.ProcessState, errOut.String())
+				}
+			} else if !ws.Signaled() || ws.Signal() != sig {
+				t.Errorf("memo ended with %v", cmd.ProcessState)
+			}
+			if out.Len() > 0 {
+				t.Errorf("memo answered %q", out.String())
+			}
+			gone(t, started)
+			if left, _ := os.ReadDir(tmp); len(left) > 0 {
+				t.Errorf("memo left %s behind", left[0].Name())
+			}
+		})
+	}
+}
+
+// A memo started with SIGHUP ignored, as by nohup, keeps ignoring it.
+func TestSignalIgnoredHangup(t *testing.T) {
+	bin := build(t)
+	dir := t.TempDir()
+	var out strings.Builder
+	cmd := exec.Command("sh", "-c", `trap "" HUP; exec "$0" "$@"`, bin, "get", "--store="+injectorStore(t, dir, 1), "--", "a=b")
+	cmd.Env = append(os.Environ(), "TMPDIR="+dir, "XDG_RUNTIME_DIR="+dir)
+	cmd.Stdout = &out
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	injectorPids(t, cmd, dir)
+	cmd.Process.Signal(syscall.SIGHUP)
+	if err := wait(t, cmd); err != nil || out.String() != "OK\n" {
+		t.Errorf("memo ended with %v and answered %q", err, out.String())
+	}
+}
+
+// injectorStore writes a store to dir whose injector backgrounds a sleep of
+// secs seconds and waits for it. Both write their PIDs to dir/pids.
+func injectorStore(t *testing.T, dir string, secs int) string {
+	t.Helper()
+	pids := filepath.Join(dir, "pids")
+	src := "-- store/properties --\nversion=1.0\nname=s\n-- store/values/dynamic --\nunix=x\n" +
+		"-- store/bin/x --\n#!/bin/sh\nsleep " + strconv.Itoa(secs) + " & echo $! >>" + pids + "\necho $$ >>" + pids + "\nwait\n"
+	path := filepath.Join(dir, "s.memo")
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// injectorPids waits for the injector of injectorStore to start, and
+// returns its PID and that of its sleep.
+func injectorPids(t *testing.T, cmd *exec.Cmd, dir string) []string {
+	t.Helper()
+	for range 50 {
+		if b, _ := os.ReadFile(filepath.Join(dir, "pids")); strings.Count(string(b), "\n") == 2 {
+			return strings.Fields(string(b))
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	cmd.Process.Kill()
+	t.Fatal("the injector didn't start")
+	return nil
+}
+
+func gone(t *testing.T, pids []string) {
+	t.Helper()
+	for _, s := range pids {
 		pid, _ := strconv.Atoi(s)
 		for range 10 {
 			if syscall.Kill(pid, 0) != nil {
@@ -57,55 +135,6 @@ func TestSignalEndsInjectors(t *testing.T) {
 			syscall.Kill(pid, syscall.SIGKILL)
 			t.Errorf("process %d outlived memo", pid)
 		}
-	}
-}
-
-// A get that a signal interrupts answers nothing, removes its bin
-// directory and ends by the signal.
-func TestSignalEndsGet(t *testing.T) {
-	bin := build(t)
-	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGINT} {
-		t.Run(sig.String(), func(t *testing.T) {
-			dir := t.TempDir()
-			tmp := filepath.Join(dir, "tmp")
-			if err := os.Mkdir(tmp, 0o755); err != nil {
-				t.Fatal(err)
-			}
-			started := filepath.Join(dir, "started")
-			src := "-- store/properties --\nversion=1.0\nname=s\n-- store/values/dynamic --\nunix=x\n" +
-				"-- store/bin/x --\n#!/bin/sh\n: >" + started + "\nexec sleep 30\n"
-			if err := os.WriteFile(filepath.Join(dir, "s.memo"), []byte(src), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			var out strings.Builder
-			cmd := exec.Command(bin, "get", "--store="+filepath.Join(dir, "s.memo"), "--", "a=b")
-			cmd.Env = append(os.Environ(), "TMPDIR="+tmp, "XDG_RUNTIME_DIR="+tmp)
-			cmd.Stdout = &out
-			if err := cmd.Start(); err != nil {
-				t.Fatal(err)
-			}
-			for i := 0; ; i++ {
-				if _, err := os.Stat(started); err == nil {
-					break
-				}
-				if i == 50 {
-					cmd.Process.Kill()
-					t.Fatal("the injector didn't start")
-				}
-				time.Sleep(100 * time.Millisecond)
-			}
-			cmd.Process.Signal(sig)
-			wait(t, cmd)
-			if ws := cmd.ProcessState.Sys().(syscall.WaitStatus); !ws.Signaled() || ws.Signal() != sig {
-				t.Errorf("memo ended with %v", cmd.ProcessState)
-			}
-			if out.Len() > 0 {
-				t.Errorf("memo answered %q", out.String())
-			}
-			if left, _ := os.ReadDir(tmp); len(left) > 0 {
-				t.Errorf("memo left %s behind", left[0].Name())
-			}
-		})
 	}
 }
 

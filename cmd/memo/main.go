@@ -97,10 +97,13 @@ func main() {
 	// An injector runs in a process group of its own, so the signal that
 	// ends memo has to end the injectors it is running too.
 	sigs := make(chan os.Signal, 1)
-	for _, s := range []os.Signal{os.Interrupt, syscall.SIGTERM} {
-		// Go keeps an inherited ignored SIGINT ignored, so its re-raise
-		// wouldn't end memo. Go handles SIGTERM even when it is inherited
-		// ignored.
+	// Windows never delivers SIGHUP or SIGQUIT. The re-raised SIGQUIT
+	// gets the goroutine dump of Go and exit status 2.
+	for _, s := range []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT} {
+		// Go keeps an inherited ignored SIGINT or SIGHUP (nohup) ignored,
+		// and Notify would end that, after which the re-raise would leave
+		// memo hanging. Go handles SIGTERM and SIGQUIT even when they are
+		// inherited ignored.
 		if !signal.Ignored(s) {
 			signal.Notify(sigs, s)
 		}
