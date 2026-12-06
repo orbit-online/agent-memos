@@ -361,6 +361,10 @@ stores:
   - personal.memo
 ```
 
+A store can carry injector programs that `memo` runs on every lookup
+([Injectors](docs/writing-stores.md#inject-an-attribute)): add only stores you
+trust.
+
 Each store adds its memos to those before it. Of the stores that type an
 attribute name, the last sets its type and injected values, also when it
 injects none. For a store you share but don't edit, `disable` turns off memos
