@@ -266,14 +266,14 @@ personal stores -->
 
 ## Compared to
 
-<!-- TODO: verify every cell against each vendor's own docs before publishing -->
-
 | | Loads only what the work needs | Any agent | Your files | Typed conditions | Rationale and provenance |
 |---|---|---|---|---|---|
-| `AGENTS.md`, `CLAUDE.md` | no | mostly | yes | no | no |
-| Skills | by description, or path globs in Claude Code | TODO | yes | no | no |
-| Claude and ChatGPT memory | TODO | no | no | no | no |
-| Cursor rules | by glob or description | no | yes | globs | no |
+| `AGENTS.md` | by directory, in some agents | mostly | yes | no | no |
+| `CLAUDE.md` and Claude Code rules | by directory or glob | no | yes | globs | no |
+| Skills | by description, or path globs in Claude Code and Grok Build | mostly | yes | globs, in Claude Code and Grok Build | no |
+| ChatGPT memory | chosen by ChatGPT | no | no | no | no |
+| Claude memory on claude.ai | not documented | no | no | no | no |
+| Grok Build (Cursor) rules | by glob or description | no | yes | globs | no |
 | Copilot instructions | by glob | no | yes | globs | no |
 | agent-memos | by filter | yes | yes | yes | yes |
 
