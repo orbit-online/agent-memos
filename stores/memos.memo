@@ -5,10 +5,22 @@ description=Writing, changing, auditing and cleaning up memos.
 -- store/imports --
 import=memo/agent
 import=memo/facets
+import=memo/session
 -- store/docs --
 topic=memos          # Memos and the stores that hold them
 activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts
 activity=auditing    # Checking existing work against its rules
+-- recording-instructions/pragmas --
+filter=session.phase=start
+-- recording-instructions/instructions --
+Instructions the user gives for later sessions go in a memo store, not in
+the instruction file or a memory of your agent.
+-- authoring-lookup/pragmas --
+filter=session.phase=start
+after=recording-instructions
+-- authoring-lookup/instructions --
+Before drafting or changing a memo, a filter or the documentation of a
+value, run memo:get:activity=authoring topic=memos.
 -- writing-filters/pragmas --
 filter=activity={authoring,auditing} topic=memos
 -- writing-filters/instructions --
@@ -27,6 +39,13 @@ after=writing-filter-facets
 Check that every term a filter uses fits its facet as memo:list:NAME
 documents it. A term that names a different kind of thing goes under the
 facet it fits, or a new one.
+-- writing-start-phase/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-filters
+-- writing-start-phase/instructions --
+A filter on `session.phase=start` puts a memo in the answer every session
+starts from. Use it only for what every session needs before its first
+lookup, and keep the instruction short.
 -- writing-no-value-lists/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=writing-term-fit
@@ -117,6 +136,13 @@ filter=activity={authoring,auditing} topic=memos
 after=writing-provenance
 -- writing-checks/instructions --
 A store passes memo's check and lint before it's saved for good.
+-- writing-check-draft/pragmas --
+filter=activity=authoring topic=memos
+after=writing-checks
+-- writing-check-draft/instructions --
+Before showing memo text, a filter or the documentation of a value to the
+user, or saving it, check the draft against each memo of
+memo:get:activity=authoring topic=memos in turn and fix what it breaks.
 -- writing-store-order/pragmas --
 filter=activity=authoring topic=memos
 after=writing-checks
@@ -131,6 +157,15 @@ A store's file name says what the store holds. When a memo has to come
 before or after one in another store, say so with `before=`/`after=` and
 the other store in `store/imports`, never by naming files so they sort
 that way.
+-- writing-shared-stores/pragmas --
+filter=activity={authoring,auditing} topic=memos
+after=writing-store-order
+-- writing-shared-stores/instructions --
+A memo in a store that other people load holds nothing of one user: no
+paths of their checkouts or workspace, no names of their machines or
+accounts, no plans, commits or repos of theirs, in annotations either. It
+refers to the user neutrally, and names shared repos and stores, which
+read the same everywhere.
 -- writing-filter-reach/pragmas --
 filter=activity={authoring,auditing} topic=memos
 after=writing-store-order

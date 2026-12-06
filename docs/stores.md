@@ -150,6 +150,8 @@ and `activity=self-diagnostic`. Its memos:
 - `self-diagnostic`, `self-diagnostic-cli` and `self-diagnostic-mcp`: for
   `activity=self-diagnostic topic=memo`, what a working setup looks like, and
   how to check it over `transport=cli` or `transport=mcp`.
+- `self-diagnostic-report`: for `activity=self-diagnostic topic=memo`, how to
+  check each point and report the results.
 
 ```console
 $ memo get -- 'topic=memo'
@@ -159,11 +161,17 @@ $ memo get -- 'topic=memo'
 
 The store `memo/memos` holds instructions for writing and maintaining memos.
 It documents `topic=memos` and the activities `authoring` and `auditing`. It
-imports `memo/facets`, and `memo/agent` since one of its memos depends on
-`model.vendor`, so a config that names it names [`embed:facets`](#embedfacets)
-and [`embed:agent`](#embedagent) too. Its memos load for
-`topic=memos`:
+imports `memo/facets`, `memo/agent` since one of its memos depends on
+`model.vendor`, and `memo/session` since two of its memos load for
+`session.phase=start`, so a config that names it names
+[`embed:facets`](#embedfacets), [`embed:agent`](#embedagent) and
+[`embed:session`](#embedsession) too. All but the first two of its memos load
+for `topic=memos`:
 
+- `recording-instructions`: for `session.phase=start`, to put the instructions
+  the user gives for later sessions in a memo store.
+- `authoring-lookup`: for `session.phase=start`, to look up
+  `activity=authoring topic=memos` before drafting or changing memos.
 - `writing-filters`, `writing-filter-facets`, `writing-term-fit`,
   `writing-no-value-lists`, `writing-general`, `writing-no-references`,
   `writing-atomic`, `writing-terse`, `writing-prose`, `writing-documented`,
@@ -172,6 +180,12 @@ and [`embed:agent`](#embedagent) too. Its memos load for
   `activity=auditing`. `writing-store-order` loads only for
   `activity=authoring`, and `writing-prose` loads for `activity=authoring` only
   when `model.vendor=anthropic`.
+- `writing-start-phase`: what a filter on `session.phase=start` is for, for
+  `activity=authoring` or `activity=auditing`.
+- `writing-check-draft`: to check a draft against the rules for writing a memo
+  before showing or saving it, for `activity=authoring`.
+- `writing-shared-stores`: to keep anything of one user out of a store that
+  others load, for `activity=authoring` or `activity=auditing`.
 - `writing-rationale` and `writing-provenance`: what the annotations
   `rationale` and `provenance` are for, for `activity=authoring` or
   `activity=auditing`.

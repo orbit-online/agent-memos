@@ -95,3 +95,12 @@ filter=activity=self-diagnostic topic=memo transport=mcp
 after=self-diagnostic
 -- self-diagnostic-mcp/instructions --
 `show` each store the config lists; one that fails to load is the finding.
+-- self-diagnostic-report/pragmas --
+filter=activity=self-diagnostic topic=memo
+after=self-diagnostic-cli
+after=self-diagnostic-mcp
+-- self-diagnostic-report/instructions --
+Check each point from the live side, with the output of a command or tool
+as evidence, never the config file alone. Report one line per check,
+failures first: the result, the evidence, and the fix with who makes it,
+you or the user. Fix nothing unasked.
