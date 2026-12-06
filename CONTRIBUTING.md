@@ -43,6 +43,12 @@ $ nix flake check             # the package and the docs site
 stores. `editors/`, `actions/check`, `mcpb/` and `nix/` hold the editor
 setups, the GitHub action, the Claude Desktop bundle and the Nix package.
 
+## Forks
+
+To rename a fork, replace `orbit-online/agent-memos` in every file with the fork's
+owner and name, and run `go generate ./...`. The links in the generated docs
+follow the module path in `go.mod`.
+
 ## Releases
 
 A tag `vX.Y.Z` starts `.github/workflows/release.yaml`. After the tests pass,
