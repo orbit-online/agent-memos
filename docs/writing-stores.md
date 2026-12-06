@@ -106,7 +106,7 @@ A new name follows the conventions of
   member, such as `capability.shell`. A filter can then ask for a member that is
   missing (`capability.shell=false`), which no operator does for an attribute
   that repeats.
-- A name that says what the work is about, a facet such as `topic` or
+- A name that describes what the work is about, a facet such as `topic` or
   `activity`, has the type `string`. Its values are categories, which have no
   order.
 

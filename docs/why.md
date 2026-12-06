@@ -37,8 +37,9 @@ repository of stores, in everyone's config.
 
 ### A small start
 
-An instruction file is read in full at the start of every session. With memo
-it shrinks to one line that tells the agent to make its first lookup. The rest
+An instruction file that loads at the start of a session, such as `AGENTS.md`
+at the root of a repository, costs context in every session. With memo it
+shrinks to one line that directs the agent to make its first lookup. The rest
 loads when the work calls for it.
 
 ### Room for detail
@@ -50,14 +51,14 @@ single repository or one tool become affordable.
 
 ### Short memos
 
-A line in an instruction file has to say when it applies: "In the API repo,
-when you change the OpenAPI spec, ...". The filter of a memo says that, and the
-scope line above it in the answer shows it to the agent. The text keeps only
+A line in an instruction file has to state when it applies: "In the API repo,
+when you change the OpenAPI spec, ...". The filter of a memo states that, and
+the scope line above it in the answer shows it to the agent. The text keeps only
 the instruction.
 
 ### Reusable memos
 
-A memo that says one thing can serve many kinds of work. A filter such as
+A memo that holds one instruction can serve many kinds of work. A filter such as
 `activity={coding,reviewing}` loads the same memo for both, and a memo about
 commit messages loads for every repository. One small memo replaces the
 copies an instruction file per project would need.
@@ -139,9 +140,9 @@ split into memos that other work reuses.
 
 ### Rationale
 
-A memo's `rationale` says why it exists: the mistake it fixes, the decision
-behind it. It stays out of answers, next to the memo in its file.
-Months later, the rationale tells you whether the memo still matters.
+The `rationale` of a memo records why it exists: the mistake it fixes, the
+decision behind it. It stays out of answers, next to the memo in its file.
+Months later, the rationale shows whether the memo still matters.
 
 ### Provenance
 

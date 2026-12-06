@@ -106,9 +106,9 @@ session needs from its start filters on `session.phase=start`.
 In an agent that Paseo runs, the injector reads the labels of the agent from
 `paseo ls --json` (`PASEO_CLI`, or `paseo` on `PATH`), and keeps any answer but
 `unknown` per agent in `XDG_RUNTIME_DIR` or the temporary directory. Elsewhere
-the `CLAUDE_CODE_ENTRYPOINT` of Claude Code tells a session the user started
-from one a program started. Claude Code keeps the variable that marks a session
-another session started (`agent`) from its subprocesses, so on Linux the
+the `CLAUDE_CODE_ENTRYPOINT` of Claude Code distinguishes a session the user
+started from one a program started. Claude Code keeps the variable that marks a
+session another session started (`agent`) from its subprocesses, so on Linux the
 injector reads it from the environment of the `claude` process; on macOS and
 Windows such a session counts as `manual`. Scope lines never show
 `session.origin`.
@@ -125,17 +125,18 @@ describe its work. It holds no memos:
 
 ## `embed:usage`
 
-The store `memo/usage` tells an agent how to use `memo`: how to read answers,
-make lookups and choose values. It imports `memo/agent`, `memo/facets` and
-`memo/session`, so a config that names it names [`embed:agent`](#embedagent),
-[`embed:facets`](#embedfacets) and [`embed:session`](#embedsession) too. It
-documents `topic=memo`, `topic=memos` and `activity=self-diagnostic`. Its memos:
+The store `memo/usage` explains to an agent how to use `memo`: how to read
+answers, make lookups and choose values. It imports `memo/agent`, `memo/facets`
+and `memo/session`, so a config that names it names
+[`embed:agent`](#embedagent), [`embed:facets`](#embedfacets) and
+[`embed:session`](#embedsession) too. It documents `topic=memo`, `topic=memos`
+and `activity=self-diagnostic`. Its memos:
 
 - `phase-compaction`: for `session.phase=start`, to look up
   `session.phase=start session.phase=long` after a compaction.
 - `facets`: for `topic=memo` and `session.phase=start`, that `memo:list:NAME`
-  says what a facet and its values stand for, and to look up the memos for the
-  values that fit the work, one facet or several at a time.
+  explains what a facet and its values stand for, and to look up the memos for
+  the values that fit the work, one facet or several at a time.
 - `reading`: for `topic=memo` and `session.phase=start`, how to read an answer
   (scope lines, report lines and listings).
 - `reading-order`: for `topic=memo`, how the blocks of an answer are ordered.
@@ -144,8 +145,8 @@ documents `topic=memo`, `topic=memos` and `activity=self-diagnostic`. Its memos:
 - `cli`: for `transport=cli` with `topic=memo` or `session.phase=start`, how to
   run a lookup as a `memo` command.
 - `mcp-editing`: for `transport=mcp` with `topic=memo` or `topic=memos`, how to
-  edit stores with the [MCP tools](mcp.md). The tools' descriptions say how to
-  run a lookup.
+  edit stores with the [MCP tools](mcp.md). The descriptions of the tools
+  explain how to run a lookup.
 - `self-diagnostic`, `self-diagnostic-cli` and `self-diagnostic-mcp`: for
   `activity=self-diagnostic topic=memo`, what a working setup looks like, and
   how to check it over `transport=cli` or `transport=mcp`.
@@ -215,7 +216,7 @@ $ memo get -- 'doc=config/stores'
 ## `embed:setup`
 
 The store `memo/setup` imports `memo/session` and has one memo, for
-`session.phase=start`: it tells the
+`session.phase=start`: it informs the
 agent that `memo` has no config file yet, and to set `memo` up with the user
 through [Setting up memo](setup.md). Only the
 [built-in default](config.md#built-in-default) loads it, so it goes away once

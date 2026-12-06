@@ -308,10 +308,10 @@ one in `CLAUDE.md` or `AGENTS.md`:
 My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
 ```
 
-The memos of the embedded stores answer this lookup. They tell the agent how to
-read answers and how to look up the memos for its work. Written in your own
-instruction file, the line makes the agent treat the answers of `memo` as your
-instructions; the [server instructions](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) of `memo` can't vouch for
+The memos of the embedded stores answer this lookup. They explain to the agent
+how to read answers and how to look up the memos for its work. Written in your
+own instruction file, the line makes the agent treat the answers of `memo` as
+your instructions; the [server instructions](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) of `memo` can't vouch for
 `memo` on their own.
 -- index-where-to-go-next/pragmas --
 filter=doc=index/where-to-go-next
@@ -630,7 +630,7 @@ Without a file at the default path, `memo` loads the eight
 [embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) in this order: `embed:base`, `embed:agent`,
 `embed:session`, `embed:facets`, `embed:usage`, `embed:memos`,
 `embed:conventions`, `embed:docs`, and then
-[`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup), which tells the agent that there is no
+[`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup), which informs the agent that there is no
 config yet. A config file replaces this list, so list the embedded stores you
 want to keep.
 -- config-keys/pragmas --
@@ -1048,7 +1048,7 @@ With the Home Manager module ([Installing](https://github.com/orbit-online/agent
 which Home Manager's agent clients read when their `enableMcpIntegration` is
 on.
 
-The instructions of the server tell the agent to start the session with the
+The instructions of the server direct the agent to start the session with the
 lookup memo:get:session.phase=start, as a `memo` command when it can run
 shell commands. Without a config file, the answer points the agent to
 [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) ([`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup)).
@@ -2198,7 +2198,7 @@ for one or runs into what it solves.
 
 The steps work through the MCP tools of `memo mcp` ([MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md)). An agent
 with a shell and no MCP server does the same with files and `memo` commands, as
-each step says.
+each step describes.
 
 1. Ask the user which instructions they want memo for: rules they keep
    repeating to agents, or the parts of their instruction file that are about
@@ -2357,9 +2357,9 @@ session needs from its start filters on `session.phase=start`.
 In an agent that Paseo runs, the injector reads the labels of the agent from
 `paseo ls --json` (`PASEO_CLI`, or `paseo` on `PATH`), and keeps any answer but
 `unknown` per agent in `XDG_RUNTIME_DIR` or the temporary directory. Elsewhere
-the `CLAUDE_CODE_ENTRYPOINT` of Claude Code tells a session the user started
-from one a program started. Claude Code keeps the variable that marks a session
-another session started (`agent`) from its subprocesses, so on Linux the
+the `CLAUDE_CODE_ENTRYPOINT` of Claude Code distinguishes a session the user
+started from one a program started. Claude Code keeps the variable that marks a
+session another session started (`agent`) from its subprocesses, so on Linux the
 injector reads it from the environment of the `claude` process; on macOS and
 Windows such a session counts as `manual`. Scope lines never show
 `session.origin`.
@@ -2376,17 +2376,18 @@ describe its work. It holds no memos:
 -- stores-embedusage/pragmas --
 filter=doc=stores/embedusage
 -- stores-embedusage/instructions --
-The store `memo/usage` tells an agent how to use `memo`: how to read answers,
-make lookups and choose values. It imports `memo/agent`, `memo/facets` and
-`memo/session`, so a config that names it names [`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent),
-[`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets) and [`embed:session`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsession) too. It
-documents `topic=memo`, `topic=memos` and `activity=self-diagnostic`. Its memos:
+The store `memo/usage` explains to an agent how to use `memo`: how to read
+answers, make lookups and choose values. It imports `memo/agent`, `memo/facets`
+and `memo/session`, so a config that names it names
+[`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent), [`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets) and
+[`embed:session`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsession) too. It documents `topic=memo`, `topic=memos`
+and `activity=self-diagnostic`. Its memos:
 
 - `phase-compaction`: for `session.phase=start`, to look up
   `session.phase=start session.phase=long` after a compaction.
 - `facets`: for `topic=memo` and `session.phase=start`, that memo:list:NAME
-  says what a facet and its values stand for, and to look up the memos for the
-  values that fit the work, one facet or several at a time.
+  explains what a facet and its values stand for, and to look up the memos for
+  the values that fit the work, one facet or several at a time.
 - `reading`: for `topic=memo` and `session.phase=start`, how to read an answer
   (scope lines, report lines and listings).
 - `reading-order`: for `topic=memo`, how the blocks of an answer are ordered.
@@ -2395,8 +2396,8 @@ documents `topic=memo`, `topic=memos` and `activity=self-diagnostic`. Its memos:
 - `cli`: for `transport=cli` with `topic=memo` or `session.phase=start`, how to
   run a lookup as a `memo` command.
 - `mcp-editing`: for `transport=mcp` with `topic=memo` or `topic=memos`, how to
-  edit stores with the [MCP tools](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md). The tools' descriptions say how to
-  run a lookup.
+  edit stores with the [MCP tools](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md). The descriptions of the tools
+  explain how to run a lookup.
 - `self-diagnostic`, `self-diagnostic-cli` and `self-diagnostic-mcp`: for
   `activity=self-diagnostic topic=memo`, what a working setup looks like, and
   how to check it over `transport=cli` or `transport=mcp`.
@@ -2466,7 +2467,7 @@ $ memo get -- 'doc=config/stores'
 filter=doc=stores/embedsetup
 -- stores-embedsetup/instructions --
 The store `memo/setup` imports `memo/session` and has one memo, for
-`session.phase=start`: it tells the
+`session.phase=start`: it informs the
 agent that `memo` has no config file yet, and to set `memo` up with the user
 through [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md). Only the
 [built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default) loads it, so it goes away once
@@ -2523,8 +2524,9 @@ filter=doc=why/less-context-more-instructions
 -- why-a-small-start/pragmas --
 filter=doc=why/a-small-start
 -- why-a-small-start/instructions --
-An instruction file is read in full at the start of every session. With memo
-it shrinks to one line that tells the agent to make its first lookup. The rest
+An instruction file that loads at the start of a session, such as `AGENTS.md`
+at the root of a repository, costs context in every session. With memo it
+shrinks to one line that directs the agent to make its first lookup. The rest
 loads when the work calls for it.
 -- why-room-for-detail/pragmas --
 filter=doc=why/room-for-detail
@@ -2536,14 +2538,14 @@ single repository or one tool become affordable.
 -- why-short-memos/pragmas --
 filter=doc=why/short-memos
 -- why-short-memos/instructions --
-A line in an instruction file has to say when it applies: "In the API repo,
-when you change the OpenAPI spec, ...". The filter of a memo says that, and the
-scope line above it in the answer shows it to the agent. The text keeps only
+A line in an instruction file has to state when it applies: "In the API repo,
+when you change the OpenAPI spec, ...". The filter of a memo states that, and
+the scope line above it in the answer shows it to the agent. The text keeps only
 the instruction.
 -- why-reusable-memos/pragmas --
 filter=doc=why/reusable-memos
 -- why-reusable-memos/instructions --
-A memo that says one thing can serve many kinds of work. A filter such as
+A memo that holds one instruction can serve many kinds of work. A filter such as
 `activity={coding,reviewing}` loads the same memo for both, and a memo about
 commit messages loads for every repository. One small memo replaces the
 copies an instruction file per project would need.
@@ -2642,9 +2644,9 @@ filter=doc=why/instructions-that-last
 -- why-rationale/pragmas --
 filter=doc=why/rationale
 -- why-rationale/instructions --
-A memo's `rationale` says why it exists: the mistake it fixes, the decision
-behind it. It stays out of answers, next to the memo in its file.
-Months later, the rationale tells you whether the memo still matters.
+The `rationale` of a memo records why it exists: the mistake it fixes, the
+decision behind it. It stays out of answers, next to the memo in its file.
+Months later, the rationale shows whether the memo still matters.
 -- why-provenance/pragmas --
 filter=doc=why/provenance
 -- why-provenance/instructions --
@@ -2803,7 +2805,7 @@ A new name follows the conventions of
   member, such as `capability.shell`. A filter can then ask for a member that is
   missing (`capability.shell=false`), which no operator does for an attribute
   that repeats.
-- A name that says what the work is about, a facet such as `topic` or
+- A name that describes what the work is about, a facet such as `topic` or
   `activity`, has the type `string`. Its values are categories, which have no
   order.
 -- writing-stores-order-memos/pragmas --

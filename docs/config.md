@@ -41,7 +41,7 @@ Without a file at the default path, `memo` loads the eight
 [embedded stores](stores.md) in this order: `embed:base`, `embed:agent`,
 `embed:session`, `embed:facets`, `embed:usage`, `embed:memos`,
 `embed:conventions`, `embed:docs`, and then
-[`embed:setup`](stores.md#embedsetup), which tells the agent that there is no
+[`embed:setup`](stores.md#embedsetup), which informs the agent that there is no
 config yet. A config file replaces this list, so list the embedded stores you
 want to keep.
 

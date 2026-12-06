@@ -7,7 +7,7 @@ for one or runs into what it solves.
 
 The steps work through the MCP tools of `memo mcp` ([MCP](mcp.md)). An agent
 with a shell and no MCP server does the same with files and `memo` commands, as
-each step says.
+each step describes.
 
 1. Ask the user which instructions they want memo for: rules they keep
    repeating to agents, or the parts of their instruction file that are about

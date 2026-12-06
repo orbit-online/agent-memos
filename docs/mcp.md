@@ -28,7 +28,7 @@ With the Home Manager module ([Installing](install.md)),
 which Home Manager's agent clients read when their `enableMcpIntegration` is
 on.
 
-The instructions of the server tell the agent to start the session with the
+The instructions of the server direct the agent to start the session with the
 lookup `memo:get:session.phase=start`, as a `memo` command when it can run
 shell commands. Without a config file, the answer points the agent to
 [Setting up memo](setup.md) ([`embed:setup`](stores.md#embedsetup)).

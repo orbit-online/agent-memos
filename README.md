@@ -26,7 +26,7 @@ filter=activity=reviewing
 Ask for missing tests before commenting on style.
 ```
 
-The agent says what the work is about, and gets the memos whose filters
+The agent names what the work is about, and gets the memos whose filters
 match:
 
 ```console
@@ -73,7 +73,7 @@ Each point links to a longer explanation in [Why memos](docs/why.md).
   shrinks to one line, and the agent loads only the memos for its work.
 - **[Room for detail](docs/why.md#room-for-detail)**: a memo costs nothing
   until its work comes up, so you can write instructions for every scenario.
-- **[Short memos](docs/why.md#short-memos)**: the filter says when a memo
+- **[Short memos](docs/why.md#short-memos)**: the filter states when a memo
   applies, so its text doesn't have to.
 - **[Reusable memos](docs/why.md#reusable-memos)**: one small memo serves
   every piece of work its filter covers.
@@ -101,15 +101,15 @@ Each point links to a longer explanation in [Why memos](docs/why.md).
 
 ### Instructions that last
 
-- **[Rationale](docs/why.md#rationale)**: a memo says why it exists.
-- **[Provenance](docs/why.md#provenance)**: a memo says where it came from.
+- **[Rationale](docs/why.md#rationale)**: a memo records why it exists.
+- **[Provenance](docs/why.md#provenance)**: a memo records where it came from.
 - **[Metadata](docs/why.md#metadata)**: a memo carries its conditions, its
   order and annotations of your own.
 - **[Readable diffs](docs/why.md#readable-diffs)**: the txtar format reads
   naturally in git.
 - **[Checked like code](docs/why.md#checked-like-code)**: `memo check`,
   `memo lint`, a language server and a GitHub action.
-- **[Explainable](docs/why.md#explainable)**: the scope line of an answer says
+- **[Explainable](docs/why.md#explainable)**: the scope line of an answer shows
   why a memo loaded, and `memo show` what memo injects and what the config
   disables.
 - **[Layered](docs/why.md#layered)**: organization, team and personal stores

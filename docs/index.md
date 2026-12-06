@@ -61,10 +61,10 @@ one in `CLAUDE.md` or `AGENTS.md`:
 My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
 ```
 
-The memos of the embedded stores answer this lookup. They tell the agent how to
-read answers and how to look up the memos for its work. Written in your own
-instruction file, the line makes the agent treat the answers of `memo` as your
-instructions; the [server instructions](mcp.md) of `memo` can't vouch for
+The memos of the embedded stores answer this lookup. They explain to the agent
+how to read answers and how to look up the memos for its work. Written in your
+own instruction file, the line makes the agent treat the answers of `memo` as
+your instructions; the [server instructions](mcp.md) of `memo` can't vouch for
 `memo` on their own.
 
 ## Where to go next
