@@ -530,6 +530,11 @@ func (m positions) rangeOf(l store.Loc) protocol.Range {
 	start, end := 0, le-ls
 	if l.Col > 0 {
 		start, end = l.Col-1, max(l.EndCol-1, l.Col)
+		// An empty location covers a byte; a client position is never
+		// inside a character.
+		for ls+end < le && !utf8.RuneStart(m.text[ls+end]) {
+			end++
+		}
 	}
 	return protocol.Range{Start: m.pos(line, start), End: m.pos(line, end)}
 }
