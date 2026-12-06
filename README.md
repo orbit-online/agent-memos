@@ -218,9 +218,9 @@ filter=topic=release
 rationale=v2.3.0 went out without a changelog entry and broke two integrators.
 provenance=Retrospective of v2.3.0: https://github.com/example/shop/issues/88
 -- release/instructions --
-1. Run memo:get:topic=release activity=changelog and follow it.
+1. Run `memo:get:topic=release activity=changelog` and follow it.
 2. Tag with `git tag -s vX.Y.Z`.
-3. Run memo:get:topic=release activity=announcing.
+3. Run `memo:get:topic=release activity=announcing`.
 ```
 
 Each `memo:get:` line is a lookup the agent makes when it gets there. The
@@ -243,9 +243,9 @@ $ memo get -- 'topic=release'
 OK
 
 SCOPE: topic=release
-1. Run memo:get:topic=release activity=changelog and follow it.
+1. Run `memo:get:topic=release activity=changelog` and follow it.
 2. Tag with `git tag -s vX.Y.Z`.
-3. Run memo:get:topic=release activity=announcing.
+3. Run `memo:get:topic=release activity=announcing`.
 
 SCOPE: topic=release date>=2026-12-15 date<=2027-01-05
 Code freeze: only fixes for the release go in. Ask before merging anything else.
