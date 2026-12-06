@@ -212,13 +212,14 @@ SCOPE: topic=release date>=2026-12-15 date<=2027-01-05
 Code freeze: only fixes for the release go in. Ask before merging anything else.
 ```
 
-### A process with a rationale
+### A process with a rationale and provenance
 
 ```
 -- release/pragmas --
 filter=topic=release
 -- release/annotations --
 rationale=v2.3.0 went out without a changelog entry and broke two integrators.
+provenance=Retrospective of v2.3.0: https://github.com/example/shop/issues/88
 -- release/instructions --
 1. Run memo:get:topic=release activity=changelog and follow it.
 2. Tag with `git tag -s vX.Y.Z`.
@@ -226,9 +227,9 @@ rationale=v2.3.0 went out without a changelog entry and broke two integrators.
 ```
 
 Each `memo:get:` line is a lookup the agent makes when it gets there. The
-rationale stays out of the answer, next to the memo in its file.
+rationale and the provenance stay out of the answer, next to the memo in its
+file.
 
-<!-- TODO: provenance on this memo once its syntax is settled -->
 <!-- TODO: an injector example (machine= from the hostname) -->
 <!-- screenshot: an agent session running memo list, then memo get -->
 
