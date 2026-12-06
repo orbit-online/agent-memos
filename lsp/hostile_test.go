@@ -185,8 +185,9 @@ func TestDiagnosticsMatchCheckAndLint(t *testing.T) {
 			r.Fatal(err)
 		}
 		var want []string
-		for _, f := range []func(transport.Format) ([]byte, bool){svc.Check, svc.Lint} {
-			out, _ := f(transport.GitHub)
+		for _, level := range []string{"error", "warning"} {
+			ps, _ := svc.Findings(level == "warning", "")
+			out := transport.GitHub.Lines(level, ps)
 			for _, l := range strings.Split(strings.TrimSuffix(string(out), "\n"), "\n") {
 				m := ghLine.FindStringSubmatch(l)
 				if l == "" || m == nil && strings.HasPrefix(l, "::") {

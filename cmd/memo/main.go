@@ -171,13 +171,13 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Unknown format "+string(format))
 			os.Exit(exUsage)
 		}
-		check := svc.Check
+		level := "error"
 		if opts["lint"] == true {
-			check = svc.Lint
+			level = "warning"
 		}
-		report, ok := check(format)
-		write(report)
-		if !ok {
+		ps, _ := svc.Findings(level == "warning", "")
+		write(format.Lines(level, ps))
+		if len(ps) > 0 {
 			os.Exit(1)
 		}
 	case opts["show"] == true && opts["injected"] == true:

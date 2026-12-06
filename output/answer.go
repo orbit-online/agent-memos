@@ -57,14 +57,15 @@ func (a *answer) bytes() []byte {
 
 func newAnswer(c Call) *answer {
 	a := &answer{c: c}
-	for _, p := range append(slices.Clone(c.Set.Problems), CallProblems(c)...) {
+	for _, p := range Problems(c) {
 		a.problem(p.Name, p.Detail())
 	}
 	return a
 }
 
-func CallProblems(c Call) []store.Problem {
-	var ps []store.Problem
+// Problems are those of the set followed by those of reading the call.
+func Problems(c Call) []store.Problem {
+	ps := slices.Clone(c.Set.Problems)
 	for _, at := range c.Read.Injected {
 		ps = append(ps, store.Problem{Name: PInjected, Msg: at.Store + " " + at.Raw()})
 	}

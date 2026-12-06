@@ -173,7 +173,8 @@ func TestProblemNamesAreDefined(t *testing.T) {
 				}
 			}
 		}
-		report, _ := svc.Check(Text)
+		ps, _ := svc.Findings(false, "")
+		report := Text.Lines("error", ps)
 		for _, l := range lines(report) {
 			m := errorLine.FindStringSubmatch(l)
 			if m == nil {
@@ -200,11 +201,11 @@ func TestUnreadableStoreProblemName(t *testing.T) {
 func TestCheckFailsExactlyWhenItReports(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
-		for _, run := range []func(Format) ([]byte, bool){svc.Check, svc.Lint} {
-			text, ok := run(Text)
-			gh, ghOK := run(GitHub)
-			if ok != (len(text) == 0) || ghOK != (len(gh) == 0) {
-				r.Fatalf("ok %v with report\n%s\nok %v with report\n%s", ok, text, ghOK, gh)
+		for _, level := range []string{"error", "warning"} {
+			ps, _ := svc.Findings(level == "warning", "")
+			text, gh := Text.Lines(level, ps), GitHub.Lines(level, ps)
+			if ok := len(ps) == 0; ok != (len(text) == 0) || ok != (len(gh) == 0) {
+				r.Fatalf("ok %v with report\n%s\nand report\n%s", ok, text, gh)
 			}
 		}
 	})
@@ -227,10 +228,9 @@ var textReport = regexp.MustCompile(`^(error|warning): ([^:]+): (.*)$`)
 func TestGitHubMatchesText(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
-		for _, run := range []func(Format) ([]byte, bool){svc.Check, svc.Lint} {
-			text, _ := run(Text)
-			gh, _ := run(GitHub)
-			tl, gl := lines(text), lines(gh)
+		for _, level := range []string{"error", "warning"} {
+			ps, _ := svc.Findings(level == "warning", "")
+			tl, gl := lines(Text.Lines(level, ps)), lines(GitHub.Lines(level, ps))
 			if len(tl) != len(gl) {
 				r.Fatalf("%d text lines, %d github lines", len(tl), len(gl))
 			}
@@ -335,7 +335,8 @@ func TestReportLinesOrdered(t *testing.T) {
 func TestCheckReportsWhatAnswersReport(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
-		report, _ := svc.Check(Text)
+		ps, _ := svc.Findings(false, "")
+		report := Text.Lines("error", ps)
 		checked := map[string]bool{}
 		for _, l := range lines(report) {
 			checked[strings.TrimPrefix(l, "error: ")] = true
@@ -356,7 +357,7 @@ func FuzzGitHubCommand(f *testing.F) {
 	f.Add("a,b:c", "x,y:z%.memo", "store/types", "%0A::warning ::x\r", 1, 0, 0)
 	f.Fuzz(func(t *testing.T, name, source, where, msg string, line, col, end int) {
 		p := store.Problem{Name: name, Source: source, Where: where, Loc: store.Loc{Line: line, Col: col, EndCol: end}, Msg: msg}
-		ls := lines(GitHub.lines("error", []store.Problem{p}))
+		ls := lines(GitHub.Lines("error", []store.Problem{p}))
 		if len(ls) != 1 {
 			t.Fatalf("%d lines for one problem: %q", len(ls), ls)
 		}

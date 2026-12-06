@@ -28,8 +28,8 @@ func TestCreateStore(t *testing.T) {
 	if _, err := os.Stat(s.Config); !os.IsNotExist(err) {
 		t.Errorf("the config was written: %v", err)
 	}
-	if out, ok := New(Setup{Stores: []string{c.Path}}).Check(Text); !ok {
-		t.Errorf("check of the new store:\n%s", out)
+	if ps, _ := New(Setup{Stores: []string{c.Path}}).Findings(false, ""); len(ps) > 0 {
+		t.Errorf("check of the new store:\n%s", Text.Lines("error", ps))
 	}
 	if _, err := s.CreateStore(noSetup, "mine", "u/other", "", ""); err == nil || !strings.Contains(err.Error(), "never replaces") {
 		t.Errorf("second create: %v, want a refusal", err)

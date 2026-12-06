@@ -54,7 +54,8 @@ func TestDuplicateStore(t *testing.T) {
 		{[]string{base, Embed + "base"}, "error: duplicate-store: " + base + " store/properties:1: store memo/base is loaded again later, from embed:base\n"},
 		{[]string{Embed + "base", Embed + "base"}, "error: duplicate-store: embed:base store/properties:1: store memo/base is listed more than once\n"},
 	} {
-		if got, _ := New(Setup{Stores: tc.stores}).Check(Text); string(got) != tc.want {
+		ps, _ := New(Setup{Stores: tc.stores}).Findings(false, "")
+		if got := Text.Lines("error", ps); string(got) != tc.want {
 			t.Errorf("check %q:\n%s\nwant:\n%s", tc.stores, got, tc.want)
 		}
 	}
@@ -64,11 +65,11 @@ func TestDuplicateStore(t *testing.T) {
 // answers a section of the docs by doc=PAGE/ANCHOR.
 func TestBuiltin(t *testing.T) {
 	s := New(Setup{Stores: Builtin})
-	if out, ok := s.Check(Text); !ok {
-		t.Errorf("check:\n%s", out)
+	if ps, _ := s.Findings(false, ""); len(ps) > 0 {
+		t.Errorf("check:\n%s", Text.Lines("error", ps))
 	}
-	if out, ok := s.Lint(Text); !ok {
-		t.Errorf("lint:\n%s", out)
+	if ws, _ := s.Findings(true, ""); len(ws) > 0 {
+		t.Errorf("lint:\n%s", Text.Lines("warning", ws))
 	}
 	want := "OK\n\nSCOPE: doc=cli/memo-lint\n`memo lint` prints the [warnings]"
 	if got := string(s.Get([]byte("doc=cli/memo-lint"))); !strings.HasPrefix(got, want) {
@@ -97,11 +98,13 @@ func TestLintIgnore(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := Service{Setup: Setup{Stores: []string{path}}, Env: ql.NewEnv(nil, "/home/u")}
-	if report, _ := svc.Check(Text); !strings.Contains(string(report), "error: store: a.memo store/properties:6: unknown key colour") {
+	ps, _ := svc.Findings(false, "")
+	if report := Text.Lines("error", ps); !strings.Contains(string(report), "error: store: a.memo store/properties:6: unknown key colour") {
 		t.Errorf("check %q, want the store problem", report)
 	}
 	var got []string
-	for _, w := range svc.Warnings() {
+	ws, _ := svc.Findings(true, "")
+	for _, w := range ws {
 		got = append(got, fmt.Sprintf("%s %d %s", w.Name, w.Line, w.Msg))
 	}
 	want := []string{

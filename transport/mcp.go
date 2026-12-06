@@ -141,7 +141,7 @@ func mcpCall(svc Service, setup func() Setup, req *mcp.CallToolRequest) Service 
 	switch {
 	case err != nil:
 	case len(b) > maxMCPMeta:
-		svc.CallProblems = append(svc.CallProblems, store.Problem{Name: PMCPMeta,
+		svc.RequestProblems = append(svc.RequestProblems, store.Problem{Name: PMCPMeta,
 			Msg: "MEMO_MCP_META would be " + strconv.Itoa(len(b)) + " bytes, above the limit of " + strconv.Itoa(maxMCPMeta) + " bytes: injectors run without it"})
 	default:
 		svc.Caller.MCPMeta = string(b)

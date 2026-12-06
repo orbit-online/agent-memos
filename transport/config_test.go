@@ -235,7 +235,8 @@ func TestConfigDisables(t *testing.T) {
 	// Lint keeps the dangling reference to a memo that doesn't exist, and
 	// drops the one to a memo the config disables.
 	var dangling []string
-	for _, w := range svc.Warnings() {
+	ws, _ := svc.Findings(true, "")
+	for _, w := range ws {
 		if w.Name == "dangling-reference" {
 			dangling = append(dangling, w.Msg)
 		}
@@ -329,7 +330,8 @@ func TestConfigExcludes(t *testing.T) {
 		if got := names(ps); !slices.Equal(got, c.check) {
 			t.Errorf("%s: check %q, want %q", c.entry, got, c.check)
 		}
-		if got := names(svc.Warnings()); !slices.Equal(got, c.lint) {
+		ws, _ := svc.Findings(true, "")
+		if got := names(ws); !slices.Equal(got, c.lint) {
 			t.Errorf("%s: lint %q, want %q", c.entry, got, c.lint)
 		}
 		if got := string(svc.List("")); got != c.list {
@@ -373,9 +375,9 @@ func TestExcludeAsIfDeleted(t *testing.T) {
 	cp := svc(head+kept, "disable: []")
 	lines := regexp.MustCompile(`:\d+`)
 	out := func(s Service) string {
-		check, _ := s.Check(Text)
-		lint, _ := s.Lint(Text)
-		all := string(s.Get([]byte("topic=x area=y"))) + string(s.List("")) + string(check) + string(lint)
+		ps, _ := s.Findings(false, "")
+		ws, _ := s.Findings(true, "")
+		all := string(s.Get([]byte("topic=x area=y"))) + string(s.List("")) + string(Text.Lines("error", ps)) + string(Text.Lines("warning", ws))
 		return lines.ReplaceAllString(strings.ReplaceAll(all, filepath.Dir(s.Stores[0]), "DIR"), "")
 	}
 	dangling := regexp.MustCompile(`(?m)^warning: dangling-reference: .*\n`)
@@ -416,7 +418,8 @@ func TestChosenReferences(t *testing.T) {
 		}
 		svc := New(Stores(nil, config))
 		var got []string
-		for _, w := range svc.Warnings() {
+		ws, _ := svc.Findings(true, "")
+		for _, w := range ws {
 			if w.Name != "undocumented" {
 				got = append(got, w.Name+" "+w.Where)
 			}

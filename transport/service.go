@@ -30,9 +30,9 @@ type Service struct {
 	Config string
 	Env    ql.Env
 	Caller store.Caller
-	// CallProblems are what the transport finds in the call, reported by
-	// every call that runs injectors.
-	CallProblems []store.Problem
+	// RequestProblems are what the transport finds in the request, such as
+	// its MCP _meta, reported by every call that runs injectors.
+	RequestProblems []store.Problem
 	// Transmits reports whether the transport can transmit a string; nil
 	// means every string.
 	Transmits func(string) bool
@@ -151,7 +151,7 @@ func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
 
 func (s Service) call(written []byte) output.Call {
 	set := s.load().set
-	set.Problems = append(set.Problems, s.CallProblems...)
+	set.Problems = append(set.Problems, s.RequestProblems...)
 	env := set.Env(s.Env)
 	return output.Call{Set: set, Env: env, Read: env.Read(written, s.Inject(set, true), s.Transmits), Transmits: s.Transmits}
 }
@@ -160,12 +160,12 @@ func (s Service) editProblems(overlay map[string][]byte) []store.Problem {
 	set := s.withAll().loadWith(overlay).set
 	env := set.Env(s.Env)
 	c := output.Call{Set: set, Env: env, Read: env.Read(nil, s.Inject(set, false), s.Transmits), Transmits: s.Transmits}
-	return append(slices.Clone(set.Problems), output.CallProblems(c)...)
+	return output.Problems(c)
 }
 
 func (s Service) Injected() ([]ql.Attr, []store.Problem) {
 	c := s.call(nil)
-	return c.Read.Notification.Attrs(), append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
+	return c.Read.Notification.Attrs(), output.Problems(c)
 }
 
 // ChosenMemo is a memo the config disables or excludes, with what that
@@ -264,26 +264,15 @@ func CheckName(name string) error {
 	return nil
 }
 
-func (s Service) Check(format Format) (report []byte, ok bool) {
-	c := s.call(nil)
-	ps := append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
-	return format.lines("error", ps), len(ps) == 0
-}
-
-func (s Service) Lint(format Format) (report []byte, ok bool) {
-	ws := s.Warnings()
-	return format.lines("warning", ws), len(ws) == 0
-}
-
-// An arg other than "" limits the findings to the store resolve finds for
-// it.
+// Findings are the warnings of memo lint if lint is set, otherwise the
+// problems of memo check. An arg other than "" limits them to the store
+// resolve finds for it.
 func (s Service) Findings(lint bool, arg string) ([]store.Problem, error) {
 	var ps []store.Problem
 	if lint {
-		ps = s.Warnings()
+		ps = s.warnings(s.load())
 	} else {
-		c := s.call(nil)
-		ps = append(slices.Clone(c.Set.Problems), output.CallProblems(c)...)
+		ps = output.Problems(s.call(nil))
 	}
 	if arg != "" {
 		path, err := s.resolve(arg)
@@ -301,15 +290,13 @@ func TextLines(lint bool, ps []store.Problem) []string {
 		level = "warning"
 	}
 	var lines []string
-	for _, l := range strings.SplitAfter(string(Text.lines(level, ps)), "\n") {
+	for _, l := range strings.SplitAfter(string(Text.Lines(level, ps)), "\n") {
 		if l != "" {
 			lines = append(lines, strings.TrimSuffix(l, "\n"))
 		}
 	}
 	return lines
 }
-
-func (s Service) Warnings() []store.Problem { return s.warnings(s.load()) }
 
 func (s Service) warnings(l loaded) []store.Problem {
 	ws := l.set.Lint(l.set.Env(s.Env))
@@ -360,9 +347,7 @@ const (
 	GitHub Format = "github"
 )
 
-func (f Format) Lines(level string, ps []store.Problem) []byte { return f.lines(level, ps) }
-
-func (f Format) lines(level string, ps []store.Problem) []byte {
+func (f Format) Lines(level string, ps []store.Problem) []byte {
 	var b strings.Builder
 	for _, p := range ps {
 		if f != GitHub {
