@@ -14,14 +14,14 @@ type Env struct {
 	// Omitted reports the names whose type is omitted (Store problems,
 	// `unknown-type`); nil means none.
 	Omitted func(name string) bool
-	// Home is read as a path value, without trailing slashes.
+	// Home is FoundHome as readHome reads it.
 	Home string
 	// FoundHome is the home directory as found, "" when none was.
 	FoundHome string
 }
 
 func NewEnv(types Types, home string) Env {
-	return Env{Types: types, Home: strings.TrimRight(ReadPath(home), "/"), FoundHome: home}
+	return Env{Types: types, Home: readHome(home), FoundHome: home}
 }
 
 func (e Env) HomeOK() bool { return IsPathForm(e.Home) }
@@ -41,9 +41,10 @@ func (e Env) expand(it Item) Item {
 	if !tilde(it) {
 		return it
 	}
-	out := Item{Bytes: e.Home + it.Bytes[1:]}
+	n := tildeLen(e.Home, it.Bytes)
+	out := Item{Bytes: e.Home + it.Bytes[n:]}
 	if it.Special != nil {
-		out.Special = append(make([]bool, len(e.Home)), it.Special[1:]...)
+		out.Special = append(make([]bool, len(e.Home)), it.Special[n:]...)
 	}
 	return out
 }

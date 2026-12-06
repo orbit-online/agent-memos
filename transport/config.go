@@ -155,7 +155,7 @@ func expandHome(p, home string) (string, error) {
 	if home == "" {
 		return "", fmt.Errorf("Can't expand %s: no home directory", p)
 	}
-	return home + p[1:], nil
+	return filepath.Join(home, p[1:]), nil
 }
 
 var Shipped = []string{Embed + "base", Embed + "agent", Embed + "session", Embed + "facets", Embed + "usage", Embed + "memos", Embed + "conventions", Embed + "docs"}

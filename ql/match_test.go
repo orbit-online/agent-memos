@@ -1,6 +1,57 @@
 package ql
 
-import "testing"
+import (
+	"runtime"
+	"testing"
+)
+
+func TestReadHome(t *testing.T) {
+	defer func() { Windows = runtime.GOOS == "windows" }()
+	for _, c := range []struct {
+		windows       bool
+		found, read   string
+		ok            bool
+		src, expanded string
+	}{
+		{found: "/home/u", read: "/home/u", ok: true, src: "/home/u/src", expanded: "/home/u"},
+		{found: "/home/u/", read: "/home/u", ok: true, src: "/home/u/src", expanded: "/home/u"},
+		{found: "/home/u//", read: "/home/u", ok: true, src: "/home/u/src", expanded: "/home/u"},
+		{found: "/", read: "/", ok: true, src: "/src", expanded: "/"},
+		{found: "//", read: "//"},
+		{found: "///", read: "///"},
+		{found: "", read: ""},
+		{found: "home/u/", read: "home/u"},
+		{found: "C:/", read: "C:"}, // relative elsewhere
+		{windows: true, found: `C:\`, read: "C:/", ok: true, src: "C:/src", expanded: "C:/"},
+		{windows: true, found: `C:\Users\u\`, read: "C:/Users/u", ok: true, src: "C:/Users/u/src", expanded: "C:/Users/u"},
+		{windows: true, found: `C:\\`, read: "C://"},
+	} {
+		Windows = c.windows
+		read := readHome(c.found)
+		if read != c.read || IsPathForm(read) != c.ok {
+			t.Errorf("windows %v: home %q reads as %q (fits %v), want %q (fits %v)", c.windows, c.found, read, IsPathForm(read), c.read, c.ok)
+		}
+		if !c.ok {
+			continue
+		}
+		if got := expandHome(read, "~/src"); got != c.src {
+			t.Errorf("windows %v: with home %q, ~/src is %q, want %q", c.windows, c.found, got, c.src)
+		}
+		if got := expandHome(read, "~"); got != c.expanded {
+			t.Errorf("windows %v: with home %q, ~ is %q, want %q", c.windows, c.found, got, c.expanded)
+		}
+	}
+}
+
+// Under a root home ~/** is /**, its * still special.
+func TestExpandKeepsSpecialBytes(t *testing.T) {
+	f, _ := ParseFilter([]byte("path=~/**"))
+	want, _ := ParseFilter([]byte("path=/**"))
+	got := NewEnv(types, "/").expand(f.Constraints[0].Value.Items[0])
+	if w := want.Constraints[0].Value.Items[0]; !got.Same(w) {
+		t.Errorf("~/** under / is %q %v, want %q %v", got.Bytes, got.Special, w.Bytes, w.Special)
+	}
+}
 
 func TestResolveKeepsSpecialBytes(t *testing.T) {
 	for _, c := range []struct{ dir, rel, abs string }{

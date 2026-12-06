@@ -96,6 +96,13 @@ func TestCreateStoreDir(t *testing.T) {
 	if c, err := s.CreateStore("y", "u/y", "", outside); err != nil || c.Entry != filepath.ToSlash(filepath.Join(outside, "y.memo")) && !strings.HasPrefix(c.Entry, "~/") {
 		t.Errorf("create outside: %+v, %v; want the path as the entry", c, err)
 	}
+	// Under a root home every path would be from ~, so the entry is the path.
+	root := filepath.VolumeName(outside) + string(filepath.Separator)
+	t.Setenv("HOME", root)
+	t.Setenv("USERPROFILE", root)
+	if c, err := s.CreateStore("w", "u/w", "", outside); err != nil || c.Entry != filepath.ToSlash(filepath.Join(outside, "w.memo")) {
+		t.Errorf("create under a root home: %+v, %v; want the path as the entry", c, err)
+	}
 	for _, d := range []string{"shared", filepath.Join(dir, "missing"), config} {
 		if _, err := s.CreateStore("z", "u/z", "", d); err == nil {
 			t.Errorf("create in %s: no refusal", d)

@@ -203,7 +203,7 @@ func (e Env) typed(name, v string, home *bool) (string, bool) {
 			*home = true
 			return v, true
 		}
-		v = e.Home + v[1:]
+		v = expandHome(e.Home, v)
 	}
 	return v, Fits(t, v)
 }

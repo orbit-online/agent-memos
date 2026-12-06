@@ -1,11 +1,14 @@
 package transport
 
 import (
+	"cmp"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -145,6 +148,38 @@ func TestLoadConfigDisable(t *testing.T) {
 		{a, "y", true}, {"embed:base", "y", false}} {
 		if got.Disables(c.store, c.slug) != c.want {
 			t.Errorf("Disables(%s, %s) is %v", c.store, c.slug, !c.want)
+		}
+	}
+}
+
+// A ~ entry is a file path from the home directory, a root or a UNC path
+// included, and a glob in it stays a glob. A case runs on Windows only if
+// it is marked so, since filepath follows the OS.
+func TestExpandHome(t *testing.T) {
+	for _, c := range []struct {
+		windows       bool
+		home, p, want string
+		err           string
+	}{
+		{home: "/home/u", p: "~/s.memo", want: "/home/u/s.memo"},
+		{home: "/home/u//", p: "~/s.memo", want: "/home/u/s.memo"},
+		{home: "/", p: "~/s.memo", want: "/s.memo"},
+		{home: "/", p: "~", want: "/"},
+		{home: "/", p: "~/*/[ab].memo", want: "/*/[ab].memo"},
+		{home: "/", p: "/x/s.memo", want: "/x/s.memo"},
+		{home: "", p: "~/s.memo", err: "Can't expand ~/s.memo: no home directory"},
+		{home: "//", p: "~/s.memo", want: "/s.memo"},
+		{windows: true, home: `C:\`, p: "~/s.memo", want: `C:\s.memo`},
+		{windows: true, home: `C:\Users\u\`, p: "~/*.memo", want: `C:\Users\u\*.memo`},
+		{windows: true, home: `\\server\share\u`, p: "~/s.memo", want: `\\server\share\u\s.memo`},
+		{windows: true, home: "", p: "~/s.memo", err: "Can't expand ~/s.memo: no home directory"},
+	} {
+		if c.windows != (runtime.GOOS == "windows") {
+			continue
+		}
+		got, err := expandHome(c.p, c.home)
+		if got != c.want || fmt.Sprint(err) != cmp.Or(c.err, "<nil>") {
+			t.Errorf("%s with home %q is %q, %v; want %q, %s", c.p, c.home, got, err, c.want, c.err)
 		}
 	}
 }

@@ -1651,9 +1651,9 @@ These problems depend on the call as well as the stores.
 filter=doc=problems/home
 -- problems-home/instructions --
 A `path` value starting with the element `~` (`~` or `~/...`) can't be expanded
-because the home directory is missing or doesn't fit `path`: without its
-trailing slashes, it is empty, isn't absolute, or has an empty, `.` or `..`
-element. Filters with such a value cover no notification
+because the home directory is missing or doesn't fit `path`: it isn't absolute,
+or, without the slashes after the last element, has an empty, `.` or `..`
+element (`//` has an empty one). A root such as `/` or, on Windows, `C:/` fits. Filters with such a value cover no notification
 ([`path`](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#path)). A value such as `~foo` starts with the
 element `~foo`, so it is relative ([`relative-path`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#relative-path)). Each
 filter, static value, injected value or attribute with such a value is a

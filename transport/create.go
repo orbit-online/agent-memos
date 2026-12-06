@@ -98,7 +98,8 @@ func (s Service) CreateStore(file, name, description, dir string) (Created, erro
 	out.Entry = filepath.ToSlash(path)
 	if rel, ok := under(configDir, path); ok {
 		out.Entry = rel
-	} else if rel, ok := under(home, path); ok && home != "" {
+	} else if rel, ok := under(home, path); ok && filepath.Dir(filepath.Clean(home)) != filepath.Clean(home) {
+		// Under a root home, or none, every path would take the ~/ form.
 		out.Entry = "~/" + rel
 	}
 	if _, err := os.Stat(s.Config); errors.Is(err, os.ErrNotExist) {

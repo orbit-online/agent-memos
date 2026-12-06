@@ -1193,7 +1193,25 @@
     BROKEN: home: store-1 a/pragmas:7: filter path=~/a topic=x can't expand ~: the home directory /home/./u can't be read as a path
 
 - rule: memo#path
-  name: a home directory of / is found, though it reads as no path
+  name: a home directory of / is a root, so a tilde glob matches every path
+  stores:
+  - |
+    -- store/types --
+    path=path
+    -- a/pragmas --
+    filter=path=~/** topic=x
+    -- a/instructions --
+    In a.
+  home: "/"
+  lookup: "memo:get:topic=x path=/"
+  answer: |
+    OK
+
+    SCOPE: path=~/** topic=x
+    In a.
+
+- rule: memo#path
+  name: a home directory of // is named as found in the problem home
   stores:
   - |
     -- store/types --
@@ -1202,7 +1220,7 @@
     filter=path=~/a topic=x
     -- a/instructions --
     In a.
-  home: "/"
+  home: "//"
   lookup: "memo:get:topic=x"
   answer: |
-    BROKEN: home: store-1 a/pragmas:7: filter path=~/a topic=x can't expand ~: the home directory / can't be read as a path
+    BROKEN: home: store-1 a/pragmas:7: filter path=~/a topic=x can't expand ~: the home directory // can't be read as a path

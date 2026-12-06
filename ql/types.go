@@ -70,6 +70,30 @@ func DefaultTypes(name string) Type {
 
 func fromHome(s string) bool { return s == "~" || strings.HasPrefix(s, "~/") }
 
+// readHome reads the home directory as found as a path value and removes
+// every / after its last element (memo.md, `path`). A root has no element,
+// so / and C:/ stay, and so do // and ///, which don't fit path.
+func readHome(home string) string {
+	home = ReadPath(home)
+	if t := strings.TrimRight(home, "/"); len(t) > rootLen(home) {
+		return t
+	}
+	return home
+}
+
+// expandHome replaces the leading element ~ of p (~ or ~/...) with home,
+// as read by readHome.
+func expandHome(home, p string) string { return home + p[tildeLen(home, p):] }
+
+// tildeLen is the length of the prefix of p that home replaces: a root
+// ends in / already, so it replaces the / after ~ as well.
+func tildeLen(home, p string) int {
+	if p != "~" && strings.HasSuffix(home, "/") {
+		return 2
+	}
+	return 1
+}
+
 func IsPathForm(s string) bool {
 	switch n := rootLen(s); {
 	case s == "~" || n == len(s) && n > 0:

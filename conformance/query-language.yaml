@@ -420,6 +420,98 @@
   covers: true
   overlaps: true
 - rule: memo#path
+  name: a root home directory keeps its slash
+  types: {path: path}
+  home: "/"
+  filter: "path=~/src"
+  notification: "path=/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: tilde alone is a root home directory
+  types: {path: path}
+  home: "/"
+  filter: "path=/"
+  notification: "path=~"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: under a root home directory a trailing /** after the tilde matches the root
+  types: {path: path}
+  home: "/"
+  filter: "path=~/**"
+  notification: "path=/"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: under a root home directory a trailing /** after the tilde matches everything inside it
+  types: {path: path}
+  home: "/"
+  filter: "path=~/**"
+  notification: "path=/a/b"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: a home directory of two slashes has an empty element, which is the problem home
+  types: {path: path}
+  home: "//"
+  notification: "path=~/src topic=a"
+  attrs: ["path=~/src", "topic=a"]
+  malformed: []
+  home_problem: true
+- rule: memo#path
+  name: a home directory of three slashes is the problem home
+  types: {path: path}
+  home: "///"
+  notification: "path=~/src topic=a"
+  attrs: ["path=~/src", "topic=a"]
+  malformed: []
+  home_problem: true
+- rule: memo#path
+  name: under a home directory of three slashes a filter from the tilde covers nothing
+  types: {path: path}
+  home: "///"
+  filter: "path=~/**"
+  notification: "path=/"
+  covers: false
+  overlaps: false
+- rule: memo#path
+  name: on Windows a drive as home directory keeps its slash
+  types: {path: path}
+  windows: true
+  home: 'C:\'
+  filter: "path=~/src"
+  notification: "path=C:/src"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: on Windows under a drive as home directory a trailing /** after the tilde matches the drive
+  types: {path: path}
+  windows: true
+  home: 'C:\'
+  filter: "path=~/**"
+  notification: "path=C:/"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: on Windows trailing backslashes of the home directory are removed
+  types: {path: path}
+  windows: true
+  home: 'C:\Users\u\'
+  filter: "path=~"
+  notification: "path=C:/Users/u"
+  covers: true
+  overlaps: true
+- rule: memo#path
+  name: on Windows a drive and two slashes as home directory is the problem home
+  types: {path: path}
+  windows: true
+  home: 'C:\\'
+  notification: "path=~ topic=a"
+  attrs: ["path=~", "topic=a"]
+  malformed: []
+  home_problem: true
+- rule: memo#path
   name: a glob after the tilde keeps its place with a short home directory
   types: {path: path}
   home: "/h"
