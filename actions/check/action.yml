@@ -8,7 +8,7 @@ inputs:
     description: The memo config file whose stores to check, when `stores` is left out.
     required: false
   lint:
-    description: Also report likely mistakes, and fail on them.
+    description: Also report likely mistakes, and fail on them. `true` or `false`.
     required: false
     default: "true"
 runs:

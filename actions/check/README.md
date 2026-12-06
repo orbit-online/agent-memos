@@ -24,8 +24,8 @@ Inputs:
   yours rely on too.
 - `config`: a memo config file whose stores to check, when `stores` is
   left out.
-- `lint`: also report likely mistakes and fail on them (default
-  `true`).
+- `lint`: `true` or `false`: also report likely mistakes and fail on them
+  (default `true`).
 
 The step fails when `memo check` finds a problem, or, with `lint`,
 when `memo lint` finds a likely mistake.
