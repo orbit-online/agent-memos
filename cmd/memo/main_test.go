@@ -1,7 +1,10 @@
 package main
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path"
@@ -10,6 +13,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+	"time"
 
 	agentmemos "github.com/orbit-online/agent-memos"
 	"github.com/orbit-online/agent-memos/internal/fixture"
@@ -158,5 +162,47 @@ func TestFailedWrite(t *testing.T) {
 		if !errors.As(err, &exit) || exit.ExitCode() != 74 || !strings.Contains(stderr.String(), "write /dev/stdout: no space left on device\n") {
 			t.Errorf("%s: %v, stderr %q", strings.Join(args, " "), err, stderr.String())
 		}
+	}
+}
+
+// memo lsp exits 0 after shutdown and exit, otherwise 1 (LSP 3.17), with
+// the input error that ended it if there was one.
+func TestLSPExit(t *testing.T) {
+	bin := build(t)
+	frame := func(body string) string { return fmt.Sprintf("Content-Length: %d\r\n\r\n%s", len(body), body) }
+	shutdown, exit := frame(`{"jsonrpc":"2.0","id":1,"method":"shutdown"}`), frame(`{"jsonrpc":"2.0","method":"exit"}`)
+	for _, c := range []struct {
+		name, in, stderr string
+		code             int
+	}{
+		{"exit without shutdown", exit, "Exit without shutdown\n", 1},
+		{"end of input", "", "Input ended without shutdown\n", 1},
+		{"garbage", "garbage\n", "jsonrpc2: invalid message header\n", 1},
+		{"shutdown then exit", shutdown, "", 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, bin, "lsp", "--store=embed:base")
+			in, _ := cmd.StdinPipe()
+			out, _ := cmd.StdoutPipe()
+			var stderr strings.Builder
+			cmd.Stderr = &stderr
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			io.WriteString(in, c.in)
+			if c.in == shutdown {
+				// A client sends exit after the response to shutdown.
+				out.Read(make([]byte, 1))
+				io.WriteString(in, exit)
+			}
+			in.Close()
+			io.Copy(io.Discard, out)
+			cmd.Wait()
+			if code := cmd.ProcessState.ExitCode(); code != c.code || stderr.String() != c.stderr {
+				t.Errorf("exit %d, stderr %q; want %d, %q", code, stderr.String(), c.code, c.stderr)
+			}
+		})
 	}
 }

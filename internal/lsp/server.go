@@ -2,6 +2,7 @@
 package lsp
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -40,7 +41,10 @@ type Server struct {
 	cache *transport.Analysis
 }
 
-var ErrNoShutdown = errors.New("Exit without shutdown")
+var (
+	ErrNoShutdown = errors.New("Exit without shutdown")
+	ErrInputEnded = errors.New("Input ended without shutdown")
+)
 
 // Serve returns at exit also while a read of in blocks.
 func Serve(ctx context.Context, svc transport.Service, setup func() transport.Setup, in io.Reader, out io.WriteCloser) error {
@@ -54,7 +58,7 @@ func Serve(ctx context.Context, svc transport.Service, setup func() transport.Se
 	}{in, out}), jsonrpc2.WithCodec(codec{}))
 	ctx = protocol.WithClient(ctx, protocol.ClientDispatcher(conn))
 	h := protocol.ServerHandler(s, jsonrpc2.MethodNotFoundHandler)
-	conn.Go(ctx, protocol.CancelHandler(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
+	handle := protocol.CancelHandler(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if req.IsCall() {
 			jsonrpc2.Async(ctx)
 			return h(ctx, req)
@@ -66,15 +70,31 @@ func Serve(ctx context.Context, svc transport.Service, setup func() transport.Se
 			logError(ctx, req.Method(), err)
 		}
 		return nil, nil
-	}))
+	})
+	conn.Go(ctx, func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
+		// shutdown too is handled before the next message is read, as an
+		// exit may follow it without waiting for its response. It skips
+		// CancelHandler: the context that adds to a call outlives the
+		// request, which jsonrpc2 reuses once a call returns unreleased.
+		if req.Method() == protocol.MethodShutdown {
+			return h(ctx, req)
+		}
+		return handle(ctx, req)
+	})
 	select {
 	case <-conn.Done():
 	case <-s.exited:
 	}
-	if !s.shutdown.Load() {
-		return ErrNoShutdown
+	if s.shutdown.Load() {
+		return nil
 	}
-	return nil
+	select {
+	case <-s.exited:
+		return ErrNoShutdown
+	default:
+		// conn.Err is nil at the end of the input.
+		return cmp.Or(conn.Err(), ErrInputEnded)
+	}
 }
 
 // codec is protocol's codec, which NewServer doesn't export: LSP's

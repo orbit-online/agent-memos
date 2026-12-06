@@ -2,6 +2,8 @@ package lsp
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -9,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -254,6 +257,43 @@ func TestExitTwice(t *testing.T) {
 		if err := s.Exit(context.Background()); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// An exit sent right behind shutdown, without waiting for its response,
+// follows the shutdown. The race this guards against was lost about twice
+// in 10000 runs, so the test makes many.
+func TestExitRightAfterShutdown(t *testing.T) {
+	const runs = 80000
+	frame := func(body string) string { return fmt.Sprintf("Content-Length: %d\r\n\r\n%s", len(body), body) }
+	start := frame(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}`) +
+		frame(`{"jsonrpc":"2.0","method":"initialized","params":{}}`)
+	end := frame(`{"jsonrpc":"2.0","id":2,"method":"shutdown"}`) + frame(`{"jsonrpc":"2.0","method":"exit"}`)
+	svc := transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
+	var fails atomic.Int64
+	var wg sync.WaitGroup
+	n := runtime.GOMAXPROCS(0)
+	for range n {
+		wg.Go(func() {
+			for range runs / n {
+				a, b := net.Pipe()
+				done := make(chan error, 1)
+				go func() { done <- Serve(context.Background(), svc, stores(), a, a) }()
+				io.WriteString(b, start)
+				// The response to initialize.
+				b.Read(make([]byte, 1))
+				go io.Copy(io.Discard, b)
+				io.WriteString(b, end)
+				if err := <-done; err != nil {
+					fails.Add(1)
+				}
+				b.Close()
+			}
+		})
+	}
+	wg.Wait()
+	if f := fails.Load(); f > 0 {
+		t.Errorf("Serve failed after shutdown and exit in %d of %d runs", f, runs)
 	}
 }
 

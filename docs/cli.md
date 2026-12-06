@@ -233,10 +233,10 @@ $ memo check --format=github
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
-| 1 | `check`, `show injected` or `show excluded` found a problem, or `lint` a warning. |
+| 1 | `check`, `show injected` or `show excluded` found a problem, or `lint` a warning. `lsp` ended without a `shutdown` request. |
 | 2 | The Go runtime ended `memo`: a crash, SIGQUIT or a signal while it ran as PID 1. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
-| 74 | An input or output error (`EX_IOERR`): a write to standard output failed, `mcp` or `lsp` failed to serve, or `lsp` ended without a `shutdown` request. A failed write exits 74 also when the command found a problem. |
+| 74 | An input or output error (`EX_IOERR`): a write to standard output failed, or `mcp` failed to serve. A failed write exits 74 also when the command found a problem. |
 | 130 | On Windows, Ctrl+C, Ctrl+Break or the end of its console session ended `memo`. |
 
 `get` and `list` exit 0 also when their answer has report lines.

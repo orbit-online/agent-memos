@@ -196,9 +196,10 @@ func main() {
 			os.Exit(1)
 		}
 	case opts["lsp"] == true:
+		// LSP 3.17 asks for 1 when the server exits without shutdown.
 		if err := lsp.Serve(context.Background(), svc, setup, os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
-			os.Exit(exIOErr)
+			os.Exit(1)
 		}
 	case opts["mcp"] == true:
 		err := transport.ServeMCP(ctx, svc, setup, os.Stdin, os.Stdout)

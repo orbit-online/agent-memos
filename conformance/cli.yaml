@@ -674,11 +674,11 @@
   stdout: ""
   exit: 0
 
-- name: lsp exits 74 when its input ends without a shutdown
+- name: lsp exits 1 when its input ends without a shutdown
   files: {}
   args: [lsp]
   stdout: ""
-  exit: 74
+  exit: 1
 
 - name: relative paths in filters and static values lead from the directory of their store
   files:
