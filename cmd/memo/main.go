@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"syscall"
 
@@ -55,8 +56,19 @@ New to memo? An agent can set it up with you: have it run
 memo get -- 'doc=setup/setting-up-memo' and follow the answer.
 `
 
-// version is set at release builds (-X main.version=...).
-var version = "dev"
+// version is set by release and Nix builds (-X main.version=...).
+var version string
+
+// buildVersion is the version that --version and the servers report.
+func buildVersion(set string, bi *debug.BuildInfo) string {
+	switch {
+	case set != "":
+		return set
+	case bi != nil:
+		return bi.Main.Version
+	}
+	return "(devel)"
+}
 
 const (
 	exUsage = 64 // EX_USAGE
@@ -106,7 +118,9 @@ func main() {
 	if err != nil {
 		def = "none"
 	}
-	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", def), nil, version)
+	bi, _ := debug.ReadBuildInfo()
+	ver := buildVersion(version, bi)
+	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", def), nil, ver)
 	if err != nil {
 		panic(err) // the usage text is broken
 	}
@@ -125,6 +139,7 @@ func main() {
 	config, _ := opts["--config"].(string)
 	svc := transport.New(transport.Stores(given, config))
 	svc.Config = config
+	svc.Version = ver
 	if config == "" {
 		svc.Config, _ = transport.DefaultConfig()
 	}

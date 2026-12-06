@@ -47,6 +47,15 @@ func TestMCP(t *testing.T) {
 	}
 }
 
+// serverInfo.version is the version the server is given.
+func TestMCPVersion(t *testing.T) {
+	svc := New(Setup{})
+	svc.Version = "v1.2.3"
+	if got := mcpSession(t, svc).InitializeResult().ServerInfo.Version; got != svc.Version {
+		t.Errorf("serverInfo.version %q, want %q", got, svc.Version)
+	}
+}
+
 // The list tool's name is an attribute name; any other is a tool error.
 func TestMCPListName(t *testing.T) {
 	cs := mcpSession(t, New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}}))

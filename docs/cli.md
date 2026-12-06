@@ -18,10 +18,13 @@ memo -h | --help
 memo --version
 ```
 
-`memo --version` prints the release memo was built from, or `dev` for a
-build from source. Every command but `dump` loads the stores of the config file. The options
-[`--store`](config.md#--store) and `--config` select other stores
-([Config](config.md)).
+`memo --version` prints the tag for a release, a Go pseudo-version with the
+commit for `go build` in a git checkout, `0-unstable-` with the date and
+commit of the source for the Nix package, and `(devel)` for a build without
+version data. The MCP and language servers report the same version in
+`serverInfo`. Every command but `dump` loads the stores of the config file.
+The options [`--store`](config.md#--store) and `--config` select other
+stores ([Config](config.md)).
 
 ## `memo get`
 

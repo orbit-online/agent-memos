@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -94,6 +95,24 @@ func TestDump(t *testing.T) {
 		want, werr := agentmemos.Store(name)
 		if err != nil || werr != nil || string(out) != string(want) {
 			t.Errorf("dump embed:%s: %v, %d bytes, want %d", name, err, len(out), len(want))
+		}
+	}
+}
+
+func TestBuildVersion(t *testing.T) {
+	bi := &debug.BuildInfo{Main: debug.Module{Version: "v0.3.6-0.20261201000000-92d4c75653b9"}}
+	for _, c := range []struct {
+		set  string
+		bi   *debug.BuildInfo
+		want string
+	}{
+		{"v9.9.9", bi, "v9.9.9"},
+		{"", bi, bi.Main.Version},
+		{"", &debug.BuildInfo{Main: debug.Module{Version: "(devel)"}}, "(devel)"},
+		{"", nil, "(devel)"},
+	} {
+		if got := buildVersion(c.set, c.bi); got != c.want {
+			t.Errorf("buildVersion(%q, %v) = %q, want %q", c.set, c.bi, got, c.want)
 		}
 	}
 }

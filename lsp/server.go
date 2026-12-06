@@ -163,7 +163,7 @@ func (s *Server) Initialize(_ context.Context, p *protocol.InitializeParams) (*p
 				Full:   protocol.Boolean(true),
 			},
 		},
-		ServerInfo: protocol.ServerInfo{Name: "memo"},
+		ServerInfo: protocol.ServerInfo{Name: "memo", Version: protocol.NewOptional(s.svc.Version)},
 	}, nil
 }
 

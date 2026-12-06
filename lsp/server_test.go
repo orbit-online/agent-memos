@@ -98,6 +98,18 @@ func setup(t *testing.T) (protocol.Server, *testClient, uri.URI, string) {
 	return server, c, u, teamPath
 }
 
+// serverInfo.version is the version the server is given.
+func TestVersion(t *testing.T) {
+	s := &Server{svc: transport.Service{Version: "v1.2.3"}}
+	res, err := s.Initialize(context.Background(), &protocol.InitializeParams{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := res.ServerInfo.Version.Get(); got != "v1.2.3" {
+		t.Errorf("serverInfo.version %q, want v1.2.3", got)
+	}
+}
+
 func TestDiagnostics(t *testing.T) {
 	_, c, u, _ := setup(t)
 	deadline := time.After(5 * time.Second)

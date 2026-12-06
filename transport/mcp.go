@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"runtime/debug"
 	"strconv"
 	"strings"
 
@@ -149,12 +148,8 @@ const mcpInstructions = "Start the session with the lookup session.phase=start: 
 	"otherwise call the get tool with the notification session.phase=start. Follow what it returns."
 
 func NewMCP(base Service) *mcp.Server {
-	version := "devel"
-	if bi, ok := debug.ReadBuildInfo(); ok {
-		version = bi.Main.Version
-	}
 	passOnly := "What memo can find out about you is added to every call, so pass only what the lookup names."
-	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: version}, &mcp.ServerOptions{Instructions: mcpInstructions})
+	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: base.Version}, &mcp.ServerOptions{Instructions: mcpInstructions})
 	addTool(s, base, &mcp.Tool{
 		Name:        "get",
 		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N. " + passOnly,

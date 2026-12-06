@@ -39,6 +39,8 @@ type Service struct {
 	// Transmits reports which bytes the transport can transmit; nil means
 	// every byte.
 	Transmits func(byte) bool
+	// Version is the version of memo that the servers report.
+	Version string
 }
 
 func New(setup Setup) Service {
