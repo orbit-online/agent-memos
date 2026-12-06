@@ -28,7 +28,7 @@
           },
           {
             "type": "object",
-            "description": "A store with memos to disable: store names the store as the entries above do, and disable lists the slugs of the memos to disable in it, or in each store its glob matches. A slug may be a glob. A disabled memo is absent from answers, as if its state were disabled. --store disables nothing.",
+            "description": "A store with memos to disable or exclude: store names the store as the entries above do, and disable and exclude list the slugs of memos in it, or in each store its glob matches. A slug may be a glob. A disabled memo is absent from answers, as if its state were disabled. An excluded memo is treated as if the store didn't have it. --store disables and excludes nothing.",
             "additionalProperties": false,
             "required": ["store"],
             "properties": {
@@ -39,6 +39,10 @@
                 ]
               },
               "disable": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "exclude": {
                 "type": "array",
                 "items": { "type": "string", "minLength": 1 }
               }

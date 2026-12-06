@@ -45,7 +45,7 @@ func TestLineEndingsDontMatter(t *testing.T) {
 				bytes.TrimSuffix(bytes.ReplaceAll(src, []byte("\n"), []byte("\r\n")), []byte("\r\n")))
 		}
 		s, ps := Decode(src, "gen")
-		ws := Lint(src, "gen", "gen")
+		ws := Lint(src, "gen", "gen", nil)
 		for _, v := range variants {
 			s2, ps2 := Decode(v, "gen")
 			if canonOrNil(s) != canonOrNil(s2) {
@@ -54,7 +54,7 @@ func TestLineEndingsDontMatter(t *testing.T) {
 			if a, b := keysOf(ps, 0), keysOf(ps2, 0); !slices.Equal(a, b) {
 				r.Fatalf("%q has problems\n%q\n%q has\n%q", src, a, v, b)
 			}
-			if a, b := keysOf(ws, 0), keysOf(Lint(v, "gen", "gen"), 0); !slices.Equal(a, b) {
+			if a, b := keysOf(ws, 0), keysOf(Lint(v, "gen", "gen", nil), 0); !slices.Equal(a, b) {
 				r.Fatalf("%q has likely mistakes\n%q\n%q has\n%q", src, a, v, b)
 			}
 		}
@@ -76,7 +76,7 @@ func TestCommentIsIgnored(t *testing.T) {
 		if a, b := keysOf(ps, 1), keysOf(ps2, 0); !slices.Equal(a, b) {
 			r.Fatalf("%q has problems\n%q\n%q has\n%q", src, a, with, b)
 		}
-		if a, b := keysOf(Lint(src, "gen", "gen"), 1, "bom"), keysOf(Lint(with, "gen", "gen"), 0, "bom"); !slices.Equal(a, b) {
+		if a, b := keysOf(Lint(src, "gen", "gen", nil), 1, "bom"), keysOf(Lint(with, "gen", "gen", nil), 0, "bom"); !slices.Equal(a, b) {
 			r.Fatalf("%q has likely mistakes\n%q\n%q has\n%q", src, a, with, b)
 		}
 	})
@@ -123,7 +123,7 @@ func TestLintSkipsEarlierDuplicates(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		src := gen.File.Draw(r, "file")
 		renamed := renameEarlier(src)
-		if a, b := keysOf(Lint(src, "gen", "gen"), 0), keysOf(Lint(renamed, "gen", "gen"), 0); !slices.Equal(a, b) {
+		if a, b := keysOf(Lint(src, "gen", "gen", nil), 0), keysOf(Lint(renamed, "gen", "gen", nil), 0); !slices.Equal(a, b) {
 			r.Fatalf("%q has likely mistakes\n%q\n%q has\n%q", src, a, renamed, b)
 		}
 	})

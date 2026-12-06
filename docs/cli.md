@@ -13,6 +13,7 @@ memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
 memo show disabled [options]
+memo show excluded [options]
 memo dump STORE
 memo -h | --help
 memo --version
@@ -205,6 +206,12 @@ embed:memos writing-general
 # writing-no-references orders after it
 ```
 
+`memo show excluded` prints the memos the config excludes
+([Disabling memos](config.md#disabling-memos)), one per line: the store as
+loaded, a space and the slug, in store order. It prints the `# ` lines of the
+references to each and the problems of the stores to standard error, and exits
+1 when there is a problem.
+
 ## `memo dump`
 
 `memo dump embed:NAME` prints the source of an embedded store. Use it to start
@@ -233,7 +240,7 @@ $ memo check --format=github
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
-| 1 | `check`, `show injected` or `show disabled` found a problem, or `lint` a warning. |
+| 1 | `check`, `show injected`, `show disabled` or `show excluded` found a problem, or `lint` a warning. |
 | 2 | The Go runtime ended `memo`: a crash, SIGQUIT or a signal while it ran as PID 1. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
 | 74 | An input or output error (`EX_IOERR`): a write to standard output failed, `mcp` or `lsp` failed to serve, or `lsp` ended without a `shutdown` request. A failed write exits 74 also when the command found a problem. |

@@ -29,6 +29,28 @@ func writeStore(t *testing.T, src string) string {
 	return path
 }
 
+// The edit tools check an edit to a memo the config excludes like any
+// other: show reports its problems and an edit that breaks it is refused.
+func TestEditExcludedMemo(t *testing.T) {
+	path := writeStore(t, "-- store/properties --\nversion=1.0\nname=a.memo\n-- gone/pragmas --\nfilter=topic<>x\n-- gone/instructions --\nGone.\n")
+	config := filepath.Join(filepath.Dir(path), "config.yaml")
+	if err := os.WriteFile(config, []byte("stores:\n- store: a.memo\n  exclude: [gone]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cs := mcpSession(t, New(Stores(nil, config)))
+	if out, isErr := call(t, cs, "show", map[string]any{"store": path}); isErr || !strings.Contains(out, "gone/pragmas") {
+		t.Errorf("show: %v %s, want the problem of gone", isErr, out)
+	}
+	args := map[string]any{"store": path, "memo": "gone", "pragmas": []any{map[string]any{"key": "filter", "value": "topic=x area<>y"}}, "instructions": "Gone."}
+	if out, isErr := call(t, cs, "write_memo", args); !isErr || !strings.Contains(out, "would add problems") {
+		t.Errorf("write_memo: %v %s, want it refused", isErr, out)
+	}
+	args["pragmas"] = []any{map[string]any{"key": "filter", "value": "topic=x"}}
+	if out, isErr := call(t, cs, "write_memo", args); isErr || !strings.Contains(out, "undocumented") {
+		t.Errorf("write_memo: %v %s, want it written with the lint finding it adds", isErr, out)
+	}
+}
+
 func readFile(t interface {
 	Helper()
 	Fatal(...any)

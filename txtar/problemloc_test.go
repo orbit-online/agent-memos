@@ -70,7 +70,7 @@ func genLocated(r *rapid.T) []located {
 		out = append(out, located{p, true, false, srcs[p.Source]})
 	}
 	for source, src := range srcs {
-		for _, p := range Lint(src, source, source) {
+		for _, p := range Lint(src, source, source, nil) {
 			out = append(out, located{p, true, false, src})
 		}
 	}

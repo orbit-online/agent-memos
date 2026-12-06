@@ -90,12 +90,13 @@ type report struct {
 }
 
 func linted(svc Service, arg string, edit func() (string, error)) (*mcp.CallToolResult, written, error) {
-	before, _ := svc.Findings(true, arg)
+	all := svc.withAll()
+	before, _ := all.Findings(true, arg)
 	h, err := edit()
 	if err != nil {
 		return nil, written{}, err
 	}
-	after, _ := svc.Findings(true, arg)
+	after, _ := all.Findings(true, arg)
 	return nil, written{h, TextLines(true, newProblems(before, after))}, nil
 }
 

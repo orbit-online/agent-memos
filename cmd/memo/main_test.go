@@ -130,7 +130,7 @@ func TestFailedWrite(t *testing.T) {
 	files := map[string]string{
 		"bad.memo":    "-- store/properties --\nversion=1.0\nname=bad\n-- a/pragmas --\nfilter=topic<>x\n-- a/instructions --\nx\n",
 		"static.memo": "-- store/properties --\nversion=1.0\nname=s\n-- store/types --\nteam=string\n-- store/values/static --\nteam=platform\n",
-		"config.yaml": "stores:\n  - store: embed:memos\n    disable: [writing-general]\n",
+		"config.yaml": "stores:\n  - store: embed:memos\n    disable: [writing-general]\n    exclude: [writing-term-fit]\n",
 	}
 	for name, content := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
@@ -145,6 +145,7 @@ func TestFailedWrite(t *testing.T) {
 		{"lint", "--store=bad.memo"},
 		{"show", "injected", "--store=static.memo"},
 		{"show", "disabled", "--config=config.yaml"},
+		{"show", "excluded", "--config=config.yaml"},
 		{"--version"},
 		{"--help"},
 	} {

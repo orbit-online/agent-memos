@@ -98,6 +98,13 @@ func (d *decoder) decode(src []byte) *store.Store {
 	return d.s
 }
 
+// MemoOf returns the slug of the memo whose properties an entry named
+// SLUG/SECTION contains (Entry names 4), whether or not SECTION is one.
+func MemoOf(name string) (string, bool) {
+	slug, sec, ok := strings.Cut(name, "/")
+	return slug, ok && slug != "store" && !strings.Contains(sec, "/") && !reserved(name)
+}
+
 // reserved reports whether an entry name has an element reserved for
 // extensions (Entry names 3).
 func reserved(name string) bool {

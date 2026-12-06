@@ -116,6 +116,33 @@ that a disabled memo has, as the case `dangling-reference`. A slug that
 matches no memo disables nothing. [`memo show disabled`](cli.md#memo-show)
 prints the memos the config disables.
 
+`exclude`, with or without `disable`, lists memos to treat as if the store
+didn't have them:
+
+```yaml
+stores:
+  - store: ~/src/team/team.memo
+    exclude: [legacy-review]
+```
+
+No answer and no [`memo list`](cli.md#memo-list) has an excluded memo, and
+[`memo check`](cli.md#memo-check) and `memo lint` report nothing in it. `memo
+lint` judges the rest of the store without the memo, so it reports
+documentation that only the excluded memo used, and lookups of attribute names
+that only it constrained (`unused-documentation`, `unknown-lookup`). As for a
+disabled memo, it doesn't report a `before` or `after` pragma that refers to an
+excluded memo as the case `dangling-reference`. A slug in both lists excludes
+the memo, and a slug that matches no memo excludes nothing. A file that isn't
+valid UTF-8 is still omitted as a whole when the invalid bytes are in an
+excluded memo. Of the tools of [`memo mcp`](mcp.md), `show` reports the
+problems of an excluded memo, and `write_memo`, `delete_memo` and `set_store`
+refuse an edit that adds one, as for any memo. The language server
+([Editors](editors.md)) gives no diagnostics in an excluded memo.
+[`memo show excluded`](cli.md#memo-show) prints the memos the config excludes.
+
+Exclude a memo from a store you load but don't maintain, when the problems of
+the memo aren't yours to fix; a disabled memo stays checked.
+
 ## Store order
 
 Store order is the order of the `stores` list. An answer prints memos in store
@@ -133,7 +160,7 @@ documentation it replaces is the problem [`redocumented`](problems.md#redocument
 The option `--store=PATH`, given once or more, replaces the whole `stores` list
 for one call. It takes a store file or `embed:NAME`. A relative path is relative
 to the working directory. `memo` expands neither `~` nor globs in it, and
-disables no memo ([Disabling memos](#disabling-memos)):
+disables or excludes no memo ([Disabling memos](#disabling-memos)):
 
 ```console
 $ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"

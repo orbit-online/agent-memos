@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -12,8 +13,9 @@ import (
 )
 
 // Lint covers the Linting table of the txtar encoding. label names the
-// store in the details.
-func Lint(src []byte, source, label string) []store.Problem {
+// store in the details. It leaves out the entries of the memos skip
+// reports, as if the file didn't have them; skip may be nil.
+func Lint(src []byte, source, label string, skip func(slug string) bool) []store.Problem {
 	var out []store.Problem
 	warn := func(name, where string, line int, msg string) {
 		out = append(out, store.Problem{Name: name, Source: source, Store: label, Where: where, Loc: store.Loc{Line: line}, Msg: msg})
@@ -22,7 +24,7 @@ func Lint(src []byte, source, label string) []store.Problem {
 	// Only the entries the decoder uses: not those a later entry of the
 	// same name replaces (Entry names 2), nor reserved or misnamed ones.
 	f := Split(src)
-	used := (&decoder{s: &store.Store{Source: source}}).entries(f)
+	used := usedEntries(f, source, skip)
 	var entries []*Entry
 	for i := range f.Entries {
 		if e := &f.Entries[i]; used[e.Name] == e {
@@ -31,14 +33,14 @@ func Lint(src []byte, source, label string) []store.Problem {
 	}
 	last := map[string]int{} // slug → index of its last entry
 	for i, e := range entries {
-		slug, section, memo := strings.Cut(e.Name, "/")
-		if memo && slug != "store" && !strings.Contains(section, "/") {
+		slug, memo := MemoOf(e.Name)
+		if memo {
 			if j, ok := last[slug]; ok && j != i-1 {
 				warn("scattered-memo", e.Name, e.Line, "the entries of memo "+slug+" are not adjacent")
 			}
 			last[slug] = i
 		}
-		if !(storeSections[e.Name] && e.Name != "store/docs" || slug != "store" && (section == "pragmas" || section == "annotations")) {
+		if !(storeSections[e.Name] && e.Name != "store/docs" || memo && (e.Name == slug+"/pragmas" || e.Name == slug+"/annotations")) {
 			continue
 		}
 		// Lines of the entry itself: here-document bodies aren't.
@@ -48,6 +50,19 @@ func Lint(src []byte, source, label string) []store.Problem {
 				warn("blank-line", e.Name, l, "a blank line in a key-value section")
 			}
 		}
+	}
+	return out
+}
+
+// usedEntries gives the entries the decoder uses, by name, without those
+// of the memos skip reports.
+func usedEntries(f File, source string, skip func(slug string) bool) map[string]*Entry {
+	out := (&decoder{s: &store.Store{Source: source}}).entries(f)
+	if skip != nil {
+		maps.DeleteFunc(out, func(name string, _ *Entry) bool {
+			slug, memo := MemoOf(name)
+			return memo && skip(slug)
+		})
 	}
 	return out
 }
@@ -121,10 +136,11 @@ func parseDirective(l string) (scope string, names []ignoreName, ok bool) {
 // source to the warnings ws: it drops those of the store that a
 // directive covers, and adds an unused-ignore warning for each
 // misplaced directive and each name that names no case, or that ignores
-// none without a ?.
-func Ignore(src []byte, source, label string, ws []store.Problem) []store.Problem {
+// none without a ?. It leaves out the entries of the memos skip reports,
+// as Lint does.
+func Ignore(src []byte, source, label string, ws []store.Problem, skip func(slug string) bool) []store.Problem {
 	f := Split(src)
-	used := (&decoder{s: &store.Store{Source: source}}).entries(f)
+	used := usedEntries(f, source, skip)
 	var ds []*directive
 	for _, l := range f.Comment {
 		if scope, names, ok := parseDirective(l.Text); ok {

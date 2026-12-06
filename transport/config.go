@@ -28,6 +28,7 @@ type Config struct {
 type Entry struct {
 	Store   string   `yaml:"store"`
 	Disable []string `yaml:"disable"`
+	Exclude []string `yaml:"exclude"`
 }
 
 // KnownFields doesn't reach a custom unmarshaler, so this checks the keys
@@ -38,7 +39,7 @@ func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
 	}
 	if n.Kind == yaml.MappingNode {
 		for i := 0; i < len(n.Content); i += 2 {
-			if k := n.Content[i]; k.Value != "store" && k.Value != "disable" {
+			if k := n.Content[i]; k.Value != "store" && k.Value != "disable" && k.Value != "exclude" {
 				return fmt.Errorf("line %d: field %s not found in a store entry", k.Line, k.Value)
 			}
 		}
@@ -56,11 +57,16 @@ func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
 type Setup struct {
 	Stores   []string
 	Disable  map[string][]string // by store as loaded
+	Exclude  map[string][]string // by store as loaded
 	Problems []store.Problem     // found before loading, such as the config's
 }
 
-func (s Setup) Disables(source, slug string) bool {
-	for _, g := range s.Disable[source] {
+func (s Setup) Disables(source, slug string) bool { return matches(s.Disable[source], slug) }
+
+func (s Setup) Excludes(source, slug string) bool { return matches(s.Exclude[source], slug) }
+
+func matches(globs []string, slug string) bool {
+	for _, g := range globs {
 		if ok, _ := path.Match(g, slug); ok {
 			return true
 		}
@@ -103,28 +109,45 @@ func LoadConfig(file string) (Setup, error) {
 	home, _ := os.UserHomeDir()
 	var out Setup
 	for _, e := range c.Stores {
-		for _, g := range e.Disable {
-			// Slugs contain no /, so path.Match reads a glob the same on
-			// every OS.
-			if _, err := path.Match(g, ""); err != nil {
-				return Setup{}, fmt.Errorf("Malformed glob %s in the disable of %s: %w", g, e.Store, err)
-			}
+		if err := checkGlobs("disable", e.Store, e.Disable); err != nil {
+			return Setup{}, err
+		}
+		if err := checkGlobs("exclude", e.Store, e.Exclude); err != nil {
+			return Setup{}, err
 		}
 		stores, err := expand(e.Store, file, home)
 		if err != nil {
 			return Setup{}, err
 		}
 		out.Stores = append(out.Stores, stores...)
-		if len(e.Disable) > 0 {
-			if out.Disable == nil {
-				out.Disable = map[string][]string{}
-			}
-			for _, s := range stores {
-				out.Disable[s] = append(out.Disable[s], e.Disable...)
-			}
-		}
+		out.Disable = addGlobs(out.Disable, stores, e.Disable)
+		out.Exclude = addGlobs(out.Exclude, stores, e.Exclude)
 	}
 	return out, nil
+}
+
+func checkGlobs(key, store string, globs []string) error {
+	for _, g := range globs {
+		// Slugs contain no /, so path.Match reads a glob the same on every
+		// OS.
+		if _, err := path.Match(g, ""); err != nil {
+			return fmt.Errorf("Malformed glob %s in the %s of %s: %w", g, key, store, err)
+		}
+	}
+	return nil
+}
+
+func addGlobs(by map[string][]string, stores, globs []string) map[string][]string {
+	if len(globs) == 0 {
+		return by
+	}
+	if by == nil {
+		by = map[string][]string{}
+	}
+	for _, s := range stores {
+		by[s] = append(by[s], globs...)
+	}
+	return by
 }
 
 func expand(s, file, home string) ([]string, error) {

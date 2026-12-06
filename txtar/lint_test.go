@@ -12,6 +12,17 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
+// Entry names 4: every entry SLUG/SECTION but a store entry holds
+// properties of the memo SLUG, also when SECTION names no section.
+func TestMemoOf(t *testing.T) {
+	for name, want := range map[string]string{"go/pragmas": "go", "gone/note": "gone",
+		"store/pragmas": "", "store/bin/x": "", "a/b/c": "", "@x/pragmas": "", "go": ""} {
+		if slug, ok := MemoOf(name); ok != (want != "") || ok && slug != want {
+			t.Errorf("MemoOf(%q) is %q, %v", name, slug, ok)
+		}
+	}
+}
+
 // Linting 1 to 3: blank lines count in key-value sections only, outside
 // here-documents, and store entries aren't a memo's.
 func TestLint(t *testing.T) {
@@ -34,7 +45,7 @@ func TestLint(t *testing.T) {
 		"-- a/instructions --\n" +
 		"\n"
 	var got []string
-	for _, p := range Lint([]byte(src), "x", "x") {
+	for _, p := range Lint([]byte(src), "x", "x", nil) {
 		got = append(got, fmt.Sprintf("%s %s:%d", p.Name, p.Where, p.Line))
 	}
 	want := []string{"bom :1", "blank-line store/properties:5", "blank-line a/pragmas:10", "scattered-memo a/annotations:13"}
@@ -45,7 +56,7 @@ func TestLint(t *testing.T) {
 
 func ignored(src, source string, ws []store.Problem) []string {
 	var got []string
-	for _, p := range Ignore([]byte(src), "x", "x", ws) {
+	for _, p := range Ignore([]byte(src), "x", "x", ws, nil) {
 		s := fmt.Sprintf("%s %s:%d", p.Name, p.Source, p.Line)
 		if p.Name == PUnusedIgnore {
 			s += fmt.Sprintf(":%d %s", p.Col, p.Msg)

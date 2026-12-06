@@ -198,7 +198,7 @@ func (s Service) Show(arg, slug string) (Shown, error) {
 	if st, _ := txtar.Decode(src, path); st != nil {
 		sh.Name = st.Name
 	}
-	for _, p := range s.Analyze(nil).Problems {
+	for _, p := range s.withAll().Analyze(nil).Problems {
 		if p.Source == path {
 			sh.Problems = append(sh.Problems, p.Name+": "+p.Detail())
 		}

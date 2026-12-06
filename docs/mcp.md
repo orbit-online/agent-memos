@@ -173,7 +173,9 @@ For `example/go` it returns:
 ```
 
 The store has no `store/imports` or `store/values/static`, so the result has
-no `imports` or `static`.
+no `imports` or `static`. `memos` lists the memos the config excludes
+([Disabling memos](config.md#disabling-memos)) too, and `problems` has their
+problems.
 
 With the argument `memo`, it returns that memo instead:
 

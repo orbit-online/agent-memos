@@ -247,7 +247,7 @@ func TestLocationsInBounds(t *testing.T) {
 			ps = append(ps, set.Problems...)
 			ps = append(ps, set.Lint(ql.NewEnv(ql.DefaultTypes, "/home/u"))...)
 		}
-		ps = append(ps, Lint(src, "gen", "gen")...)
+		ps = append(ps, Lint(src, "gen", "gen", nil)...)
 		for _, p := range ps {
 			l := p.Loc
 			if l.Line < 0 || l.Line > len(lines) {

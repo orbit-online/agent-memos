@@ -22,7 +22,7 @@ func FuzzDecode(f *testing.F) {
 	env := ql.NewEnv(ql.DefaultTypes, "/home/u")
 	f.Fuzz(func(t *testing.T, file []byte) {
 		s, ps := Decode(file, "fuzz")
-		ps = append(ps, Lint(file, "fuzz", "fuzz")...)
+		ps = append(ps, Lint(file, "fuzz", "fuzz", nil)...)
 		if s != nil {
 			set := store.Load([]*store.Store{s}, nil)
 			ps = append(ps, set.Lint(env)...)

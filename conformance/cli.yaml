@@ -656,6 +656,45 @@
     a.memo b
   exit: 1
 
+- name: show excluded prints the excluded memos and exits 1 on a store problem
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- a/pragmas --
+      filter=topic<>x
+      -- a/instructions --
+      x
+      -- b/instructions --
+      y
+    config.yaml: |
+      stores:
+        - store: a.memo
+          exclude: [b]
+  args: [show, excluded, --config=config.yaml]
+  stdout: |
+    a.memo b
+  exit: 1
+
+- name: check reports no problem of an excluded memo
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- a/pragmas --
+      filter=topic<>x
+      -- a/instructions --
+      x
+    config.yaml: |
+      stores:
+        - store: a.memo
+          exclude: [a]
+  args: [check, --config=config.yaml]
+  stdout: ""
+  exit: 0
+
 - name: lsp exits 74 when its input ends without a shutdown
   files: {}
   args: [lsp]
