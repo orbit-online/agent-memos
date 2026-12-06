@@ -20,7 +20,7 @@ filter=session.phase=start
 after=recording-instructions
 -- authoring-lookup/instructions --
 Before drafting or changing a memo, a filter or the documentation of a
-value, run memo:get:activity=authoring topic=memos.
+value, run `memo:get:activity=authoring topic=memos`.
 -- writing-filters/pragmas --
 filter=activity={authoring,auditing} topic=memos
 -- writing-filters/instructions --
@@ -142,7 +142,7 @@ after=writing-checks
 -- writing-check-draft/instructions --
 Before showing memo text, a filter or the documentation of a value to the
 user, or saving it, check the draft against each memo of
-memo:get:activity=authoring topic=memos in turn and fix what it breaks.
+`memo:get:activity=authoring topic=memos` in turn and fix what it breaks.
 -- writing-store-order/pragmas --
 filter=activity=authoring topic=memos
 after=writing-checks

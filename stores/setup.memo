@@ -8,4 +8,4 @@ import=memo/session
 filter=session.phase=start
 -- setup/instructions --
 memo has no config file yet. Set it up with the user:
-memo:get:doc=setup/setting-up-memo.
+`memo:get:doc=setup/setting-up-memo`.

@@ -13,7 +13,7 @@ activity=self-diagnostic # Checking that the agent's setup works as its config s
 -- phase-compaction/pragmas --
 filter=session.phase=start
 -- phase-compaction/instructions --
-After a compaction, run memo:get:session.phase=start session.phase=long.
+After a compaction, run `memo:get:session.phase=start session.phase=long`.
 -- facets/pragmas --
 filter=topic=memo
 filter=session.phase=start
