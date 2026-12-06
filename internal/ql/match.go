@@ -693,29 +693,26 @@ func regularWitness(cs []cons, t Type) (w string, ok, exact bool) {
 	return "", false, true
 }
 
-// alphabet returns one byte for each class of bytes the automata can tell
-// apart. Line feeds are never in a value.
+// alphabet returns the first byte of each run between the bytes where an
+// edge range or its excluded byte begins or ends. Every byte of a run takes
+// the same edges. Line feeds are never in a value.
 func alphabet(ns []*nfa) []byte {
-	named := map[byte]bool{'/': true}
+	bounds := map[int]bool{0: true, '\n': true, '\n' + 1: true}
 	for _, n := range ns {
 		for _, es := range n.edges {
 			for _, e := range es {
-				if e.lo == e.hi {
-					named[e.lo] = true
+				bounds[int(e.lo)], bounds[int(e.hi)+1] = true, true
+				if e.notSet {
+					bounds[int(e.not)], bounds[int(e.not)+1] = true, true
 				}
 			}
 		}
 	}
-	delete(named, '\n')
+	delete(bounds, '\n')
+	delete(bounds, 256)
 	var out []byte
-	for b := range named {
-		out = append(out, b)
-	}
-	for b := range 256 {
-		if !named[byte(b)] && b != '\n' {
-			out = append(out, byte(b))
-			break
-		}
+	for b := range bounds {
+		out = append(out, byte(b))
 	}
 	slices.Sort(out)
 	return out

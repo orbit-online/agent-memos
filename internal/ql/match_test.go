@@ -56,6 +56,17 @@ func TestReadHome(t *testing.T) {
 	}
 }
 
+// The search for a witness tries the bytes of a range edge, here the drive
+// letters of pathForm, which no glob names.
+func TestOverlapsTriesDriveLetter(t *testing.T) {
+	defer func() { Windows = runtime.GOOS == "windows" }()
+	Windows = true
+	f, _ := ParseFilter([]byte("path!=/**"))
+	if ok, decided := testEnv.Compile(f).Overlaps(Notification{}); !ok || !decided {
+		t.Errorf("path!=/** on Windows overlaps %v (decided %v), want true", ok, decided)
+	}
+}
+
 // Under a root home ~/** is /**, its * still special.
 func TestExpandKeepsSpecialBytes(t *testing.T) {
 	f, _ := ParseFilter([]byte("path=~/**"))
