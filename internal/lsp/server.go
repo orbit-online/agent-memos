@@ -278,9 +278,9 @@ func (s *Server) analysis(u uri.URI) (*analysed, map[uri.URI]string) {
 // change the problems of another (imports, duplicate names, cycles).
 func (s *Server) publish(ctx context.Context) error {
 	_, docs := s.analysis("")
-	for u, text := range docs {
-		a, _ := s.analysis(u)
-		p, m := path(u), s.positions(text)
+	for u := range docs {
+		a, docs := s.analysis(u)
+		p, m := path(u), s.positions(docs[u])
 		ds := []protocol.Diagnostic{}
 		add := func(ps []store.Problem, sev protocol.DiagnosticSeverity) {
 			for _, pr := range ps {

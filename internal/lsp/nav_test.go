@@ -136,6 +136,60 @@ func TestDefinitionOfPathOpenTwice(t *testing.T) {
 	}
 }
 
+// A request answers from one analysis: a document opened while it runs
+// (here while its first analysis loads) would make a second lookup load
+// another one.
+func TestOneAnalysisPerRequest(t *testing.T) {
+	s, u, _ := navServer(t)
+	dir := filepath.Dir(u.FsPath())
+	other := uri.URI(string(uri.File(dir)) + "/../" + filepath.Base(dir) + "/doc.memo")
+	load, calls := s.setup, 0
+	s.setup = func() transport.Setup {
+		if calls++; calls == 1 {
+			s.docs[other], s.order = "\n"+navDoc, append(s.order, other) // s.mu is held
+		}
+		return load()
+	}
+	ctx, pos := context.Background(), tdp(u, 10, 8)
+	doc := protocol.TextDocumentIdentifier{URI: u}
+	for name, req := range map[string]func() error{
+		"completion": func() error {
+			_, err := s.Completion(ctx, &protocol.CompletionParams{TextDocumentPositionParams: pos})
+			return err
+		},
+		"hover": func() error {
+			_, err := s.Hover(ctx, &protocol.HoverParams{TextDocumentPositionParams: pos})
+			return err
+		},
+		"definition": func() error {
+			_, err := s.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: pos})
+			return err
+		},
+		"references": func() error {
+			_, err := s.References(ctx, &protocol.ReferenceParams{TextDocumentPositionParams: pos, Context: protocol.ReferenceContext{IncludeDeclaration: true}})
+			return err
+		},
+		"code actions": func() error { _, err := s.CodeAction(ctx, &protocol.CodeActionParams{TextDocument: doc}); return err },
+		"symbols": func() error {
+			_, err := s.DocumentSymbol(ctx, &protocol.DocumentSymbolParams{TextDocument: doc})
+			return err
+		},
+		"tokens": func() error {
+			_, err := s.SemanticTokensFull(ctx, &protocol.SemanticTokensParams{TextDocument: doc})
+			return err
+		},
+	} {
+		s.set(other, nil)
+		calls = 0
+		if err := req(); err != nil {
+			t.Fatal(err)
+		}
+		if calls != 1 {
+			t.Errorf("%s: %d analyses, want 1", name, calls)
+		}
+	}
+}
+
 // Each URI of a path open twice is answered from its own text: other has
 // four more lines before the store types, one more type (lang) and its
 // own doc of topic=go.

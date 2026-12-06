@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"go.lsp.dev/protocol"
-	"go.lsp.dev/uri"
 
 	"github.com/orbit-online/agent-memos/internal/parse"
 	"github.com/orbit-online/agent-memos/internal/ql"
@@ -164,7 +163,7 @@ func (s *Server) Definition(_ context.Context, p *protocol.DefinitionParams) (pr
 	}
 	set := c.a.set
 	out := protocol.LocationSlice{}
-	add := s.locations(p.TextDocument.URI, &out)
+	add := c.locations(&out)
 	switch r, isRef := c.ref(); {
 	case isRef && c.a.self != nil:
 		key, _, _ := strings.Cut(c.l.text, "=")
@@ -211,14 +210,13 @@ func (s *Server) Definition(_ context.Context, p *protocol.DefinitionParams) (pr
 }
 
 // locations skips embedded stores, which have no file to go to.
-func (s *Server) locations(u uri.URI, out *protocol.LocationSlice) func(*store.Store, store.Loc) {
-	a, docs := s.analysis(u)
+func (c at) locations(out *protocol.LocationSlice) func(*store.Store, store.Loc) {
 	return func(st *store.Store, l store.Loc) {
 		if l.Line == 0 || strings.HasPrefix(st.Source, transport.Embed) {
 			return
 		}
-		r := s.positions(string(a.Texts[st])).rangeOf(store.Loc{Line: l.Line})
-		*out = append(*out, protocol.Location{URI: a.uriOf(docs, u, st.Source), Range: r})
+		r := c.s.positions(string(c.an.Texts[st])).rangeOf(store.Loc{Line: l.Line})
+		*out = append(*out, protocol.Location{URI: c.an.uriOf(c.docs, c.u, st.Source), Range: r})
 	}
 }
 
@@ -232,10 +230,9 @@ func (s *Server) References(_ context.Context, p *protocol.ReferenceParams) ([]p
 	if !ok || a.items != nil {
 		return out, nil
 	}
-	u := p.TextDocument.URI
-	an, docs := s.analysis(u)
+	an := c.an
 	if p.Context.IncludeDeclaration {
-		typings(an.Set, a.name, s.locations(u, &out))
+		typings(an.Set, a.name, c.locations(&out))
 	}
 	for _, st := range an.Set.Stores {
 		if strings.HasPrefix(st.Source, transport.Embed) {
@@ -255,7 +252,7 @@ func (s *Server) References(_ context.Context, p *protocol.ReferenceParams) ([]p
 			for _, k := range ql.FilterTree([]byte(val.Text)).Kids {
 				if name := k.Kid(ql.KName); k.Kind == ql.KConstraint && name != nil && name.Text == a.name {
 					r := protocol.Range{Start: m.pos(n, off+name.Span.Start), End: m.pos(n, off+name.Span.End)}
-					out = append(out, protocol.Location{URI: an.uriOf(docs, u, st.Source), Range: r})
+					out = append(out, protocol.Location{URI: an.uriOf(c.docs, c.u, st.Source), Range: r})
 				}
 			}
 		}

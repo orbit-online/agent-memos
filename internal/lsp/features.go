@@ -15,9 +15,14 @@ import (
 	"github.com/orbit-online/agent-memos/internal/txtar"
 )
 
-// at is a cursor in an open document.
+// at is a cursor in an open document, with the analysis and texts of
+// one moment: a request answers from them alone, as a change may come
+// in while it runs.
 type at struct {
 	s     *Server
+	u     uri.URI
+	an    *analysed
+	docs  map[uri.URI]string
 	a     *analysisView
 	lines []line
 	l     line
@@ -55,7 +60,7 @@ func (s *Server) at(u uri.URI, pos protocol.Position) (at, bool) {
 	}
 	l := lines[n]
 	_, segStart, segEnd, _ := m.segment(n, b)
-	return at{s: s, a: v, lines: lines, l: l, n: n, b: b, pre: l.text[:b], pos: m, segStart: segStart, segEnd: segEnd}, true
+	return at{s: s, u: u, an: a, docs: docs, a: v, lines: lines, l: l, n: n, b: b, pre: l.text[:b], pos: m, segStart: segStart, segEnd: segEnd}, true
 }
 
 func (v *analysisView) names() []string {
@@ -355,7 +360,7 @@ func (s *Server) Hover(_ context.Context, p *protocol.HoverParams) (*protocol.Ho
 	if h := s.hover(c); h != "" {
 		text = append(text, h)
 	}
-	text = append(text, s.diagnosticDocs(p.TextDocument.URI, p.Position)...)
+	text = append(text, c.diagnosticDocs(p.Position)...)
 	if len(text) == 0 {
 		return nil, nil
 	}
@@ -415,19 +420,17 @@ func (s *Server) hover(c at) string {
 	return ""
 }
 
-func (s *Server) diagnosticDocs(u uri.URI, pos protocol.Position) []string {
-	a, docs := s.analysis(u)
-	m := s.positions(docs[u])
+func (c at) diagnosticDocs(pos protocol.Position) []string {
 	before := func(p, q protocol.Position) bool {
 		return p.Line < q.Line || p.Line == q.Line && p.Character <= q.Character
 	}
 	var out []string
-	for _, pr := range slices.Concat(a.Problems, a.Warnings) {
+	for _, pr := range slices.Concat(c.an.Problems, c.an.Warnings) {
 		d, ok := problemDocs[pr.Name]
-		if !ok || pr.Source != path(u) || !pr.Located() {
+		if !ok || pr.Source != path(c.u) || !pr.Located() {
 			continue
 		}
-		if r := m.rangeOf(pr.Loc); before(r.Start, pos) && before(pos, r.End) {
+		if r := c.pos.rangeOf(pr.Loc); before(r.Start, pos) && before(pos, r.End) {
 			if d = "**`" + pr.Name + "`**\n\n" + d; !slices.Contains(out, d) {
 				out = append(out, d)
 			}
