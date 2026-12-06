@@ -279,7 +279,12 @@ personal stores -->
 
 ## Status
 
-<!-- TODO: spec version, what is stable, how versions move -->
+The [specification](spec/memo.md#versions) is at version 1.0 and changes by its
+own rule: what is valid keeps its meaning until a new major version.
+
+`memo` is at 0.x. Its command line, output, MCP tools, config and Go packages
+may still change between releases; the notes of each release list its
+commits.
 
 ## Documentation
 
