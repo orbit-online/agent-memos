@@ -223,7 +223,7 @@ func TestEditRefusesInjected(t *testing.T) {
 		t.Fatal(err)
 	}
 	static := []Item{{Key: "priority", Value: "high"}}
-	if _, err := New(Setup{Stores: []string{path}}).SetStore(path, "", StoreEdit{Static: &static}); err == nil || !strings.Contains(err.Error(), "injected: s store/values/static:7: priority=high") {
+	if _, err := New(Setup{Stores: []string{path}}).SetStore(path, "", StoreEdit{Static: &static}); err == nil || !strings.Contains(err.Error(), "injected: s store/values/static:7: priority=high doesn't fit the type number") {
 		t.Errorf("set_store with priority=high: %v, want it refused for injected", err)
 	}
 	if got, _ := os.ReadFile(path); string(got) != src {

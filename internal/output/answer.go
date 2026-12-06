@@ -74,7 +74,8 @@ func newAnswer(c Call) *answer {
 func Problems(c Call) []store.Problem {
 	ps := slices.Clone(c.Set.Problems)
 	for _, at := range c.Read.Injected {
-		ps = append(ps, store.Problem{Name: PInjected, Source: at.Source, Store: at.Store, Where: at.Where, Loc: locOf(at), Msg: at.Raw()})
+		ps = append(ps, store.Problem{Name: PInjected, Source: at.Source, Store: at.Store, Where: at.Where, Loc: locOf(at),
+			Msg: at.Raw() + " doesn't fit the type " + c.Env.TypeOf(at.Name).String()})
 	}
 	var badHome string
 	if !c.Env.HomeOK() {

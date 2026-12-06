@@ -280,7 +280,7 @@
       n=abc
   args: [check, --store=a.memo]
   stdout: |
-    error: injected: a.memo store/values/static:7: n=abc
+    error: injected: a.memo store/values/static:7: n=abc doesn't fit the type number
   exit: 1
 
 - name: lint reports likely mistakes

@@ -556,7 +556,7 @@ func TestMCPCheckOfStoreKeepsInjected(t *testing.T) {
 		t.Fatalf("check: %v %+v", err, res)
 	}
 	got := res.StructuredContent.(map[string]any)["findings"]
-	if want := []any{"error: injected: a store/values/static:7: n=abc"}; !slices.Equal(got.([]any), want) {
+	if want := []any{"error: injected: a store/values/static:7: n=abc doesn't fit the type number"}; !slices.Equal(got.([]any), want) {
 		t.Errorf("findings %q, want %q", got, want)
 	}
 }

@@ -820,8 +820,8 @@
   lookup: "memo:get:topic=a"
   injected: ["date=tomorrow", "date=tomorrow"]
   answer: |
-    BROKEN: injected: inj: date=tomorrow
-    BROKEN: injected: inj: date=tomorrow
+    BROKEN: injected: inj: date=tomorrow doesn't fit the type full-date
+    BROKEN: injected: inj: date=tomorrow doesn't fit the type full-date
 
     SCOPE: topic=a
     x
