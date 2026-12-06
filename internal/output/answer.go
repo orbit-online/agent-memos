@@ -34,7 +34,14 @@ func (a *answer) transmits(s string) bool {
 }
 
 func (a *answer) problem(name, detail string) {
-	a.broken = append(a.broken, "BROKEN: "+name+": "+oneLine(detail))
+	line := "BROKEN: " + name + ": " + oneLine(detail)
+	if !a.transmits(line) {
+		// Only MCP refuses strings, and its JSON would send each byte that
+		// isn't valid UTF-8 as U+FFFD. Replacing them here sorts the line
+		// as sent (Reports 4).
+		line = string([]rune(line))
+	}
+	a.broken = append(a.broken, line)
 }
 
 func oneLine(s string) string { return strings.ReplaceAll(s, "\n", `\n`) }

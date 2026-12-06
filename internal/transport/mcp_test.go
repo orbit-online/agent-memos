@@ -106,6 +106,37 @@ func TestMCPLeavesOutInvalidUTF8(t *testing.T) {
 	}
 }
 
+// BROKEN: lines are in byte order as sent (Reports 4): over MCP a byte that
+// isn't valid UTF-8 is sent as U+FFFD, which sorts before an emoji.
+func TestMCPReportOrderAsSent(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("scripts are shell scripts")
+	}
+	path := filepath.Join(t.TempDir(), "a.memo")
+	src := "-- store/properties --\nversion=1.0\nname=a.memo\n-- store/values/dynamic --\ndefault=x\n" +
+		"-- store/bin/x --\n#!/bin/sh\nprintf 'mod=p \\360\\237\\230\\200\\nmod=p \\377\\n' >&2\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(Setup{Stores: []string{path}})
+	res, err := mcpSession(t, svc).CallTool(context.Background(), &mcp.CallToolParams{Name: "get", Arguments: map[string]any{"notification": ""}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for transport, got := range map[string]string{
+		"mcp": res.Content[0].(*mcp.TextContent).Text,
+		"cli": string(svc.Get(t.Context(), nil)),
+	} {
+		lines := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
+		if len(lines) != 2 || !slices.IsSorted(lines) {
+			t.Errorf("%s: %q, want two BROKEN: lines in byte order", transport, got)
+		}
+		if raw := strings.Contains(got, "\xff"); raw != (transport == "cli") {
+			t.Errorf("%s: %q, want the raw byte on the command line only", transport, got)
+		}
+	}
+}
+
 // serverInfo.version is the version the server is given.
 func TestMCPVersion(t *testing.T) {
 	svc := New(Setup{})
