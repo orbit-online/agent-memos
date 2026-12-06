@@ -261,8 +261,32 @@ My instructions live in memo, as short notes (memos) that load by the work at ha
 
 ## Sharing stores
 
-<!-- TODO: an organization's store repo, the config that layers org, team and
-personal stores -->
+A store is a file, so a store of your organization or team can live in a git
+repository of its own. `memo` fetches nothing: clone the repositories and list
+the store files in the config, in order. A config replaces the built-in list of
+stores, so it names the embedded stores first:
+
+```yaml
+stores:
+  - embed:base
+  - embed:agent
+  - embed:session
+  - embed:facets
+  - embed:usage
+  - embed:memos
+  - embed:conventions
+  - embed:docs
+  - ~/src/org-memos/org.memo
+  - store: ~/src/team-memos/team.memo
+    disable: [deploy-staging]
+  - personal.memo
+```
+
+Each store adds its memos to those before it. Of the stores that type an
+attribute name, the last sets its type and injected values, also when it
+injects none. `disable` turns off memos of a store by slug, for a store you
+share but don't edit. [Config](docs/config.md#store-order) explains store
+order and the problems `memo check` reports when stores disagree.
 
 ## Compared to
 
