@@ -5,7 +5,7 @@ Issues and pull requests are welcome.
 - The specification in `spec/` changes only on purpose. A fix to it, or a
   place where the implementation departs from it, starts as an issue.
 - After changing `docs/` or `spec/`, run `go generate ./...`: CI fails when
-  `stores/docs.memo` or `lsp/docs_gen.go` is out of date.
+  `stores/docs.memo` or `internal/lsp/docs_gen.go` is out of date.
 - A commit subject starts with the area it changes, usually a package or a
   top-level directory (`spec:`, `docs:`, `store:`, `stores:`, `transport:`,
   `lsp:`, `ci:`), then a sentence: `lint: Skip the references of a memo that
@@ -29,12 +29,12 @@ $ nix flake check             # the package and the docs site
 | Directory | What it holds |
 |---|---|
 | `cmd/memo` | The `memo` command |
-| `ql` | The query language |
-| `txtar` | The txtar encoding of store files |
-| `store` | The store model, merging, injectors and lint |
-| `output` | Answers of `memo get` and `memo list` |
-| `transport` | The service behind the CLI, MCP server and language server: config, store editing, MCP tools |
-| `lsp` | The language server |
+| `internal/ql` | The query language |
+| `internal/txtar` | The txtar encoding of store files |
+| `internal/store` | The store model, merging, injectors and lint |
+| `internal/output` | Answers of `memo get` and `memo list` |
+| `internal/transport` | The service behind the CLI, MCP server and language server: config, store editing, MCP tools |
+| `internal/lsp` | The language server |
 | `internal` | Syntax trees and parsers, shared test helpers, and `docgen` |
 | `conformance` | Test cases for the spec, in YAML |
 | `models` | Alloy models of the spec |

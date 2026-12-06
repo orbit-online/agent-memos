@@ -10,7 +10,7 @@ generated reference in the copied pages:
   of spec/memo.md (Store problems) and spec/encodings/txtar.md
   (Problems).
 - `<!-- generated: schema POINTER -->` becomes the description at the
-  JSON pointer POINTER of transport/config.schema.json.
+  JSON pointer POINTER of internal/transport/config.schema.json.
 
 The links of the pages are relative to docs/ in the repository, so that
 they work on GitHub, and are rewritten to their place on the site
@@ -31,7 +31,7 @@ SPECS = {
     "spec/memo.md": "Store problems",
     "spec/encodings/txtar.md": "Problems",
 }
-SCHEMA = "transport/config.schema.json"
+SCHEMA = "internal/transport/config.schema.json"
 MARKER = re.compile(r"^<!-- generated: (problem|schema (\S+)) -->$")
 HEADING = re.compile(r"^(#+) (.*?)\s*$")
 LINK = re.compile(r"\]\(([^)\s]+)\)")

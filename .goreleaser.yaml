@@ -32,14 +32,14 @@ archives:
 checksum:
   name_template: checksums.txt
   extra_files:
-  - glob: transport/config.schema.json
+  - glob: internal/transport/config.schema.json
   - glob: dist-extra/*.vsix
   - glob: dist-extra/memo.mcpb
 
 release:
   extra_files:
   # The schema's $id names this asset.
-  - glob: transport/config.schema.json
+  - glob: internal/transport/config.schema.json
   - glob: dist-extra/*.vsix
   - glob: dist-extra/memo.mcpb
 

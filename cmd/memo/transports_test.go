@@ -20,9 +20,9 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/orbit-online/agent-memos/internal/gen"
-	"github.com/orbit-online/agent-memos/ql"
-	"github.com/orbit-online/agent-memos/store"
-	"github.com/orbit-online/agent-memos/txtar"
+	"github.com/orbit-online/agent-memos/internal/ql"
+	"github.com/orbit-online/agent-memos/internal/store"
+	"github.com/orbit-online/agent-memos/internal/txtar"
 )
 
 // lookup is one call as an instruction writes it, as CLI arguments

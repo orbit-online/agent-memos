@@ -14,7 +14,7 @@ let
         ../../docs
         ../../spec/memo.md
         ../../spec/encodings/txtar.md
-        ../../transport/config.schema.json
+        ../../internal/transport/config.schema.json
         ./generate.py
       ];
     };

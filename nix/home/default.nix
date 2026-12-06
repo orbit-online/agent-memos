@@ -55,7 +55,7 @@ in
           src = yaml.generate "config.yaml" cfg.settings;
         }
         ''
-          check-jsonschema --schemafile ${../../transport/config.schema.json} "$src"
+          check-jsonschema --schemafile ${../../internal/transport/config.schema.json} "$src"
           cp "$src" "$out"
         '';
     home.packages = [ cfg.package ];

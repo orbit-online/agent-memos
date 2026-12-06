@@ -5,7 +5,7 @@ import (
 
 	"pgregory.net/rapid"
 
-	"github.com/orbit-online/agent-memos/ql"
+	"github.com/orbit-online/agent-memos/internal/ql"
 )
 
 // Generators of txtar store files, built rune by rune: often from a small

@@ -1,5 +1,5 @@
-// Command docgen generates stores/docs.memo and lsp/docs_gen.go from
-// docs/ and spec/. It runs from the repository root and needs python3:
+// Command docgen generates stores/docs.memo and internal/lsp/docs_gen.go
+// from docs/ and spec/. It runs from the repository root and needs python3:
 // it reads the docs as nix/docs/generate.py fills them in for the site.
 package main
 
@@ -16,9 +16,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/orbit-online/agent-memos/ql"
-	"github.com/orbit-online/agent-memos/store"
-	"github.com/orbit-online/agent-memos/txtar"
+	"github.com/orbit-online/agent-memos/internal/ql"
+	"github.com/orbit-online/agent-memos/internal/store"
+	"github.com/orbit-online/agent-memos/internal/txtar"
 )
 
 const Base = "https://github.com/orbit-online/agent-memos/blob/main/"
@@ -58,7 +58,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	for name, b := range map[string][]byte{"stores/docs.memo": memo, "lsp/docs_gen.go": hover} {
+	for name, b := range map[string][]byte{"stores/docs.memo": memo, "internal/lsp/docs_gen.go": hover} {
 		if err := os.WriteFile(name, b, 0o644); err != nil {
 			log.Fatal(err)
 		}

@@ -5,7 +5,7 @@ package gen
 import (
 	"pgregory.net/rapid"
 
-	"github.com/orbit-online/agent-memos/ql"
+	"github.com/orbit-online/agent-memos/internal/ql"
 )
 
 // Scopes need constraints that collide to be narrower than each other,

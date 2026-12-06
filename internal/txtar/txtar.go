@@ -1,0 +1,180 @@
+// Package txtar is the txtar encoding of memo stores (spec/encodings/txtar.md).
+package txtar
+
+import (
+	"strings"
+	"unicode/utf8"
+
+	"github.com/orbit-online/agent-memos/internal/parse"
+	"github.com/orbit-online/agent-memos/internal/store"
+)
+
+// Line is a line of a file, without its line feed and without a carriage
+// return before it. Num is 1-based.
+type Line struct {
+	Num  int
+	Text string
+	Node *parse.Node
+}
+
+type Entry struct {
+	Name    string
+	Line    int // the marker line
+	Content []Line
+	Node    *parse.Node
+	lines   parse.Lines
+}
+
+type File struct {
+	Comment []Line
+	Entries []Entry
+}
+
+func LineNodes(n *parse.Node) []*parse.Node {
+	var out []*parse.Node
+	n.Walk(func(n *parse.Node) bool {
+		switch n.Kind {
+		case KFile, KComment, KEntry, KHere:
+			return true
+		}
+		out = append(out, n)
+		return false
+	})
+	return out
+}
+
+func LineText(n *parse.Node) string {
+	if k := n.Kids; len(k) > 0 && k[len(k)-1].Kind == KEOL {
+		return n.String()[:k[len(k)-1].Span.Start-n.Span.Start]
+	}
+	return n.String()
+}
+
+func lines(ns []*parse.Node, ls parse.Lines) []Line {
+	var out []Line
+	for _, n := range ns {
+		l, _ := ls.Pos(n.Span.Start)
+		out = append(out, Line{l, LineText(n), n})
+	}
+	return out
+}
+
+// A file that doesn't end in a line feed is read as if it did.
+func Lines(src []byte) []Line {
+	return lines(LineNodes(Parse(src)), parse.NewLines(string(src), false))
+}
+
+func MarkerName(l string) (string, bool) {
+	if !strings.HasPrefix(l, "-- ") || !strings.HasSuffix(l, " --") || len(l) < 6 {
+		return "", false
+	}
+	name := strings.TrimSpace(l[3 : len(l)-3])
+	return name, name != ""
+}
+
+func unescapeMarker(l string) string {
+	t := strings.TrimLeft(l, `\`)
+	if len(t) < len(l) {
+		if _, ok := MarkerName(t); ok {
+			return l[1:]
+		}
+	}
+	return l
+}
+
+func escapeMarker(l string) string {
+	if _, ok := MarkerName(strings.TrimLeft(l, `\`)); ok {
+		return `\` + l
+	}
+	return l
+}
+
+func Split(src []byte) File { return SplitTree(Parse(src), string(src)) }
+
+func SplitTree(root *parse.Node, src string) File {
+	var f File
+	ls := parse.NewLines(src, false)
+	for _, n := range root.Kids {
+		switch n.Kind {
+		case KComment:
+			f.Comment = lines(LineNodes(n), ls)
+		case KEntry:
+			m := n.Kids[0]
+			l, _ := ls.Pos(m.Span.Start)
+			f.Entries = append(f.Entries, Entry{Name: m.Kid(KName).Text, Line: l, Content: lines(LineNodes(n)[1:], ls), Node: n, lines: ls})
+		}
+	}
+	return f
+}
+
+func ValidUTF8(src []byte) bool { return utf8.Valid(src) }
+
+func FreeForm(lines []Line) string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = unescapeMarker(l.Text)
+	}
+	return store.TrimBlank(strings.Join(out, "\n"))
+}
+
+type KV struct {
+	Key   string
+	Value string
+	Line  int
+	Col   int    // the 1-based byte column the value starts at
+	Err   string // why the line is broken, "" when it isn't
+	Here  bool
+}
+
+// Here reports whether key may open a here-document in the entry
+// (Key-value 1).
+func Here(entry, key string) bool {
+	if strings.HasPrefix(key, "@") {
+		return true
+	}
+	_, section, _ := strings.Cut(entry, "/")
+	return entry == "store/properties" && key == "description" || section == "annotations" && (key == "rationale" || key == "provenance")
+}
+
+// opens returns the WORD of a value that opens a here-document.
+func opens(value string) (string, bool) {
+	word, ok := strings.CutPrefix(value, "<<")
+	return word, ok && word != "" && !strings.ContainsAny(word, " \t")
+}
+
+func KeyValue(e Entry) []KV {
+	var out []KV
+	for _, n := range e.Node.Kids[1:] {
+		ln, _ := e.lines.Pos(n.Span.Start)
+		start, _ := e.lines.Line(ln)
+		kv := KV{Line: ln}
+		switch n.Kind {
+		case parse.Error:
+			kv.Key = strings.TrimPrefix(LineText(n), `\`)
+			kv.Col, kv.Err = len(LineText(n))+1, n.Diag.Msg
+		case KKV:
+			kv.Key, kv.Value = text(n.Kid(KKey)), text(n.Kid(KValue))
+			kv.Col = n.Kid(KEquals).Span.End - start + 1
+			if n.Diag != nil {
+				kv.Err = n.Diag.Msg
+			}
+		case KHere:
+			open := n.Kids[0]
+			kv.Key, kv.Here = text(open.Kid(KKey)), true
+			kv.Col = open.Kid(KEquals).Span.End - start + 1
+			if n.Diag != nil {
+				kv.Err = n.Diag.Msg
+				break
+			}
+			var body []string
+			for _, b := range n.Kids[1 : len(n.Kids)-1] {
+				body = append(body, unescapeMarker(LineText(b)))
+			}
+			kv.Value = strings.Join(body, "\n")
+		default:
+			continue
+		}
+		out = append(out, kv)
+	}
+	return out
+}

@@ -142,7 +142,7 @@ jobs:
         failed=0
         for target in ql/FuzzParseFilter ql/FuzzRead ql/FuzzFindLookups txtar/FuzzDecode output/FuzzAnswer lsp/FuzzTokens lsp/FuzzDiagnosticRanges transport/FuzzGitHubCommand txtar/FuzzDecodeEncodeDecode; do
           status=0
-          go test -run '^$' -fuzz "^${target#*/}\$" -fuzztime 3s "./${target%/*}" >fuzz.log 2>&1 || status=$?
+          go test -run '^$' -fuzz "^${target#*/}\$" -fuzztime 3s "./internal/${target%/*}" >fuzz.log 2>&1 || status=$?
           cat fuzz.log
           if ((status)); then
             if grep -q 'context deadline exceeded' fuzz.log && ! grep -q 'Failing input written to' fuzz.log; then

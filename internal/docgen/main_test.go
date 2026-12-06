@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/orbit-online/agent-memos/txtar"
+	"github.com/orbit-online/agent-memos/internal/txtar"
 )
 
 func TestSlugify(t *testing.T) {
@@ -94,7 +94,7 @@ func TestGenerate(t *testing.T) {
 		`{"pragmas", "filter"}: "A filter.",`,
 	} {
 		if !strings.Contains(strings.Join(strings.Fields(string(hover)), " "), want) {
-			t.Errorf("lsp/docs_gen.go has no %s:\n%s", want, hover)
+			t.Errorf("internal/lsp/docs_gen.go has no %s:\n%s", want, hover)
 		}
 	}
 }

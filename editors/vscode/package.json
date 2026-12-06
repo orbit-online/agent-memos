@@ -64,7 +64,7 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "cp ../../transport/config.schema.json .",
+    "vscode:prepublish": "cp ../../internal/transport/config.schema.json .",
     "package": "vsce package --allow-missing-repository"
   },
   "dependencies": {

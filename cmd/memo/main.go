@@ -14,9 +14,9 @@ import (
 	"github.com/docopt/docopt-go"
 
 	agentmemos "github.com/orbit-online/agent-memos"
-	"github.com/orbit-online/agent-memos/lsp"
-	"github.com/orbit-online/agent-memos/store"
-	"github.com/orbit-online/agent-memos/transport"
+	"github.com/orbit-online/agent-memos/internal/lsp"
+	"github.com/orbit-online/agent-memos/internal/store"
+	"github.com/orbit-online/agent-memos/internal/transport"
 )
 
 const usage = `memo - instructions selected by what the work is about

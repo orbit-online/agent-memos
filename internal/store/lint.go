@@ -1,0 +1,203 @@
+package store
+
+import (
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/orbit-online/agent-memos/internal/ql"
+)
+
+var LintNames = []string{"no-filter", "empty", "dangling-reference", "empty-documentation", "unused-documentation",
+	"undocumented", "version-mismatch", "unused-injector", "bad-version", "circular-reference", "unfit-documentation",
+	"unclaimed-documentation", "unsatisfiable", "overlap-limit", "unknown-lookup"}
+
+// Lint covers Linting, plus unknown-lookup, which memo adds. The case
+// undocumented, reported once per name, passes over the memos of each
+// store that quiet lists, so that it lands on a memo whose warnings are
+// shown.
+func (set *Set) Lint(env ql.Env, quiet map[*Store][]string) []Problem {
+	var out []Problem
+	warn := func(name string, s *Store, where string, loc Loc, msg string) {
+		out = append(out, Problem{Name: name, Source: s.Source, Store: s.Label(), Where: where, Loc: loc, Msg: msg})
+	}
+	version := func(s *Store, where string, loc Loc, name, v string) {
+		if set.Types(name) == ql.Version && !releaseDigits(v) {
+			warn("bad-version", s, where, loc, "a release component of version "+v+" doesn't start with a digit")
+		}
+	}
+	claimed := map[string]bool{}
+	for _, s := range set.Stores {
+		for _, t := range s.Types {
+			claimed[t.Name] = true
+		}
+		unclaimed := func(d Documentation, where string) {
+			if !claimed[d.Name] {
+				warn("unclaimed-documentation", s, where, d.Loc, "no store up to this one types "+d.Name)
+			}
+		}
+		for _, d := range s.NameDocs {
+			unclaimed(d, d.Name)
+		}
+		for _, d := range s.ValueDocs {
+			unclaimed(d, d.Name+"="+d.Value.String())
+		}
+	}
+	used := map[string]bool{}
+	var usedV []ql.Constraint
+	for _, s := range set.Stores {
+		for _, d := range s.NameDocs {
+			if d.Text == "" {
+				warn("empty-documentation", s, d.Name, d.Loc, "the documentation is empty")
+			}
+		}
+		for _, d := range s.ValueDocs {
+			if d.Text == "" {
+				warn("empty-documentation", s, d.Name+"="+d.Value.String(), d.Loc, "the documentation is empty")
+			}
+			f := ql.Filter{Constraints: []ql.Constraint{{Name: d.Name, Op: ql.Eq, Value: *d.Value}}}
+			if ds := ql.Check(f, set.Types); len(ds) > 0 {
+				warn("unfit-documentation", s, d.Name+"="+d.Value.String(), d.Loc, "as the value of an = constraint: "+ds[0].Msg)
+			}
+			for _, it := range d.Value.Items {
+				version(s, d.Name+"="+d.Value.String(), d.Loc, d.Name, it.Bytes)
+			}
+		}
+		for _, a := range s.Static {
+			version(s, a.Name, a.Loc, a.Name, a.Value)
+		}
+		_, win := s.Injectors["windows"]
+		_, unix := s.Injectors["unix"]
+		if d, ok := s.Injectors["default"]; ok && win && unix {
+			warn("unused-injector", s, "default", d.Loc, "windows and unix leave no operating system to default")
+		}
+		for _, im := range s.Imports {
+			if t, ok := set.byName[im.Name]; ok && (s.Version.Major < t.Version.Major || s.Version.Major == t.Version.Major && s.Version.Minor < t.Version.Minor) {
+				warn("version-mismatch", s, "", im.Loc, "version "+s.Version.String()+" is older than "+im.Name+"'s "+t.Version.String())
+			}
+		}
+		for _, m := range s.Memos {
+			if len(m.Filters) == 0 {
+				warn("no-filter", s, m.Slug, m.Loc, "the memo has no filter, so it never matches")
+			}
+			if !m.Disabled && m.Absent() {
+				warn("empty", s, m.Slug, m.Loc, "the memo's instructions are empty, so it is absent")
+			}
+			// An absent memo's pragmas take no effect, so its references aren't checked
+			refs := append(slices.Clone(m.Before), m.After...)
+			if m.Absent() {
+				refs = nil
+			}
+			for _, r := range refs {
+				switch e := set.Resolve(s, r); {
+				case e == nil:
+					warn("dangling-reference", s, m.Slug, r.Loc, r.String()+" resolves to no memo")
+				case e.Memo == m:
+					warn("circular-reference", s, m.Slug, r.Loc, r.String()+" refers to the memo itself")
+				}
+			}
+			for i, f := range m.Filters {
+				ext := slices.ContainsFunc(f.Constraints, func(c ql.Constraint) bool { return strings.HasPrefix(c.Name, "@") })
+				ok, decided := env.Compile(f).Overlaps(ql.Notification{})
+				switch {
+				case ext:
+				case !decided:
+					warn("overlap-limit", s, m.Slug, filterLoc(m, i), "can't decide whether filter "+f.String()+" can be satisfied")
+				case !ok:
+					warn("unsatisfiable", s, m.Slug, filterLoc(m, i), "filter "+f.String()+" can't be satisfied")
+				}
+				for _, c := range f.Constraints {
+					used[c.Name] = true
+					usedV = append(usedV, c)
+					for _, it := range c.Value.Items {
+						version(s, m.Slug, filterLoc(m, i), c.Name, it.Bytes)
+					}
+				}
+			}
+		}
+	}
+	types := func(s *Store, n string) bool {
+		return slices.ContainsFunc(s.Types, func(t Typing) bool { return t.Name == n })
+	}
+	for _, n := range slices.Sorted(maps.Keys(set.nameDocs)) {
+		if d := set.nameDocs[n]; !used[n] && !types(set.docStore(d), n) {
+			warn("unused-documentation", set.docStore(d), n, d.Loc, "no loaded filter uses it")
+		}
+	}
+	for _, n := range slices.Sorted(maps.Keys(set.valDocs)) {
+		for _, v := range set.valDocs[n] {
+			if !types(v.store, n) && !slices.ContainsFunc(usedV, func(c ql.Constraint) bool {
+				return c.Name == n && slices.ContainsFunc(c.Value.Items, v.item.Same)
+			}) {
+				warn("unused-documentation", v.store, n+"="+v.item.String(), v.doc.Loc, "no loaded filter uses it")
+			}
+		}
+	}
+	reported := map[string]bool{}
+	for _, s := range set.Stores {
+		for _, m := range s.Memos {
+			for i, f := range m.Filters {
+				if slices.Contains(quiet[s], m.Slug) {
+					break
+				}
+				for _, c := range f.Constraints {
+					if _, ok := set.NameDoc(c.Name); !ok && !reported[c.Name] && !strings.HasPrefix(c.Name, "@") {
+						warn("undocumented", s, m.Slug, filterLoc(m, i), "no loaded store documents "+c.Name)
+						reported[c.Name] = true
+					}
+				}
+			}
+			for _, l := range ql.FindLookups([]byte(m.Instructions)) {
+				var names []string
+				if l.Kind == ql.List && l.Arg != "" {
+					names = []string{l.Arg}
+				}
+				if l.Kind == ql.Get {
+					for _, a := range env.Read([]byte(l.Arg), nil, nil).Notification.Attrs() {
+						names = append(names, a.Name)
+					}
+				}
+				for _, n := range names {
+					if !used[n] && !strings.HasPrefix(n, "@") {
+						warn("unknown-lookup", s, m.Slug, instructionsLoc(m, l.Span.Start, l.Span.End),
+							"no loaded filter constrains "+n)
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+func releaseDigits(v string) bool {
+	v, _, _ = strings.Cut(v, "+")
+	v, _, _ = strings.Cut(v, "-")
+	for _, c := range strings.Split(v, ".") {
+		if c == "" || c[0] < '0' || c[0] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func filterLoc(m *Memo, i int) Loc {
+	if i < len(m.FilterLocs) {
+		return m.FilterLocs[i]
+	}
+	return m.Loc
+}
+
+// instructionsLoc locates the bytes [start, end) of a memo's instructions,
+// when they are on one line.
+func instructionsLoc(m *Memo, start, end int) Loc {
+	if m.InstructionsLine == 0 {
+		return m.Loc
+	}
+	before := m.Instructions[:start]
+	line := m.InstructionsLine + strings.Count(before, "\n")
+	col := start - strings.LastIndex(before, "\n")
+	if strings.Contains(m.Instructions[start:end], "\n") {
+		return Loc{Line: line}
+	}
+	return Loc{Line: line, Col: col, EndCol: col + end - start}
+}

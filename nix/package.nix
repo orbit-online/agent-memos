@@ -13,12 +13,6 @@ buildGo126Module {
       ../stores
       ../cmd
       ../internal
-      ../lsp
-      ../output
-      ../ql
-      ../store
-      ../transport
-      ../txtar
       ../conformance
       ../nix/home/default.nix
     ];
