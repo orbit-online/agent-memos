@@ -117,7 +117,7 @@ func jsonText(text string) string {
 }
 
 var genHostileText = rapid.OneOf(
-	genDoc,
+	headed(genDoc),
 	headed(genCRDoc),
 	// Bytes that aren't UTF-8, among them an encoded surrogate and a code point past U+10FFFF.
 	rapid.Custom(func(r *rapid.T) string {

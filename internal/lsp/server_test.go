@@ -21,6 +21,7 @@ import (
 	"go.lsp.dev/uri"
 
 	"github.com/orbit-online/agent-memos/internal/ql"
+	"github.com/orbit-online/agent-memos/internal/store"
 	"github.com/orbit-online/agent-memos/internal/transport"
 )
 
@@ -104,6 +105,22 @@ func setup(t *testing.T) (protocol.Server, *testClient, uri.URI, string) {
 
 func stores(paths ...string) func() transport.Setup {
 	return func() transport.Setup { return transport.Setup{Stores: paths} }
+}
+
+// An empty location at a character that takes several bytes covers the
+// whole character in either position encoding.
+func TestEmptyLocationCoversItsCharacter(t *testing.T) {
+	for _, c := range []struct {
+		utf8 bool
+		end  uint32
+	}{{false, 2}, {true, 4}} {
+		s := &Server{}
+		s.utf8.Store(c.utf8)
+		got := s.positions("😀").rangeOf(store.Loc{Line: 1, Col: 1, EndCol: 1})
+		if want := (protocol.Range{End: protocol.Position{Character: c.end}}); got != want {
+			t.Errorf("utf8=%v: %+v, want %+v", c.utf8, got, want)
+		}
+	}
 }
 
 // serverInfo.version is the version the server is given.

@@ -18,6 +18,7 @@ import (
 	"go.lsp.dev/uri"
 	"pgregory.net/rapid"
 
+	"github.com/orbit-online/agent-memos/internal/gen"
 	"github.com/orbit-online/agent-memos/internal/ql"
 	"github.com/orbit-online/agent-memos/internal/transport"
 	"github.com/orbit-online/agent-memos/internal/txtar"
@@ -55,11 +56,14 @@ var genCRDoc = rapid.Custom(func(r *rapid.T) string {
 
 // headed puts a valid store/properties section before most documents,
 // so problems come from the rest of them.
-func headed(g *rapid.Generator[string]) *rapid.Generator[string] {
+func headed(g *rapid.Generator[string]) *rapid.Generator[string] { return headedAs(gen.StoreName, g) }
+
+// headedAs is headed with a store name drawn from name.
+func headedAs(name, g *rapid.Generator[string]) *rapid.Generator[string] {
 	return rapid.Custom(func(r *rapid.T) string {
 		text := g.Draw(r, "doc")
 		if rapid.IntRange(0, 4).Draw(r, "header") > 0 {
-			text = "-- store/properties --\nversion=1.0\nname=doc\n" + text
+			text = "-- store/properties --\nversion=1.0\nname=" + name.Draw(r, "name") + "\n" + text
 		}
 		return text
 	})
@@ -150,17 +154,36 @@ func landsOnLocation(r *rapid.T, text string) {
 	}
 	tlines := txtar.Lines([]byte(text))
 	for i, p := range ps {
-		b := 0
+		// A location without columns covers its line, one past the
+		// document the last line.
+		b, e := 0, 0
+		if n := min(max(p.Line, 1), len(tlines)); n > 0 {
+			e = len(tlines[n-1].Text)
+		}
+		end := e
 		if p.Col > 0 && p.Line > 0 && p.Line <= len(tlines) {
-			b = min(p.Col-1, len(tlines[p.Line-1].Text))
+			b = min(p.Col-1, e)
+			e = min(max(p.EndCol-1, b), e)
 		}
 		want := txtarOffset(text, max(p.Line, 1), b)
 		got, ok := offsetOf(text, ds[i].Range.Start, enc)
 		if !ok || got != want {
 			r.Fatalf("%s: %s at %+v reads as byte %d (in bounds %v), want byte %d of %q", p.Name, p.Detail(), ds[i].Range.Start, got, ok, want, text)
 		}
-		if _, ok := offsetOf(text, ds[i].Range.End, enc); !ok {
-			r.Fatalf("%s: end %+v outside the document %q", p.Name, ds[i].Range.End, text)
+		// An empty location covers the character at its start, if any, and
+		// a location that ends inside a character covers all of it: a
+		// client position is never inside one.
+		wantEnd := txtarOffset(text, max(p.Line, 1), e)
+		if e == b && b < end {
+			_, n := utf8.DecodeRuneInString(text[want:])
+			wantEnd += n
+		}
+		for wantEnd < len(text) && !utf8.RuneStart(text[wantEnd]) {
+			wantEnd++
+		}
+		gotEnd, ok := offsetOf(text, ds[i].Range.End, enc)
+		if !ok || gotEnd != wantEnd || gotEnd < len(text) && !utf8.RuneStart(text[gotEnd]) {
+			r.Fatalf("%s: %s ends at %+v, which reads as byte %d (in bounds %v), want byte %d of %q", p.Name, p.Detail(), ds[i].Range.End, gotEnd, ok, wantEnd, text)
 		}
 	}
 }
@@ -367,14 +390,16 @@ func TestScanAgreesWithDecoder(t *testing.T) {
 	})
 }
 
-// Semantic tokens, read the way a client reads positions, cover the
-// bytes the scanner's tokens cover but the carriage returns that end a
-// client line inside them, each token on one client line.
+// Semantic tokens, read the way a client reads positions in either
+// encoding, cover the bytes the scanner's tokens cover but the carriage
+// returns that end a client line inside them, each token on one client
+// line and between characters.
 func TestSemanticTokensLoneCR(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		text := headed(genCRDoc).Draw(r, "doc")
 		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(), docs: map[uri.URI]string{}, exited: make(chan struct{})}
-		s.utf8.Store(true)
+		enc := rapid.Bool().Draw(r, "utf8")
+		s.utf8.Store(enc)
 		u := uri.File("/doc.memo")
 		s.set(u, &text)
 		res, err := s.SemanticTokensFull(context.Background(), &protocol.SemanticTokensParams{TextDocument: protocol.TextDocumentIdentifier{URI: u}})
@@ -397,11 +422,12 @@ func TestSemanticTokensLoneCR(t *testing.T) {
 				char = 0
 			}
 			line, char = line+res.Data[i], char+res.Data[i+1]
-			if int(line) >= len(lines) || int(char+res.Data[i+2]) > len(lines[line]) {
-				r.Fatalf("token %v at %d:%d past client line %q", res.Data[i:i+5], line, char, lines[min(int(line), len(lines)-1)])
+			start, ok := offsetOf(text, protocol.Position{Line: line, Character: char}, enc)
+			end, ok2 := offsetOf(text, protocol.Position{Line: line, Character: char + res.Data[i+2]}, enc)
+			if !ok || !ok2 || start < len(text) && !utf8.RuneStart(text[start]) || end < len(text) && !utf8.RuneStart(text[end]) {
+				r.Fatalf("token %v at %d:%d past or inside a character of client line %q", res.Data[i:i+5], line, char, lines[min(int(line), len(lines)-1)])
 			}
-			start, _ := offsetOf(text, protocol.Position{Line: line, Character: char}, true)
-			for b := start; b < start+int(res.Data[i+2]); b++ {
+			for b := start; b < end; b++ {
 				got[b] = true
 			}
 		}
