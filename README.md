@@ -323,22 +323,8 @@ commits.
 
 ## Development
 
-`nix develop` has every tool below.
-
-```console
-$ go test -race ./...         # Go tests, conformance suites included
-$ go tool staticcheck ./...
-$ go generate ./...           # stores/docs.memo from docs/ and spec/
-$ models/check                # Alloy models of the spec
-$ editors/test "$(which memo)" # Neovim, Helix and Zed setups
-$ nix flake check             # the package and the docs site
-```
-
-<!-- TODO: layout (cmd, internal, ql, store, output, transport, lsp,
-conformance, models), and how releases are cut -->
-
-The specification in `spec/` changes only on purpose. Where the
-implementation departs from it, or work turns up a fix, open an issue.
+[Contributing](CONTRIBUTING.md) has the checks to run, the layout of the
+repository and how releases are cut.
 
 ## License
 
