@@ -342,7 +342,7 @@ func TestMCPDump(t *testing.T) {
 	for _, c := range []struct {
 		store string
 		ok    bool
-	}{{"embed:base", true}, {"base", true}, {"embed:nope", false}, {"/etc/passwd", false}} {
+	}{{"embed:base", true}, {"base", false}, {"embed:nope", false}, {"/etc/passwd", false}} {
 		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "dump", Arguments: map[string]any{"store": c.store}})
 		if err != nil {
 			t.Fatal(err)

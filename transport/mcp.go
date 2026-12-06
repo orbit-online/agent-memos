@@ -52,7 +52,7 @@ type deleteMemoInput struct {
 }
 
 type dumpInput struct {
-	Store string `json:"store" jsonschema:"an embedded store, embed:NAME or NAME"`
+	Store string `json:"store" jsonschema:"an embedded store, embed:NAME"`
 }
 
 type injected struct {
@@ -207,10 +207,10 @@ func NewMCP(base Service, setup func() Setup) *mcp.Server {
 		Name:        "dump",
 		Description: "Gives an embedded store as memo ships it, as memo dump prints it: to read it whole, or to save a copy the user lists in the config in its place, which edits can then change.",
 	}, func(svc Service, in dumpInput) (*mcp.CallToolResult, any, error) {
-		name := strings.TrimPrefix(in.Store, Embed)
+		name, ok := strings.CutPrefix(in.Store, Embed)
 		src, err := agentmemos.Store(name)
-		if err != nil {
-			return nil, nil, errors.New("memo ships no store " + Embed + name)
+		if !ok || err != nil {
+			return nil, nil, errors.New("memo ships no store " + in.Store)
 		}
 		return text(src), nil, nil
 	})
