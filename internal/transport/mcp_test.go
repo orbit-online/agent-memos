@@ -427,6 +427,21 @@ func TestMCPInjectorClientInfo(t *testing.T) {
 	if got := res.Content[0].(*mcp.TextContent).Text; !strings.Contains(got, "Client.") || strings.Contains(got, "Own.") {
 		t.Errorf("get %q, want the client memo and not the one for the call's own _meta", got)
 	}
+
+	// The version a client requests in initialize doesn't count when the
+	// server answers with an earlier one.
+	send, recv, stop := stdioServerFor(t, New(Setup{Stores: []string{path}}))
+	send(strings.NewReplacer(`"2025-06-18"`, `"2026-07-28"`, `"name":"t"`, `"name":"probe"`).Replace(mcpInit) + "\n")
+	if got := recv(); !strings.Contains(got, `"protocolVersion":"2025-11-25"`) {
+		t.Fatalf("initialize: %.200s", got)
+	}
+	send(mcpInitialized + "\n" + `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"_meta":{"k":"v"},"name":"get","arguments":{"notification":""}}}` + "\n")
+	if got := recv(); !strings.Contains(got, "Client.") || strings.Contains(got, "Own.") {
+		t.Errorf("call after initialize requesting 2026-07-28: %.200s, want the client memo and not the one for the call's own _meta", got)
+	}
+	if err := stop(); err != nil {
+		t.Error(err)
+	}
 }
 
 // dump gives an embedded store as memo ships it; any other name is a tool
@@ -550,10 +565,14 @@ func TestMCPCheckOfStoreKeepsInjected(t *testing.T) {
 // line of its output, and stop closes the input and returns what ServeMCP did.
 func stdioServer(t *testing.T) (send func(string), recv func() string, stop func() error) {
 	t.Helper()
+	return stdioServerFor(t, New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}}))
+}
+
+func stdioServerFor(t *testing.T, svc Service) (send func(string), recv func() string, stop func() error) {
+	t.Helper()
 	inR, inW := io.Pipe()
 	outR, outW := io.Pipe()
 	done := make(chan error, 1)
-	svc := New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}})
 	go func() {
 		err := ServeMCP(context.Background(), svc, func() Setup { return svc.Setup }, inR, outW)
 		outW.CloseWithError(err)

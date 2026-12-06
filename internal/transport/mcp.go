@@ -125,13 +125,17 @@ func mcpCall(svc Service, setup func() Setup, req *mcp.CallToolRequest) Service 
 		return svc
 	}
 	var meta map[string]any
-	if req.ProtocolVersion() >= "2026-07-28" {
-		if req.Params != nil {
-			meta = req.Params.GetMeta()
-		}
-	} else if req.Session != nil {
-		if p := req.Session.InitializeParams(); p != nil && p.ClientInfo != nil {
-			meta = map[string]any{mcp.MetaKeyClientInfo: p.ClientInfo}
+	if req.Params != nil {
+		meta = req.Params.GetMeta()
+	}
+	// The version the call declares, since req.ProtocolVersion() falls back
+	// to the one the client requested in initialize.
+	if v, _ := meta[mcp.MetaKeyProtocolVersion].(string); v < "2026-07-28" {
+		meta = nil
+		if req.Session != nil {
+			if p := req.Session.InitializeParams(); p != nil && p.ClientInfo != nil {
+				meta = map[string]any{mcp.MetaKeyClientInfo: p.ClientInfo}
+			}
 		}
 	}
 	if meta == nil {
