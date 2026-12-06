@@ -3192,7 +3192,7 @@ with every byte literal, and every `/` after its last element is removed. Before
 matching, the implementation replaces the leading element `~` of every `path`
 value in a filter or notification, as read ([Filters](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#filters)), with the home
 directory: `~/src` becomes `/home/u/src` or, on Windows, `C:/Users/u/src`, and
-`~` becomes `/home/u` or `C:/Users/u`. When the implementation finds no home
+`~` becomes `/home/u` or `C:/Users/u`. When the home directory is a root, the `/` that follows `~` is omitted: `~/src` becomes `/src` or, on Windows, `C:/src`. When the implementation finds no home
 directory, or one that doesn't fit `path`, a call with a `path` value starting
 with the element `~` has the problem `home`. In such a call, a filter with a
 `path` value starting with the element `~` covers and overlaps no notification,
