@@ -312,6 +312,63 @@ func TestInstructionTokensAreLookups(t *testing.T) {
 	}
 }
 
+// The problems of a call that arise without an injector are published:
+// home from a filter and relative-path from a static value
+// (spec/memo.md, path).
+func TestCallProblems(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "d.memo")
+	text := "-- store/properties --\nversion=1.0\nname=d\n-- store/types --\np=path\n" +
+		"-- store/values/static --\np=" + strings.Repeat("../", 64) + "x\n" +
+		"-- a/pragmas --\nfilter=p=~/x\n-- a/instructions --\nA.\n"
+	u := uri.File(p)
+	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "rel")}, setup: stores(p), docs: map[uri.URI]string{}, exited: make(chan struct{})}
+	s.set(u, &text)
+	ds, _ := actions(t, s, u)
+	var got []string
+	for _, d := range ds {
+		if d.Severity != protocol.DiagnosticSeverityError {
+			continue
+		}
+		got = append(got, fmt.Sprintf("%s %d:%d-%d:%d", d.Code, d.Range.Start.Line, d.Range.Start.Character, d.Range.End.Line, d.Range.End.Character))
+	}
+	want := []string{"relative-path 6:2-6:195", "home 8:7-8:12"}
+	if !slices.Equal(got, want) {
+		t.Errorf("diagnostics %q, want %q", got, want)
+	}
+}
+
+// The language server runs no injector, while check does.
+func TestNoInjectorRun(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the injector is a unix one")
+	}
+	dir := t.TempDir()
+	p, marker := filepath.Join(dir, "d.memo"), filepath.Join(dir, "ran")
+	text := "-- store/properties --\nversion=1.0\nname=d\n-- store/types --\np=path\n" +
+		"-- store/values/dynamic --\nunix=x\n-- store/bin/x --\n#!/bin/sh\ntouch '" + marker + "'\n" +
+		"-- a/pragmas --\nfilter=p=~/x\n-- a/instructions --\nA.\n"
+	if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	svc := transport.Service{Setup: transport.Setup{Stores: []string{p}}, Env: ql.NewEnv(ql.DefaultTypes, "rel")}
+	u := uri.File(p)
+	s := &Server{svc: svc, setup: stores(p), docs: map[uri.URI]string{}, exited: make(chan struct{})}
+	s.set(u, &text)
+	ds, _ := actions(t, s, u)
+	if !slices.ContainsFunc(ds, func(d protocol.Diagnostic) bool { return d.Code == protocol.String("home") }) {
+		t.Errorf("diagnostics %+v, want home", ds)
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Error("the language server ran the injector")
+	}
+	if _, err := svc.Findings(t.Context(), false, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Errorf("check didn't run the injector: %v", err)
+	}
+}
+
 // A client writes a Windows drive letter in lower case, Go in upper
 // case: an open store is still the store the config names.
 func TestPathDriveLetter(t *testing.T) {

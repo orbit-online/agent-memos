@@ -6,7 +6,9 @@ references and imports resolve across stores. For open store files, it
 provides:
 
 - a diagnostic for every [problem](problems.md) and warning, updated while the
-  file is edited;
+  file is edited. Of the [problems of a call](problems.md#problems-of-a-call),
+  it shows those of filters and static values: the language server runs no
+  injector;
 - quick fixes that ignore a warning on its line, in its memo or in the file
   ([`memo lint`](cli.md#memo-lint));
 - completion of sections, keys, attribute names, values and memo references;

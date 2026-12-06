@@ -71,10 +71,11 @@ type Analysis struct {
 
 // Analyze reads the files in overlay from it instead of disk, the way an
 // editor sees them, and loads those that aren't stores of the call after
-// them, in path order.
+// them, in path order. Its problems are those of check that arise without
+// running an injector.
 func (s Service) Analyze(overlay map[string][]byte) Analysis {
 	all := s.withAll().loadWith(overlay)
-	a := Analysis{Set: all.set, Texts: all.texts, Problems: all.set.Problems, Warnings: s.unexcluded(all, s.warnings(all))}
+	a := Analysis{Set: all.set, Texts: all.texts, Problems: output.Problems(s.static(all)), Warnings: s.unexcluded(all, s.warnings(all))}
 	if len(s.Exclude) > 0 {
 		// Hover and go to definition answer a lookup as get does.
 		l := s.loadWith(overlay)
@@ -228,11 +229,14 @@ func (s Service) callOn(ctx context.Context, l loaded, written []byte) output.Ca
 	return output.Call{Set: set, Env: env, Read: env.Read(written, set.Inject(ctx, s.Caller), s.Transmits), Transmits: s.Transmits}
 }
 
+// static is the call of check on l with the static values alone.
+func (s Service) static(l loaded) output.Call {
+	env := l.set.Env(s.Env)
+	return output.Call{Set: l.set, Env: env, Read: env.Read(nil, l.set.Static(), s.Transmits), Transmits: s.Transmits}
+}
+
 func (s Service) editProblems(overlay map[string][]byte) []store.Problem {
-	set := s.withAll().loadWith(overlay).set
-	env := set.Env(s.Env)
-	c := output.Call{Set: set, Env: env, Read: env.Read(nil, set.Static(), s.Transmits), Transmits: s.Transmits}
-	return output.Problems(c)
+	return output.Problems(s.static(s.withAll().loadWith(overlay)))
 }
 
 func (s Service) Injected(ctx context.Context) ([]ql.Attr, []store.Problem) {
