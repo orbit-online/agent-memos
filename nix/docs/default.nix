@@ -34,7 +34,6 @@ writeText "mkdocs.yml" (
     docs_dir = docsDir;
     nav = [
       { "What agent-memos is" = "index.md"; }
-      { "Why memos" = "why.md"; }
       { Installing = "install.md"; }
       { "Setting up with an agent" = "setup.md"; }
       { Config = "config.md"; }

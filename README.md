@@ -146,70 +146,19 @@ My instructions live in memo, as short notes (memos) that load by the work at ha
 
 ## Why memos
 
-Each point links to a longer explanation in [Why memos](docs/why.md).
-
-### You own it
-
-- **[Any agent](docs/why.md#any-agent)**: Claude, Codex, Gemini CLI,
-  opencode and more read the same memos, over MCP or the command line.
-- **[An open format](docs/why.md#an-open-format)**: a public specification,
-  a conformance suite and formal models. Nothing ties your instructions to a
-  vendor, or to this implementation.
-- **[Local and private](docs/why.md#local-and-private)**: plain text files
-  and one binary. No service, no account.
-- **[In sync everywhere](docs/why.md#in-sync-everywhere)**: stores are files
-  in git, so every machine, every agent and everyone in an organization loads
-  the same memos.
-
-### Less context, more instructions
-
-- **[A small start](docs/why.md#a-small-start)**: the instruction file
-  shrinks to one line, and the agent loads only the memos for its work.
-- **[Room for detail](docs/why.md#room-for-detail)**: a memo costs nothing
-  until its work comes up, so you can write instructions for every scenario.
-- **[Short memos](docs/why.md#short-memos)**: the filter states when a memo
-  applies, so its text doesn't have to.
-- **[Reusable memos](docs/why.md#reusable-memos)**: one small memo serves
-  every piece of work its filter covers.
-- **[Any combination](docs/why.md#any-combination)**: filters combine freely,
-  for work areas that overlap.
-- **[Per model and agent](docs/why.md#per-model-and-agent)**: a fix for one
-  model's habit loads for that model only.
-
-### Knowledge and processes
-
-- **[Knowledge](docs/why.md#knowledge)**: facts in memos grow into a wiki
-  that agents query.
-- **[Processes](docs/why.md#processes)**: memos encode procedures, and link
-  to other memos the agent follows.
-- **[Retrieval](docs/why.md#retrieval)**: a query language with typed
-  values: dates, versions, numbers and paths with globs.
-- **[Keyed to context](docs/why.md#keyed-to-context)**: a path, a repo, a
-  machine, or anything else a program can report.
-- **[Dated](docs/why.md#dated)**: memos that start or stop on a date, for a
-  queue, a code freeze or a reminder.
-- **[Discoverable](docs/why.md#discoverable)**: `memo list` documents every
-  name and value an agent can ask for.
-- **[Lighter than skills](docs/why.md#lighter-than-skills)**: a memo loads on
-  any context memo knows, costs nothing until then, and can be a single line.
-
-### Instructions that last
-
-- **[Rationale](docs/why.md#rationale)**: a memo records why it exists.
-- **[Provenance](docs/why.md#provenance)**: a memo records where it came from.
-- **[Metadata](docs/why.md#metadata)**: a memo carries its conditions, its
-  order and annotations of your own.
-- **[Readable diffs](docs/why.md#readable-diffs)**: the txtar format reads
-  naturally in git.
-- **[Checked like code](docs/why.md#checked-like-code)**: `memo check`,
-  `memo lint`, a language server and a GitHub action.
-- **[Explainable](docs/why.md#explainable)**: the scope line of an answer shows
-  why a memo loaded, and `memo show` what memo injects and what the config
-  disables.
-- **[Layered](docs/why.md#layered)**: organization, team and personal stores
-  stack, and a later store adds to the ones before it.
-- **[Edited in place](docs/why.md#edited-in-place)**: an agent corrects the
-  memo a correction belongs in, through MCP.
+- **A one-line start**: the instruction file shrinks to one line, and a memo
+  costs no context until its work comes up. Write instructions for every case.
+- **Loaded by context**: filters match the working directory, the date, the
+  model or anything a program reports. A model fix loads for that model only.
+- **Processes**: a step of a memo can be a lookup of other memos, so a
+  procedure composes from parts that other work reuses.
+- **Rationale and provenance**: a memo records why it exists and where it came
+  from, outside the answer the agent reads.
+- **Layered stores**: organization, team and personal stores load together,
+  each maintained by its owner.
+- **Checked like code**: `memo check`, `memo lint`, a language server and a
+  GitHub action. An agent edits memos over MCP, checked as it writes.
+- **An open format**: a public specification with a conformance suite.
 
 ## Examples
 
@@ -397,7 +346,6 @@ commits.
 ## Documentation
 
 - [What agent-memos is](docs/index.md)
-- [Why memos](docs/why.md)
 - [Installing](docs/install.md) and [setting up with an agent](docs/setup.md)
 - [Config](docs/config.md), [command line](docs/cli.md), [MCP](docs/mcp.md)
 - [Writing a store](docs/writing-stores.md) and the
