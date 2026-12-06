@@ -18,7 +18,7 @@ func lockPath(real string) string { return real }
 // swapped for a FIFO doesn't block the open.
 func openLock(path, real string) (*os.File, error) {
 	f, err := os.OpenFile(real, os.O_RDWR|unix.O_NONBLOCK, 0)
-	if errors.Is(err, fs.ErrPermission) {
+	if errors.Is(err, fs.ErrPermission) || errors.Is(err, unix.EROFS) {
 		f, err = os.OpenFile(real, os.O_RDONLY|unix.O_NONBLOCK, 0)
 	}
 	if err != nil {
