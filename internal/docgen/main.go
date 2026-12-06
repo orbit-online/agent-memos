@@ -13,6 +13,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -21,7 +22,15 @@ import (
 	"github.com/orbit-online/agent-memos/internal/txtar"
 )
 
-const Base = "https://github.com/orbit-online/agent-memos/blob/main/"
+// Base comes from the module path, so a move of the repository moves the
+// links with it.
+var Base = func() string {
+	bi, ok := debug.ReadBuildInfo()
+	if !ok || bi.Main.Path == "" {
+		log.Fatal("docgen: no module path in the build info")
+	}
+	return "https://" + bi.Main.Path + "/blob/main/"
+}()
 
 // In the order of the site navigation.
 var specs = []string{"spec/memo.md", "spec/encodings/txtar.md"}

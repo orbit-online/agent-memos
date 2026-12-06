@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -263,7 +264,8 @@ func TestHoverGeneratedDocs(t *testing.T) {
 			t.Errorf("%s (%d:%d): %q, want %q", c.what, c.line, c.char, got, c.want)
 		}
 	}
-	if d := sectionDocs["store/properties"]; !strings.HasPrefix(d, "[Key-value](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#key-value): the version") {
+	bi, _ := debug.ReadBuildInfo()
+	if d := sectionDocs["store/properties"]; !strings.HasPrefix(d, "[Key-value](https://"+bi.Main.Path+"/blob/main/spec/encodings/txtar.md#key-value): the version") {
 		t.Errorf("store/properties: %q, want its first paragraph with absolute links", d)
 	}
 	if d := problemDocs["import"]; !strings.HasPrefix(d, "An import of a name no store has") {
