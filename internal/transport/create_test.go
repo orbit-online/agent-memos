@@ -6,14 +6,25 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 )
 
 func noSetup() Setup { return Setup{} }
 
 // create_store leaves the new store and nothing else, and leaves a file
-// of the name, or a symlink to none, as it was.
+// of the name, or a symlink to none, as it was. So does the fallback for
+// a file system without hard links.
 func TestCreateStoreFiles(t *testing.T) {
+	t.Run("move", testCreateStoreFiles)
+	t.Run("fallback", func(t *testing.T) {
+		move = func(string, string) error { return syscall.EPERM }
+		defer func() { move = moveNew }()
+		testCreateStoreFiles(t)
+	})
+}
+
+func testCreateStoreFiles(t *testing.T) {
 	dir := t.TempDir()
 	s := New(Setup{})
 	s.Config = filepath.Join(dir, "config.yaml")

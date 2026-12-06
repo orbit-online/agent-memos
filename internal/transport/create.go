@@ -22,6 +22,9 @@ type Created struct {
 	Hash       string `json:"hash" jsonschema:"SHA-256 of the file as written"`
 }
 
+// Test hook: move gives a new store file its name.
+var move = moveNew
+
 // No path and no hidden file.
 var storeFile = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
@@ -105,23 +108,18 @@ func (s Service) CreateStore(setup func() Setup, file, name, description, dir st
 // through a glob can edit it as soon as it exists, so it appears whole.
 func writeNew(path string, src []byte) error {
 	tmp := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s.%x", filepath.Base(path), rand.Uint64()))
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err == nil {
-		// Once moved into place there is nothing left to remove; once
-		// linked, the temporary name.
-		defer os.Remove(tmp)
-		_, err = f.Write(src)
-		if err == nil {
-			err = f.Sync()
-		}
-		if cerr := f.Close(); err == nil {
-			err = cerr
-		}
-	}
-	if err != nil {
+	if err := writeExcl(tmp, src); err != nil {
 		return fmt.Errorf("Can't write next to %s: %s", path, cause(err))
 	}
-	err = moveNew(tmp, path)
+	// Once moved into place there is nothing left to remove; once
+	// linked, the temporary name.
+	defer os.Remove(tmp)
+	err := move(tmp, path)
+	if err != nil && !errors.Is(err, os.ErrExist) {
+		// A file system without hard links, such as FAT. There the file
+		// exists empty until written.
+		err = writeExcl(path, src)
+	}
 	if errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("%s exists; create_store never replaces a file", path)
 	}
@@ -129,6 +127,26 @@ func writeNew(path string, src []byte) error {
 		return fmt.Errorf("Can't write %s: %s", path, cause(err))
 	}
 	return nil
+}
+
+// writeExcl creates the file at path, which must not exist, with src,
+// and removes it again if the write fails.
+func writeExcl(path string, src []byte) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(src)
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(path)
+	}
+	return err
 }
 
 func under(dir, path string) (string, bool) {
