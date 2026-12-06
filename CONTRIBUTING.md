@@ -49,6 +49,4 @@ A tag `vX.Y.Z` starts `.github/workflows/release.yaml`. After the tests pass,
 it packages the VS Code extension and runs GoReleaser, which builds `memo` for
 Linux, macOS and Windows on amd64 and arm64 and uploads the archives,
 `memo.mcpb`, the extension, `config.schema.json` and `checksums.txt` to a
-GitHub release, with a changelog of the commits since the previous tag. Every
-Monday, `.github/workflows/auto-release.yaml` tags the next patch version and
-starts the release for it, when anything has landed since the last tag.
+GitHub release, with a changelog of the commits since the previous tag.
