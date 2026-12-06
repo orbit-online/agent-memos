@@ -133,8 +133,9 @@ func path(u uri.URI) string {
 	return p
 }
 
+// uriOf picks the document that analysis loads for source.
 func uriOf(docs map[uri.URI]string, source string) uri.URI {
-	for _, u := range slices.Sorted(maps.Keys(docs)) {
+	for _, u := range slices.Backward(slices.Sorted(maps.Keys(docs))) {
 		if path(u) == source {
 			return u
 		}

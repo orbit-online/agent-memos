@@ -117,6 +117,23 @@ func TestDefinition(t *testing.T) {
 	}
 }
 
+func TestDefinitionOfPathOpenTwice(t *testing.T) {
+	s, u, _ := navServer(t)
+	dir := filepath.Dir(u.FsPath())
+	// Sorts before u, so u holds the text that is analysed.
+	other := uri.URI(string(uri.File(dir)) + "/../" + filepath.Base(dir) + "/doc.memo")
+	text := "\n\n\n\n\n" + navDoc
+	s.set(other, &text)
+	res, err := s.Definition(context.Background(), &protocol.DefinitionParams{TextDocumentPositionParams: tdp(u, 10, 8)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := res.(protocol.LocationSlice)[0]
+	if l.URI != u || l.Range.Start.Line != 6 {
+		t.Errorf("definition at %s:%d, want %s:6", l.URI, l.Range.Start.Line, u)
+	}
+}
+
 func TestNoDefinitionInEmbeddedStores(t *testing.T) {
 	u := uri.File("/doc.memo")
 	s := newServer(u, "-- store/properties --\nversion=1.0\nname=doc\n-- a/pragmas --\nfilter=date>=2026-01-01\n")
