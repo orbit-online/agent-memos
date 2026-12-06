@@ -33,12 +33,15 @@ runs:
       shopt -s globstar nullglob
       case $LINT in
         true|false) ;;
-        *) echo "::error title=memo check::lint is \"$LINT\": give true or false"; exit 1 ;;
+        *)
+          value=${LINT//%/%25} value=${value//$'\r'/%0D} value=${value//$'\n'/%0A}
+          echo "::error title=memo check::lint is \"$value\": give true or false"; exit 1 ;;
       esac
       # No word splitting: a pattern is one path, spaces included.
       IFS=
       args=(--format=github)
       while IFS= read -r pattern; do
+        pattern=${pattern#"${pattern%%[![:space:]]*}"} pattern=${pattern%"${pattern##*[![:space:]]}"}
         [[ -n $pattern ]] || continue
         matched=0
         for store in $pattern; do

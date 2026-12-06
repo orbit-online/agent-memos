@@ -1,6 +1,6 @@
 -- store/properties --
 version=1.0
-name=clean.memo
+name=spaced.memo
 -- store/types --
 topic=string
 -- store/docs --
