@@ -81,10 +81,10 @@ func setup(t *testing.T) (protocol.Server, *testClient, uri.URI, string) {
 	if err := os.WriteFile(teamPath, []byte(team), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	svc := transport.Service{Setup: transport.Setup{Stores: []string{teamPath}}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
+	svc := transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
 	a, b := net.Pipe()
 	ctx := context.Background()
-	go Serve(ctx, svc, a)
+	go Serve(ctx, svc, stores(teamPath), a)
 	c := &testClient{diags: map[uri.URI][]protocol.Diagnostic{}, got: make(chan struct{}, 1)}
 	_, conn, server := protocol.NewClient(ctx, c, jsonrpc2.NewStream(b))
 	t.Cleanup(func() { conn.Close() })
@@ -96,6 +96,10 @@ func setup(t *testing.T) (protocol.Server, *testClient, uri.URI, string) {
 		t.Fatal(err)
 	}
 	return server, c, u, teamPath
+}
+
+func stores(paths ...string) func() transport.Setup {
+	return func() transport.Setup { return transport.Setup{Stores: paths} }
 }
 
 // serverInfo.version is the version the server is given.

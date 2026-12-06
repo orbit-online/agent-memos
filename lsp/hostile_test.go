@@ -134,7 +134,7 @@ func TestDiagnosticsLandOnTheirLocationLoneCR(t *testing.T) {
 
 func landsOnLocation(r *rapid.T, text string) {
 	enc := rapid.Bool().Draw(r, "utf8")
-	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	s.utf8.Store(enc)
 	c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 	ctx := protocol.WithClient(context.Background(), c)
@@ -203,7 +203,7 @@ func TestDiagnosticsMatchCheckAndLint(t *testing.T) {
 				want = append(want, m[1]+" "+m[6]+" "+strconv.Itoa(max(line-1, 0))+" "+strconv.Itoa(col))
 			}
 		}
-		s := &Server{svc: svc, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+		s := &Server{svc: svc, setup: stores(p), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(true)
 		c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 		ctx := protocol.WithClient(context.Background(), c)
@@ -264,7 +264,7 @@ var genDocURI = rapid.SampledFrom([]uri.URI{"file:///a.memo", "file:///b%20c.mem
 
 func TestDiagnosticsGoToOpenedURIs(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
-		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 		ctx := protocol.WithClient(context.Background(), c)
 		opened := map[uri.URI]bool{}
@@ -298,7 +298,7 @@ func FuzzDiagnosticRanges(f *testing.F) {
 	f.Add("-- store/properties --\nversion=1.0\nname=é😀\n-- a/pragmas --\nfilter=😀=\xff\n", false)
 	f.Add("a\rb\n-- store/properties --\nversion=9\rname=x\n-- a/pragmas --\nfilter=a\r=b\n", false)
 	f.Fuzz(func(t *testing.T, text string, enc bool) {
-		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(enc)
 		c := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
 		ctx := protocol.WithClient(context.Background(), c)
@@ -372,7 +372,7 @@ func TestScanAgreesWithDecoder(t *testing.T) {
 func TestSemanticTokensLoneCR(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		text := headed(genCRDoc).Draw(r, "doc")
-		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(true)
 		u := uri.File("/doc.memo")
 		s.set(u, &text)
@@ -415,7 +415,7 @@ func TestSemanticTokensLoneCR(t *testing.T) {
 func TestCompletionLoneCR(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		text := headed(genCRDoc).Draw(r, "doc")
-		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(rapid.Bool().Draw(r, "utf8"))
 		u := uri.File("/doc.memo")
 		s.set(u, &text)

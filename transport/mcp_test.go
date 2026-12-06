@@ -316,7 +316,7 @@ func TestMCPInjectorClientInfo(t *testing.T) {
 	}
 	ctx := context.Background()
 	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(New(Setup{Stores: []string{path}})).Connect(ctx, st, nil); err != nil {
+	if _, err := NewMCP(New(Setup{}), func() Setup { return Setup{Stores: []string{path}} }).Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
 	cs, err := mcp.NewClient(&mcp.Implementation{Name: "probe", Version: "1.0"}, nil).Connect(ctx, ct, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
@@ -446,7 +446,7 @@ func stdioServer(t *testing.T) (send func(string), recv func() string, stop func
 	done := make(chan error, 1)
 	svc := New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}})
 	go func() {
-		err := serveMCP(context.Background(), svc, inR, outW)
+		err := serveMCP(context.Background(), svc, func() Setup { return svc.Setup }, inR, outW)
 		outW.CloseWithError(err)
 		done <- err
 	}()

@@ -82,7 +82,7 @@ func TestPositionsRoundTrip(t *testing.T) {
 func TestFeaturesAnywhere(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		doc := headed(genDoc).Draw(r, "doc")
-		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+		s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 		s.utf8.Store(rapid.Bool().Draw(r, "utf8"))
 		u := uri.File("/doc.memo")
 		s.set(u, &doc)

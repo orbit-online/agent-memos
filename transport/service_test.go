@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/orbit-online/agent-memos/ql"
@@ -140,9 +141,9 @@ func TestCLITransport(t *testing.T) {
 	}
 }
 
-// A service with Resolve reads the config on every call, so a store file
-// a glob of the config matches only later is loaded by the next call.
-func TestResolve(t *testing.T) {
+// The MCP server reads the config once per call, so a store file a glob of
+// the config matches only later is loaded by the next call.
+func TestMCPReadsConfigOncePerCall(t *testing.T) {
 	dir := t.TempDir()
 	config := filepath.Join(dir, "config.yaml")
 	if err := os.WriteFile(config, []byte("stores:\n- "+filepath.ToSlash(dir)+"/*.memo\n"), 0o644); err != nil {
@@ -155,14 +156,48 @@ func TestResolve(t *testing.T) {
 		}
 	}
 	memo("a")
-	s := New(Setup{})
-	s.Resolve = func() Setup { return Stores(nil, config) }
-	if got, want := string(s.Get([]byte("topic=x"))), "OK\n\nSCOPE: topic=x\nFrom a.\n"; got != want {
+	var reads atomic.Int32
+	cs := mcpSetupSession(t, New(Setup{}), func() Setup { reads.Add(1); return Stores(nil, config) })
+	once := func(tool string, args map[string]any) string {
+		t.Helper()
+		reads.Store(0)
+		out, isErr := call(t, cs, tool, args)
+		if isErr {
+			t.Errorf("%s: %s", tool, out)
+		}
+		if n := reads.Load(); n != 1 {
+			t.Errorf("%s read the config %d times, want 1", tool, n)
+		}
+		return out
+	}
+	if got, want := once("get", map[string]any{"notification": "topic=x"}), "OK\n\nSCOPE: topic=x\nFrom a.\n"; got != want {
 		t.Errorf("get %q, want %q", got, want)
 	}
 	memo("b")
-	if got, want := string(s.Get([]byte("topic=x"))), "OK\n\nSCOPE: topic=x\nFrom a.\n\nFrom b.\n"; got != want {
+	if got, want := once("get", map[string]any{"notification": "topic=x"}), "OK\n\nSCOPE: topic=x\nFrom a.\n\nFrom b.\n"; got != want {
 		t.Errorf("get after adding b %q, want %q", got, want)
+	}
+	once("show", map[string]any{"store": "a"})
+	once("write_memo", map[string]any{"store": "a", "memo": "c", "instructions": "C."})
+}
+
+// A call sees one config: write_memo finds its store though the config drops
+// it during the call.
+func TestMCPCallSeesOneConfig(t *testing.T) {
+	path := writeStore(t, "-- store/properties --\nversion=1.0\nname=a\n")
+	missing := filepath.Join(t.TempDir(), "missing.memo")
+	var reads atomic.Int32
+	cs := mcpSetupSession(t, New(Setup{}), func() Setup {
+		if reads.Add(1) == 1 {
+			return Setup{Stores: []string{path}}
+		}
+		return Setup{Stores: []string{missing}}
+	})
+	if out, isErr := call(t, cs, "write_memo", map[string]any{"store": "a", "memo": "m", "instructions": "M."}); isErr {
+		t.Errorf("write_memo: %s", out)
+	}
+	if out, _ := call(t, cs, "check", map[string]any{}); !strings.Contains(out, missing) {
+		t.Errorf("check after the change %s, want the problem of %s", out, missing)
 	}
 }
 

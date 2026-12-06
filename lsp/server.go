@@ -27,7 +27,8 @@ import (
 
 type Server struct {
 	protocol.UnimplementedServer
-	svc transport.Service
+	svc   transport.Service
+	setup func() transport.Setup // read anew for each analysis
 
 	exited   chan struct{}
 	exit     sync.Once
@@ -42,8 +43,8 @@ type Server struct {
 var ErrNoShutdown = errors.New("Exit without shutdown")
 
 // Serve returns at exit also while a read of rwc blocks.
-func Serve(ctx context.Context, svc transport.Service, rwc io.ReadWriteCloser) error {
-	s := &Server{svc: svc, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+func Serve(ctx context.Context, svc transport.Service, setup func() transport.Setup, rwc io.ReadWriteCloser) error {
+	s := &Server{svc: svc, setup: setup, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	// protocol.NewServer, except that only requests run concurrently: a
 	// notification, such as a document's change, is handled before the
 	// next message is read, so the requests after it see it.
@@ -220,7 +221,9 @@ func (s *Server) analysis() (*transport.Analysis, map[uri.URI]string) {
 		for _, u := range slices.Sorted(maps.Keys(s.docs)) {
 			overlay[path(u)] = []byte(s.docs[u])
 		}
-		a := s.svc.Analyze(overlay)
+		svc := s.svc
+		svc.Setup = s.setup()
+		a := svc.Analyze(overlay)
 		s.cache = &a
 	}
 	return s.cache, maps.Clone(s.docs)

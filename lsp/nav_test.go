@@ -58,7 +58,7 @@ func navServer(t *testing.T) (s *Server, u uri.URI, where func([]protocol.Locati
 	if err := os.WriteFile(teamPath, []byte(navTeam), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s = &Server{svc: transport.Service{Setup: transport.Setup{Stores: []string{teamPath}}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+	s = &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(teamPath), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	u = uri.File(filepath.Join(dir, "doc.memo"))
 	text := navDoc
 	s.set(u, &text)
@@ -120,7 +120,7 @@ func TestDefinition(t *testing.T) {
 func TestNoDefinitionInEmbeddedStores(t *testing.T) {
 	u := uri.File("/doc.memo")
 	s := newServer(u, "-- store/properties --\nversion=1.0\nname=doc\n-- a/pragmas --\nfilter=date>=2026-01-01\n")
-	s.svc.Stores = []string{transport.Embed + "base"}
+	s.setup = stores(transport.Embed + "base")
 	res, err := s.Definition(context.Background(), &protocol.DefinitionParams{TextDocumentPositionParams: tdp(u, 4, 8)})
 	if err != nil || res != nil {
 		t.Errorf("definition %v %v, want none", res, err)
@@ -217,7 +217,7 @@ func TestHoverDocumentation(t *testing.T) {
 // Hover on a section marker, a key the encoding defines and a problem
 // shows the first paragraph of its docs, generated from docs/ and spec/.
 func TestHoverGeneratedDocs(t *testing.T) {
-	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, docs: map[uri.URI]string{}, exited: make(chan struct{})}
+	s := &Server{svc: transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}, setup: stores(), docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	u := uri.File(filepath.Join(t.TempDir(), "doc.memo"))
 	text := "-- store/properties --\nversion=1.0\nname=doc.memo\n-- store/imports --\nimport=nope.memo\n-- store/bin/x --\nexit 0\n-- a/pragmas --\nfilter=topic=go\n-- a/instructions --\nA.\n"
 	s.set(u, &text)

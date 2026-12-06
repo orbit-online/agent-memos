@@ -142,14 +142,16 @@ func main() {
 	}
 	given, _ := opts["--store"].([]string)
 	config, _ := opts["--config"].(string)
-	svc := transport.New(transport.Stores(given, config))
+	setup := func() transport.Setup { return transport.Stores(given, config) }
+	svc := transport.New(transport.Setup{})
 	svc.Config = config
 	svc.Version = ver
 	if config == "" {
 		svc.Config, _ = transport.DefaultConfig()
 	}
-	if opts["mcp"] == true || opts["lsp"] == true {
-		svc.Resolve = func() transport.Setup { return transport.Stores(given, config) }
+	// The servers read the config anew for every call.
+	if opts["mcp"] != true && opts["lsp"] != true {
+		svc.Setup = setup()
 	}
 	switch {
 	case opts["get"] == true:
@@ -204,12 +206,12 @@ func main() {
 			os.Exit(1)
 		}
 	case opts["lsp"] == true:
-		if err := lsp.Serve(context.Background(), svc, stdio{os.Stdin, os.Stdout}); err != nil {
+		if err := lsp.Serve(context.Background(), svc, setup, stdio{os.Stdin, os.Stdout}); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exIOErr)
 		}
 	case opts["mcp"] == true:
-		if err := transport.ServeMCP(context.Background(), svc); err != nil {
+		if err := transport.ServeMCP(context.Background(), svc, setup); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exIOErr)
 		}

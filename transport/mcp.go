@@ -106,16 +106,18 @@ func text(b []byte) *mcp.CallToolResult {
 }
 
 // addTool hands every tool the service of its call, so whatever injector a
-// tool runs sees the transport and `_meta` of that call.
-func addTool[In, Out any](s *mcp.Server, svc Service, t *mcp.Tool, h func(Service, In) (*mcp.CallToolResult, Out, error)) {
+// tool runs sees the transport and `_meta` of that call. It reads the config
+// once per call: a call sees one config, and the next call sees a change.
+func addTool[In, Out any](s *mcp.Server, svc Service, setup func() Setup, t *mcp.Tool, h func(Service, In) (*mcp.CallToolResult, Out, error)) {
 	mcp.AddTool(s, t, func(_ context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
-		return h(mcpCall(svc, req), in)
+		return h(mcpCall(svc, setup, req), in)
 	})
 }
 
 // docs/mcp.md defines the `_meta` that injectors see for each protocol
 // version.
-func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
+func mcpCall(svc Service, setup func() Setup, req *mcp.CallToolRequest) Service {
+	svc.Setup = setup()
 	svc.Caller.Transport = "mcp"
 	// MCP carries answers as JSON strings, which hold only valid UTF-8.
 	svc.Transmits = utf8.ValidString
@@ -158,16 +160,16 @@ const PMCPMeta = "mcp-meta"
 const mcpInstructions = "Start the session with the lookup session.phase=start: if you can run shell commands, run `memo get -- 'session.phase=start'`, " +
 	"otherwise call the get tool with the notification session.phase=start. Follow what it returns."
 
-func NewMCP(base Service) *mcp.Server {
+func NewMCP(base Service, setup func() Setup) *mcp.Server {
 	passOnly := "What memo can find out about you is added to every call, so pass only what the lookup names."
 	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: base.Version}, &mcp.ServerOptions{Instructions: mcpInstructions})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "get",
 		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N. " + passOnly,
 	}, func(svc Service, in getInput) (*mcp.CallToolResult, any, error) {
 		return text(svc.Get([]byte(in.Notification))), nil, nil
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "list",
 		Description: "Carries out the lookup `memo:list` (no name) or `memo:list:N`: the attribute names to pass, or the values of N. " + passOnly,
 	}, func(svc Service, in listInput) (*mcp.CallToolResult, any, error) {
@@ -176,21 +178,21 @@ func NewMCP(base Service) *mcp.Server {
 		}
 		return text(svc.List(in.Name)), nil, nil
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "check",
 		Description: "Reports the problems of the stores and their injectors, as memo check does: what makes memo leave memos out or a store unusable.",
 	}, func(svc Service, in reportInput) (*mcp.CallToolResult, report, error) {
 		ps, err := svc.Findings(false, in.Store)
 		return nil, report{append([]string{}, TextLines(false, ps)...)}, err
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "lint",
 		Description: "Reports the likely mistakes in the stores, as memo lint does: things that load but probably don't do what the author meant.",
 	}, func(svc Service, in reportInput) (*mcp.CallToolResult, report, error) {
 		ps, err := svc.Findings(true, in.Store)
 		return nil, report{append([]string{}, TextLines(true, ps)...)}, err
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "injected",
 		Description: "Shows what memo adds to every get and list call here without being asked: the injected attributes, as memo show injected prints them, with the problems that keep stores from injecting.",
 	}, func(svc Service, _ struct{}) (*mcp.CallToolResult, injected, error) {
@@ -201,7 +203,7 @@ func NewMCP(base Service) *mcp.Server {
 		}
 		return nil, out, nil
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "dump",
 		Description: "Gives an embedded store as memo ships it, as memo dump prints it: to read it whole, or to save a copy the user lists in the config in its place, which edits can then change.",
 	}, func(svc Service, in dumpInput) (*mcp.CallToolResult, any, error) {
@@ -214,14 +216,14 @@ func NewMCP(base Service) *mcp.Server {
 	})
 	edits := "Every edit keeps the rest of the file byte for byte, is refused when the stores would have problems they didn't have, and never changes store/values/dynamic or store/bin/: no edit makes memo run something else."
 	lints := "The result lists what memo lint finds in the store after the edit that it didn't before."
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "show",
 		Description: "Shows a store's sections an edit may change, with its memos' slugs, or one memo: its pragmas, annotations and instructions. Items are the lines that read; comments and broken lines are left out and edits keep them. The hash is for the next edit.",
 	}, func(svc Service, in showInput) (*mcp.CallToolResult, Shown, error) {
 		sh, err := svc.Show(in.Store, in.Memo)
 		return nil, sh, err
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "write_memo",
 		Description: "Creates or replaces a memo of a store file: its pragmas, annotations and instructions, as show gives them. Memo order decides the order of answers where pragmas don't: a new memo goes last, a replaced one keeps its place, and before_memo or after_memo moves either next to another memo. Lines that stay keep their bytes. " + edits + " " + lints,
 	}, func(svc Service, in writeMemoInput) (*mcp.CallToolResult, written, error) {
@@ -230,13 +232,13 @@ func NewMCP(base Service) *mcp.Server {
 				BeforeMemo: in.BeforeMemo, AfterMemo: in.AfterMemo})
 		})
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "delete_memo",
 		Description: "Removes a memo from a store file, every entry of it. " + edits + " " + lints,
 	}, func(svc Service, in deleteMemoInput) (*mcp.CallToolResult, written, error) {
 		return linted(svc, in.Store, func() (string, error) { return svc.DeleteMemo(in.Store, in.Hash, in.Memo) })
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "set_store",
 		Description: "Sets sections of a store file to the items given, as show gives them: a section left out stays as it is, an empty one is removed. Lines that stay keep their bytes. " + edits + " " + lints,
 	}, func(svc Service, in setStoreInput) (*mcp.CallToolResult, written, error) {
@@ -244,24 +246,24 @@ func NewMCP(base Service) *mcp.Server {
 			return svc.SetStore(in.Store, in.Hash, StoreEdit{Properties: in.Properties, Imports: in.Imports, Types: in.Types, Docs: in.Docs, Static: in.Static})
 		})
 	})
-	addTool(s, base, &mcp.Tool{
+	addTool(s, base, setup, &mcp.Tool{
 		Name:        "create_store",
 		Description: "Creates a new store file with no memos, next to the config file or in the directory given, and never replaces one. It doesn't change the config. When the config already loads the file (a glob that matches it), the result says so and the other edits reach it at once; otherwise the user adds the entry the result gives to the config's stores list. When the config doesn't exist yet, the result gives the whole file for the user to create.",
 	}, func(svc Service, in createStoreInput) (*mcp.CallToolResult, Created, error) {
-		c, err := svc.CreateStore(in.File, in.Name, in.Description, in.Dir)
+		c, err := svc.CreateStore(setup, in.File, in.Name, in.Description, in.Dir)
 		return nil, c, err
 	})
 	return s
 }
 
-func ServeMCP(ctx context.Context, svc Service) error {
-	return serveMCP(ctx, svc, os.Stdin, os.Stdout)
+func ServeMCP(ctx context.Context, svc Service, setup func() Setup) error {
+	return serveMCP(ctx, svc, setup, os.Stdin, os.Stdout)
 }
 
-func serveMCP(ctx context.Context, svc Service, in io.Reader, out io.Writer) error {
+func serveMCP(ctx context.Context, svc Service, setup func() Setup, in io.Reader, out io.Writer) error {
 	s := &mcpStdio{in: bufio.NewReader(in), out: out}
 	// mcpStdio bounds the lines.
-	return NewMCP(svc).Run(ctx, &mcp.IOTransport{Reader: s, Writer: s, MaxLineLength: -1})
+	return NewMCP(svc, setup).Run(ctx, &mcp.IOTransport{Reader: s, Writer: s, MaxLineLength: -1})
 }
 
 // mcpStdio hands the SDK only lines that its decoder accepts, as the SDK ends

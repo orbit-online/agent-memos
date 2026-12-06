@@ -65,9 +65,14 @@ func readFile(t interface {
 
 func mcpSession(t *testing.T, svc Service) *mcp.ClientSession {
 	t.Helper()
+	return mcpSetupSession(t, svc, func() Setup { return svc.Setup })
+}
+
+func mcpSetupSession(t *testing.T, svc Service, setup func() Setup) *mcp.ClientSession {
+	t.Helper()
 	ctx := context.Background()
 	st, ct := mcp.NewInMemoryTransports()
-	if _, err := NewMCP(svc).Connect(ctx, st, nil); err != nil {
+	if _, err := NewMCP(svc, setup).Connect(ctx, st, nil); err != nil {
 		t.Fatal(err)
 	}
 	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)

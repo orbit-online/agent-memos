@@ -105,7 +105,6 @@ func source(path string) ([]byte, error) {
 }
 
 func (s Service) resolve(arg string) (string, error) {
-	s = s.Current()
 	if slices.Contains(s.Stores, arg) {
 		return arg, nil
 	}

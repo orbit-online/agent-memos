@@ -25,9 +25,6 @@ const Embed = "embed:"
 
 type Service struct {
 	Setup
-	// Resolve, when set, gives the Setup anew for every call, so a server
-	// picks up a changed config or a new file a glob matches.
-	Resolve func() Setup
 	// Config is the config file of the call, given or default; "" when
 	// there is no config directory.
 	Config string
@@ -81,15 +78,7 @@ func (s Service) Analyze(overlay map[string][]byte) Analysis {
 
 func (s Service) load() loaded { return s.loadWith(nil) }
 
-func (s Service) Current() Service {
-	if s.Resolve != nil {
-		s.Setup = s.Resolve()
-	}
-	return s
-}
-
 func (s Service) loadWith(overlay map[string][]byte) loaded {
-	s = s.Current()
 	var stores []*store.Store
 	problems := append([]store.Problem(nil), s.Problems...)
 	sources := map[*store.Store][]byte{}
@@ -149,8 +138,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 // withAll is s with nothing excluded, for the edit tools, which check what
 // they write to any memo.
 func (s Service) withAll() Service {
-	s = s.Current()
-	s.Resolve, s.Exclude = nil, nil
+	s.Exclude = nil
 	return s
 }
 
@@ -189,7 +177,6 @@ type ChosenMemo struct {
 }
 
 func (s Service) Disabled() ([]ChosenMemo, []store.Problem) {
-	s = s.Current()
 	l := s.load()
 	var ms [][2]string
 	for _, st := range l.set.Stores {
@@ -203,7 +190,6 @@ func (s Service) Disabled() ([]ChosenMemo, []store.Problem) {
 }
 
 func (s Service) Excluded() ([]ChosenMemo, []store.Problem) {
-	s = s.Current()
 	l := s.load()
 	var ms [][2]string
 	for _, st := range l.set.Stores {
@@ -292,7 +278,6 @@ func (s Service) Lint(format Format) (report []byte, ok bool) {
 // An arg other than "" limits the findings to the store resolve finds for
 // it.
 func (s Service) Findings(lint bool, arg string) ([]store.Problem, error) {
-	s = s.Current()
 	var ps []store.Problem
 	if lint {
 		ps = s.Warnings()

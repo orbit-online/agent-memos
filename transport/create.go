@@ -24,7 +24,7 @@ type Created struct {
 // No path and no hidden file.
 var storeFile = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
-func (s Service) CreateStore(file, name, description, dir string) (Created, error) {
+func (s Service) CreateStore(setup func() Setup, file, name, description, dir string) (Created, error) {
 	if s.Config == "" {
 		return Created{}, errors.New("There is no config file to list the store in")
 	}
@@ -92,7 +92,7 @@ func (s Service) CreateStore(file, name, description, dir string) (Created, erro
 	// A glob in the config matches only files that exist, so whether it
 	// loads the store shows once it's written.
 	out := Created{Path: path, Config: s.Config, Hash: Hash(src)}
-	if out.Loaded = slices.Contains(s.Current().Stores, path); out.Loaded {
+	if out.Loaded = slices.Contains(setup().Stores, path); out.Loaded {
 		return out, nil
 	}
 	out.Entry = filepath.ToSlash(path)
