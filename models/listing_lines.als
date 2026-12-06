@@ -27,7 +27,9 @@ fun one_[c: Ch]: seq Ch { 0 -> c }
 fact lines {
   all l: Line {
     some l.text
-    // lengths that fit the sequence bound (13) once printed
+    // printed, a line is at most 4 + 3 + 4 + 1 + 4 = 16 long (text,
+    // ` # `, `[tags]`, space, `\` and documentation), so the checks
+    // run at 16 seq, and 6 int to hold the length 16
     #l.text <= 4 and #l.tags <= 2 and #l.def <= 3
     escapes[l.text, l.esc, Bs]
     all i: l.text.inds | l.text[i] = Sp implies sub[i, 1] in l.esc
@@ -64,14 +66,14 @@ fun firstUnescapedSep[l: Line]: lone Int {
 assert unescapedSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstUnescapedSep[l] = #l.text
 }
-check unescapedSeparatorEndsText for 2 but 13 seq, 5 int
+check unescapedSeparatorEndsText for 2 but 16 seq, 6 int
 
 // Listings 2 and 4: the first ` # ` ends the text. Without the `#`
 // escape, `a #` with documentation `x` would print as `a\ # # x`.
 assert firstSeparatorEndsText {
   all l: Line | (some l.hasTags or some l.def) implies firstSep[l] = #l.text
 }
-check firstSeparatorEndsText for 2 but 13 seq, 5 int
+check firstSeparatorEndsText for 2 but 16 seq, 6 int
 
 // Listings 4: a comment that opens with `[...]` has tags. Without the
 // `\` before documentation that starts with `[`, `topic # [draft] notes`
@@ -81,7 +83,7 @@ assert bracketMeansTags {
     let c = add[#l.text, 3] |
       ((l.printed[c] = LBr and some k: l.printed.inds | k > c and l.printed[k] = RBr) iff some l.hasTags)
 }
-check bracketMeansTags for 2 but 13 seq, 5 int
+check bracketMeansTags for 2 but 16 seq, 6 int
 
 // A reader that skips the tags (tags hold no `]`) and the space after
 // them, and drops one leading `\` of the rest.
