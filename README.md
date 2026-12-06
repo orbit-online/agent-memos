@@ -289,8 +289,33 @@ Each `memo:get:` line is a lookup the agent makes when it gets there. The
 rationale and the provenance stay out of the answer, next to the memo in its
 file.
 
-<!-- TODO: an injector example (machine= from the hostname) -->
-<!-- screenshot: an agent session running memo list, then memo get -->
+### A memo for one machine
+
+```
+-- store/types --
+machine=string
+-- store/docs --
+machine # The host name of the machine
+-- store/values/dynamic --
+unix=machine
+-- store/bin/machine --
+#!/bin/sh
+echo "machine=$(uname -n)"
+-- cores/pragmas --
+filter=topic=go machine=build-01
+-- cores/instructions --
+Run the tests with `go test -p 1`.
+```
+
+On `build-01`:
+
+```console
+$ memo get -- 'topic=go'
+OK
+
+SCOPE: topic=go machine=build-01
+Run the tests with `go test -p 1`.
+```
 
 ## How it works
 
