@@ -9,6 +9,9 @@ from its own checkout at the ref you use, so it needs no release.
 - uses: orbit-online/agent-memos/actions/check@main
   with:
     stores: |
+      embed:base
+      embed:agent
+      embed:session
       embed:facets
       memos/**/*.memo
 ```
@@ -18,7 +21,7 @@ Inputs:
 - `stores`: store files or globs (`**` included), one per line,
   relative to the workspace. A pattern that matches nothing fails.
   These are the only stores memo loads, so list the embedded stores
-  yours rely on too, such as `embed:facets` for `topic` and `activity`.
+  yours rely on too.
 - `config`: a memo config file whose stores to check, when `stores` is
   left out.
 - `lint`: also report likely mistakes and fail on them (default
