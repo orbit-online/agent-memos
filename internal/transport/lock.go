@@ -13,12 +13,12 @@ import (
 // milliseconds.
 var lockWait = 5 * time.Second
 
-var (
-	// errNoLocks is a file system that doesn't support locks.
-	errNoLocks = errors.New("no locks")
-	// errBusy is a lock file that another process is removing.
-	errBusy = errors.New("busy")
-)
+// errNoLocks is a file system that doesn't support locks.
+var errNoLocks = errors.New("no locks")
+
+// busyError is a lock file that another process may be removing. It
+// holds the error of the open, reported if the open never succeeds.
+type busyError struct{ error }
 
 type storeLock struct {
 	f    *os.File
@@ -31,10 +31,13 @@ type storeLock struct {
 func lockStore(path, real string) (*storeLock, error) {
 	deadline := time.Now().Add(lockWait)
 	var f *os.File
+	opened := false
 	for {
 		var err error
 		if f == nil {
-			f, err = openLock(path, real)
+			if f, err = openLock(path, real); err == nil {
+				opened = true
+			}
 		}
 		held := false
 		if err == nil {
@@ -45,7 +48,7 @@ func lockStore(path, real string) (*storeLock, error) {
 		switch {
 		case errors.Is(err, errNoLocks), held && sameFile(f, lockPath(real)):
 			return &storeLock{f, real}, nil
-		case errors.Is(err, errBusy):
+		case errors.As(err, new(busyError)):
 		case err != nil:
 			if f != nil {
 				f.Close()
@@ -61,6 +64,10 @@ func lockStore(path, real string) (*storeLock, error) {
 		if time.Now().After(deadline) {
 			if f != nil {
 				f.Close()
+			}
+			if !opened {
+				// Most likely a directory the user can't write.
+				return nil, err
 			}
 			return nil, fmt.Errorf("Can't lock %s: another process has held the lock for %s; try the edit again", path, lockWait)
 		}

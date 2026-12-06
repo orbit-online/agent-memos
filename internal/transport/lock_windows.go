@@ -15,15 +15,19 @@ func lockPath(real string) string {
 	return filepath.Join(filepath.Dir(real), "."+filepath.Base(real)+".lock")
 }
 
-// The open fails while another process removes the lock file.
+// The open fails while another process removes the lock file, with the
+// same ERROR_ACCESS_DENIED as for a directory the user can't write.
 func openLock(path, real string) (*os.File, error) {
 	f, err := os.OpenFile(lockPath(real), os.O_RDWR|os.O_CREATE, 0o644)
-	if errors.Is(err, windows.ERROR_SHARING_VIOLATION) || errors.Is(err, windows.ERROR_ACCESS_DENIED) {
-		return nil, errBusy
-	} else if err != nil {
-		return nil, fmt.Errorf("Can't write next to %s: %s", path, cause(err))
+	if err == nil {
+		return f, nil
 	}
-	return f, nil
+	busy := errors.Is(err, windows.ERROR_SHARING_VIOLATION) || errors.Is(err, windows.ERROR_ACCESS_DENIED)
+	err = fmt.Errorf("Can't write next to %s: %s", path, cause(err))
+	if busy {
+		return nil, busyError{err}
+	}
+	return nil, err
 }
 
 func tryLock(f *os.File) (bool, error) {
