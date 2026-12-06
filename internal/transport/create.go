@@ -3,6 +3,7 @@ package transport
 import (
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -74,20 +75,8 @@ func (s Service) CreateStore(setup func() Setup, file, name, description, dir st
 		}
 	}
 	path := filepath.Join(filepath.Clean(dir), file)
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if errors.Is(err, os.ErrExist) {
-		return Created{}, fmt.Errorf("%s exists; create_store never replaces a file", path)
-	}
-	if err != nil {
-		return Created{}, fmt.Errorf("Can't write %s: %s", path, cause(err))
-	}
-	if _, err := f.Write(src); err != nil {
-		f.Close()
-		os.Remove(path)
-		return Created{}, fmt.Errorf("Can't write %s: %s", path, cause(err))
-	}
-	if err := f.Close(); err != nil {
-		return Created{}, fmt.Errorf("Can't write %s: %s", path, cause(err))
+	if err := writeNew(path, src); err != nil {
+		return Created{}, err
 	}
 	// A glob in the config matches only files that exist, so whether it
 	// loads the store shows once it's written.
@@ -109,6 +98,37 @@ func (s Service) CreateStore(setup func() Setup, file, name, description, dir st
 		}
 	}
 	return out, nil
+}
+
+// writeNew writes the file at path, which must not exist, through a
+// temporary file next to it. A server whose config loads the file
+// through a glob can edit it as soon as it exists, so it appears whole.
+func writeNew(path string, src []byte) error {
+	tmp := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s.%x", filepath.Base(path), rand.Uint64()))
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err == nil {
+		// Once moved into place there is nothing left to remove; once
+		// linked, the temporary name.
+		defer os.Remove(tmp)
+		_, err = f.Write(src)
+		if err == nil {
+			err = f.Sync()
+		}
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("Can't write next to %s: %s", path, cause(err))
+	}
+	err = moveNew(tmp, path)
+	if errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("%s exists; create_store never replaces a file", path)
+	}
+	if err != nil {
+		return fmt.Errorf("Can't write %s: %s", path, cause(err))
+	}
+	return nil
 }
 
 func under(dir, path string) (string, bool) {

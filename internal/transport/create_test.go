@@ -3,11 +3,61 @@ package transport
 import (
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
 
 func noSetup() Setup { return Setup{} }
+
+// create_store leaves the new store and nothing else, and leaves a file
+// of the name, or a symlink to none, as it was.
+func TestCreateStoreFiles(t *testing.T) {
+	dir := t.TempDir()
+	s := New(Setup{})
+	s.Config = filepath.Join(dir, "config.yaml")
+	files := func(want ...string) {
+		t.Helper()
+		var got []string
+		es, _ := os.ReadDir(dir)
+		for _, e := range es {
+			got = append(got, e.Name())
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("files %v, want %v", got, want)
+		}
+	}
+	if _, err := s.CreateStore(noSetup, "mine", "u/mine", "Mine", ""); err != nil {
+		t.Fatal(err)
+	}
+	want := "This store was created by memo's create_store. Once the config lists it,\nwrite_memo adds memos to it.\n" +
+		"-- store/properties --\nversion=1.0\nname=u/mine\ndescription=Mine\n"
+	if got := readFile(t, filepath.Join(dir, "mine.memo")); got != want {
+		t.Errorf("store:\n%s", got)
+	}
+	files("mine.memo")
+	if err := os.WriteFile(filepath.Join(dir, "other.memo"), []byte("keep\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateStore(noSetup, "other", "u/other", "", ""); err == nil || !strings.Contains(err.Error(), "never replaces") {
+		t.Errorf("create over a file: %v, want a refusal", err)
+	}
+	if got := readFile(t, filepath.Join(dir, "other.memo")); got != "keep\n" {
+		t.Errorf("file created over:\n%s", got)
+	}
+	files("mine.memo", "other.memo")
+	if runtime.GOOS == "windows" {
+		return
+	}
+	if err := os.Symlink("missing", filepath.Join(dir, "link.memo")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateStore(noSetup, "link", "u/link", "", ""); err == nil || !strings.Contains(err.Error(), "never replaces") {
+		t.Errorf("create over a symlink to none: %v, want a refusal", err)
+	}
+	files("link.memo", "mine.memo", "other.memo")
+}
 
 // create_store writes a store with no memos next to the config, never
 // the config itself, and gives the config text when there is none.
