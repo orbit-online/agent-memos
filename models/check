@@ -107,7 +107,8 @@ for model in "${models[@]}"; do
   if [[ ! -f $tmp/$stem/receipt.json ]]; then
     printf '  %sERROR%s %s\n' "$red" "$off" "$stem"; sed 's/^/    /' "$tmp/$stem.log"; fails=$((fails + 1)); continue
   fi
-  results=$(jq -r '.commands | to_entries[] | [.key, .value.type, (.value.expects | tostring), (((.value.solution // []) | map(.instances // [] | length) | add // 0) > 0 | tostring)] | @tsv' "$tmp/$stem/receipt.json")
+  # The receipt holds `expect 0` as null (a missing `expect` is -1).
+  results=$(jq -r '.commands | to_entries[] | [.key, .value.type, (.value.expects // 0 | tostring), (((.value.solution // []) | map(.instances // [] | length) | add // 0) > 0 | tostring)] | @tsv' "$tmp/$stem/receipt.json")
   while IFS=$'\t' read -r name type expects found; do
     if [[ $type == check ]]; then
       if [[ $found == true ]]; then what="counterexample"; else what="holds"; fi
