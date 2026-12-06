@@ -72,6 +72,9 @@ jobs:
   # GoReleaser, which fails on a release that has its assets already.
   stable:
     needs: release
+    concurrency:
+      group: stable
+      cancel-in-progress: false
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -85,7 +88,10 @@ jobs:
       run: |
         parents=(-p HEAD)
         if git rev-parse -q --verify origin/stable >/dev/null; then
-          if git merge-base --is-ancestor HEAD origin/stable; then
+          # A stable that someone pointed at main has the tag but no version.
+          if git merge-base --is-ancestor HEAD origin/stable &&
+            have=$(git show origin/stable:nix/version 2>/dev/null) &&
+            [[ $(printf '%s\n' "$have" "${GITHUB_REF_NAME#v}" | sort -V | tail -n 1) == "$have" ]]; then
             echo "stable has $GITHUB_REF_NAME already"
             exit 0
           fi
