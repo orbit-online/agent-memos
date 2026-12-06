@@ -234,8 +234,6 @@ rationale stays out of the answer, next to the memo in its file.
 
 ## How it works
 
-<!-- TODO: diagram: agent → lookup → stores (+ injectors) → answer -->
-
 A **memo** is a piece of instructions with the filters that select it. A
 **store** is a named set of memos in a file. The agent describes its work as a
 **notification**, such as `topic=go activity=coding`; stores add **injected**
