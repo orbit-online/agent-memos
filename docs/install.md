@@ -63,7 +63,7 @@ others are as in [By hand](#by-hand). Unpack `memo` to a directory on `PATH`
 (`~/.local/bin` is an example; it has to exist and be on `PATH`):
 
 ```console
-$ tar -xzf agent-memos_0.3.5_linux_amd64.tar.gz -C ~/.local/bin memo
+$ tar -xzf agent-memos_*_linux_amd64.tar.gz -C ~/.local/bin memo
 ```
 
 On macOS, clear the quarantine flag as in [By hand](#by-hand). Then set memo
@@ -109,7 +109,8 @@ the built file, for mounting it somewhere else, such as in a sandbox.
 
 ## Go
 
-Build a static binary from a checkout with Go 1.26.8 or later:
+Build a static binary from a checkout with the Go version that `go.mod` names,
+or later:
 
 ```console
 $ git clone https://github.com/orbit-online/agent-memos
