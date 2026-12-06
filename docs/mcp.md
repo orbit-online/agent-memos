@@ -176,11 +176,11 @@ For `example/go` it returns:
 }
 ```
 
-The store has no `store/imports` or `store/values/static`, so the result has
-no `imports` or `static`. `memos` lists the memos the config excludes
-([Excluding memos](config.md#excluding-memos)) too, and `problems` has their
-problems.
-The field `memos` also names a memo whose pragmas are invalid, so that an edit can repair or delete it, though no lookup returns it.
+The store has no `store/imports` or `store/values/static`, so the result has no
+`imports` or `static`. `memos` lists the memos the config excludes ([Excluding
+memos](config.md#excluding-memos)) too, and `problems` has their problems. The
+field `memos` also names a memo whose pragmas are invalid, so that an edit can
+repair or delete it, though no lookup returns it.
 
 With the argument `memo`, it returns that memo instead:
 
