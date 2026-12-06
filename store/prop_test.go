@@ -231,7 +231,7 @@ func TestBrokenValueDocsLinted(t *testing.T) {
 			}
 		}
 		got := 0
-		for _, w := range set.Lint(set.Env(ql.Env{})) {
+		for _, w := range set.Lint(set.Env(ql.Env{}), nil) {
 			if w.Name == "unfit-documentation" {
 				got++
 			}

@@ -45,7 +45,7 @@ func TestLint(t *testing.T) {
 		"-- a/instructions --\n" +
 		"\n"
 	var got []string
-	for _, p := range Lint([]byte(src), "x", "x", nil) {
+	for _, p := range Lint([]byte(src), "x", "x") {
 		got = append(got, fmt.Sprintf("%s %s:%d", p.Name, p.Where, p.Line))
 	}
 	want := []string{"bom :1", "blank-line store/properties:5", "blank-line a/pragmas:10", "scattered-memo a/annotations:13"}
@@ -56,7 +56,7 @@ func TestLint(t *testing.T) {
 
 func ignored(src, source string, ws []store.Problem) []string {
 	var got []string
-	for _, p := range Ignore([]byte(src), "x", "x", ws, nil) {
+	for _, p := range Ignore([]byte(src), "x", "x", ws) {
 		s := fmt.Sprintf("%s %s:%d", p.Name, p.Source, p.Line)
 		if p.Name == PUnusedIgnore {
 			s += fmt.Sprintf(":%d %s", p.Col, p.Msg)

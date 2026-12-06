@@ -307,7 +307,7 @@ stores:
   - embed:docs
   - ~/src/org-memos/org.memo
   - store: ~/src/team-memos/team.memo
-    disable: [deploy-staging]
+    exclude: [deploy-staging]
   - personal.memo
 ```
 
@@ -317,8 +317,8 @@ trust.
 
 Each store adds its memos to those before it. Of the stores that type an
 attribute name, the last sets its type and injected values, also when it
-injects none. For a store you share but don't edit, `disable` turns off memos
-by slug and `exclude` drops them from the store.
+injects none. For a store you share but don't edit, `exclude` hides memos by
+slug from answers, `memo check` and `memo lint`.
 [Config](docs/config.md#store-order) explains store order and the problems
 `memo check` reports when stores disagree.
 

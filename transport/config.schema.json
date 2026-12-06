@@ -28,7 +28,7 @@
           },
           {
             "type": "object",
-            "description": "A store with memos to disable or exclude: store names the store as the entries above do, and disable and exclude list the slugs of memos in it, or in each store its glob matches. A slug may be a glob. A disabled memo is absent from answers, as if its state were disabled. An excluded memo is treated as if the store didn't have it. --store disables and excludes nothing.",
+            "description": "A store with memos to exclude: store names the store as the entries above do, and exclude lists the slugs of memos in it, or in each store its glob matches. A slug may be a glob. An excluded memo is in no answer or list, and check and lint report nothing in it. --store excludes nothing.",
             "additionalProperties": false,
             "required": ["store"],
             "properties": {
@@ -37,10 +37,6 @@
                   { "$ref": "#/properties/stores/items/anyOf/0" },
                   { "$ref": "#/properties/stores/items/anyOf/1" }
                 ]
-              },
-              "disable": {
-                "type": "array",
-                "items": { "type": "string", "minLength": 1 }
               },
               "exclude": {
                 "type": "array",

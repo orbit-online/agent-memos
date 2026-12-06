@@ -12,7 +12,6 @@ memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
-memo show disabled [options]
 memo show excluded [options]
 memo dump STORE
 memo -h | --help
@@ -190,8 +189,8 @@ The values of the last store that claims a name are the ones printed
 [`memo check`](#memo-check) prints to standard error, and exits 1 when there is
 one. A value that doesn't fit its type is such a problem, and isn't printed.
 
-`memo show disabled` prints the memos the config disables
-([Disabling memos](config.md#disabling-memos)), one per line: the store as
+`memo show excluded` prints the memos the config excludes
+([Excluding memos](config.md#excluding-memos)), one per line: the store as
 loaded, a space and the slug, in store order. After each, it prints to standard
 error a line starting with `# ` for every `before` or `after` pragma of a
 present memo that refers to it, since that pragma now resolves to nothing. It
@@ -199,18 +198,12 @@ prints the problems of the stores to standard error too, and exits 1 when there
 is one:
 
 ```console
-$ memo show disabled
+$ memo show excluded
 embed:memos writing-filter-facets
 # writing-term-fit orders after it
 embed:memos writing-general
 # writing-no-references orders after it
 ```
-
-`memo show excluded` prints the memos the config excludes
-([Disabling memos](config.md#disabling-memos)), one per line: the store as
-loaded, a space and the slug, in store order. It prints the `# ` lines of the
-references to each and the problems of the stores to standard error, and exits
-1 when there is a problem.
 
 ## `memo dump`
 
@@ -240,7 +233,7 @@ $ memo check --format=github
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
-| 1 | `check`, `show injected`, `show disabled` or `show excluded` found a problem, or `lint` a warning. |
+| 1 | `check`, `show injected` or `show excluded` found a problem, or `lint` a warning. |
 | 2 | The Go runtime ended `memo`: a crash, SIGQUIT or a signal while it ran as PID 1. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
 | 74 | An input or output error (`EX_IOERR`): a write to standard output failed, `mcp` or `lsp` failed to serve, or `lsp` ended without a `shutdown` request. A failed write exits 74 also when the command found a problem. |

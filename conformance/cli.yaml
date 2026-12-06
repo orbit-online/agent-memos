@@ -635,27 +635,6 @@
     team=platform
   exit: 1
 
-- name: show disabled prints the disabled memos and exits 1 on a store problem
-  files:
-    a.memo: |
-      -- store/properties --
-      version=1.0
-      name=a.memo
-      -- a/pragmas --
-      filter=topic<>x
-      -- a/instructions --
-      x
-      -- b/instructions --
-      y
-    config.yaml: |
-      stores:
-        - store: a.memo
-          disable: [b]
-  args: [show, disabled, --config=config.yaml]
-  stdout: |
-    a.memo b
-  exit: 1
-
 - name: show excluded prints the excluded memos and exits 1 on a store problem
   files:
     a.memo: |

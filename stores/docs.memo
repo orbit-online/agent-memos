@@ -30,7 +30,7 @@ doc=config/schema # Config > Keys > $schema
 doc=config/stores # Config > Keys > stores
 doc=config/embedded-stores # Config > Keys > stores > Embedded stores
 doc=config/store-files # Config > Keys > stores > Store files
-doc=config/disabling-memos # Config > Keys > stores > Disabling memos
+doc=config/excluding-memos # Config > Keys > stores > Excluding memos
 doc=config/store-order # Config > Store order
 doc=config/-store # Config > --store
 doc=config/problems-with-the-config # Config > Problems with the config
@@ -313,7 +313,6 @@ memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
-memo show disabled [options]
 memo show excluded [options]
 memo dump STORE
 memo -h | --help
@@ -491,8 +490,8 @@ The values of the last store that claims a name are the ones printed
 [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) prints to standard error, and exits 1 when there is
 one. A value that doesn't fit its type is such a problem, and isn't printed.
 
-`memo show disabled` prints the memos the config disables
-([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)), one per line: the store as
+`memo show excluded` prints the memos the config excludes
+([Excluding memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#excluding-memos)), one per line: the store as
 loaded, a space and the slug, in store order. After each, it prints to standard
 error a line starting with `# ` for every `before` or `after` pragma of a
 present memo that refers to it, since that pragma now resolves to nothing. It
@@ -500,18 +499,12 @@ prints the problems of the stores to standard error too, and exits 1 when there
 is one:
 
 ```console
-$ memo show disabled
+$ memo show excluded
 embed:memos writing-filter-facets
 # writing-term-fit orders after it
 embed:memos writing-general
 # writing-no-references orders after it
 ```
-
-`memo show excluded` prints the memos the config excludes
-([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)), one per line: the store as
-loaded, a space and the slug, in store order. It prints the `# ` lines of the
-references to each and the problems of the stores to standard error, and exits
-1 when there is a problem.
 -- cli-memo-dump/pragmas --
 filter=doc=cli/memo-dump
 -- cli-memo-dump/instructions --
@@ -541,7 +534,7 @@ filter=doc=cli/exit-codes
 | Code | Meaning |
 |---|---|
 | 0 | Success. `check` and `lint` found nothing. |
-| 1 | `check`, `show injected`, `show disabled` or `show excluded` found a problem, or `lint` a warning. |
+| 1 | `check`, `show injected` or `show excluded` found a problem, or `lint` a warning. |
 | 2 | The Go runtime ended `memo`: a crash, SIGQUIT or a signal while it ran as PID 1. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
 | 74 | An input or output error (`EX_IOERR`): a write to standard output failed, `mcp` or `lsp` failed to serve, or `lsp` ended without a `shutdown` request. A failed write exits 74 also when the command found a problem. |
@@ -654,56 +647,43 @@ stores:
 
 A glob that matches nothing adds no store. A file that doesn't exist is the
 problem [`read`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#read).
--- config-disabling-memos/pragmas --
-filter=doc=config/disabling-memos
--- config-disabling-memos/instructions --
-A store with memos to disable or exclude: store names the store as the entries above do, and disable and exclude list the slugs of memos in it, or in each store its glob matches. A slug may be a glob. A disabled memo is absent from answers, as if its state were disabled. An excluded memo is treated as if the store didn't have it. --store disables and excludes nothing.
+-- config-excluding-memos/pragmas --
+filter=doc=config/excluding-memos
+-- config-excluding-memos/instructions --
+A store with memos to exclude: store names the store as the entries above do, and exclude lists the slugs of memos in it, or in each store its glob matches. A slug may be a glob. An excluded memo is in no answer or list, and check and lint report nothing in it. --store excludes nothing.
 
 ```yaml
 stores:
   - embed:base
   - store: embed:memos
-    disable:
+    exclude:
       - writing-general  # one memo, by its slug
       - writing-filter-* # every memo whose slug matches
   - store: stores/*.memo # in every store the glob matches
-    disable: [drafts]
+    exclude: [drafts]
 ```
 
-A disabled memo is [absent](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#absent-memos), as if the store gave it
-`state=disabled`: no answer has it, and a `before` or `after` pragma that refers
-to it resolves to nothing. It is still checked for problems. [`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)
-doesn't report a `before` or `after` pragma that refers to a disabled memo, or
-that a disabled memo has, as the case `dangling-reference`. A slug that
-matches no memo disables nothing. [`memo show disabled`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-show)
-prints the memos the config disables.
+No answer and no [`memo list`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-list) has an excluded memo, and a
+`before` or `after` pragma that refers to it resolves to nothing, as if the
+store didn't have the memo. [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) and
+[`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) judge the store with the memo and report
+nothing that lies in it. Documentation and attribute names that only the memo
+uses count as used, and `memo lint` doesn't report a `before` or `after` pragma
+that refers to the memo as the case `dangling-reference`. The problem
+[`cycle`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#cycle) is judged without the memo, as an answer orders
+memos. A filter of the memo that doesn't parse uses no attribute name. A slug
+that matches no memo excludes nothing. A file that isn't valid UTF-8 is still
+omitted as a whole, with its problem, when the invalid bytes are in an excluded
+memo.
 
-`exclude`, with or without `disable`, lists memos to treat as if the store
-didn't have them:
-
-```yaml
-stores:
-  - store: ~/src/team/team.memo
-    exclude: [legacy-review]
-```
-
-No answer and no [`memo list`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-list) has an excluded memo, and
-[`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) and `memo lint` report nothing in it. `memo
-lint` judges the rest of the store without the memo, so it reports
-documentation that only the excluded memo used, and lookups of attribute names
-that only it constrained (`unused-documentation`, `unknown-lookup`). As for a
-disabled memo, it doesn't report a `before` or `after` pragma that refers to an
-excluded memo as the case `dangling-reference`. A slug in both lists excludes
-the memo, and a slug that matches no memo excludes nothing. A file that isn't
-valid UTF-8 is still omitted as a whole when the invalid bytes are in an
-excluded memo. Of the tools of [`memo mcp`](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md), `show` reports the
-problems of an excluded memo, and `write_memo`, `delete_memo` and `set_store`
-refuse an edit that adds one, as for any memo. The language server
-([Editors](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md)) gives no diagnostics in an excluded memo.
+Of the tools of [`memo mcp`](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md), `show` reports the problems of an
+excluded memo, and `write_memo`, `delete_memo` and `set_store` refuse an edit
+that adds one, as for any memo. The language server ([Editors](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md))
+gives no diagnostics in an excluded memo.
 [`memo show excluded`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-show) prints the memos the config excludes.
 
-Exclude a memo from a store you load but don't maintain, when the problems of
-the memo aren't yours to fix; a disabled memo stays checked.
+Exclude a memo from a store you load but don't maintain, when you don't want
+the memo or its problems aren't yours to fix.
 -- config-store-order/pragmas --
 filter=doc=config/store-order
 -- config-store-order/instructions --
@@ -722,7 +702,7 @@ filter=doc=config/-store
 The option `--store=PATH`, given once or more, replaces the whole `stores` list
 for one call. It takes a store file or `embed:NAME`. A relative path is relative
 to the working directory. `memo` expands neither `~` nor globs in it, and
-disables or excludes no memo ([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)):
+excludes no memo ([Excluding memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#excluding-memos)):
 
 ```console
 $ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
@@ -1171,7 +1151,7 @@ For `example/go` it returns:
 
 The store has no `store/imports` or `store/values/static`, so the result has
 no `imports` or `static`. `memos` lists the memos the config excludes
-([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)) too, and `problems` has their
+([Excluding memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#excluding-memos)) too, and `problems` has their
 problems.
 
 With the argument `memo`, it returns that memo instead:
@@ -2227,12 +2207,12 @@ filter=doc=stores/embedded-stores
 the source of one.
 
 An embedded store is built into `memo` and can't be edited. To turn off some of
-its memos, disable them in the config ([Disabling memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#disabling-memos)):
+its memos, exclude them in the config ([Excluding memos](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#excluding-memos)):
 
 ```yaml
 stores:
   - store: embed:memos
-    disable: [writing-general]
+    exclude: [writing-general]
 ```
 
 To change one, dump it to a file, edit the file, and name the file in the config

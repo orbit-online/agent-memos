@@ -27,7 +27,6 @@ type Config struct {
 
 type Entry struct {
 	Store   string   `yaml:"store"`
-	Disable []string `yaml:"disable"`
 	Exclude []string `yaml:"exclude"`
 }
 
@@ -39,7 +38,7 @@ func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
 	}
 	if n.Kind == yaml.MappingNode {
 		for i := 0; i < len(n.Content); i += 2 {
-			if k := n.Content[i]; k.Value != "store" && k.Value != "disable" && k.Value != "exclude" {
+			if k := n.Content[i]; k.Value != "store" && k.Value != "exclude" {
 				return fmt.Errorf("line %d: field %s not found in a store entry", k.Line, k.Value)
 			}
 		}
@@ -56,17 +55,12 @@ func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
 
 type Setup struct {
 	Stores   []string
-	Disable  map[string][]string // by store as loaded
 	Exclude  map[string][]string // by store as loaded
 	Problems []store.Problem     // found before loading, such as the config's
 }
 
-func (s Setup) Disables(source, slug string) bool { return matches(s.Disable[source], slug) }
-
-func (s Setup) Excludes(source, slug string) bool { return matches(s.Exclude[source], slug) }
-
-func matches(globs []string, slug string) bool {
-	for _, g := range globs {
+func (s Setup) Excludes(source, slug string) bool {
+	for _, g := range s.Exclude[source] {
 		if ok, _ := path.Match(g, slug); ok {
 			return true
 		}
@@ -109,9 +103,6 @@ func LoadConfig(file string) (Setup, error) {
 	home, _ := os.UserHomeDir()
 	var out Setup
 	for _, e := range c.Stores {
-		if err := checkGlobs("disable", e.Store, e.Disable); err != nil {
-			return Setup{}, err
-		}
 		if err := checkGlobs("exclude", e.Store, e.Exclude); err != nil {
 			return Setup{}, err
 		}
@@ -120,7 +111,6 @@ func LoadConfig(file string) (Setup, error) {
 			return Setup{}, err
 		}
 		out.Stores = append(out.Stores, stores...)
-		out.Disable = addGlobs(out.Disable, stores, e.Disable)
 		out.Exclude = addGlobs(out.Exclude, stores, e.Exclude)
 	}
 	return out, nil

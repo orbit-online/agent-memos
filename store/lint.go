@@ -12,8 +12,11 @@ var LintNames = []string{"no-filter", "empty", "dangling-reference", "empty-docu
 	"undocumented", "version-mismatch", "unused-injector", "bad-version", "circular-reference", "unfit-documentation",
 	"unclaimed-documentation", "unsatisfiable", "overlap-limit", "unknown-lookup"}
 
-// Lint covers Linting, plus unknown-lookup, which memo adds.
-func (set *Set) Lint(env ql.Env) []Problem {
+// Lint covers Linting, plus unknown-lookup, which memo adds. The case
+// undocumented, reported once per name, passes over the memos of each
+// store that quiet lists, so that it lands on a memo whose warnings are
+// shown.
+func (set *Set) Lint(env ql.Env, quiet map[*Store][]string) []Problem {
 	var out []Problem
 	warn := func(name string, s *Store, where string, loc Loc, msg string) {
 		out = append(out, Problem{Name: name, Source: s.Source, Store: s.Label(), Where: where, Loc: loc, Msg: msg})
@@ -134,6 +137,9 @@ func (set *Set) Lint(env ql.Env) []Problem {
 	for _, s := range set.Stores {
 		for _, m := range s.Memos {
 			for i, f := range m.Filters {
+				if slices.Contains(quiet[s], m.Slug) {
+					break
+				}
 				for _, c := range f.Constraints {
 					if _, ok := set.NameDoc(c.Name); !ok && !reported[c.Name] && !strings.HasPrefix(c.Name, "@") {
 						warn("undocumented", s, m.Slug, filterLoc(m, i), "no loaded store documents "+c.Name)

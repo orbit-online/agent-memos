@@ -22,7 +22,7 @@ func TestLint(t *testing.T) {
 	b.Memos = []*store.Memo{{Slug: "n", Instructions: "y", Filters: []ql.Filter{filter(t, "v=7")}}}
 	set := store.Load([]*store.Store{a, b}, nil)
 	var got []string
-	for _, w := range set.Lint(set.Env(ql.Env{})) {
+	for _, w := range set.Lint(set.Env(ql.Env{}), nil) {
 		if w.Name != "undocumented" && w.Name != "unused-documentation" {
 			got = append(got, w.Name+": "+w.Detail())
 		}
@@ -52,7 +52,7 @@ func TestLintUnusedDocumentation(t *testing.T) {
 	b.ValueDocs = []store.Documentation{{Name: "u", Value: value(t, "u", "y"), Text: "Y"}}
 	set := store.Load([]*store.Store{a, b}, nil)
 	var got []string
-	for _, w := range set.Lint(set.Env(ql.Env{})) {
+	for _, w := range set.Lint(set.Env(ql.Env{}), nil) {
 		if w.Name == "unused-documentation" {
 			got = append(got, w.Detail())
 		}
@@ -71,7 +71,7 @@ func TestLintUnclaimedDocumentation(t *testing.T) {
 	b.ValueDocs = []store.Documentation{{Name: "n", Value: value(t, "n", "1"), Text: "One"}}
 	set := store.Load([]*store.Store{a, b}, nil)
 	var got []string
-	for _, w := range set.Lint(set.Env(ql.Env{})) {
+	for _, w := range set.Lint(set.Env(ql.Env{}), nil) {
 		if w.Name == "unclaimed-documentation" {
 			got = append(got, w.Detail())
 		}
@@ -92,7 +92,7 @@ func TestLintDanglingFromAbsent(t *testing.T) {
 	}
 	set := store.Load([]*store.Store{a}, nil)
 	var got []string
-	for _, w := range set.Lint(set.Env(ql.Env{})) {
+	for _, w := range set.Lint(set.Env(ql.Env{}), nil) {
 		if w.Name == "dangling-reference" {
 			got = append(got, w.Detail())
 		}

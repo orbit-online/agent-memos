@@ -6,12 +6,12 @@
 the source of one.
 
 An embedded store is built into `memo` and can't be edited. To turn off some of
-its memos, disable them in the config ([Disabling memos](config.md#disabling-memos)):
+its memos, exclude them in the config ([Excluding memos](config.md#excluding-memos)):
 
 ```yaml
 stores:
   - store: embed:memos
-    disable: [writing-general]
+    exclude: [writing-general]
 ```
 
 To change one, dump it to a file, edit the file, and name the file in the config

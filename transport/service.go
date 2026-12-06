@@ -53,7 +53,7 @@ type loaded struct {
 	set      *store.Set
 	sources  map[*store.Store][]byte
 	broken   []file                    // read but not decoded
-	excluded map[*store.Store][]string // the slugs the config excludes that the file has, in memo order
+	excluded map[*store.Store][]string // by excludedSlugs
 }
 
 type file struct {
@@ -72,8 +72,15 @@ type Analysis struct {
 // editor sees them, and loads those that aren't stores of the call after
 // them, in path order.
 func (s Service) Analyze(overlay map[string][]byte) Analysis {
-	l := s.loadWith(overlay)
-	return Analysis{Set: l.set, Sources: l.sources, Problems: l.set.Problems, Warnings: s.warnings(l)}
+	all := s.withAll().loadWith(overlay)
+	a := Analysis{Set: all.set, Sources: all.sources, Problems: all.set.Problems, Warnings: s.unexcluded(all, s.warnings(all))}
+	if len(s.Exclude) > 0 {
+		// Hover and go to definition answer a lookup as get does.
+		l := s.loadWith(overlay)
+		a.Set, a.Sources = l.set, l.sources
+		a.Problems = s.unexcluded(all, withCycles(slices.Clone(a.Problems), l.set))
+	}
+	return a
 }
 
 func (s Service) load() loaded { return s.loadWith(nil) }
@@ -86,26 +93,15 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 	excluded := map[*store.Store][]string{}
 	decode := func(src []byte, source string) {
 		st, ps := txtar.Decode(src, source)
-		problems = append(problems, slices.DeleteFunc(ps, func(p store.Problem) bool {
-			slug, ok := txtar.MemoOf(p.Where)
-			return ok && s.Excludes(source, slug)
-		})...)
 		if st != nil {
-			if len(s.Exclude[source]) > 0 {
-				for _, slug := range memoSlugs(txtar.Split(src)) {
-					if s.Excludes(source, slug) {
-						excluded[st] = append(excluded[st], slug)
-					}
-				}
-			}
+			problems = append(problems, slices.DeleteFunc(ps, s.inExcluded(src, source))...)
+			excluded[st] = s.excludedSlugs(src, source)
 			st.Memos = slices.DeleteFunc(st.Memos, func(m *store.Memo) bool { return s.Excludes(source, m.Slug) })
-			for _, m := range st.Memos {
-				m.Disabled = m.Disabled || s.Disables(source, m.Slug)
-			}
 			st.Dir = storeDir(source)
 			stores = append(stores, st)
 			sources[st] = src
 		} else {
+			problems = append(problems, ps...)
 			broken = append(broken, file{source, ps[0].Store, src})
 		}
 	}
@@ -135,11 +131,76 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 	return loaded{store.Load(stores, problems), sources, broken, excluded}
 }
 
-// withAll is s with nothing excluded, for the edit tools, which check what
-// they write to any memo.
+// withAll is s with nothing excluded: check and lint judge a store as a
+// whole, and the edit tools check what they write to any memo.
 func (s Service) withAll() Service {
 	s.Exclude = nil
 	return s
+}
+
+// excludedSlugs gives the slugs of the memos of src that the config
+// excludes from the store found at source, in memo order.
+func (s Service) excludedSlugs(src []byte, source string) []string {
+	if len(s.Exclude[source]) == 0 {
+		return nil
+	}
+	return slices.DeleteFunc(memoSlugs(txtar.Split(src)), func(slug string) bool { return !s.Excludes(source, slug) })
+}
+
+// excludedOf gives excludedSlugs for each store of l.
+func (s Service) excludedOf(l loaded) map[*store.Store][]string {
+	out := map[*store.Store][]string{}
+	for st, src := range l.sources {
+		out[st] = s.excludedSlugs(src, st.Source)
+	}
+	return out
+}
+
+// withCycles replaces the cycle problems of ps by those of reduced, loaded
+// as get loads: a cycle through an excluded memo orders no answer.
+func withCycles(ps []store.Problem, reduced *store.Set) []store.Problem {
+	cycle := func(p store.Problem) bool { return p.Name == store.PCycle }
+	return append(slices.DeleteFunc(ps, cycle), slices.DeleteFunc(slices.Clone(reduced.Problems), func(p store.Problem) bool { return !cycle(p) })...)
+}
+
+// inExcluded reports whether a problem lies in an entry of a memo the
+// config excludes from the store found at source.
+func (s Service) inExcluded(src []byte, source string) func(store.Problem) bool {
+	var spans [][2]int
+	if len(s.Exclude[source]) > 0 {
+		for _, e := range txtar.Split(src).Entries {
+			if slug, ok := txtar.MemoOf(e.Name); ok && s.Excludes(source, slug) {
+				spans = append(spans, [2]int{e.Line, e.Line + len(e.Content)})
+			}
+		}
+	}
+	return func(p store.Problem) bool {
+		return p.Source == source && slices.ContainsFunc(spans, func(sp [2]int) bool { return sp[0] <= p.Line && p.Line <= sp[1] })
+	}
+}
+
+// unexcluded drops from ps, found in l loaded withAll, those that lie in a
+// memo the config excludes and each dangling-reference to one the store
+// has. The rest of the store is judged with the memo, so that excluding it
+// raises nothing.
+func (s Service) unexcluded(l loaded, ps []store.Problem) []store.Problem {
+	if len(s.Exclude) == 0 {
+		return ps
+	}
+	type at struct {
+		source string
+		loc    store.Loc
+	}
+	refs := map[at]bool{}
+	for st, src := range l.sources {
+		ps = slices.DeleteFunc(ps, s.inExcluded(src, st.Source))
+	}
+	excludedRefs(l.set, s.excludedOf(l), func(st *store.Store, _ *store.Memo, r store.Ref, _ bool, _ *store.Store) {
+		refs[at{st.Source, r.Loc}] = true
+	})
+	return slices.DeleteFunc(ps, func(p store.Problem) bool {
+		return p.Name == "dangling-reference" && refs[at{p.Source, p.Loc}]
+	})
 }
 
 func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
@@ -149,8 +210,10 @@ func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
 	return set.Static()
 }
 
-func (s Service) call(written []byte) output.Call {
-	set := s.load().set
+func (s Service) call(written []byte) output.Call { return s.callOn(s.load(), written) }
+
+func (s Service) callOn(l loaded, written []byte) output.Call {
+	set := l.set
 	set.Problems = append(set.Problems, s.RequestProblems...)
 	env := set.Env(s.Env)
 	return output.Call{Set: set, Env: env, Read: env.Read(written, s.Inject(set, true), s.Transmits), Transmits: s.Transmits}
@@ -168,48 +231,25 @@ func (s Service) Injected() ([]ql.Attr, []store.Problem) {
 	return c.Read.Notification.Attrs(), output.Problems(c)
 }
 
-// ChosenMemo is a memo the config disables or excludes, with what that
-// changes: a note per before or after pragma of a present memo that refers
-// to it.
-type ChosenMemo struct {
+// ExcludedMemo is a memo the config excludes, with a note per before or
+// after pragma of a present memo that refers to it.
+type ExcludedMemo struct {
 	Store, Slug string // the store as loaded
 	Notes       []string
 }
 
-func (s Service) Disabled() ([]ChosenMemo, []store.Problem) {
+func (s Service) Excluded() ([]ExcludedMemo, []store.Problem) {
 	l := s.load()
-	var ms [][2]string
-	for _, st := range l.set.Stores {
-		for _, m := range st.Memos {
-			if s.Disables(st.Source, m.Slug) {
-				ms = append(ms, [2]string{st.Source, m.Slug})
-			}
-		}
-	}
-	return s.notes(l, ms), l.set.Problems
-}
-
-func (s Service) Excluded() ([]ChosenMemo, []store.Problem) {
-	l := s.load()
-	var ms [][2]string
+	var out []ExcludedMemo
+	at := map[[2]string]int{}
 	for _, st := range l.set.Stores {
 		for _, slug := range l.excluded[st] {
-			ms = append(ms, [2]string{st.Source, slug})
+			at[[2]string{st.Source, slug}] = len(out)
+			out = append(out, ExcludedMemo{Store: st.Source, Slug: slug})
 		}
 	}
-	return s.notes(l, ms), l.set.Problems
-}
-
-func (s Service) notes(l loaded, ms [][2]string) []ChosenMemo {
-	var out []ChosenMemo
-	at := map[[2]string]int{}
-	for _, m := range ms {
-		at[m] = len(out)
-		out = append(out, ChosenMemo{Store: m[0], Slug: m[1]})
-	}
-	s.chosenRefs(l, func(st *store.Store, m *store.Memo, r store.Ref, after bool, to *store.Store) {
-		i, ok := at[[2]string{to.Source, r.Slug}]
-		if !ok || m.Absent() {
+	excludedRefs(l.set, l.excluded, func(st *store.Store, m *store.Memo, r store.Ref, after bool, to *store.Store) {
+		if m.Absent() {
 			return
 		}
 		who := m.Slug
@@ -220,27 +260,19 @@ func (s Service) notes(l loaded, ms [][2]string) []ChosenMemo {
 		if after {
 			how = "after"
 		}
+		i := at[[2]string{to.Source, r.Slug}]
 		out[i].Notes = append(out[i].Notes, who+" orders "+how+" it")
 	})
-	return out
+	return out, l.set.Problems
 }
 
-// chosenRefs calls f for each reference to a memo the config disables or
-// excludes, and each reference of a memo it disables (an excluded one has
-// none). A reference to a slug the store has no memo of isn't chosen.
-func (s Service) chosenRefs(l loaded, f func(st *store.Store, m *store.Memo, r store.Ref, after bool, to *store.Store)) {
-	if len(s.Disable)+len(s.Exclude) == 0 {
-		return
-	}
-	chosen := func(to *store.Store, slug string) bool {
-		return slices.Contains(l.excluded[to], slug) ||
-			slices.ContainsFunc(to.Memos, func(m *store.Memo) bool { return m.Slug == slug && s.Disables(to.Source, slug) })
-	}
-	for _, st := range l.set.Stores {
+// excludedRefs calls f for each before or after pragma that refers to a
+// memo of has, the slugs of the excluded memos each store has.
+func excludedRefs(set *store.Set, has map[*store.Store][]string, f func(st *store.Store, m *store.Memo, r store.Ref, after bool, to *store.Store)) {
+	for _, st := range set.Stores {
 		for _, m := range st.Memos {
-			from := s.Disables(st.Source, m.Slug)
 			for i, r := range append(slices.Clone(m.Before), m.After...) {
-				if to := l.set.Target(st, r); to != nil && (from || chosen(to, r.Slug)) {
+				if to := set.Target(st, r); to != nil && slices.Contains(has[to], r.Slug) {
 					f(st, m, r, i >= len(m.Before), to)
 				}
 			}
@@ -268,12 +300,17 @@ func CheckName(name string) error {
 // problems of memo check. An arg other than "" limits them to the store
 // resolve finds for it.
 func (s Service) Findings(lint bool, arg string) ([]store.Problem, error) {
+	l := s.withAll().load()
 	var ps []store.Problem
 	if lint {
-		ps = s.warnings(s.load())
+		ps = s.warnings(l)
 	} else {
-		ps = output.Problems(s.call(nil))
+		ps = output.Problems(s.callOn(l, nil))
+		if len(s.Exclude) > 0 {
+			ps = withCycles(ps, s.load().set)
+		}
 	}
+	ps = s.unexcluded(l, ps)
 	if arg != "" {
 		path, err := s.resolve(arg)
 		if err != nil {
@@ -299,19 +336,9 @@ func TextLines(lint bool, ps []store.Problem) []string {
 }
 
 func (s Service) warnings(l loaded) []store.Problem {
-	ws := l.set.Lint(l.set.Env(s.Env))
-	// A reference to or from a memo the config disables or excludes dangles
-	// by the user's choice, in a store they may not be able to change: memo
-	// show disabled or excluded shows it instead.
-	type at struct {
-		source string
-		loc    store.Loc
-	}
-	skip := func(source string) func(string) bool {
-		return func(slug string) bool { return s.Excludes(source, slug) }
-	}
+	ws := l.set.Lint(l.set.Env(s.Env), s.excludedOf(l))
 	for _, st := range l.set.Stores {
-		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label(), skip(st.Source))...)
+		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label())...)
 	}
 	ignored := map[string]bool{} // sources, which two stores can share
 	// The other cases aren't checked in a file that doesn't decode, so an
@@ -319,25 +346,17 @@ func (s Service) warnings(l loaded) []store.Problem {
 	for _, f := range l.broken {
 		if !ignored[f.source] {
 			ignored[f.source] = true
-			ws = append(ws, slices.DeleteFunc(txtar.Ignore(f.src, f.source, f.label, txtar.BOM(f.src, f.source, f.label), nil),
+			ws = append(ws, slices.DeleteFunc(txtar.Ignore(f.src, f.source, f.label, txtar.BOM(f.src, f.source, f.label)),
 				func(p store.Problem) bool { return p.Name != "bom" })...)
 		}
 	}
 	for _, st := range l.set.Stores {
 		if !ignored[st.Source] {
 			ignored[st.Source] = true
-			ws = txtar.Ignore(l.sources[st], st.Source, st.Label(), ws, skip(st.Source))
+			ws = txtar.Ignore(l.sources[st], st.Source, st.Label(), ws)
 		}
 	}
-	// After Ignore, so that a directive that ignores such a reference is
-	// used, as in a copy of the store without the memo.
-	chosen := map[at]bool{}
-	s.chosenRefs(l, func(st *store.Store, _ *store.Memo, r store.Ref, _ bool, _ *store.Store) {
-		chosen[at{st.Source, r.Loc}] = true
-	})
-	return slices.DeleteFunc(ws, func(p store.Problem) bool {
-		return p.Name == "dangling-reference" && chosen[at{p.Source, p.Loc}]
-	})
+	return ws
 }
 
 type Format string

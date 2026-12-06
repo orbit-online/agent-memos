@@ -66,11 +66,11 @@ func genLocated(r *rapid.T) []located {
 	for i, p := range set.Problems {
 		out = append(out, located{p, false, decoded[i], srcs[p.Source]})
 	}
-	for _, p := range set.Lint(ql.NewEnv(ql.DefaultTypes, "/home/u")) {
+	for _, p := range set.Lint(ql.NewEnv(ql.DefaultTypes, "/home/u"), nil) {
 		out = append(out, located{p, true, false, srcs[p.Source]})
 	}
 	for source, src := range srcs {
-		for _, p := range Lint(src, source, source, nil) {
+		for _, p := range Lint(src, source, source) {
 			out = append(out, located{p, true, false, src})
 		}
 	}

@@ -119,14 +119,14 @@ func TestLoadConfigEmbed(t *testing.T) {
 	}
 	got, err := LoadConfig(path)
 	want := []string{"embed:base", filepath.Join(filepath.Dir(path), "a.memo")}
-	if err != nil || !slices.Equal(got.Stores, want) || got.Disable != nil {
+	if err != nil || !slices.Equal(got.Stores, want) || got.Exclude != nil {
 		t.Errorf("LoadConfig %v, %v, want %v", got, err, want)
 	}
 }
 
-// A mapping entry disables memos by slug glob in its store, and in each
+// A mapping entry excludes memos by slug glob in its store, and in each
 // store its glob matches.
-func TestLoadConfigDisable(t *testing.T) {
+func TestLoadConfigExclude(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
 	for _, f := range []string{"a.memo", "b.memo"} {
@@ -134,14 +134,14 @@ func TestLoadConfigDisable(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	src := "stores:\n- store: embed:memos\n  disable: [writing-*, x]\n- store: '*.memo'\n  disable: [y]\n- embed:base\n"
+	src := "stores:\n- store: embed:memos\n  exclude: [writing-*, x]\n- store: '*.memo'\n  exclude: [y]\n- embed:base\n"
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	got, err := LoadConfig(path)
 	a, b := filepath.Join(dir, "a.memo"), filepath.Join(dir, "b.memo")
 	want := Setup{Stores: []string{"embed:memos", a, b, "embed:base"},
-		Disable: map[string][]string{"embed:memos": {"writing-*", "x"}, a: {"y"}, b: {"y"}}}
+		Exclude: map[string][]string{"embed:memos": {"writing-*", "x"}, a: {"y"}, b: {"y"}}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("LoadConfig %#v, %v, want %#v", got, err, want)
 	}
@@ -150,8 +150,8 @@ func TestLoadConfigDisable(t *testing.T) {
 		want        bool
 	}{{"embed:memos", "writing-general", true}, {"embed:memos", "x", true}, {"embed:memos", "y", false},
 		{a, "y", true}, {"embed:base", "y", false}} {
-		if got.Disables(c.store, c.slug) != c.want {
-			t.Errorf("Disables(%s, %s) is %v", c.store, c.slug, !c.want)
+		if got.Excludes(c.store, c.slug) != c.want {
+			t.Errorf("Excludes(%s, %s) is %v", c.store, c.slug, !c.want)
 		}
 	}
 }
@@ -188,14 +188,14 @@ func TestExpandHome(t *testing.T) {
 	}
 }
 
-// An entry that isn't a store, or a disable that isn't a glob, makes the
-// config unusable.
+// An entry that isn't a store, an unknown key such as disable, or an
+// exclude that isn't a list of globs, makes the config unusable.
 func TestLoadConfigBadEntry(t *testing.T) {
 	for _, src := range []string{
-		"stores:\n- disable: [x]\n",
-		"stores:\n- store: embed:base\n  disabled: [x]\n",
-		"stores:\n- store: embed:base\n  disable: x\n",
-		"stores:\n- store: embed:base\n  disable: ['[']\n",
+		"stores:\n- exclude: [x]\n",
+		"stores:\n- store: embed:base\n  disable: [x]\n",
+		"stores:\n- store: embed:base\n  exclude: x\n",
+		"stores:\n- store: embed:base\n  exclude: ['[']\n",
 		"stores:\n- [embed:base]\n",
 	} {
 		path := filepath.Join(t.TempDir(), "config.yaml")
@@ -208,236 +208,231 @@ func TestLoadConfigBadEntry(t *testing.T) {
 	}
 }
 
-// A memo the config disables is absent from answers; --store loads the
-// stores with nothing disabled.
-func TestConfigDisables(t *testing.T) {
+// excludeSvc loads src as a.memo of a directory of its own, through a
+// config entry for it that goes on with keys.
+func excludeSvc(t *testing.T, src, keys string) Service {
+	t.Helper()
 	dir := t.TempDir()
-	st := filepath.Join(dir, "a.memo")
-	src := "-- store/properties --\nversion=1.0\nname=a\n-- one/pragmas --\nfilter=topic=x\n-- one/instructions --\nOne.\n" +
-		"-- two/pragmas --\nfilter=topic=x\n-- two/instructions --\nTwo.\n" +
-		"-- three/pragmas --\nfilter=topic=y\nafter=one\nbefore=gone\n-- three/instructions --\nThree.\n" +
-		"-- four/pragmas --\nfilter=topic=y\nafter=nothing\n-- four/instructions --\nFour.\n"
-	if err := os.WriteFile(st, []byte(src), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "a.memo"), []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	config := filepath.Join(dir, "config.yaml")
-	if err := os.WriteFile(config, []byte("stores:\n- store: a.memo\n  disable: [one, four]\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	svc := New(Stores(nil, config))
-	if got, want := string(svc.Get([]byte("topic=x"))), "OK\n\nSCOPE: topic=x\nTwo.\n"; got != want {
-		t.Errorf("Get %q, want %q", got, want)
-	}
-	want := []ChosenMemo{{Store: st, Slug: "one", Notes: []string{"three orders after it"}}, {Store: st, Slug: "four"}}
-	if got, ps := svc.Disabled(); !reflect.DeepEqual(got, want) || len(ps) > 0 {
-		t.Errorf("Disabled %+v, %v", got, ps)
-	}
-	// Lint keeps the dangling reference to a memo that doesn't exist, and
-	// drops the one to a memo the config disables.
-	var dangling []string
-	ws, _ := svc.Findings(true, "")
-	for _, w := range ws {
-		if w.Name == "dangling-reference" {
-			dangling = append(dangling, w.Msg)
-		}
-	}
-	if !slices.Equal(dangling, []string{"gone resolves to no memo"}) {
-		t.Errorf("dangling references %q", dangling)
-	}
-	if got := string(New(Stores([]string{st}, config)).Get([]byte("topic=x"))); !strings.Contains(got, "One.") {
-		t.Errorf("Get with --store %q lacks One.", got)
-	}
-}
-
-// exclude reads like disable, beside it in one entry.
-func TestLoadConfigExclude(t *testing.T) {
-	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
-	src := "stores:\n- store: embed:memos\n  disable: [x, y]\n  exclude: [y, store, nothing]\n- embed:base\n"
-	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("stores:\n- store: a.memo\n  "+keys+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, err := LoadConfig(path)
-	want := Setup{Stores: []string{"embed:memos", "embed:base"},
-		Disable: map[string][]string{"embed:memos": {"x", "y"}}, Exclude: map[string][]string{"embed:memos": {"y", "store", "nothing"}}}
-	if err != nil || !reflect.DeepEqual(got, want) {
-		t.Fatalf("LoadConfig %#v, %v, want %#v", got, err, want)
-	}
-	if !got.Excludes("embed:memos", "y") || got.Excludes("embed:memos", "x") || got.Excludes("embed:base", "y") {
-		t.Errorf("Excludes of %v", got.Exclude)
-	}
-	for _, src := range []string{"stores:\n- store: embed:base\n  exclude: x\n", "stores:\n- store: embed:base\n  exclude: ['[']\n"} {
-		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if got, err := LoadConfig(path); err == nil {
-			t.Errorf("LoadConfig of %q is %v", src, got)
-		}
-	}
+	return New(Stores(nil, path))
 }
 
-// A memo the config disables is still checked and linted; one it excludes
-// is as if the store didn't have it, while the entries of the store stay.
-// A reference to either is no dangling-reference, and a slug in both lists
-// excludes the memo.
-func TestConfigExcludes(t *testing.T) {
-	dir := t.TempDir()
-	st := filepath.Join(dir, "a.memo")
-	src := "-- store/properties --\nversion=1.0\nname=a\nbogus=1\n" +
-		"-- bad/pragmas --\nfilter=topic<>x\n\n-- bad/instructions --\nBad.\n" +
-		"-- other/pragmas --\nfilter=area=y\n-- other/instructions --\nOther.\n" +
-		"-- ref/pragmas --\nfilter=topic=x\nbefore=bad\n-- ref/instructions --\nRef.\n"
-	if err := os.WriteFile(st, []byte(src), 0o644); err != nil {
-		t.Fatal(err)
+// findingLines are the lines of memo check, then those of memo lint, with
+// the directory of the store as DIR.
+func findingLines(s Service) []string {
+	ps, _ := s.Findings(false, "")
+	ws, _ := s.Findings(true, "")
+	out := append(TextLines(false, ps), TextLines(true, ws)...)
+	for i := range out {
+		out[i] = strings.ReplaceAll(out[i], filepath.Dir(s.Stores[0]), "DIR")
 	}
-	config := filepath.Join(dir, "config.yaml")
-	names := func(ps []store.Problem) []string {
-		var out []string
-		for _, p := range ps {
-			out = append(out, p.Name+" "+p.Where)
-		}
-		return out
-	}
-	broken := "BROKEN: pragmas: a bad/pragmas:6: filter: unknown operator <> at byte 6\n"
-	bogus := "BROKEN: store: a store/properties:4: unknown key bogus\n"
-	both := []ChosenMemo{{Store: st, Slug: "bad", Notes: []string{"ref orders before it"}}, {Store: st, Slug: "other"}}
-	for _, c := range []struct {
-		entry          string
-		check, lint    []string
-		get, list      string
-		disabled, excl []ChosenMemo
-	}{
-		{"disable: [bad, other]",
-			[]string{"store store/properties", "pragmas bad/pragmas"},
-			[]string{"no-filter bad", "undocumented other", "undocumented ref", "blank-line bad/pragmas"},
-			broken + bogus + "\nSCOPE: topic=x\nRef.\n", broken + bogus + "\ntopic\n", both, nil},
-		{"disable: [bad, other]\n  exclude: [bad, other, store]",
-			[]string{"store store/properties"},
-			[]string{"undocumented ref"},
-			bogus + "\nSCOPE: topic=x\nRef.\n", bogus + "\ntopic\n", nil, both},
-		{"exclude: ['*']",
-			[]string{"store store/properties"},
-			nil, bogus, bogus, nil, []ChosenMemo{{Store: st, Slug: "bad"}, {Store: st, Slug: "other"}, {Store: st, Slug: "ref"}}},
-	} {
-		if err := os.WriteFile(config, []byte("stores:\n- store: a.memo\n  "+c.entry+"\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		svc := New(Stores(nil, config))
-		if got := string(svc.Get([]byte("topic=x area=y"))); got != c.get {
-			t.Errorf("%s: Get %q, want %q", c.entry, got, c.get)
-		}
-		ps, _ := svc.Findings(false, "")
-		if got := names(ps); !slices.Equal(got, c.check) {
-			t.Errorf("%s: check %q, want %q", c.entry, got, c.check)
-		}
-		ws, _ := svc.Findings(true, "")
-		if got := names(ws); !slices.Equal(got, c.lint) {
-			t.Errorf("%s: lint %q, want %q", c.entry, got, c.lint)
-		}
-		if got := string(svc.List("")); got != c.list {
-			t.Errorf("%s: List %q, want %q", c.entry, got, c.list)
-		}
-		if got, _ := svc.Disabled(); !reflect.DeepEqual(got, c.disabled) {
-			t.Errorf("%s: Disabled %+v", c.entry, got)
-		}
-		if got, _ := svc.Excluded(); !reflect.DeepEqual(got, c.excl) {
-			t.Errorf("%s: Excluded %+v", c.entry, got)
-		}
-	}
+	return out
 }
 
-// get, list, check and lint answer for a store with excluded memos as for
-// a copy with their entries deleted, line numbers aside, but for the
-// dangling-reference to one. The store is loaded through two config
-// entries, and the excluded memos have entries between those of a kept
-// memo, a malformed entry, lint directives, a case only they raise that
-// lint-ignore-file ignores, and one memo the decoder omits whole.
-func TestExcludeAsIfDeleted(t *testing.T) {
-	head := "# lint-ignore-file undocumented\n-- store/properties --\nversion=1.0\nname=a\n" +
-		"-- store/types --\ntopic=string\n-- store/docs --\ntopic # the topic\n-- store/pragmas --\nx=1\n" +
-		"-- kept/pragmas --\nfilter=topic=x\nbefore=gone\n"
+// With memos excluded, get and list answer as for a copy of the store
+// with their entries deleted, line numbers aside. Check and lint report
+// what they report without exclude, less what lies in an excluded memo
+// and the dangling-reference to one: lint judges the rest of the store
+// with them, so area, which only gone uses, is neither unused nor an
+// unknown lookup, and the lint-ignore that covers the reference to off
+// is used. A slug that matches no memo, or that names the store entries,
+// excludes nothing; --store excludes nothing. The store is loaded through
+// two config entries.
+func TestExcludeYardstick(t *testing.T) {
+	head := "-- store/properties --\nversion=1.0\nname=a\n" +
+		"-- store/types --\ntopic=string\narea=string\n-- store/docs --\ntopic # the topic\narea # the area\n" +
+		"-- store/pragmas --\nx=1\n" +
+		"-- kept/pragmas --\nfilter=topic=x\nbefore=gone\nafter=nothere\n# lint-ignore dangling-reference\nafter=off\n"
 	gone := "-- gone/pragmas --\n# lint-ignore-memo no-filter\nfilter=area=y\nfilter=topic<>x\n\n-- gone/note --\nx\n"
-	kept := "-- kept/instructions --\nKept.\n"
-	tail := "-- gone/instructions --\nGone.\n-- broken/pragmas --\nfilter=topic=x\nbogus=1\n-- broken/instructions --\nBroken.\n"
-	config := "stores:\n- store: a.memo\n  %s\n- store: '*.memo'\n"
-	svc := func(src, entry string) Service {
-		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "a.memo"), []byte(src), 0o644); err != nil {
-			t.Fatal(err)
+	kept := "-- kept/instructions --\nKept, see `memo:list:area`.\n-- other/pragmas --\nfilter=topic=x\nafter=off\n-- other/instructions --\nOther.\n"
+	tail := "-- gone/instructions --\nGone.\n-- broken/pragmas --\nfilter=topic=x\nbogus=1\n-- broken/instructions --\nBroken.\n" +
+		"-- off/pragmas --\nstate=disabled\nfilter=topic=x\n-- off/instructions --\nOff.\n"
+	keys := "exclude: [gone, broken, off, store, nothere]\n- store: '*.memo'"
+	excl := excludeSvc(t, head+gone+kept+tail, keys)
+	base := excludeSvc(t, head+gone+kept+tail, "exclude: []\n- store: '*.memo'")
+	cp := excludeSvc(t, head+kept, keys)
+
+	lines := regexp.MustCompile(`:\d+`)
+	answers := func(s Service) string {
+		all := string(s.Get([]byte("topic=x area=y"))) + string(s.List(""))
+		return lines.ReplaceAllString(strings.ReplaceAll(all, filepath.Dir(s.Stores[0]), "DIR"), "")
+	}
+	if got, want := answers(excl), answers(cp); got != want {
+		t.Errorf("get and list with exclude:\n%s\nfor the copy:\n%s", got, want)
+	}
+	if got := answers(base); !strings.Contains(got, "Gone.") {
+		t.Errorf("get without exclude lacks Gone.:\n%s", got)
+	}
+	if got := string(New(Stores([]string{base.Stores[0]}, "")).Get([]byte("area=y"))); !strings.Contains(got, "Gone.") {
+		t.Errorf("get with --store lacks Gone.:\n%s", got)
+	}
+
+	in := regexp.MustCompile(`^\w+: [\w-]+: a (gone|broken|off)[/:]|^warning: dangling-reference: .*: (gone|broken|off) resolves to no memo$`)
+	baseLines := findingLines(base)
+	want := slices.DeleteFunc(slices.Clone(baseLines), in.MatchString)
+	if len(want) == len(baseLines) || len(want) == 0 {
+		t.Fatalf("the fixture has no finding in or about an excluded memo, or no other:\n%s", strings.Join(baseLines, "\n"))
+	}
+	got := findingLines(excl)
+	if !slices.Equal(got, want) {
+		t.Errorf("findings with exclude:\n%s\nwithout, less those in or about an excluded memo:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	for _, w := range []string{"store/pragmas", "nothere resolves to no memo"} {
+		if !slices.ContainsFunc(got, func(l string) bool { return strings.Contains(l, w) }) {
+			t.Errorf("findings with exclude lack %q:\n%s", w, strings.Join(got, "\n"))
 		}
-		path := filepath.Join(dir, "config.yaml")
-		if err := os.WriteFile(path, []byte(fmt.Sprintf(config, entry)), 0o644); err != nil {
+	}
+	for _, w := range []string{"unused-ignore", "unused-documentation", "unknown-lookup"} {
+		if slices.ContainsFunc(got, func(l string) bool { return strings.Contains(l, w) }) {
+			t.Errorf("findings have %s:\n%s", w, strings.Join(got, "\n"))
+		}
+	}
+
+	// The language server diagnoses as check and lint do, and answers a
+	// hover as get does.
+	a := excl.Analyze(nil)
+	ws, _ := excl.Findings(true, "")
+	if !reflect.DeepEqual(a.Warnings, ws) {
+		t.Errorf("Analyze warnings %v, lint %v", a.Warnings, ws)
+	}
+	for _, st := range a.Set.Stores {
+		if slices.ContainsFunc(st.Memos, func(m *store.Memo) bool { return m.Slug == "gone" }) {
+			t.Errorf("Analyze loads gone")
+		}
+	}
+
+	st := filepath.Join(filepath.Dir(excl.Stores[0]), "a.memo")
+	wantShown := []ExcludedMemo{{Store: st, Slug: "gone", Notes: []string{"kept orders before it"}}, {Store: st, Slug: "broken"},
+		{Store: st, Slug: "off", Notes: []string{"kept orders after it", "other orders after it"}}}
+	if got, _ := excl.Excluded(); !reflect.DeepEqual(got, wantShown) {
+		t.Errorf("Excluded %+v, want %+v", got, wantShown)
+	}
+}
+
+// exclude: ['*'] on any embedded store leaves lint clean and check as it
+// is without exclude.
+func TestExcludeAllEmbedded(t *testing.T) {
+	config := func(excluded string) Service {
+		var b strings.Builder
+		b.WriteString("stores:\n")
+		for _, name := range Builtin {
+			fmt.Fprintf(&b, "- store: %s\n", name)
+			if name == excluded {
+				b.WriteString("  exclude: ['*']\n")
+			}
+		}
+		path := filepath.Join(t.TempDir(), "config.yaml")
+		if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		return New(Stores(nil, path))
 	}
-	excl := svc(head+gone+kept+tail, "exclude: [gone, broken, store]")
-	cp := svc(head+kept, "disable: []")
-	lines := regexp.MustCompile(`:\d+`)
-	out := func(s Service) string {
-		ps, _ := s.Findings(false, "")
-		ws, _ := s.Findings(true, "")
-		all := string(s.Get([]byte("topic=x area=y"))) + string(s.List("")) + string(Text.Lines("error", ps)) + string(Text.Lines("warning", ws))
-		return lines.ReplaceAllString(strings.ReplaceAll(all, filepath.Dir(s.Stores[0]), "DIR"), "")
-	}
-	dangling := regexp.MustCompile(`(?m)^warning: dangling-reference: .*\n`)
-	want := out(cp)
-	if !dangling.MatchString(want) {
-		t.Fatalf("the copy has no dangling-reference:\n%s", want)
-	}
-	if got, want := out(excl), dangling.ReplaceAllString(want, ""); got != want {
-		t.Errorf("with exclude:\n%s\nfor the copy:\n%s", got, want)
-	}
-	st := filepath.Join(filepath.Dir(excl.Stores[0]), "a.memo")
-	want2 := []ChosenMemo{{Store: st, Slug: "gone", Notes: []string{"kept orders before it"}}, {Store: st, Slug: "broken"}}
-	if got, _ := excl.Excluded(); !reflect.DeepEqual(got, want2) {
-		t.Errorf("Excluded %+v, want %+v", got, want2)
+	check := func(s Service) []string { ps, _ := s.Findings(false, ""); return TextLines(false, ps) }
+	want := check(config(""))
+	for _, name := range Builtin {
+		svc := config(name)
+		if ws, _ := svc.Findings(true, ""); len(ws) > 0 {
+			t.Errorf("%s: lint %q", name, TextLines(true, ws))
+		}
+		if got := check(svc); !slices.Equal(got, want) {
+			t.Errorf("%s: check %q, want %q", name, got, want)
+		}
 	}
 }
 
-// For disable and exclude alike: a directive that ignores the quiet
-// reference to a chosen memo is used, a slug that matches no memo leaves
-// a reference to it dangling, and show lists the memos in memo order.
-// Lint judges the rest of a store without an excluded memo.
-func TestChosenReferences(t *testing.T) {
+// A filter of an excluded memo that doesn't parse is no filter, so it
+// counts as using no attribute name: the unknown-lookup of a name only it
+// would constrain stays, as without exclude, while its problem goes.
+func TestExcludeUnparsedFilter(t *testing.T) {
+	src := "-- store/properties --\nversion=1.0\nname=a\n-- store/types --\ntopic=string\narea=string\n" +
+		"-- store/docs --\ntopic # the topic\narea # the area\n" +
+		"-- gone/pragmas --\nfilter=area<>y\n-- gone/instructions --\nGone.\n" +
+		"-- kept/pragmas --\nfilter=topic=x\n-- kept/instructions --\nKept, see `memo:list:area`.\n"
+	unknown := "warning: unknown-lookup: a kept:17: no loaded filter constrains area"
+	for _, c := range []struct {
+		keys string
+		want []string
+	}{
+		{"exclude: []", []string{"error: pragmas: a gone/pragmas:11: filter: unknown operator <> at byte 5",
+			"warning: no-filter: a gone/pragmas:10 gone: the memo has no filter, so it never matches", unknown}},
+		{"exclude: [gone]", []string{unknown}},
+	} {
+		if got := findingLines(excludeSvc(t, src, c.keys)); !slices.Equal(got, c.want) {
+			t.Errorf("%s: findings %q, want %q", c.keys, got, c.want)
+		}
+	}
+}
+
+// A slug that matches no memo leaves a reference to it dangling, and show
+// lists the excluded memos in memo order, with the references to them.
+func TestExcludedReferences(t *testing.T) {
 	src := "-- store/properties --\nversion=1.0\nname=a\n" +
-		"-- kept/pragmas --\n# lint-ignore-memo dangling-reference\nfilter=topic=x\nafter=one\n" +
-		"-- kept/instructions --\nKept, see `memo:get:area=y`.\n" +
+		"-- kept/pragmas --\nfilter=topic=x\nafter=one\n" +
+		"-- kept/instructions --\nKept.\n" +
 		"-- other/pragmas --\nfilter=topic=x\nafter=nothere\n-- other/instructions --\nOther.\n" +
 		"-- one/pragmas --\nfilter=area=y\n-- two/pragmas --\nfilter=topic=y\n" +
 		"-- two/instructions --\nTwo.\n-- one/instructions --\nOne.\n"
-	dir := t.TempDir()
-	st := filepath.Join(dir, "a.memo")
-	if err := os.WriteFile(st, []byte(src), 0o644); err != nil {
-		t.Fatal(err)
+	svc := excludeSvc(t, src, "exclude: [one, two, nothere]")
+	var got []string
+	ws, _ := svc.Findings(true, "")
+	for _, w := range ws {
+		got = append(got, w.Name+" "+w.Where)
 	}
-	config := filepath.Join(dir, "config.yaml")
-	for _, key := range []string{"disable", "exclude"} {
-		if err := os.WriteFile(config, []byte("stores:\n- store: a.memo\n  "+key+": [one, two, nothere]\n"), 0o644); err != nil {
-			t.Fatal(err)
+	if want := []string{"dangling-reference other", "undocumented kept"}; !slices.Equal(got, want) {
+		t.Errorf("lint %q, want %q", got, want)
+	}
+	st := filepath.Join(filepath.Dir(svc.Stores[0]), "a.memo")
+	ms, _ := svc.Excluded()
+	if want := []ExcludedMemo{{Store: st, Slug: "two"}, {Store: st, Slug: "one", Notes: []string{"kept orders after it"}}}; !reflect.DeepEqual(ms, want) {
+		t.Errorf("Excluded %+v, want %+v", ms, want)
+	}
+}
+
+// undocumented, reported once per name, lands on the first memo that
+// isn't excluded, as in a copy without the excluded memo, and on none when
+// only excluded memos use the name.
+func TestExcludeUndocumented(t *testing.T) {
+	src := "-- store/properties --\nversion=1.0\nname=t\n-- ex/pragmas --\nfilter=undoc=1 only=1\n-- ex/instructions --\nEx.\n" +
+		"-- k/pragmas --\nfilter=undoc=2\n-- k/instructions --\nK.\n"
+	for keys, want := range map[string][]string{
+		"exclude: []":   {"warning: undocumented: t ex:5: no loaded store documents undoc", "warning: undocumented: t ex:5: no loaded store documents only"},
+		"exclude: [ex]": {"warning: undocumented: t k:9: no loaded store documents undoc"},
+	} {
+		if got := findingLines(excludeSvc(t, src, keys)); !slices.Equal(got, want) {
+			t.Errorf("%s: findings %q, want %q", keys, got, want)
 		}
-		svc := New(Stores(nil, config))
-		var got []string
-		ws, _ := svc.Findings(true, "")
-		for _, w := range ws {
-			if w.Name != "undocumented" {
-				got = append(got, w.Name+" "+w.Where)
-			}
+	}
+}
+
+// check reports a cycle as get orders memos, without the excluded ones,
+// whatever the place of the excluded memo in store order.
+func TestExcludeCycle(t *testing.T) {
+	memo := map[string]string{
+		"a":  "-- a/pragmas --\nfilter=topic=x\nafter=ex\n-- a/instructions --\nA.\n",
+		"ex": "-- ex/pragmas --\nfilter=topic=x\nafter=b\n-- ex/instructions --\nEx.\n",
+		"b":  "-- b/pragmas --\nfilter=topic=x\nafter=a\n-- b/instructions --\nB.\n",
+	}
+	head := "-- store/properties --\nversion=1.0\nname=t\n-- store/types --\ntopic=string\n-- store/docs --\ntopic # the topic\n"
+	for _, order := range [][]string{{"a", "ex", "b"}, {"ex", "a", "b"}} {
+		src := head
+		for _, m := range order {
+			src += memo[m]
 		}
-		want := []string{"dangling-reference other", "scattered-memo one/instructions"}
-		if key == "exclude" {
-			want = []string{"dangling-reference other", "unknown-lookup kept"}
+		if got := findingLines(excludeSvc(t, src, "exclude: []")); !slices.ContainsFunc(got, func(l string) bool { return strings.HasPrefix(l, "error: cycle:") }) {
+			t.Errorf("%v: without exclude, findings %q lack the cycle", order, got)
 		}
-		if slices.Sort(got); !slices.Equal(got, want) {
-			t.Errorf("%s: lint %q, want %q", key, got, want)
+		svc := excludeSvc(t, src, "exclude: [ex]")
+		if got := findingLines(svc); len(got) > 0 {
+			t.Errorf("%v: findings %q", order, got)
 		}
-		show := svc.Disabled
-		if key == "exclude" {
-			show = svc.Excluded
-		}
-		ms, _ := show()
-		if want := []ChosenMemo{{Store: st, Slug: "two"}, {Store: st, Slug: "one", Notes: []string{"kept orders after it"}}}; !reflect.DeepEqual(ms, want) {
-			t.Errorf("%s: show %+v, want %+v", key, ms, want)
+		if got := string(svc.Get([]byte("topic=x"))); !strings.HasPrefix(got, "OK\n") {
+			t.Errorf("%v: get %q", order, got)
 		}
 	}
 }

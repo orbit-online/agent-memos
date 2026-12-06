@@ -28,7 +28,6 @@ Usage:
   memo mcp [options] [--store=PATH]...
   memo lsp [options] [--store=PATH]...
   memo show injected [options] [--store=PATH]...
-  memo show disabled [options]
   memo show excluded [options]
   memo dump STORE
   memo -h | --help
@@ -43,7 +42,6 @@ Commands:
   lsp    Serve a language server for stores on stdio
   show   Print what memo knows without a lookup:
            injected  the attributes a get injects here, one NAME=VALUE a line
-           disabled  the memos the config disables, one STORE SLUG a line
            excluded  the memos the config excludes, one STORE SLUG a line
   dump   Print the embedded store STORE, written embed:NAME
 
@@ -189,12 +187,8 @@ func main() {
 			os.Stderr.Write(transport.Text.Lines("error", ps))
 			os.Exit(1)
 		}
-	case opts["show"] == true && (opts["disabled"] == true || opts["excluded"] == true):
-		chosen := svc.Disabled
-		if opts["excluded"] == true {
-			chosen = svc.Excluded
-		}
-		ms, ps := chosen()
+	case opts["show"] == true && opts["excluded"] == true:
+		ms, ps := svc.Excluded()
 		for _, m := range ms {
 			write([]byte(m.Store + " " + m.Slug + "\n"))
 			for _, n := range m.Notes {

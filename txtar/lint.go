@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -13,9 +12,8 @@ import (
 )
 
 // Lint covers the Linting table of the txtar encoding. label names the
-// store in the details. It leaves out the entries of the memos skip
-// reports, as if the file didn't have them; skip may be nil.
-func Lint(src []byte, source, label string, skip func(slug string) bool) []store.Problem {
+// store in the details.
+func Lint(src []byte, source, label string) []store.Problem {
 	var out []store.Problem
 	warn := func(name, where string, line int, msg string) {
 		out = append(out, store.Problem{Name: name, Source: source, Store: label, Where: where, Loc: store.Loc{Line: line}, Msg: msg})
@@ -24,7 +22,7 @@ func Lint(src []byte, source, label string, skip func(slug string) bool) []store
 	// Only the entries the decoder uses: not those a later entry of the
 	// same name replaces (Entry names 2), nor reserved or misnamed ones.
 	f := Split(src)
-	used := usedEntries(f, source, skip)
+	used := (&decoder{s: &store.Store{Source: source}}).entries(f)
 	var entries []*Entry
 	for i := range f.Entries {
 		if e := &f.Entries[i]; used[e.Name] == e {
@@ -50,19 +48,6 @@ func Lint(src []byte, source, label string, skip func(slug string) bool) []store
 				warn("blank-line", e.Name, l, "a blank line in a key-value section")
 			}
 		}
-	}
-	return out
-}
-
-// usedEntries gives the entries the decoder uses, by name, without those
-// of the memos skip reports.
-func usedEntries(f File, source string, skip func(slug string) bool) map[string]*Entry {
-	out := (&decoder{s: &store.Store{Source: source}}).entries(f)
-	if skip != nil {
-		maps.DeleteFunc(out, func(name string, _ *Entry) bool {
-			slug, memo := MemoOf(name)
-			return memo && skip(slug)
-		})
 	}
 	return out
 }
@@ -136,11 +121,10 @@ func parseDirective(l string) (scope string, names []ignoreName, ok bool) {
 // source to the warnings ws: it drops those of the store that a
 // directive covers, and adds an unused-ignore warning for each
 // misplaced directive and each name that names no case, or that ignores
-// none without a ?. It leaves out the entries of the memos skip reports,
-// as Lint does.
-func Ignore(src []byte, source, label string, ws []store.Problem, skip func(slug string) bool) []store.Problem {
+// none without a ?.
+func Ignore(src []byte, source, label string, ws []store.Problem) []store.Problem {
 	f := Split(src)
-	used := usedEntries(f, source, skip)
+	used := (&decoder{s: &store.Store{Source: source}}).entries(f)
 	var ds []*directive
 	for _, l := range f.Comment {
 		if scope, names, ok := parseDirective(l.Text); ok {
