@@ -34,15 +34,23 @@ func TestEmbed(t *testing.T) {
 
 func TestDuplicateStore(t *testing.T) {
 	dir := t.TempDir()
-	path := func(file, name string) string {
+	write := func(file, text string) string {
 		p := filepath.Join(dir, file)
-		if err := os.WriteFile(p, []byte("-- store/properties --\nversion=1.0\nname="+name+"\n"), 0o644); err != nil {
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		return p
 	}
+	path := func(file, name string) string {
+		return write(file, "-- store/properties --\nversion=1.0\nname="+name+"\n")
+	}
 	a, b, c := path("a.memo", "t/dup"), path("b.memo", "t/dup"), path("c.memo", "t/dup")
 	base := path("base.memo", "memo/base")
+	// A file listed again is decoded once; two files of one name each have
+	// their problems.
+	bad := "-- store/properties --\nversion=1.0\nname=t/dup\n-- bad --\n"
+	p, q := write("p.memo", bad), write("q.memo", bad)
+	entry := "error: entry: t/dup bad:4: names no section\n"
 	for _, tc := range []struct {
 		stores []string
 		want   string
@@ -53,6 +61,8 @@ func TestDuplicateStore(t *testing.T) {
 		{[]string{a, a}, "error: duplicate-store: " + a + " store/properties:1: store t/dup is listed more than once\n"},
 		{[]string{base, Embed + "base"}, "error: duplicate-store: " + base + " store/properties:1: store memo/base is loaded again later, from embed:base\n"},
 		{[]string{Embed + "base", Embed + "base"}, "error: duplicate-store: embed:base store/properties:1: store memo/base is listed more than once\n"},
+		{[]string{p, p}, entry + "error: duplicate-store: " + p + " store/properties:1: store t/dup is listed more than once\n"},
+		{[]string{p, q}, entry + entry + "error: duplicate-store: " + p + " store/properties:1: store t/dup is loaded again later, from " + q + "\n"},
 	} {
 		ps, _ := New(Setup{Stores: tc.stores}).Findings(t.Context(), false, "")
 		if got := Text.Lines("error", ps); string(got) != tc.want {

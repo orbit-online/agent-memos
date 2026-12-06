@@ -92,7 +92,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 	texts := map[*store.Store][]byte{}
 	var broken []file
 	excluded := map[*store.Store][]string{}
-	decode := func(src []byte, source string) {
+	decode := func(src []byte, source string) *store.Store {
 		st, ps := txtar.Decode(src, source)
 		if st != nil {
 			problems = append(problems, slices.DeleteFunc(ps, s.inExcluded(src, source))...)
@@ -105,6 +105,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			problems = append(problems, ps...)
 			broken = append(broken, file{source, ps[0].Store, src})
 		}
+		return st
 	}
 	paths := append([]string(nil), s.Stores...)
 	for _, p := range slices.Sorted(maps.Keys(overlay)) {
@@ -112,7 +113,19 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			paths = append(paths, p)
 		}
 	}
+	// A path listed again is decoded once, so its problems appear once. Its
+	// store is copied to take the later place, where duplicate-store finds it.
+	decoded := map[string]*store.Store{}
 	for _, path := range paths {
+		if prev, again := decoded[path]; again {
+			if prev != nil {
+				st := *prev
+				stores = append(stores, &st)
+				texts[&st], excluded[&st] = texts[prev], excluded[prev]
+			}
+			continue
+		}
+		decoded[path] = nil
 		src, ok := overlay[path]
 		var err error
 		if name, embedded := strings.CutPrefix(path, Embed); embedded && !ok {
@@ -127,7 +140,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			problems = append(problems, store.Problem{Name: PRead, Store: path, Source: path, Msg: cause(err)})
 			continue
 		}
-		decode(src, path)
+		decoded[path] = decode(src, path)
 	}
 	return loaded{store.Load(stores, problems), texts, broken, excluded}
 }
@@ -340,21 +353,14 @@ func (s Service) warnings(l loaded) []store.Problem {
 	for _, st := range l.set.Stores {
 		ws = append(ws, txtar.Lint(l.texts[st], st.Source, st.Label())...)
 	}
-	ignored := map[string]bool{} // sources, which two stores can share
 	// The other cases aren't checked in a file that doesn't decode, so an
 	// unused-ignore there would be noise.
 	for _, f := range l.broken {
-		if !ignored[f.source] {
-			ignored[f.source] = true
-			ws = append(ws, slices.DeleteFunc(txtar.Ignore(f.src, f.source, f.label, txtar.BOM(f.src, f.source, f.label)),
-				func(p store.Problem) bool { return p.Name != "bom" })...)
-		}
+		ws = append(ws, slices.DeleteFunc(txtar.Ignore(f.src, f.source, f.label, txtar.BOM(f.src, f.source, f.label)),
+			func(p store.Problem) bool { return p.Name != "bom" })...)
 	}
 	for _, st := range l.set.Stores {
-		if !ignored[st.Source] {
-			ignored[st.Source] = true
-			ws = txtar.Ignore(l.texts[st], st.Source, st.Label(), ws)
-		}
+		ws = txtar.Ignore(l.texts[st], st.Source, st.Label(), ws)
 	}
 	return ws
 }
