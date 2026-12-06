@@ -42,13 +42,16 @@ type Server struct {
 
 var ErrNoShutdown = errors.New("Exit without shutdown")
 
-// Serve returns at exit also while a read of rwc blocks.
-func Serve(ctx context.Context, svc transport.Service, setup func() transport.Setup, rwc io.ReadWriteCloser) error {
+// Serve returns at exit also while a read of in blocks.
+func Serve(ctx context.Context, svc transport.Service, setup func() transport.Setup, in io.Reader, out io.WriteCloser) error {
 	s := &Server{svc: svc, setup: setup, docs: map[uri.URI]string{}, exited: make(chan struct{})}
 	// protocol.NewServer, except that only requests run concurrently: a
 	// notification, such as a document's change, is handled before the
 	// next message is read, so the requests after it see it.
-	conn := jsonrpc2.NewConn(jsonrpc2.NewStream(rwc), jsonrpc2.WithCodec(codec{}))
+	conn := jsonrpc2.NewConn(jsonrpc2.NewStream(struct {
+		io.Reader
+		io.WriteCloser
+	}{in, out}), jsonrpc2.WithCodec(codec{}))
 	ctx = protocol.WithClient(ctx, protocol.ClientDispatcher(conn))
 	h := protocol.ServerHandler(s, jsonrpc2.MethodNotFoundHandler)
 	conn.Go(ctx, protocol.CancelHandler(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {

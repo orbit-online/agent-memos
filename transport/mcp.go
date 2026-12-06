@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -257,11 +256,7 @@ func NewMCP(base Service, setup func() Setup) *mcp.Server {
 	return s
 }
 
-func ServeMCP(ctx context.Context, svc Service, setup func() Setup) error {
-	return serveMCP(ctx, svc, setup, os.Stdin, os.Stdout)
-}
-
-func serveMCP(ctx context.Context, svc Service, setup func() Setup, in io.Reader, out io.Writer) error {
+func ServeMCP(ctx context.Context, svc Service, setup func() Setup, in io.Reader, out io.Writer) error {
 	s := &mcpStdio{in: bufio.NewReader(in), out: out}
 	srv := NewMCP(svc, setup)
 	// The SDK doesn't end the context of a request with ctx, and the end of

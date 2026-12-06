@@ -498,8 +498,8 @@ func TestMCPCheckLocatesHomeOfValues(t *testing.T) {
 	}
 }
 
-// stdioServer runs serveMCP over pipes. send writes to its input, recv reads a
-// line of its output, and stop closes the input and returns what serveMCP did.
+// stdioServer runs ServeMCP over pipes. send writes to its input, recv reads a
+// line of its output, and stop closes the input and returns what ServeMCP did.
 func stdioServer(t *testing.T) (send func(string), recv func() string, stop func() error) {
 	t.Helper()
 	inR, inW := io.Pipe()
@@ -507,7 +507,7 @@ func stdioServer(t *testing.T) (send func(string), recv func() string, stop func
 	done := make(chan error, 1)
 	svc := New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}})
 	go func() {
-		err := serveMCP(context.Background(), svc, func() Setup { return svc.Setup }, inR, outW)
+		err := ServeMCP(context.Background(), svc, func() Setup { return svc.Setup }, inR, outW)
 		outW.CloseWithError(err)
 		done <- err
 	}()

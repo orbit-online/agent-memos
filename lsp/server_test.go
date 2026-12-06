@@ -84,7 +84,7 @@ func setup(t *testing.T) (protocol.Server, *testClient, uri.URI, string) {
 	svc := transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
 	a, b := net.Pipe()
 	ctx := context.Background()
-	go Serve(ctx, svc, stores(teamPath), a)
+	go Serve(ctx, svc, stores(teamPath), a, a)
 	c := &testClient{diags: map[uri.URI][]protocol.Diagnostic{}, got: make(chan struct{}, 1)}
 	_, conn, server := protocol.NewClient(ctx, c, jsonrpc2.NewStream(b))
 	t.Cleanup(func() { conn.Close() })

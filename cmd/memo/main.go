@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -118,13 +119,10 @@ func main() {
 		}
 		os.Exit(130)
 	}()
-	def, err := transport.DefaultConfig()
-	if err != nil {
-		def = "none"
-	}
+	def, _ := transport.DefaultConfig()
 	bi, _ := debug.ReadBuildInfo()
 	ver := buildVersion(version, bi)
-	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", def), nil, ver)
+	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", cmp.Or(def, "none")), nil, ver)
 	if err != nil {
 		panic(err) // the usage text is broken
 	}
@@ -143,11 +141,8 @@ func main() {
 	config, _ := opts["--config"].(string)
 	setup := func() transport.Setup { return transport.Stores(given, config) }
 	svc := transport.New(transport.Setup{})
-	svc.Config = config
+	svc.Config = cmp.Or(config, def)
 	svc.Version = ver
-	if config == "" {
-		svc.Config, _ = transport.DefaultConfig()
-	}
 	// The servers read the config anew for every call.
 	if opts["mcp"] != true && opts["lsp"] != true {
 		svc.Setup = setup()
@@ -201,12 +196,12 @@ func main() {
 			os.Exit(1)
 		}
 	case opts["lsp"] == true:
-		if err := lsp.Serve(context.Background(), svc, setup, stdio{os.Stdin, os.Stdout}); err != nil {
+		if err := lsp.Serve(context.Background(), svc, setup, os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exIOErr)
 		}
 	case opts["mcp"] == true:
-		err := transport.ServeMCP(ctx, svc, setup)
+		err := transport.ServeMCP(ctx, svc, setup, os.Stdin, os.Stdout)
 		if ctx.Err() != nil {
 			select {} // the signal ends memo
 		}
@@ -216,12 +211,3 @@ func main() {
 		}
 	}
 }
-
-type stdio struct {
-	*os.File
-	out *os.File
-}
-
-func (s stdio) Write(p []byte) (int, error) { return s.out.Write(p) }
-
-func (s stdio) Close() error { return s.out.Close() }

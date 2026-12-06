@@ -30,7 +30,7 @@ func dial(t *rapid.T) *wire {
 	a, b := net.Pipe()
 	w := &wire{conn: b, resps: make(chan map[string]any, 64), done: make(chan error, 1)}
 	svc := transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
-	go func() { w.done <- Serve(context.Background(), svc, stores(), a) }()
+	go func() { w.done <- Serve(context.Background(), svc, stores(), a, a) }()
 	go func() {
 		rd := bufio.NewReader(b)
 		for {
