@@ -197,6 +197,12 @@ echo module
 error: injector: example/go store/values/dynamic:7 unix: module
 ```
 
+When the system refuses to start a program of the store with a permission
+error, the detail adds a hint: the directory under which `memo` wrote the
+programs, which may be mounted `noexec`, and the variable that chose it
+(`XDG_RUNTIME_DIR`, or `TMPDIR` and on Windows `TMP`). Point that variable at a
+directory that allows running programs.
+
 ### `refused`
 
 <!-- generated: problem -->

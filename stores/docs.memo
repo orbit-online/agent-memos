@@ -1491,6 +1491,12 @@ echo module
 ```
 error: injector: example/go store/values/dynamic:7 unix: module
 ```
+
+When the system refuses to start a program of the store with a permission
+error, the detail adds a hint: the directory under which `memo` wrote the
+programs, which may be mounted `noexec`, and the variable that chose it
+(`XDG_RUNTIME_DIR`, or `TMPDIR` and on Windows `TMP`). Point that variable at a
+directory that allows running programs.
 -- problems-refused/pragmas --
 filter=doc=problems/refused
 -- problems-refused/instructions --
@@ -2765,7 +2771,11 @@ Run `make generate` after changing the OpenAPI spec.
 `store/types` types `module`. A store has to type every attribute name it
 injects ([`untyped`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#untyped)). `store/values/dynamic` names the
 program per operating system. The injector `unix` runs on every operating
-system but Windows. `store/bin/go-module` is the program the injector runs. `memo` gives an
+system but Windows. `store/bin/go-module` is the program the injector runs.
+`memo` writes the programs of the store to a new directory for each run and
+passes that path as `MEMO_BIN`. The directory lies under `XDG_RUNTIME_DIR` when
+that variable holds an absolute path where `memo` can create it, and under the
+temporary directory (`TMPDIR`, `TMP` on Windows) otherwise. `memo` gives an
 injector 5 seconds (30 on Windows, where PowerShell can be slow to start the
 first time after boot) and 1 MiB of output per stream. An injector that exceeds
 either fails with the problem [`injector`](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#injector).

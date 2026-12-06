@@ -164,7 +164,11 @@ Run `make generate` after changing the OpenAPI spec.
 `store/types` types `module`. A store has to type every attribute name it
 injects ([`untyped`](problems.md#untyped)). `store/values/dynamic` names the
 program per operating system. The injector `unix` runs on every operating
-system but Windows. `store/bin/go-module` is the program the injector runs. `memo` gives an
+system but Windows. `store/bin/go-module` is the program the injector runs.
+`memo` writes the programs of the store to a new directory for each run and
+passes that path as `MEMO_BIN`. The directory lies under `XDG_RUNTIME_DIR` when
+that variable holds an absolute path where `memo` can create it, and under the
+temporary directory (`TMPDIR`, `TMP` on Windows) otherwise. `memo` gives an
 injector 5 seconds (30 on Windows, where PowerShell can be slow to start the
 first time after boot) and 1 MiB of output per stream. An injector that exceeds
 either fails with the problem [`injector`](problems.md#injector).

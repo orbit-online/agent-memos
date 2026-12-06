@@ -144,6 +144,7 @@ func refusedProgram(t *testing.T, name string) {
 	tmp := t.TempDir()
 	t.Setenv("TMPDIR", tmp)
 	t.Setenv("TMP", tmp)
+	t.Setenv("XDG_RUNTIME_DIR", tmp)
 	s := typed("s", "a", "string")
 	s.Injectors = map[string]store.Injector{"default": {Argv: []string{name}}}
 	s.Programs = map[string]string{name: "echo a=1\n"}
@@ -213,6 +214,30 @@ func TestInjectEnvironment(t *testing.T) {
 		}
 		if _, err := os.Stat(got["b"]); got["b"] == "" || !os.IsNotExist(err) {
 			t.Errorf("MEMO_BIN %q is left behind", got["b"])
+		}
+	}
+}
+
+// The programs land under XDG_RUNTIME_DIR when it is an absolute path to a
+// directory, else under the temporary directory.
+func TestBinPlace(t *testing.T) {
+	s := script(t, `echo "b=$MEMO_BIN"`, "b", "string")
+	tmp, xdg := t.TempDir(), t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	for _, c := range []struct{ env, want string }{
+		{xdg, xdg},
+		{"", tmp},
+		{"relative", tmp},
+		{filepath.Join(xdg, "missing"), tmp},
+	} {
+		t.Setenv("XDG_RUNTIME_DIR", c.env)
+		if c.env == "" {
+			os.Unsetenv("XDG_RUNTIME_DIR")
+		}
+		set := store.Load([]*store.Store{s}, nil)
+		inj := set.Inject(store.Caller{})
+		if len(inj) != 1 || filepath.Dir(inj[0].Value) != c.want || !strings.HasPrefix(filepath.Base(inj[0].Value), "memo-bin-") {
+			t.Errorf("XDG_RUNTIME_DIR %q: injected %q, problems %q, want a memo-bin- directory in %s", c.env, attrs(inj), details(set.Problems), c.want)
 		}
 	}
 }

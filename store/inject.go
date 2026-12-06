@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -210,7 +211,7 @@ func unscopedNames(l string) ([]string, bool) {
 func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	enter()
 	defer leave()
-	bin, err := os.MkdirTemp("", "memo-bin-")
+	bin, env, err := binDir()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -230,7 +231,8 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	}
 	syscall.ForkLock.RUnlock()
 	prog := argv[0]
-	if _, ok := s.Programs[prog]; ok {
+	_, own := s.Programs[prog]
+	if own {
 		prog = filepath.Join(bin, prog)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), InjectTimeout)
@@ -279,9 +281,35 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	case errors.As(err, &exit):
 		err = errors.New("exited with status " + strconv.Itoa(exit.ExitCode()))
 	case err != nil:
-		err = errors.New("can't start: " + err.Error())
+		err = cantStart(err, own, bin, env)
 	}
 	return out.buf.Bytes(), errOut.buf.Bytes(), err
+}
+
+// The runtime directory allows running programs where the temporary
+// directory is often mounted noexec. env is the variable that chose the place.
+func binDir() (dir, env string, err error) {
+	if d := os.Getenv("XDG_RUNTIME_DIR"); filepath.IsAbs(d) {
+		if dir, err := os.MkdirTemp(d, "memo-bin-"); err == nil {
+			return dir, "XDG_RUNTIME_DIR", nil
+		}
+	}
+	env = "TMPDIR"
+	if runtime.GOOS == "windows" {
+		env = "TMP"
+	}
+	dir, err = os.MkdirTemp("", "memo-bin-")
+	return dir, env, err
+}
+
+// memo writes its own programs executable, so a permission error there most
+// likely comes from a file system mounted noexec.
+func cantStart(err error, own bool, bin, env string) error {
+	msg := "can't start: " + err.Error()
+	if own && errors.Is(err, fs.ErrPermission) {
+		msg += " (" + filepath.Dir(bin) + " may forbid running programs: point " + env + " at a directory that allows them)"
+	}
+	return errors.New(msg)
 }
 
 // environ is the environment of memo without the variables a call adds

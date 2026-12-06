@@ -79,7 +79,7 @@ func TestSignalEndsGet(t *testing.T) {
 			}
 			var out strings.Builder
 			cmd := exec.Command(bin, "get", "--store="+filepath.Join(dir, "s.memo"), "--", "a=b")
-			cmd.Env = append(os.Environ(), "TMPDIR="+tmp)
+			cmd.Env = append(os.Environ(), "TMPDIR="+tmp, "XDG_RUNTIME_DIR="+tmp)
 			cmd.Stdout = &out
 			if err := cmd.Start(); err != nil {
 				t.Fatal(err)
@@ -103,7 +103,7 @@ func TestSignalEndsGet(t *testing.T) {
 				t.Errorf("memo answered %q", out.String())
 			}
 			if left, _ := os.ReadDir(tmp); len(left) > 0 {
-				t.Errorf("memo left %s in TMPDIR", left[0].Name())
+				t.Errorf("memo left %s behind", left[0].Name())
 			}
 		})
 	}
