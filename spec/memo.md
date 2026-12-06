@@ -227,7 +227,7 @@ replaces every `\` with `/`: `C:\Users\u` reads as `C:/Users/u`.
 
 A leading element `~` denotes the home directory of the environment the
 implementation runs in. The home directory, as found, is read as a `path` value
-with every byte literal, and every trailing `/` is removed. Before matching, the
+with every byte literal, and every `/` after its last element is removed. Before matching, the
 implementation replaces the leading element `~` of every `path` value in a
 filter or notification, as read ([Filters](#filters)), with the home directory:
 `~/src` becomes `/home/u/src` or, on Windows, `C:/Users/u/src`, and `~` becomes
