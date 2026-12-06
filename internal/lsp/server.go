@@ -36,9 +36,16 @@ type Server struct {
 	shutdown atomic.Bool
 
 	mu    sync.Mutex
-	docs  map[uri.URI]string              // open documents by the URI the client opened them with
-	utf8  atomic.Bool                     // client positions count bytes
-	cache map[uri.URI]*transport.Analysis // by the URI whose text stands for its path, "" for none
+	docs  map[uri.URI]string    // open documents by the URI the client opened them with
+	order []uri.URI             // the URIs of docs, the one opened or changed last at the end
+	utf8  atomic.Bool           // client positions count bytes
+	cache map[uri.URI]*analysed // by the URI whose text stands for its path, "" for none
+}
+
+// analysed is an analysis with the URI whose text it loaded for each path.
+type analysed struct {
+	transport.Analysis
+	uris map[string]uri.URI
 }
 
 var (
@@ -153,19 +160,13 @@ func path(u uri.URI) string {
 	return p
 }
 
-// uriOf picks the document whose text the analysis for u loads for source.
-func uriOf(docs map[uri.URI]string, u uri.URI, source string) uri.URI {
-	if source == path(u) {
-		if _, ok := docs[u]; ok {
-			return u
-		}
+// uriOf picks the document of source to point at from u. For its own path
+// that is u: a loaded its text, or one equal to it.
+func (a *analysed) uriOf(docs map[uri.URI]string, u uri.URI, source string) uri.URI {
+	if _, ok := docs[u]; ok && source == path(u) {
+		return u
 	}
-	for _, u := range slices.Backward(slices.Sorted(maps.Keys(docs))) {
-		if path(u) == source {
-			return u
-		}
-	}
-	return uri.File(source)
+	return cmp.Or(a.uris[source], uri.File(source))
 }
 
 func (s *Server) Initialize(_ context.Context, p *protocol.InitializeParams) (*protocol.InitializeResult, error) {
@@ -233,39 +234,42 @@ func (s *Server) DidClose(ctx context.Context, p *protocol.DidCloseTextDocumentP
 func (s *Server) set(u uri.URI, text *string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.order = slices.DeleteFunc(s.order, func(d uri.URI) bool { return d == u })
 	if text == nil {
 		delete(s.docs, u)
 	} else {
 		s.docs[u] = *text
+		s.order = append(s.order, u)
 	}
 	s.cache = nil
 }
 
 // analysis is the analysis in which the text of u stands for its path.
-// For every other path, and for that of u when u is closed, the later
-// open URI in byte order is loaded. URIs whose texts agree share one.
-func (s *Server) analysis(u uri.URI) (*transport.Analysis, map[uri.URI]string) {
+// For every other path, and for that of u when u is closed, the URI
+// opened or changed last is loaded. URIs whose texts agree share one.
+func (s *Server) analysis(u uri.URI) (*analysed, map[uri.URI]string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	uris := map[string]uri.URI{}
+	for _, d := range s.order {
+		uris[path(d)] = d
+	}
 	key := uri.URI("")
-	if text, ok := s.docs[u]; ok && s.docs[uriOf(s.docs, "", path(u))] != text {
+	if text, ok := s.docs[u]; ok && s.docs[uris[path(u)]] != text {
 		key = u
+		uris[path(u)] = u
 	}
 	if s.cache[key] == nil {
 		overlay := map[string][]byte{}
-		for _, d := range slices.Sorted(maps.Keys(s.docs)) {
-			overlay[path(d)] = []byte(s.docs[d])
-		}
-		if key != "" {
-			overlay[path(key)] = []byte(s.docs[key])
+		for p, d := range uris {
+			overlay[p] = []byte(s.docs[d])
 		}
 		svc := s.svc
 		svc.Setup = s.setup()
-		a := svc.Analyze(overlay)
 		if s.cache == nil {
-			s.cache = map[uri.URI]*transport.Analysis{}
+			s.cache = map[uri.URI]*analysed{}
 		}
-		s.cache[key] = &a
+		s.cache[key] = &analysed{svc.Analyze(overlay), uris}
 	}
 	return s.cache[key], maps.Clone(s.docs)
 }

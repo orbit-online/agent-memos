@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 
@@ -149,12 +150,13 @@ func TestPathOpenTwiceWithOwnTexts(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {
-		u                     uri.URI
-		docs, filter          uint32 // lines of topic=go's doc and of the filter on topic
-		types, golang, noLang string
+		u             uri.URI
+		docs, filter  uint32 // lines of topic=go's doc and of the filter on topic
+		types, golang string
+		lang          bool // completion offers the type only the text of other has
 	}{
-		{u, 8, 10, "doc.memo:6:0-6:12 team.memo:4:0-4:12", "`topic=go`: Go", "lang"},
-		{other, 13, 15, "doc.memo:11:0-11:12 team.memo:4:0-4:12", "`topic=go`: Golang", ""},
+		{u, 8, 10, "doc.memo:6:0-6:12 team.memo:4:0-4:12", "`topic=go`: Go", false},
+		{other, 13, 15, "doc.memo:11:0-11:12 team.memo:4:0-4:12", "`topic=go`: Golang", true},
 	} {
 		var redoc []uint32
 		for _, d := range cl.diags[c.u] {
@@ -173,14 +175,9 @@ func TestPathOpenTwiceWithOwnTexts(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		lang := ""
-		for _, it := range res.(*protocol.CompletionList).Items {
-			if it.Label == "lang" {
-				lang = "lang"
-			}
-		}
-		if lang == c.noLang {
-			t.Errorf("%s: completion offers %q, want it only for the text with that type", c.u, c.noLang+lang)
+		lang := slices.ContainsFunc(res.(*protocol.CompletionList).Items, func(it protocol.CompletionItem) bool { return it.Label == "lang" })
+		if lang != c.lang {
+			t.Errorf("%s: completion offers lang %t, want %t", c.u, lang, c.lang)
 		}
 		def, err := s.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp(c.u, c.filter, 8)})
 		if err != nil {
@@ -191,6 +188,57 @@ func TestPathOpenTwiceWithOwnTexts(t *testing.T) {
 			t.Errorf("%s: definition %q in %v, want %q in it", c.u, got, ls, c.types)
 		}
 	}
+}
+
+// A store that imports a path open under two URIs sees the text of the
+// URI opened or changed last: other has no memo more and three more
+// lines before its store.
+func TestPathOpenTwiceSeenByImporter(t *testing.T) {
+	s, u, where := navServer(t)
+	dir := filepath.Dir(u.FsPath())
+	other := uri.URI(string(uri.File(dir)) + "/../" + filepath.Base(dir) + "/doc.memo")
+	user := uri.File(filepath.Join(dir, "user.memo"))
+	cl := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
+	ctx := protocol.WithClient(context.Background(), cl)
+	open := func(u uri.URI, text string) {
+		if err := s.DidOpen(ctx, &protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{URI: u, Text: text}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(when string, wantDef string, wantURI uri.URI, wantRef bool) {
+		t.Helper()
+		ref := slices.ContainsFunc(cl.diags[user], func(d protocol.Diagnostic) bool { return d.Range.Start.Line == 7 })
+		if ref != wantRef {
+			t.Errorf("%s: problem with after=doc/more %t, want %t: %v", when, ref, wantRef, cl.diags[user])
+		}
+		def, err := s.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp(user, 4, 10)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ls, _ := def.(protocol.LocationSlice)
+		if got := where(ls); got != wantDef || len(ls) == 0 || ls[0].URI != wantURI {
+			t.Errorf("%s: definition of the import %q in %v, want %q in %s", when, got, ls, wantDef, wantURI)
+		}
+	}
+	most := "\n\n\n" + strings.ReplaceAll(navDoc, "more", "most")
+	change := func(u uri.URI, text string) {
+		if err := s.DidChange(ctx, &protocol.DidChangeTextDocumentParams{TextDocument: protocol.VersionedTextDocumentIdentifier{TextDocumentIdentifier: protocol.TextDocumentIdentifier{URI: u}}, ContentChanges: []protocol.TextDocumentContentChangeEvent{&protocol.TextDocumentContentChangeWholeDocument{Text: text}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	open(other, most)
+	open(user, "-- store/properties --\nversion=1.0\nname=user.memo\n-- store/imports --\nimport=doc.memo\n-- a/pragmas --\nfilter=topic=go\nafter=doc/more\n-- a/instructions --\nA.\n")
+	check("other opened last", "doc.memo:3:0-3:22", other, true)
+	change(u, navDoc)
+	check("u changed last", "doc.memo:0:0-0:22", u, false)
+	third := uri.URI(string(uri.File(dir)) + "/./doc.memo")
+	open(third, "\n"+navDoc)
+	change(other, most)
+	check("other changed last", "doc.memo:3:0-3:22", other, true)
+	if err := s.DidClose(ctx, &protocol.DidCloseTextDocumentParams{TextDocument: protocol.TextDocumentIdentifier{URI: other}}); err != nil {
+		t.Fatal(err)
+	}
+	check("other closed", "doc.memo:1:0-1:22", third, false)
 }
 
 func TestNoDefinitionInEmbeddedStores(t *testing.T) {

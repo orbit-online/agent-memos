@@ -218,7 +218,7 @@ func (s *Server) locations(u uri.URI, out *protocol.LocationSlice) func(*store.S
 			return
 		}
 		r := s.positions(string(a.Texts[st])).rangeOf(store.Loc{Line: l.Line})
-		*out = append(*out, protocol.Location{URI: uriOf(docs, u, st.Source), Range: r})
+		*out = append(*out, protocol.Location{URI: a.uriOf(docs, u, st.Source), Range: r})
 	}
 }
 
@@ -255,7 +255,7 @@ func (s *Server) References(_ context.Context, p *protocol.ReferenceParams) ([]p
 			for _, k := range ql.FilterTree([]byte(val.Text)).Kids {
 				if name := k.Kid(ql.KName); k.Kind == ql.KConstraint && name != nil && name.Text == a.name {
 					r := protocol.Range{Start: m.pos(n, off+name.Span.Start), End: m.pos(n, off+name.Span.End)}
-					out = append(out, protocol.Location{URI: uriOf(docs, u, st.Source), Range: r})
+					out = append(out, protocol.Location{URI: an.uriOf(docs, u, st.Source), Range: r})
 				}
 			}
 		}
