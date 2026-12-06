@@ -33,6 +33,9 @@ type Service struct {
 	Config string
 	Env    ql.Env
 	Caller store.Caller
+	// CallProblems are what the transport finds in the call, reported by
+	// every call that runs injectors.
+	CallProblems []store.Problem
 	// Transmits reports which bytes the transport can transmit; nil means
 	// every byte.
 	Transmits func(byte) bool
@@ -137,6 +140,7 @@ func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
 
 func (s Service) call(written []byte) output.Call {
 	set := s.load().set
+	set.Problems = append(set.Problems, s.CallProblems...)
 	env := set.Env(s.Env)
 	return output.Call{Set: set, Env: env, Read: env.Read(written, s.Inject(set, true), s.Transmits), Transmits: s.Transmits}
 }

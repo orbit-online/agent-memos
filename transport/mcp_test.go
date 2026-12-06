@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -151,6 +152,83 @@ func TestMCPToolsInjectorEnvironment(t *testing.T) {
 		for _, l := range lines {
 			if !strings.HasPrefix(l, "mcp {") || !strings.Contains(l, `"k":"v"`) {
 				t.Errorf("%s: injector saw %q, want the transport mcp and the call's _meta", tool.Name, l)
+			}
+		}
+	}
+}
+
+// A _meta of up to maxMCPMeta bytes as JSON reaches the injectors whole.
+// Above that they run without MEMO_MCP_META, the shipped ones still
+// inject, and the call reports it once.
+func TestMCPMetaLimit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("scripts are shell scripts")
+	}
+	dir := t.TempDir()
+	log, inj := filepath.Join(dir, "log"), filepath.Join(dir, "inj.memo")
+	src := "-- store/properties --\nversion=1.0\nname=inj\n-- store/values/dynamic --\ndefault=x\n-- store/bin/x --\n#!/bin/sh\n" +
+		"echo \"${MEMO_MCP_META+set} ${#MEMO_MCP_META}\" >> '" + log + "'\n"
+	if err := os.WriteFile(inj, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cs := mcpSession(t, New(Setup{Stores: append(slices.Clone(Shipped), inj)}))
+	ctx := context.Background()
+	// The client adds keys of its own to _meta, so the injector measures
+	// the JSON around an empty value first.
+	if _, err := cs.CallTool(ctx, &mcp.CallToolParams{Meta: mcp.Meta{"k": ""}, Name: "injected"}); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(log)
+	around, err := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(string(b), "set")))
+	if err != nil {
+		t.Fatalf("injector saw %q", b)
+	}
+	meta := func(size int) mcp.Meta { return mcp.Meta{"k": strings.Repeat("x", size-around)} }
+	for _, c := range []struct {
+		size int
+		saw  string
+	}{{maxMCPMeta, "set " + strconv.Itoa(maxMCPMeta)}, {maxMCPMeta + 1, " 0"}, {140000, " 0"}} {
+		over := c.size > maxMCPMeta
+		for _, tool := range []string{"get", "injected"} {
+			os.Remove(log)
+			args := map[string]any{}
+			if tool == "get" {
+				args["notification"] = ""
+			}
+			res, err := cs.CallTool(ctx, &mcp.CallToolParams{Meta: meta(c.size), Name: tool, Arguments: args})
+			if err != nil || res.IsError {
+				t.Fatalf("%s %d: %v %+v", tool, c.size, err, res)
+			}
+			if b, _ := os.ReadFile(log); string(b) != c.saw+"\n" {
+				t.Errorf("%s %d: injector saw %q, want %q", tool, c.size, b, c.saw)
+			}
+			var problems []string
+			if tool == "get" {
+				problems = strings.Split(res.Content[0].(*mcp.TextContent).Text, "\n")
+			} else {
+				out := res.StructuredContent.(map[string]any)
+				for _, p := range out["problems"].([]any) {
+					problems = append(problems, p.(string))
+				}
+				var attrs []string
+				for _, a := range out["attributes"].([]any) {
+					attrs = append(attrs, a.(string))
+				}
+				if !slices.Contains(attrs, "transport=mcp") || !slices.ContainsFunc(attrs, func(a string) bool { return strings.HasPrefix(a, "date=") }) {
+					t.Errorf("injected %d: %v, want the attributes of the shipped stores", c.size, attrs)
+				}
+			}
+			n := 0
+			for _, p := range problems {
+				if strings.Contains(p, ": injector: ") {
+					t.Errorf("%s %d: %q", tool, c.size, p)
+				}
+				if strings.Contains(p, "mcp-meta: MEMO_MCP_META would be "+strconv.Itoa(c.size)+" bytes, above the limit of "+strconv.Itoa(maxMCPMeta)+" bytes") {
+					n++
+				}
+			}
+			if want := map[bool]int{false: 0, true: 1}[over]; n != want {
+				t.Errorf("%s %d: %d mcp-meta problems in %q, want %d", tool, c.size, n, problems, want)
 			}
 		}
 	}

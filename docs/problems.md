@@ -400,6 +400,17 @@ The detail names the memo and the filter:
 BROKEN: overlap-limit: example/go errors: can't decide whether filter FILTER overlaps
 ```
 
+### `mcp-meta`
+
+The JSON that `MEMO_MCP_META` would hold for a call through MCP is more than
+32752 bytes. The injectors of the call run without `MEMO_MCP_META` ([Injectors
+over MCP](mcp.md#injectors-over-mcp)). Every tool that runs injectors reports
+it, except `check` for one store.
+
+```
+BROKEN: mcp-meta: MEMO_MCP_META would be 140008 bytes, above the limit of 32752 bytes: injectors run without it
+```
+
 ## Problems of the config
 
 ### `config`

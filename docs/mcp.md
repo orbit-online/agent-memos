@@ -295,3 +295,9 @@ client info instead, under the key the later versions use,
 `io.modelcontextprotocol/clientInfo`, and nothing else of the call's `_meta`.
 Claude Desktop starts its servers at the earlier version. A call with neither
 gives the injector no `MEMO_MCP_META`.
+
+`MEMO_MCP_META` holds at most 32752 bytes of JSON, which is what fits in an
+environment variable on Windows, the lowest limit of the systems `memo` runs
+on. When the JSON is larger, the injectors of the call run without `MEMO_MCP_META`, as they
+do on the command line, and the call reports the problem
+[`mcp-meta`](problems.md#mcp-meta).

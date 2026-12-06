@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"runtime/debug"
+	"strconv"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	agentmemos "github.com/orbit-online/agent-memos"
+	"github.com/orbit-online/agent-memos/store"
 )
 
 type getInput struct {
@@ -123,11 +125,23 @@ func mcpCall(svc Service, req *mcp.CallToolRequest) Service {
 	if meta == nil {
 		return svc
 	}
-	if b, err := json.Marshal(meta); err == nil {
+	b, err := json.Marshal(meta)
+	switch {
+	case err != nil:
+	case len(b) > maxMCPMeta:
+		svc.CallProblems = append(svc.CallProblems, store.Problem{Name: PMCPMeta,
+			Msg: "MEMO_MCP_META would be " + strconv.Itoa(len(b)) + " bytes, above the limit of " + strconv.Itoa(maxMCPMeta) + " bytes: injectors run without it"})
+	default:
 		svc.Caller.MCPMeta = string(b)
 	}
 	return svc
 }
+
+// Windows allows 32767 characters for an environment variable, its name,
+// the = and the terminator included. Linux allows 128 KiB.
+const maxMCPMeta = 32767 - len("MEMO_MCP_META=") - 1
+
+const PMCPMeta = "mcp-meta"
 
 // The command line comes first because only a lookup from there carries
 // the path and environment of the session.
