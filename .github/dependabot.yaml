@@ -2,7 +2,6 @@ version: 2
 updates:
 - package-ecosystem: gomod
   directory: /
-  target-branch: main
   schedule:
     interval: weekly
   groups:
@@ -11,7 +10,6 @@ updates:
       - '*'
 - package-ecosystem: npm
   directory: /editors/vscode
-  target-branch: main
   schedule:
     interval: weekly
   groups:
@@ -20,13 +18,11 @@ updates:
       - '*'
 - package-ecosystem: nix
   directory: /
-  target-branch: main
   schedule:
     interval: weekly
 - package-ecosystem: github-actions
   directories:
   - /
   - /actions/check
-  target-branch: main
   schedule:
     interval: weekly
