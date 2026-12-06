@@ -2,6 +2,7 @@ package transport
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -226,8 +227,8 @@ func excludeSvc(t *testing.T, src, keys string) Service {
 // findingLines are the lines of memo check, then those of memo lint, with
 // the directory of the store as DIR.
 func findingLines(s Service) []string {
-	ps, _ := s.Findings(false, "")
-	ws, _ := s.Findings(true, "")
+	ps, _ := s.Findings(context.Background(), false, "")
+	ws, _ := s.Findings(context.Background(), true, "")
 	out := append(TextLines(false, ps), TextLines(true, ws)...)
 	for i := range out {
 		out[i] = strings.ReplaceAll(out[i], filepath.Dir(s.Stores[0]), "DIR")
@@ -260,7 +261,7 @@ func TestExcludeYardstick(t *testing.T) {
 
 	lines := regexp.MustCompile(`:\d+`)
 	answers := func(s Service) string {
-		all := string(s.Get([]byte("topic=x area=y"))) + string(s.List(""))
+		all := string(s.Get(context.Background(), []byte("topic=x area=y"))) + string(s.List(context.Background(), ""))
 		return lines.ReplaceAllString(strings.ReplaceAll(all, filepath.Dir(s.Stores[0]), "DIR"), "")
 	}
 	if got, want := answers(excl), answers(cp); got != want {
@@ -269,7 +270,7 @@ func TestExcludeYardstick(t *testing.T) {
 	if got := answers(base); !strings.Contains(got, "Gone.") {
 		t.Errorf("get without exclude lacks Gone.:\n%s", got)
 	}
-	if got := string(New(Stores([]string{base.Stores[0]}, "")).Get([]byte("area=y"))); !strings.Contains(got, "Gone.") {
+	if got := string(New(Stores([]string{base.Stores[0]}, "")).Get(context.Background(), []byte("area=y"))); !strings.Contains(got, "Gone.") {
 		t.Errorf("get with --store lacks Gone.:\n%s", got)
 	}
 
@@ -297,7 +298,7 @@ func TestExcludeYardstick(t *testing.T) {
 	// The language server diagnoses as check and lint do, and answers a
 	// hover as get does.
 	a := excl.Analyze(nil)
-	ws, _ := excl.Findings(true, "")
+	ws, _ := excl.Findings(context.Background(), true, "")
 	if !reflect.DeepEqual(a.Warnings, ws) {
 		t.Errorf("Analyze warnings %v, lint %v", a.Warnings, ws)
 	}
@@ -333,11 +334,14 @@ func TestExcludeAllEmbedded(t *testing.T) {
 		}
 		return New(Stores(nil, path))
 	}
-	check := func(s Service) []string { ps, _ := s.Findings(false, ""); return TextLines(false, ps) }
+	check := func(s Service) []string {
+		ps, _ := s.Findings(context.Background(), false, "")
+		return TextLines(false, ps)
+	}
 	want := check(config(""))
 	for _, name := range Builtin {
 		svc := config(name)
-		if ws, _ := svc.Findings(true, ""); len(ws) > 0 {
+		if ws, _ := svc.Findings(context.Background(), true, ""); len(ws) > 0 {
 			t.Errorf("%s: lint %q", name, TextLines(true, ws))
 		}
 		if got := check(svc); !slices.Equal(got, want) {
@@ -380,7 +384,7 @@ func TestExcludedReferences(t *testing.T) {
 		"-- two/instructions --\nTwo.\n-- one/instructions --\nOne.\n"
 	svc := excludeSvc(t, src, "exclude: [one, two, nothere]")
 	var got []string
-	ws, _ := svc.Findings(true, "")
+	ws, _ := svc.Findings(context.Background(), true, "")
 	for _, w := range ws {
 		got = append(got, w.Name+" "+w.Where)
 	}
@@ -431,7 +435,7 @@ func TestExcludeCycle(t *testing.T) {
 		if got := findingLines(svc); len(got) > 0 {
 			t.Errorf("%v: findings %q", order, got)
 		}
-		if got := string(svc.Get([]byte("topic=x"))); !strings.HasPrefix(got, "OK\n") {
+		if got := string(svc.Get(context.Background(), []byte("topic=x"))); !strings.HasPrefix(got, "OK\n") {
 			t.Errorf("%v: get %q", order, got)
 		}
 	}

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -91,9 +92,9 @@ func TestMCPLeavesOutInvalidUTF8(t *testing.T) {
 		}
 		var cli []byte
 		if c.tool == "get" {
-			cli = svc.Get([]byte(c.args["notification"].(string)))
+			cli = svc.Get(t.Context(), []byte(c.args["notification"].(string)))
 		} else {
-			cli = svc.List(c.args["name"].(string))
+			cli = svc.List(t.Context(), c.args["name"].(string))
 		}
 		if string(cli) != c.cli {
 			t.Errorf("cli %s %v: %q, want %q", c.tool, c.args, cli, c.cli)
@@ -148,6 +149,66 @@ func TestMCPInjectorEnvironment(t *testing.T) {
 				t.Errorf("meta %v: %q, want the memos %v", c.meta, got, c.want)
 			}
 		}
+	}
+}
+
+// A cancelled get ends its injector and what that started well within the
+// time limit, and removes the program directory.
+func TestMCPCancelEndsInjector(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("scripts are shell scripts")
+	}
+	dir := t.TempDir()
+	tmp := filepath.Join(dir, "tmp")
+	if err := os.Mkdir(tmp, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMPDIR", tmp)
+	t.Setenv("XDG_RUNTIME_DIR", tmp)
+	pids := filepath.Join(dir, "pids")
+	path := filepath.Join(dir, "a.memo")
+	src := "-- store/properties --\nversion=1.0\nname=a.memo\n-- store/values/dynamic --\ndefault=x\n" +
+		"-- store/bin/x --\n#!/bin/sh\nsleep 30 & echo $! >>" + pids + "\necho $$ >>" + pids + "\nwait\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cs := mcpSession(t, New(Setup{Stores: []string{path}}))
+	ctx, cancel := context.WithCancel(context.Background())
+	go cs.CallTool(ctx, &mcp.CallToolParams{Name: "get", Arguments: map[string]any{"notification": ""}})
+	var started []string
+	for range 100 {
+		if b, _ := os.ReadFile(pids); strings.Count(string(b), "\n") == 2 {
+			started = strings.Fields(string(b))
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if started == nil {
+		cancel()
+		t.Fatal("the injector didn't start")
+	}
+	cancel()
+	runs := func() bool {
+		for _, s := range started {
+			pid, _ := strconv.Atoi(s)
+			if p, err := os.FindProcess(pid); err == nil && p.Signal(syscall.Signal(0)) == nil {
+				return true
+			}
+		}
+		left, _ := os.ReadDir(tmp)
+		return len(left) > 0
+	}
+	for deadline := time.Now().Add(time.Second); runs() && time.Now().Before(deadline); {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if runs() {
+		for _, s := range started {
+			pid, _ := strconv.Atoi(s)
+			if p, err := os.FindProcess(pid); err == nil {
+				p.Kill()
+			}
+		}
+		t.Errorf("1 s after the cancel, the injector or its child runs or its directory is left")
 	}
 }
 

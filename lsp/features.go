@@ -402,7 +402,7 @@ func (s *Server) hover(c at) string {
 		}
 	}
 	if lk, ok := c.lookup(); ok {
-		inj := s.svc.Inject(c.a.set, false)
+		inj := c.a.set.Static()
 		env := c.a.set.Env(s.svc.Env)
 		call := output.Call{Set: c.a.set, Env: env}
 		if lk.Kind == ql.Get {

@@ -23,11 +23,11 @@ func TestEmbed(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "OK\n\nSCOPE: date>=2000-01-01 topic=x\nSince 2000.\n"
-	if got := string(New(Setup{Stores: []string{Embed + "base", path}}).Get([]byte("topic=x"))); got != want {
+	if got := string(New(Setup{Stores: []string{Embed + "base", path}}).Get(t.Context(), []byte("topic=x"))); got != want {
 		t.Errorf("get %q, want %q", got, want)
 	}
 	want = "BROKEN: read: embed:nope: memo ships no store nope\n"
-	if got := string(New(Setup{Stores: []string{Embed + "nope"}}).Get(nil)); !strings.HasPrefix(got, want) {
+	if got := string(New(Setup{Stores: []string{Embed + "nope"}}).Get(t.Context(), nil)); !strings.HasPrefix(got, want) {
 		t.Errorf("get %q, want it to start with %q", got, want)
 	}
 }
@@ -54,7 +54,7 @@ func TestDuplicateStore(t *testing.T) {
 		{[]string{base, Embed + "base"}, "error: duplicate-store: " + base + " store/properties:1: store memo/base is loaded again later, from embed:base\n"},
 		{[]string{Embed + "base", Embed + "base"}, "error: duplicate-store: embed:base store/properties:1: store memo/base is listed more than once\n"},
 	} {
-		ps, _ := New(Setup{Stores: tc.stores}).Findings(false, "")
+		ps, _ := New(Setup{Stores: tc.stores}).Findings(t.Context(), false, "")
 		if got := Text.Lines("error", ps); string(got) != tc.want {
 			t.Errorf("check %q:\n%s\nwant:\n%s", tc.stores, got, tc.want)
 		}
@@ -65,14 +65,14 @@ func TestDuplicateStore(t *testing.T) {
 // answers a section of the docs by doc=PAGE/ANCHOR.
 func TestBuiltin(t *testing.T) {
 	s := New(Setup{Stores: Builtin})
-	if ps, _ := s.Findings(false, ""); len(ps) > 0 {
+	if ps, _ := s.Findings(t.Context(), false, ""); len(ps) > 0 {
 		t.Errorf("check:\n%s", Text.Lines("error", ps))
 	}
-	if ws, _ := s.Findings(true, ""); len(ws) > 0 {
+	if ws, _ := s.Findings(t.Context(), true, ""); len(ws) > 0 {
 		t.Errorf("lint:\n%s", Text.Lines("warning", ws))
 	}
 	want := "OK\n\nSCOPE: doc=cli/memo-lint\n`memo lint` prints the [warnings]"
-	if got := string(s.Get([]byte("doc=cli/memo-lint"))); !strings.HasPrefix(got, want) {
+	if got := string(s.Get(t.Context(), []byte("doc=cli/memo-lint"))); !strings.HasPrefix(got, want) {
 		t.Errorf("get doc=cli/memo-lint %q, want it to start with %q", got, want)
 	}
 }
@@ -98,12 +98,12 @@ func TestLintIgnore(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := Service{Setup: Setup{Stores: []string{path}}, Env: ql.NewEnv(nil, "/home/u")}
-	ps, _ := svc.Findings(false, "")
+	ps, _ := svc.Findings(t.Context(), false, "")
 	if report := Text.Lines("error", ps); !strings.Contains(string(report), "error: store: a.memo store/properties:6: unknown key colour") {
 		t.Errorf("check %q, want the store problem", report)
 	}
 	var got []string
-	ws, _ := svc.Findings(true, "")
+	ws, _ := svc.Findings(t.Context(), true, "")
 	for _, w := range ws {
 		got = append(got, fmt.Sprintf("%s %d %s", w.Name, w.Line, w.Msg))
 	}
@@ -138,7 +138,7 @@ func injectorStore(t *testing.T) string {
 }
 
 func TestCLITransport(t *testing.T) {
-	got := string(New(Setup{Stores: []string{injectorStore(t)}}).Get(nil))
+	got := string(New(Setup{Stores: []string{injectorStore(t)}}).Get(t.Context(), nil))
 	if !strings.Contains(got, "CLI.") || strings.Contains(got, "MCP.") || strings.Contains(got, "Meta.") {
 		t.Errorf("get %q, want only the CLI memo", got)
 	}

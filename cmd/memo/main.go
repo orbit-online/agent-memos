@@ -95,7 +95,8 @@ func write(p []byte) {
 
 func main() {
 	// An injector runs in a process group of its own, so the signal that
-	// ends memo has to end the injectors it is running too.
+	// ends memo has to end the injectors it is running too: it ends ctx.
+	ctx, cancel := context.WithCancel(context.Background())
 	sigs := make(chan os.Signal, 1)
 	// Windows never delivers SIGHUP or SIGQUIT. The re-raised SIGQUIT
 	// gets the goroutine dump of Go and exit status 2.
@@ -110,7 +111,7 @@ func main() {
 	}
 	go func() {
 		s := <-sigs
-		store.Interrupt()
+		store.Interrupt(cancel)
 		signal.Reset()
 		if p, err := os.FindProcess(os.Getpid()); err == nil && p.Signal(s) == nil {
 			return
@@ -155,14 +156,14 @@ func main() {
 	case opts["get"] == true:
 		// A space in a value is written escaped, so joining loses nothing.
 		n, _ := opts["NOTIFICATION"].([]string)
-		write(svc.Get([]byte(strings.Join(n, " "))))
+		write(svc.Get(ctx, []byte(strings.Join(n, " "))))
 	case opts["list"] == true:
 		name, _ := opts["NAME"].(string)
 		if err := transport.CheckName(name); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exUsage)
 		}
-		write(svc.List(name))
+		write(svc.List(ctx, name))
 	case opts["check"] == true, opts["lint"] == true:
 		format := transport.Format(opts["--format"].(string))
 		if format != transport.Text && format != transport.GitHub {
@@ -173,13 +174,13 @@ func main() {
 		if opts["lint"] == true {
 			level = "warning"
 		}
-		ps, _ := svc.Findings(level == "warning", "")
+		ps, _ := svc.Findings(ctx, level == "warning", "")
 		write(format.Lines(level, ps))
 		if len(ps) > 0 {
 			os.Exit(1)
 		}
 	case opts["show"] == true && opts["injected"] == true:
-		attrs, ps := svc.Injected()
+		attrs, ps := svc.Injected(ctx)
 		for _, a := range attrs {
 			write([]byte(a.Name + "=" + a.Value + "\n"))
 		}
@@ -205,7 +206,11 @@ func main() {
 			os.Exit(exIOErr)
 		}
 	case opts["mcp"] == true:
-		if err := transport.ServeMCP(context.Background(), svc, setup); err != nil {
+		err := transport.ServeMCP(ctx, svc, setup)
+		if ctx.Err() != nil {
+			select {} // the signal ends memo
+		}
+		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(exIOErr)
 		}

@@ -1269,7 +1269,9 @@ filter=doc=mcp/injectors-over-mcp
 -- mcp-injectors-over-mcp/instructions --
 Through MCP, `embed:base` injects no `path`, and `embed:agent` injects
 `transport=mcp`. An injector of a call through MCP runs with
-`MEMO_TRANSPORT=mcp` ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)).
+`MEMO_TRANSPORT=mcp` ([Injectors](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#injectors)). When the
+client cancels a call or ends the session, `memo` ends the injectors of the
+call at once.
 
 `memo` adds `MEMO_MCP_META` for such a call. From protocol version 2026-07-28
 on, it is the `_meta` object of the tool call as JSON, when the call has one.

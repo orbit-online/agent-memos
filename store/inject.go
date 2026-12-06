@@ -41,22 +41,20 @@ func injectTimeoutFor(goos string) time.Duration {
 var (
 	mu          sync.Mutex
 	interrupted bool
-	running     = map[*exec.Cmd]func() error{} // to its kill
 	runs        sync.WaitGroup
 )
 
-// Interrupt kills every running injector and what it started, for a
-// memo that is about to end on a signal: an injector runs in a process
-// group of its own, so a signal to memo's group doesn't reach it. It
-// returns once every run has removed its bin directory. From then on no
-// run returns, so memo can't answer with what the kills broke.
-func Interrupt() {
+// Interrupt ends every run for a memo that is about to end on a signal:
+// an injector runs in a process group of its own, so a signal to memo's
+// group doesn't reach it. cancel ends the contexts of the calls, and
+// Interrupt returns once every run has removed its bin directory. From
+// then on no run starts or returns, so memo can't answer with what the
+// cancel broke.
+func Interrupt(cancel context.CancelFunc) {
 	mu.Lock()
 	interrupted = true
-	for _, kill := range running {
-		kill()
-	}
 	mu.Unlock()
+	cancel()
 	runs.Wait()
 }
 
@@ -101,14 +99,15 @@ func (c *capped) Write(p []byte) (int, error) {
 // Inject returns the injected attributes of every store: its static
 // values and the output of its injector. The attributes of a store that
 // isn't the last claimant of their name are returned too, so that
-// malformed ones are reported. Its problems are added to the set's.
-func (set *Set) Inject(c Caller) []ql.Injected { return set.inject(&c) }
+// malformed ones are reported. Its problems are added to the set's. The
+// end of ctx ends the injectors.
+func (set *Set) Inject(ctx context.Context, c Caller) []ql.Injected { return set.inject(ctx, &c) }
 
 // Static returns the injected attributes of every store without running
 // their injectors: the static values alone.
-func (set *Set) Static() []ql.Injected { return set.inject(nil) }
+func (set *Set) Static() []ql.Injected { return set.inject(context.Background(), nil) }
 
-func (set *Set) inject(c *Caller) []ql.Injected {
+func (set *Set) inject(ctx context.Context, c *Caller) []ql.Injected {
 	var out []ql.Injected
 	for _, s := range set.Stores {
 		attrs := make([]ql.Injected, 0, len(s.Static))
@@ -117,7 +116,7 @@ func (set *Set) inject(c *Caller) []ql.Injected {
 				Entry: a.Loc.Entry, Line: a.Loc.Line, Col: a.Loc.Col, EndCol: a.Loc.EndCol})
 		}
 		if c != nil {
-			attrs = append(attrs, set.runInjector(s, *c)...)
+			attrs = append(attrs, set.runInjector(ctx, s, *c)...)
 		}
 		for _, a := range attrs {
 			if !set.Omitted(a.Name) {
@@ -145,7 +144,7 @@ func injectorFor(goos string, injectors map[string]Injector) string {
 	return ""
 }
 
-func (set *Set) runInjector(s *Store, c Caller) []ql.Injected {
+func (set *Set) runInjector(ctx context.Context, s *Store, c Caller) []ql.Injected {
 	name := injectorFor(runtime.GOOS, s.Injectors)
 	if name == "" {
 		return nil
@@ -154,7 +153,7 @@ func (set *Set) runInjector(s *Store, c Caller) []ql.Injected {
 	p := func(problem, where, msg string) {
 		set.problem(Problem{Name: problem, Source: s.Source, Store: s.Label(), Where: where, Loc: inj.Loc, Msg: msg})
 	}
-	stdout, stderr, err := run(s, inj.Argv, c)
+	stdout, stderr, err := run(ctx, s, inj.Argv, c)
 	var text []string
 	for _, l := range lines(stderr) {
 		n, rest, _ := strings.Cut(l, "=")
@@ -208,7 +207,7 @@ func unscopedNames(l string) ([]string, bool) {
 	return names, !slices.ContainsFunc(names, func(n string) bool { return !isName(n) })
 }
 
-func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
+func run(call context.Context, s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	enter()
 	defer leave()
 	bin, env, err := binDir()
@@ -235,7 +234,7 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	if own {
 		prog = filepath.Join(bin, prog)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), InjectTimeout)
+	ctx, cancel := context.WithTimeout(call, InjectTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, prog, argv[1:]...)
 	cmd.Env = append(environ(), "MEMO_TRANSPORT="+c.Transport, "MEMO_BIN="+bin)
@@ -247,18 +246,9 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 	cmd.WaitDelay = time.Second
 	kill := group(cmd)
 	late := false
-	cmd.Cancel = func() error { late = true; return kill() }
+	cmd.Cancel = func() error { late = call.Err() == nil; return kill() }
 	if err = cmd.Start(); err == nil {
-		mu.Lock()
-		if interrupted {
-			kill()
-		}
-		running[cmd] = kill
-		mu.Unlock()
 		err = cmd.Wait()
-		mu.Lock()
-		delete(running, cmd)
-		mu.Unlock()
 		// Past the output limit memo ends the injector by closing the pipe,
 		// so it ends what the injector started too. What an injector that
 		// ends on its own leaves in the background runs on.
@@ -272,6 +262,8 @@ func run(s *Store, argv []string, c Caller) (stdout, stderr []byte, err error) {
 		err = errors.New("exceeded the output limit of 1 MiB per stream")
 	case late:
 		err = errors.New("ran past the time limit of " + InjectTimeout.String())
+	case err != nil && call.Err() != nil:
+		err = errors.New("was ended with its call")
 	case errors.Is(err, exec.ErrWaitDelay):
 		// It exited with status 0 in time, but something it started still
 		// held its output (Injectors 6).

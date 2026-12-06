@@ -45,7 +45,7 @@ func TestConformance(t *testing.T) {
 			set := store.Load(stores, problems)
 			if c.Injected != nil {
 				env := set.Env(ql.NewEnv(ql.DefaultTypes, "/home/u"))
-				call := env.Read(nil, set.Inject(store.Caller{Transport: "cli"}), nil)
+				call := env.Read(nil, set.Inject(t.Context(), store.Caller{Transport: "cli"}), nil)
 				got := []string{}
 				for _, a := range call.Notification.Attrs() {
 					got = append(got, a.String())

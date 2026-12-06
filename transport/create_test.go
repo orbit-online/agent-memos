@@ -28,7 +28,7 @@ func TestCreateStore(t *testing.T) {
 	if _, err := os.Stat(s.Config); !os.IsNotExist(err) {
 		t.Errorf("the config was written: %v", err)
 	}
-	if ps, _ := New(Setup{Stores: []string{c.Path}}).Findings(false, ""); len(ps) > 0 {
+	if ps, _ := New(Setup{Stores: []string{c.Path}}).Findings(t.Context(), false, ""); len(ps) > 0 {
 		t.Errorf("check of the new store:\n%s", Text.Lines("error", ps))
 	}
 	if _, err := s.CreateStore(noSetup, "mine", "u/other", "", ""); err == nil || !strings.Contains(err.Error(), "never replaces") {

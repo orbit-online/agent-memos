@@ -89,7 +89,7 @@ func TestUnknownType(t *testing.T) {
 	if _, ok := set.NameDoc("p"); ok || len(set.ValueDocs("p")) > 0 {
 		t.Error("p's documentation is kept")
 	}
-	if inj := set.Inject(store.Caller{}); len(inj) > 0 {
+	if inj := set.Inject(t.Context(), store.Caller{}); len(inj) > 0 {
 		t.Errorf("injected %v", inj)
 	}
 
@@ -120,7 +120,7 @@ func TestUntyped(t *testing.T) {
 	if _, ok := set.ValueDoc("q", value(t, "q", "1").Items[0]); !ok {
 		t.Error("q=1's documentation is dropped")
 	}
-	inj := set.Inject(store.Caller{})
+	inj := set.Inject(t.Context(), store.Caller{})
 	if len(inj) != 1 || inj[0].Attr != (ql.Attr{Name: "p", Value: "1"}) || inj[0].Store != "a" || !inj[0].Last {
 		t.Errorf("injected %v, want p=1 from a", inj)
 	}

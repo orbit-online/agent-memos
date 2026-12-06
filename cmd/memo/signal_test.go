@@ -3,6 +3,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,8 +54,13 @@ func TestSignalEndsGet(t *testing.T) {
 				t.Fatal(err)
 			}
 			started := injectorPids(t, cmd, dir)
+			at := time.Now()
 			cmd.Process.Signal(sig)
 			wait(t, cmd)
+			// Well within the time limit of the injector.
+			if d := time.Since(at); d > 2*time.Second {
+				t.Errorf("memo ended %v after the signal", d)
+			}
 			ws := cmd.ProcessState.Sys().(syscall.WaitStatus)
 			if sig == syscall.SIGQUIT {
 				if ws.ExitStatus() != 2 || !strings.HasPrefix(errOut.String(), "SIGQUIT: quit") {
@@ -71,6 +77,45 @@ func TestSignalEndsGet(t *testing.T) {
 				t.Errorf("memo left %s behind", left[0].Name())
 			}
 		})
+	}
+}
+
+// A signal to memo mcp ends the injectors of the calls in flight, removes
+// their bin directory and ends memo by the signal.
+func TestSignalEndsMCP(t *testing.T) {
+	bin := build(t)
+	dir := t.TempDir()
+	tmp := filepath.Join(dir, "tmp")
+	if err := os.Mkdir(tmp, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(bin, "mcp", "--store="+injectorStore(t, dir, 30))
+	cmd.Env = append(os.Environ(), "TMPDIR="+tmp, "XDG_RUNTIME_DIR="+tmp)
+	// The input stays open, so the session and the call go on.
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	io.WriteString(in, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`+"\n"+
+		`{"jsonrpc":"2.0","method":"notifications/initialized"}`+"\n"+
+		`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get","arguments":{"notification":""}}}`+"\n")
+	started := injectorPids(t, cmd, dir)
+	at := time.Now()
+	cmd.Process.Signal(syscall.SIGTERM)
+	wait(t, cmd)
+	// Well within the time limit of the injector.
+	if d := time.Since(at); d > 2*time.Second {
+		t.Errorf("memo ended %v after the signal", d)
+	}
+	if ws := cmd.ProcessState.Sys().(syscall.WaitStatus); !ws.Signaled() || ws.Signal() != syscall.SIGTERM {
+		t.Errorf("memo ended with %v", cmd.ProcessState)
+	}
+	gone(t, started)
+	if left, _ := os.ReadDir(tmp); len(left) > 0 {
+		t.Errorf("memo left %s behind", left[0].Name())
 	}
 }
 

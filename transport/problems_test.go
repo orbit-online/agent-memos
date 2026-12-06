@@ -165,7 +165,7 @@ func TestProblemNamesAreDefined(t *testing.T) {
 		svc := probService(r)
 		n := probNotification.Draw(r, "notification")
 		var answers [][]byte
-		answers = append(answers, svc.Get([]byte(n)), svc.List(""), svc.List(rapid.SampledFrom([]string{"a", "n", "c", "zz"}).Draw(r, "name")))
+		answers = append(answers, svc.Get(t.Context(), []byte(n)), svc.List(t.Context(), ""), svc.List(t.Context(), rapid.SampledFrom([]string{"a", "n", "c", "zz"}).Draw(r, "name")))
 		for _, a := range answers {
 			for _, l := range lines(a) {
 				if m := brokenLine.FindStringSubmatch(l); m != nil && !knownName(m[1]) {
@@ -173,7 +173,7 @@ func TestProblemNamesAreDefined(t *testing.T) {
 				}
 			}
 		}
-		ps, _ := svc.Findings(false, "")
+		ps, _ := svc.Findings(t.Context(), false, "")
 		report := Text.Lines("error", ps)
 		for _, l := range lines(report) {
 			m := errorLine.FindStringSubmatch(l)
@@ -189,7 +189,7 @@ func TestProblemNamesAreDefined(t *testing.T) {
 
 func TestUnreadableStoreProblemName(t *testing.T) {
 	svc := Service{Setup: Setup{Stores: []string{filepath.Join(t.TempDir(), "missing.memo")}}, Env: ql.NewEnv(ql.DefaultTypes, "/home/u")}
-	for _, l := range lines(svc.Get(nil)) {
+	for _, l := range lines(svc.Get(t.Context(), nil)) {
 		if m := brokenLine.FindStringSubmatch(l); m != nil && !knownName(m[1]) {
 			t.Errorf("answer reports the problem %q, which nothing defines", m[1])
 		}
@@ -202,7 +202,7 @@ func TestCheckFailsExactlyWhenItReports(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
 		for _, level := range []string{"error", "warning"} {
-			ps, _ := svc.Findings(level == "warning", "")
+			ps, _ := svc.Findings(t.Context(), level == "warning", "")
 			text, gh := Text.Lines(level, ps), GitHub.Lines(level, ps)
 			if ok := len(ps) == 0; ok != (len(text) == 0) || ok != (len(gh) == 0) {
 				r.Fatalf("ok %v with report\n%s\nand report\n%s", ok, text, gh)
@@ -229,7 +229,7 @@ func TestGitHubMatchesText(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
 		for _, level := range []string{"error", "warning"} {
-			ps, _ := svc.Findings(level == "warning", "")
+			ps, _ := svc.Findings(t.Context(), level == "warning", "")
 			tl, gl := lines(Text.Lines(level, ps)), lines(GitHub.Lines(level, ps))
 			if len(tl) != len(gl) {
 				r.Fatalf("%d text lines, %d github lines", len(tl), len(gl))
@@ -280,7 +280,7 @@ func TestReportLinesOrdered(t *testing.T) {
 		svc := probService(r)
 		n := probNotification.Draw(r, "notification")
 		ws := strings.Fields(strings.ReplaceAll(n, "\n", `\n`))
-		for _, a := range [][]byte{svc.Get([]byte(n)), svc.List(""), svc.List("a")} {
+		for _, a := range [][]byte{svc.Get(t.Context(), []byte(n)), svc.List(t.Context(), ""), svc.List(t.Context(), "a")} {
 			ls := lines(a)
 			var malformed, broken []string
 			i := 0
@@ -335,13 +335,13 @@ func TestReportLinesOrdered(t *testing.T) {
 func TestCheckReportsWhatAnswersReport(t *testing.T) {
 	rapid.Check(t, func(r *rapid.T) {
 		svc := probService(r)
-		ps, _ := svc.Findings(false, "")
+		ps, _ := svc.Findings(t.Context(), false, "")
 		report := Text.Lines("error", ps)
 		checked := map[string]bool{}
 		for _, l := range lines(report) {
 			checked[strings.TrimPrefix(l, "error: ")] = true
 		}
-		for _, l := range lines(svc.Get(nil)) {
+		for _, l := range lines(svc.Get(t.Context(), nil)) {
 			p, ok := strings.CutPrefix(l, "BROKEN: ")
 			if ok && !strings.HasPrefix(p, "overlap-limit: ") && !checked[p] {
 				r.Fatalf("the answer reports %q, check doesn't:\n%s", p, report)

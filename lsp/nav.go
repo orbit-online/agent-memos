@@ -136,7 +136,7 @@ func inLookup(lk ql.Lookup, b int) (attr, bool) {
 
 func (s *Server) covered(set *store.Set, written string) []*store.Entry {
 	env := set.Env(s.svc.Env)
-	n := env.Read([]byte(written), s.svc.Inject(set, false), nil).Notification
+	n := env.Read([]byte(written), set.Static(), nil).Notification
 	var out []*store.Entry
 	for _, e := range set.Memos {
 		if slices.ContainsFunc(e.Memo.Filters, func(f ql.Filter) bool { return env.Compile(f).Covers(n) }) {

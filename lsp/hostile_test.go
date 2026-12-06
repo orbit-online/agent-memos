@@ -186,7 +186,7 @@ func TestDiagnosticsMatchCheckAndLint(t *testing.T) {
 		}
 		var want []string
 		for _, level := range []string{"error", "warning"} {
-			ps, _ := svc.Findings(level == "warning", "")
+			ps, _ := svc.Findings(t.Context(), level == "warning", "")
 			out := transport.GitHub.Lines(level, ps)
 			for _, l := range strings.Split(strings.TrimSuffix(string(out), "\n"), "\n") {
 				m := ghLine.FindStringSubmatch(l)

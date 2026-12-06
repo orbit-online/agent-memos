@@ -65,7 +65,7 @@ func injectorFailures(t *testing.T, children bool) {
 					t.Parallel()
 					s := script(t, strings.Join(sh, "\n"), "a", "string")
 					set := store.Load([]*store.Store{s}, nil)
-					got := attrs(set.Inject(store.Caller{}))
+					got := attrs(set.Inject(t.Context(), store.Caller{}))
 					problems := details(set.Problems)
 					switch end {
 					case "exit 0":
@@ -98,7 +98,7 @@ func TestInjectConcurrently(t *testing.T) {
 		wg.Go(func() {
 			for _, s := range stores[g*20 : (g+1)*20] {
 				set := store.Load([]*store.Store{s}, nil)
-				if got := attrs(set.Inject(store.Caller{})); len(got) != 1 || len(set.Problems) > 0 {
+				if got := attrs(set.Inject(t.Context(), store.Caller{})); len(got) != 1 || len(set.Problems) > 0 {
 					t.Errorf("injected %q with problems %q", got, details(set.Problems))
 					return
 				}
@@ -130,7 +130,7 @@ func TestInjectorOutputBounded(t *testing.T) {
 		var m0, m1 runtime.MemStats
 		runtime.GC()
 		runtime.ReadMemStats(&m0)
-		inj := set.Inject(store.Caller{})
+		inj := set.Inject(t.Context(), store.Caller{})
 		runtime.ReadMemStats(&m1)
 		if alloc := m1.TotalAlloc - m0.TotalAlloc; alloc > 4*bound {
 			r.Fatalf("%s: %d MB allocated", sh, alloc>>20)
@@ -194,7 +194,7 @@ func injectWithChild(t *testing.T, redirect, end string) (string, int) {
 	pidfile := filepath.Join(t.TempDir(), "pid")
 	sh := fmt.Sprintf("sleep 30%s & echo $! >%s\n%s", redirect, pidfile, end)
 	s := script(t, sh, "a", "string")
-	store.Load([]*store.Store{s}, nil).Inject(store.Caller{})
+	store.Load([]*store.Store{s}, nil).Inject(t.Context(), store.Caller{})
 	b, err := os.ReadFile(pidfile)
 	if err != nil {
 		t.Fatal(err)

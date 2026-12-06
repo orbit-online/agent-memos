@@ -3,6 +3,7 @@
 package transport
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -203,31 +204,26 @@ func (s Service) unexcluded(l loaded, ps []store.Problem) []store.Problem {
 	})
 }
 
-func (s Service) Inject(set *store.Set, run bool) []ql.Injected {
-	if run {
-		return set.Inject(s.Caller)
-	}
-	return set.Static()
+func (s Service) call(ctx context.Context, written []byte) output.Call {
+	return s.callOn(ctx, s.load(), written)
 }
 
-func (s Service) call(written []byte) output.Call { return s.callOn(s.load(), written) }
-
-func (s Service) callOn(l loaded, written []byte) output.Call {
+func (s Service) callOn(ctx context.Context, l loaded, written []byte) output.Call {
 	set := l.set
 	set.Problems = append(set.Problems, s.RequestProblems...)
 	env := set.Env(s.Env)
-	return output.Call{Set: set, Env: env, Read: env.Read(written, s.Inject(set, true), s.Transmits), Transmits: s.Transmits}
+	return output.Call{Set: set, Env: env, Read: env.Read(written, set.Inject(ctx, s.Caller), s.Transmits), Transmits: s.Transmits}
 }
 
 func (s Service) editProblems(overlay map[string][]byte) []store.Problem {
 	set := s.withAll().loadWith(overlay).set
 	env := set.Env(s.Env)
-	c := output.Call{Set: set, Env: env, Read: env.Read(nil, s.Inject(set, false), s.Transmits), Transmits: s.Transmits}
+	c := output.Call{Set: set, Env: env, Read: env.Read(nil, set.Static(), s.Transmits), Transmits: s.Transmits}
 	return output.Problems(c)
 }
 
-func (s Service) Injected() ([]ql.Attr, []store.Problem) {
-	c := s.call(nil)
+func (s Service) Injected(ctx context.Context) ([]ql.Attr, []store.Problem) {
+	c := s.call(ctx, nil)
 	return c.Read.Notification.Attrs(), output.Problems(c)
 }
 
@@ -280,10 +276,14 @@ func excludedRefs(set *store.Set, has map[*store.Store][]string, f func(st *stor
 	}
 }
 
-func (s Service) Get(written []byte) []byte { return output.Get(s.call(written)) }
+func (s Service) Get(ctx context.Context, written []byte) []byte {
+	return output.Get(s.call(ctx, written))
+}
 
 // Callers check name with CheckName first.
-func (s Service) List(name string) []byte { return output.List(s.call(nil), name) }
+func (s Service) List(ctx context.Context, name string) []byte {
+	return output.List(s.call(ctx, nil), name)
+}
 
 // With any byte that can't be in an attribute name, `memo:list:N` would be
 // no lookup (memo.md, Filters: `name`).
@@ -299,13 +299,13 @@ func CheckName(name string) error {
 // Findings are the warnings of memo lint if lint is set, otherwise the
 // problems of memo check. An arg other than "" limits them to the store
 // resolve finds for it.
-func (s Service) Findings(lint bool, arg string) ([]store.Problem, error) {
+func (s Service) Findings(ctx context.Context, lint bool, arg string) ([]store.Problem, error) {
 	l := s.withAll().load()
 	var ps []store.Problem
 	if lint {
 		ps = s.warnings(l)
 	} else {
-		ps = output.Problems(s.callOn(l, nil))
+		ps = output.Problems(s.callOn(ctx, l, nil))
 		if len(s.Exclude) > 0 {
 			ps = withCycles(ps, s.load().set)
 		}

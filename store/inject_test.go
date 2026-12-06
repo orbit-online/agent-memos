@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -50,7 +51,7 @@ func TestInjectUnscoped(t *testing.T) {
 	s.Static = []store.Static{{Attr: ql.Attr{Name: "c", Value: "3"}}}
 	set := store.Load([]*store.Store{s}, nil)
 	var got []string
-	for _, a := range set.Inject(store.Caller{}) {
+	for _, a := range set.Inject(t.Context(), store.Caller{}) {
 		got = append(got, fmt.Sprintf("%s %t", a.Raw(), a.Unscoped))
 	}
 	if want := []string{"c=3 true", "a=1 true", "b=2 false"}; !slices.Equal(got, want) {
@@ -68,7 +69,7 @@ func TestInjectUnscoped(t *testing.T) {
 func TestInjectStdout(t *testing.T) {
 	s := script(t, `printf 'a=1\n\n  \t\nbad\n!x=1\n@e=1\nu=1\na=2\r\nb==c\na=3'`, "a", "string", "b", "string")
 	set := store.Load([]*store.Store{s}, nil)
-	got := attrs(set.Inject(store.Caller{}))
+	got := attrs(set.Inject(t.Context(), store.Caller{}))
 	if want := []string{"s a=1", "s a=2", "s b==c", "s a=3"}; !slices.Equal(got, want) {
 		t.Errorf("injected %q, want %q", got, want)
 	}
@@ -84,7 +85,7 @@ func TestInjectStdout(t *testing.T) {
 func TestInjectStderr(t *testing.T) {
 	s := script(t, `echo a=1; echo 'a=stale since 2026-10-01' >&2; echo 'b=odd' >&2; echo 'not a problem line' >&2; echo '=x y' >&2`, "a", "string")
 	set := store.Load([]*store.Store{s}, nil)
-	if got := attrs(set.Inject(store.Caller{})); !slices.Equal(got, []string{"s a=1"}) {
+	if got := attrs(set.Inject(t.Context(), store.Caller{})); !slices.Equal(got, []string{"s a=1"}) {
 		t.Errorf("injected %q", got)
 	}
 	if got, want := details(set.Problems), []string{
@@ -108,7 +109,7 @@ func TestInjectFailure(t *testing.T) {
 		s := script(t, c.sh, "a", "string")
 		s.Static = []store.Static{{Attr: ql.Attr{Name: "a", Value: "static"}}}
 		set := store.Load([]*store.Store{s}, nil)
-		if got := attrs(set.Inject(store.Caller{})); !slices.Equal(got, []string{"s a=static"}) {
+		if got := attrs(set.Inject(t.Context(), store.Caller{})); !slices.Equal(got, []string{"s a=static"}) {
 			t.Errorf("%s: injected %q, want only the static value", c.sh, got)
 		}
 		if got := details(set.Problems); !slices.Equal(got, []string{"injector: s default:3: " + c.why}) {
@@ -118,7 +119,7 @@ func TestInjectFailure(t *testing.T) {
 	// What fits of the flood is reported as problem lines first.
 	flood := script(t, "echo a=1; yes x | head -c 1048577 >&2", "a", "string")
 	set := store.Load([]*store.Store{flood}, nil)
-	if got := attrs(set.Inject(store.Caller{})); len(got) > 0 {
+	if got := attrs(set.Inject(t.Context(), store.Caller{})); len(got) > 0 {
 		t.Errorf("stderr flood: injected %q", got)
 	}
 	if got := details(set.Problems); len(got) != 2 || !strings.HasPrefix(got[0], "injector: s default:3: x\nx\n") ||
@@ -131,7 +132,7 @@ func TestInjectFailure(t *testing.T) {
 	s := script(t, "", "a", "string")
 	s.Injectors["default"] = store.Injector{Argv: []string{"memo-test-no-such-program"}}
 	set = store.Load([]*store.Store{s}, nil)
-	set.Inject(store.Caller{})
+	set.Inject(t.Context(), store.Caller{})
 	if got := details(set.Problems); len(got) != 1 || !strings.HasPrefix(got[0], "injector: s default: can't start: ") {
 		t.Errorf("problems %q", got)
 	}
@@ -149,7 +150,7 @@ func refusedProgram(t *testing.T, name string) {
 	s.Injectors = map[string]store.Injector{"default": {Argv: []string{name}}}
 	s.Programs = map[string]string{name: "echo a=1\n"}
 	set := store.Load([]*store.Store{s}, nil)
-	if got := attrs(set.Inject(store.Caller{})); len(got) > 0 {
+	if got := attrs(set.Inject(t.Context(), store.Caller{})); len(got) > 0 {
 		t.Errorf("%q: injected %q", name, got)
 	}
 	want := "injector: s default: can't write the program " + strconv.Quote(name) + ": not a file name on this system"
@@ -173,7 +174,7 @@ func TestProgramBackslash(t *testing.T) {
 	s.Injectors["default"] = store.Injector{Argv: []string{`..\x`}}
 	s.Programs = map[string]string{`..\x`: "#!/bin/sh\necho a=1\n"}
 	set := store.Load([]*store.Store{s}, nil)
-	if got := attrs(set.Inject(store.Caller{})); !slices.Equal(got, []string{"s a=1"}) {
+	if got := attrs(set.Inject(t.Context(), store.Caller{})); !slices.Equal(got, []string{"s a=1"}) {
 		t.Errorf("injected %q, problems %q", got, details(set.Problems))
 	}
 }
@@ -206,7 +207,7 @@ func TestInjectEnvironment(t *testing.T) {
 		meta   string
 	}{{store.Caller{Transport: "cli"}, "unset"}, {store.Caller{Transport: "mcp", MCPMeta: `{"k":1}`}, `{"k":1}`}} {
 		got := map[string]string{}
-		for _, a := range store.Load([]*store.Store{s}, nil).Inject(c.caller) {
+		for _, a := range store.Load([]*store.Store{s}, nil).Inject(t.Context(), c.caller) {
 			got[a.Name] = a.Value
 		}
 		if got["t"] != c.caller.Transport || got["m"] != c.meta || got["x"] != "arg 1" || got["e"] != "executable" || got["i"] != "" || got["d"] != wd {
@@ -235,7 +236,7 @@ func TestBinPlace(t *testing.T) {
 			os.Unsetenv("XDG_RUNTIME_DIR")
 		}
 		set := store.Load([]*store.Store{s}, nil)
-		inj := set.Inject(store.Caller{})
+		inj := set.Inject(t.Context(), store.Caller{})
 		if len(inj) != 1 || filepath.Dir(inj[0].Value) != c.want || !strings.HasPrefix(filepath.Base(inj[0].Value), "memo-bin-") {
 			t.Errorf("XDG_RUNTIME_DIR %q: injected %q, problems %q, want a memo-bin- directory in %s", c.env, attrs(inj), details(set.Problems), c.want)
 		}
@@ -246,7 +247,7 @@ func TestInjectLast(t *testing.T) {
 	a, b := typed("a", "x", "string"), typed("b", "x", "string")
 	a.Static = []store.Static{{Attr: ql.Attr{Name: "x", Value: "1"}}}
 	b.Static = []store.Static{{Attr: ql.Attr{Name: "x", Value: "2"}}}
-	inj := store.Load([]*store.Store{a, b}, nil).Inject(store.Caller{})
+	inj := store.Load([]*store.Store{a, b}, nil).Inject(t.Context(), store.Caller{})
 	if len(inj) != 2 || inj[0].Last || !inj[1].Last {
 		t.Errorf("injected %+v", inj)
 	}
@@ -256,7 +257,7 @@ func TestBaseDatetime(t *testing.T) {
 	src, _ := agentmemos.Store("base")
 	s, problems := txtar.Decode(src, "base")
 	set := store.Load([]*store.Store{s}, problems)
-	call := set.Env(ql.NewEnv(ql.DefaultTypes, "/home/u")).Read(nil, set.Inject(store.Caller{Transport: "cli"}), nil)
+	call := set.Env(ql.NewEnv(ql.DefaultTypes, "/home/u")).Read(nil, set.Inject(t.Context(), store.Caller{Transport: "cli"}), nil)
 	if got := set.Types("datetime").String(); got != "date-time" {
 		t.Errorf("datetime is a %s", got)
 	}
@@ -333,7 +334,7 @@ func agentStore(t *testing.T) *store.Set {
 // An ancestor of the test may be an agent that names a model, hence drop.
 func agentAttrs(set *store.Set, c store.Caller, drop string) string {
 	var got []string
-	for _, a := range attrs(set.Inject(c)) {
+	for _, a := range attrs(set.Inject(context.Background(), c)) {
 		if drop == "" || !strings.HasPrefix(strings.TrimPrefix(a, "memo/agent "), drop) {
 			got = append(got, a)
 		}
@@ -388,7 +389,7 @@ func TestSessionOrigin(t *testing.T) {
 	set := store.Load([]*store.Store{s}, problems)
 	origin := func() string {
 		t.Helper()
-		got := strings.Join(attrs(set.Inject(store.Caller{Transport: "cli"})), ",")
+		got := strings.Join(attrs(set.Inject(t.Context(), store.Caller{Transport: "cli"})), ",")
 		if len(set.Problems) > 0 {
 			t.Errorf("problems %q", details(set.Problems))
 		}
