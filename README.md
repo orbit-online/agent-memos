@@ -119,26 +119,85 @@ Each point links to a longer explanation in [Why memos](docs/why.md).
 
 ## Quick start
 
-<!-- TODO: a CLI route next to the Claude Desktop one: install, bootstrap
-line, first memo, memo get -->
+1. Install `memo` for your system:
 
-1. Install `memo` and connect it to your agent app as an MCP server. For
-   Claude Desktop on macOS and Windows, download
+   <details>
+   <summary>Claude Desktop on macOS and Windows</summary>
+
+   Download
    [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb)
-   and drag it onto **Settings → Extensions**. [Installing](docs/install.md)
-   has the details and the other ways.
-2. In a new chat, ask:
+   and drag it onto **Settings → Extensions**. This connects `memo` to Claude
+   Desktop as an MCP server.
+
+   </details>
+
+   <details>
+   <summary>Linux</summary>
+
+   Download the `linux_amd64` or `linux_arm64` archive from the
+   [latest release](https://github.com/orbit-online/agent-memos/releases/latest) and
+   unpack `memo` to a directory on `PATH`:
+
+   ```console
+   $ mkdir -p ~/.local/bin
+   $ tar -xzf agent-memos_*_linux_amd64.tar.gz -C ~/.local/bin memo
+   ```
+
+   </details>
+
+   <details>
+   <summary>macOS, for an agent in a terminal</summary>
+
+   Download the `darwin_arm64` archive (Apple silicon) or `darwin_amd64`
+   (Intel) from the
+   [latest release](https://github.com/orbit-online/agent-memos/releases/latest),
+   unpack `memo` to a directory on `PATH`, and clear the quarantine flag of
+   a download from a browser:
+
+   ```console
+   $ mkdir -p ~/.local/bin
+   $ tar -xzf agent-memos_*_darwin_arm64.tar.gz -C ~/.local/bin memo
+   $ xattr -d com.apple.quarantine ~/.local/bin/memo
+   ```
+
+   </details>
+
+   <details>
+   <summary>Windows, for an agent in a terminal</summary>
+
+   Download the `windows_amd64` or `windows_arm64` archive from the
+   [latest release](https://github.com/orbit-online/agent-memos/releases/latest) and
+   unpack `memo.exe` to a directory on `PATH`. If Windows blocks the file,
+   open its Properties and tick **Unblock**.
+
+   </details>
+
+   <details>
+   <summary>Nix</summary>
+
+   ```console
+   $ nix profile add github:orbit-online/agent-memos
+   ```
+
+   </details>
+
+   [Installing](docs/install.md) has the details, Home Manager and a build
+   from source.
+2. In Claude Desktop, ask in a new chat:
 
    ```
    Help me set up memo, one step at a time.
    ```
 
-   memo's MCP server tells the agent where its setup guide is, and the agent
-   takes you through creating your first store and memo. You add one line to
-   memo's config yourself: the agent never changes the config.
+   In a terminal, ask the agent:
 
-An agent with a shell and no MCP server reads the same guide with
-`memo get -- 'doc=setup/setting-up-memo'`.
+   ```
+   Run `memo get -- 'doc=setup/setting-up-memo'` and take me through it, one
+   step at a time.
+   ```
+
+   The agent takes you through creating your first store and memo. You add
+   one line to memo's config yourself: the agent never changes the config.
 
 ## Examples
 
