@@ -19,6 +19,8 @@ jobs:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        # The schedule runs this from the default branch, stable.
+        ref: main
         # For the tags git describe needs.
         fetch-depth: 0
     - name: Tag the next patch version

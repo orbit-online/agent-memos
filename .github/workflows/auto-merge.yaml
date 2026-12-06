@@ -14,9 +14,12 @@ jobs:
   auto-merge:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    # Security updates ignore target-branch in dependabot.yaml and open
+    # against the default branch, stable, which only the release moves.
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.actor == 'dependabot[bot]'
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.base.ref == 'main'
     steps:
     # This only enables auto-merge, which then waits for the required
     # checks. It is a no-op unless "Allow auto-merge" is on for the repository

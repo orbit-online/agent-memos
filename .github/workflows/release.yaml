@@ -26,6 +26,23 @@ jobs:
       with:
         # GoReleaser writes the changelog from the commits since the last tag.
         fetch-depth: 0
+    # The stable job fast-forwards stable to each release, so a release is
+    # the highest tag and on main.
+    - name: Check the tag
+      run: |
+        if [[ ! $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::$GITHUB_REF_NAME is no tag vMAJOR.MINOR.PATCH"
+          exit 1
+        fi
+        if ! git merge-base --is-ancestor HEAD origin/main; then
+          echo "::error::$GITHUB_REF_NAME is on a commit that main lacks"
+          exit 1
+        fi
+        latest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+        if [[ $latest != "$GITHUB_REF_NAME" ]]; then
+          echo "::error::$GITHUB_REF_NAME is lower than $latest"
+          exit 1
+        fi
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
@@ -50,3 +67,33 @@ jobs:
         args: release --clean
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # A job of its own, so that a failed push can be run again without
+  # GoReleaser, which fails on a release that has its assets already.
+  stable:
+    needs: release
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+    - name: Point stable at the release
+      run: |
+        parents=(-p HEAD)
+        if git rev-parse -q --verify origin/stable >/dev/null; then
+          if git merge-base --is-ancestor HEAD origin/stable; then
+            echo "stable has $GITHUB_REF_NAME already"
+            exit 0
+          fi
+          parents+=(-p origin/stable)
+        fi
+        echo "${GITHUB_REF_NAME#v}" > nix/version
+        git add nix/version
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        stable=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "release: $GITHUB_REF_NAME")
+        git push origin "$stable:refs/heads/stable"
