@@ -97,20 +97,20 @@ func Hash(src []byte) string {
 	return hex.EncodeToString(h[:])
 }
 
-func source(path string) ([]byte, error) {
+func storeText(path string) ([]byte, error) {
 	if name, ok := strings.CutPrefix(path, Embed); ok {
 		return agentmemos.Store(name)
 	}
 	return os.ReadFile(path)
 }
 
-func (s Service) resolve(arg string) (string, error) {
+func (s Service) storePath(arg string) (string, error) {
 	if slices.Contains(s.Stores, arg) {
 		return arg, nil
 	}
 	var paths []string
 	for _, p := range s.Stores {
-		src, err := source(p)
+		src, err := storeText(p)
 		if err != nil {
 			continue
 		}
@@ -173,11 +173,11 @@ func CheckSlug(slug string) error {
 }
 
 func (s Service) Show(arg, slug string) (Shown, error) {
-	path, err := s.resolve(arg)
+	path, err := s.storePath(arg)
 	if err != nil {
 		return Shown{}, err
 	}
-	src, err := source(path)
+	src, err := storeText(path)
 	if err != nil {
 		return Shown{}, fmt.Errorf("Can't read %s: %s", path, cause(err))
 	}
@@ -291,7 +291,7 @@ var (
 func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, error)) (string, error) {
 	editMu.Lock()
 	defer editMu.Unlock()
-	path, err := s.resolve(arg)
+	path, err := s.storePath(arg)
 	if err != nil {
 		return "", err
 	}

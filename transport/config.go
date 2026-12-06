@@ -21,18 +21,18 @@ const PConfig = "config"
 
 type Config struct {
 	// Schema exists so that KnownFields accepts $schema.
-	Schema string  `yaml:"$schema"`
-	Stores []Entry `yaml:"stores"`
+	Schema string       `yaml:"$schema"`
+	Stores []StoreEntry `yaml:"stores"`
 }
 
-type Entry struct {
+type StoreEntry struct {
 	Store   string   `yaml:"store"`
 	Exclude []string `yaml:"exclude"`
 }
 
 // KnownFields doesn't reach a custom unmarshaler, so this checks the keys
 // itself.
-func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
+func (e *StoreEntry) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind == yaml.ScalarNode {
 		return n.Decode(&e.Store)
 	}
@@ -43,7 +43,7 @@ func (e *Entry) UnmarshalYAML(n *yaml.Node) error {
 			}
 		}
 	}
-	type plain Entry
+	type plain StoreEntry
 	if err := n.Decode((*plain)(e)); err != nil {
 		return err
 	}

@@ -216,7 +216,7 @@ func (s *Server) locations(out *protocol.LocationSlice) func(*store.Store, store
 		if l.Line == 0 || strings.HasPrefix(st.Source, transport.Embed) {
 			return
 		}
-		r := s.positions(string(a.Sources[st])).rangeOf(store.Loc{Line: l.Line})
+		r := s.positions(string(a.Texts[st])).rangeOf(store.Loc{Line: l.Line})
 		*out = append(*out, protocol.Location{URI: uriOf(docs, st.Source), Range: r})
 	}
 }
@@ -239,7 +239,7 @@ func (s *Server) References(_ context.Context, p *protocol.ReferenceParams) ([]p
 		if strings.HasPrefix(st.Source, transport.Embed) {
 			continue
 		}
-		text := string(an.Sources[st])
+		text := string(an.Texts[st])
 		m := s.positions(text)
 		for n, l := range scan(text) {
 			if l.kind != kKV || l.section != "pragmas" || l.node.Kind != txtar.KKV || nodeText(l.node.Kid(txtar.KKey)) != "filter" {

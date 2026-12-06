@@ -52,7 +52,7 @@ func New(setup Setup) Service {
 
 type loaded struct {
 	set      *store.Set
-	sources  map[*store.Store][]byte
+	texts    map[*store.Store][]byte
 	broken   []file                    // read but not decoded
 	excluded map[*store.Store][]string // by excludedSlugs
 }
@@ -64,7 +64,7 @@ type file struct {
 
 type Analysis struct {
 	Set      *store.Set
-	Sources  map[*store.Store][]byte
+	Texts    map[*store.Store][]byte
 	Problems []store.Problem
 	Warnings []store.Problem
 }
@@ -74,11 +74,11 @@ type Analysis struct {
 // them, in path order.
 func (s Service) Analyze(overlay map[string][]byte) Analysis {
 	all := s.withAll().loadWith(overlay)
-	a := Analysis{Set: all.set, Sources: all.sources, Problems: all.set.Problems, Warnings: s.unexcluded(all, s.warnings(all))}
+	a := Analysis{Set: all.set, Texts: all.texts, Problems: all.set.Problems, Warnings: s.unexcluded(all, s.warnings(all))}
 	if len(s.Exclude) > 0 {
 		// Hover and go to definition answer a lookup as get does.
 		l := s.loadWith(overlay)
-		a.Set, a.Sources = l.set, l.sources
+		a.Set, a.Texts = l.set, l.texts
 		a.Problems = s.unexcluded(all, withCycles(slices.Clone(a.Problems), l.set))
 	}
 	return a
@@ -89,7 +89,7 @@ func (s Service) load() loaded { return s.loadWith(nil) }
 func (s Service) loadWith(overlay map[string][]byte) loaded {
 	var stores []*store.Store
 	problems := append([]store.Problem(nil), s.Problems...)
-	sources := map[*store.Store][]byte{}
+	texts := map[*store.Store][]byte{}
 	var broken []file
 	excluded := map[*store.Store][]string{}
 	decode := func(src []byte, source string) {
@@ -100,7 +100,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 			st.Memos = slices.DeleteFunc(st.Memos, func(m *store.Memo) bool { return s.Excludes(source, m.Slug) })
 			st.Dir = storeDir(source)
 			stores = append(stores, st)
-			sources[st] = src
+			texts[st] = src
 		} else {
 			problems = append(problems, ps...)
 			broken = append(broken, file{source, ps[0].Store, src})
@@ -129,7 +129,7 @@ func (s Service) loadWith(overlay map[string][]byte) loaded {
 		}
 		decode(src, path)
 	}
-	return loaded{store.Load(stores, problems), sources, broken, excluded}
+	return loaded{store.Load(stores, problems), texts, broken, excluded}
 }
 
 // withAll is s with nothing excluded: check and lint judge a store as a
@@ -151,7 +151,7 @@ func (s Service) excludedSlugs(src []byte, source string) []string {
 // excludedOf gives excludedSlugs for each store of l.
 func (s Service) excludedOf(l loaded) map[*store.Store][]string {
 	out := map[*store.Store][]string{}
-	for st, src := range l.sources {
+	for st, src := range l.texts {
 		out[st] = s.excludedSlugs(src, st.Source)
 	}
 	return out
@@ -193,7 +193,7 @@ func (s Service) unexcluded(l loaded, ps []store.Problem) []store.Problem {
 		loc    store.Loc
 	}
 	refs := map[at]bool{}
-	for st, src := range l.sources {
+	for st, src := range l.texts {
 		ps = slices.DeleteFunc(ps, s.inExcluded(src, st.Source))
 	}
 	excludedRefs(l.set, s.excludedOf(l), func(st *store.Store, _ *store.Memo, r store.Ref, _ bool, _ *store.Store) {
@@ -230,8 +230,8 @@ func (s Service) Injected(ctx context.Context) ([]ql.Attr, []store.Problem) {
 // ExcludedMemo is a memo the config excludes, with a note per before or
 // after pragma of a present memo that refers to it.
 type ExcludedMemo struct {
-	Store, Slug string // the store as loaded
-	Notes       []string
+	Source, Slug string // the store as loaded
+	Notes        []string
 }
 
 func (s Service) Excluded() ([]ExcludedMemo, []store.Problem) {
@@ -241,7 +241,7 @@ func (s Service) Excluded() ([]ExcludedMemo, []store.Problem) {
 	for _, st := range l.set.Stores {
 		for _, slug := range l.excluded[st] {
 			at[[2]string{st.Source, slug}] = len(out)
-			out = append(out, ExcludedMemo{Store: st.Source, Slug: slug})
+			out = append(out, ExcludedMemo{Source: st.Source, Slug: slug})
 		}
 	}
 	excludedRefs(l.set, l.excluded, func(st *store.Store, m *store.Memo, r store.Ref, after bool, to *store.Store) {
@@ -298,7 +298,7 @@ func CheckName(name string) error {
 
 // Findings are the warnings of memo lint if lint is set, otherwise the
 // problems of memo check. An arg other than "" limits them to the store
-// resolve finds for it.
+// storePath finds for it.
 func (s Service) Findings(ctx context.Context, lint bool, arg string) ([]store.Problem, error) {
 	l := s.withAll().load()
 	var ps []store.Problem
@@ -312,7 +312,7 @@ func (s Service) Findings(ctx context.Context, lint bool, arg string) ([]store.P
 	}
 	ps = s.unexcluded(l, ps)
 	if arg != "" {
-		path, err := s.resolve(arg)
+		path, err := s.storePath(arg)
 		if err != nil {
 			return nil, err
 		}
@@ -338,7 +338,7 @@ func TextLines(lint bool, ps []store.Problem) []string {
 func (s Service) warnings(l loaded) []store.Problem {
 	ws := l.set.Lint(l.set.Env(s.Env), s.excludedOf(l))
 	for _, st := range l.set.Stores {
-		ws = append(ws, txtar.Lint(l.sources[st], st.Source, st.Label())...)
+		ws = append(ws, txtar.Lint(l.texts[st], st.Source, st.Label())...)
 	}
 	ignored := map[string]bool{} // sources, which two stores can share
 	// The other cases aren't checked in a file that doesn't decode, so an
@@ -353,7 +353,7 @@ func (s Service) warnings(l loaded) []store.Problem {
 	for _, st := range l.set.Stores {
 		if !ignored[st.Source] {
 			ignored[st.Source] = true
-			ws = txtar.Ignore(l.sources[st], st.Source, st.Label(), ws)
+			ws = txtar.Ignore(l.texts[st], st.Source, st.Label(), ws)
 		}
 	}
 	return ws

@@ -18,7 +18,7 @@ import (
 	"github.com/orbit-online/agent-memos/store"
 )
 
-// The schema has a property per field of Config and per field of Entry in
+// The schema has a property per field of Config and per field of StoreEntry in
 // its object entry, its embed: pattern names exactly the stores of Shipped,
 // and Builtin loads every store memo ships.
 func TestConfigSchema(t *testing.T) {
@@ -51,7 +51,7 @@ func TestConfigSchema(t *testing.T) {
 		}
 	}
 	same(reflect.TypeFor[Config](), slices.Collect(maps.Keys(schema.Properties)))
-	same(reflect.TypeFor[Entry](), slices.Collect(maps.Keys(schema.Properties["stores"].Items.AnyOf[2].Properties)))
+	same(reflect.TypeFor[StoreEntry](), slices.Collect(maps.Keys(schema.Properties["stores"].Items.AnyOf[2].Properties)))
 	m := regexp.MustCompile(`^\^embed:\((.*)\)\$$`).FindStringSubmatch(schema.Properties["stores"].Items.AnyOf[0].Pattern)
 	if m == nil {
 		t.Fatal("no embed: pattern")
@@ -309,8 +309,8 @@ func TestExcludeYardstick(t *testing.T) {
 	}
 
 	st := filepath.Join(filepath.Dir(excl.Stores[0]), "a.memo")
-	wantShown := []ExcludedMemo{{Store: st, Slug: "gone", Notes: []string{"kept orders before it"}}, {Store: st, Slug: "broken"},
-		{Store: st, Slug: "off", Notes: []string{"kept orders after it", "other orders after it"}}}
+	wantShown := []ExcludedMemo{{Source: st, Slug: "gone", Notes: []string{"kept orders before it"}}, {Source: st, Slug: "broken"},
+		{Source: st, Slug: "off", Notes: []string{"kept orders after it", "other orders after it"}}}
 	if got, _ := excl.Excluded(); !reflect.DeepEqual(got, wantShown) {
 		t.Errorf("Excluded %+v, want %+v", got, wantShown)
 	}
@@ -393,7 +393,7 @@ func TestExcludedReferences(t *testing.T) {
 	}
 	st := filepath.Join(filepath.Dir(svc.Stores[0]), "a.memo")
 	ms, _ := svc.Excluded()
-	if want := []ExcludedMemo{{Store: st, Slug: "two"}, {Store: st, Slug: "one", Notes: []string{"kept orders after it"}}}; !reflect.DeepEqual(ms, want) {
+	if want := []ExcludedMemo{{Source: st, Slug: "two"}, {Source: st, Slug: "one", Notes: []string{"kept orders after it"}}}; !reflect.DeepEqual(ms, want) {
 		t.Errorf("Excluded %+v, want %+v", ms, want)
 	}
 }

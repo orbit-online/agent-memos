@@ -186,7 +186,7 @@ func main() {
 	case opts["show"] == true && opts["excluded"] == true:
 		ms, ps := svc.Excluded()
 		for _, m := range ms {
-			write([]byte(m.Store + " " + m.Slug + "\n"))
+			write([]byte(m.Source + " " + m.Slug + "\n"))
 			for _, n := range m.Notes {
 				fmt.Fprintln(os.Stderr, "# "+n)
 			}
