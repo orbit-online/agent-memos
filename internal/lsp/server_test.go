@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -378,6 +379,230 @@ func TestPathDriveLetter(t *testing.T) {
 	for _, u := range []uri.URI{"file:///c%3A/x/a.memo", "file:///C:/x/a.memo"} {
 		if got := path(u); got != `C:\x\a.memo` {
 			t.Errorf("%s: %s", u, got)
+		}
+	}
+}
+
+// codes waits until the diagnostics of u satisfy ok and returns their codes.
+func (c *testClient) codes(t *testing.T, u uri.URI, ok func([]string) bool) []string {
+	t.Helper()
+	deadline := time.After(5 * time.Second)
+	for {
+		c.mu.Lock()
+		var got []string
+		for _, d := range c.diags[u] {
+			got = append(got, string(d.Code.(protocol.String)))
+		}
+		c.mu.Unlock()
+		if ok(got) {
+			return got
+		}
+		select {
+		case <-c.got:
+		case <-deadline:
+			t.Fatalf("diagnostics %v", got)
+		}
+	}
+}
+
+// A store changed on disk changes the diagnostics of an open importer
+// once the client reports the change.
+func TestWatchedFileChanged(t *testing.T) {
+	server, c, u, teamPath := setup(t)
+	before := c.codes(t, u, func(got []string) bool { return slices.Contains(got, "pragmas") })
+	renamed := strings.Replace(team, "name=team.memo", "name=other.memo", 1)
+	if err := os.WriteFile(teamPath, []byte(renamed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := server.DidChangeWatchedFiles(context.Background(), &protocol.DidChangeWatchedFilesParams{Changes: []protocol.FileEvent{{URI: uri.File(teamPath), Type: protocol.FileChangeTypeChanged}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.codes(t, u, func(got []string) bool { return !slices.Equal(got, before) && slices.Contains(got, "pragmas") })
+}
+
+type watchClient struct {
+	testClient
+	regs   chan string
+	refuse atomic.Bool
+}
+
+func (c *watchClient) LogMessage(context.Context, *protocol.LogMessageParams) error { return nil }
+
+func (c *watchClient) RegisterCapability(_ context.Context, p *protocol.RegistrationParams) error {
+	for _, r := range p.Registrations {
+		var opts protocol.DidChangeWatchedFilesRegistrationOptions
+		if err := protocol.Unmarshal(r.RegisterOptions, &opts); err != nil {
+			return err
+		}
+		var ws []string
+		for _, w := range opts.Watchers {
+			rp := w.GlobPattern.(*protocol.RelativePattern)
+			ws = append(ws, path(uri.URI(rp.BaseURI.(protocol.URI)))+" "+string(rp.Pattern))
+		}
+		c.regs <- "register " + r.ID + " " + r.Method + ": " + strings.Join(ws, ", ")
+	}
+	if c.refuse.Load() {
+		return errors.New("refused")
+	}
+	return nil
+}
+
+func (c *watchClient) UnregisterCapability(_ context.Context, p *protocol.UnregistrationParams) error {
+	for _, r := range p.Unregisterations {
+		c.regs <- "unregister " + r.ID + " " + r.Method
+	}
+	return nil
+}
+
+func watchServer(t *testing.T, config string, current *atomic.Pointer[transport.Setup], caps protocol.ClientCapabilities, refuse bool) (protocol.Server, *watchClient) {
+	svc := transport.Service{Env: ql.NewEnv(ql.DefaultTypes, "/home/u"), Config: config}
+	a, b := net.Pipe()
+	ctx := context.Background()
+	go Serve(ctx, svc, func() transport.Setup { return *current.Load() }, a, a)
+	c := &watchClient{testClient: testClient{diags: map[uri.URI][]protocol.Diagnostic{}, got: make(chan struct{}, 1)}, regs: make(chan string, 8)}
+	c.refuse.Store(refuse)
+	_, conn, server := protocol.NewClient(ctx, c, jsonrpc2.NewStream(b))
+	t.Cleanup(func() { conn.Close() })
+	if _, err := server.Initialize(ctx, &protocol.InitializeParams{Capabilities: caps}); err != nil {
+		t.Fatal(err)
+	}
+	if err := server.Initialized(ctx, &protocol.InitializedParams{}); err != nil {
+		t.Fatal(err)
+	}
+	return server, c
+}
+
+func (c *watchClient) next(t *testing.T) string {
+	t.Helper()
+	select {
+	case r := <-c.regs:
+		return r
+	case <-time.After(5 * time.Second):
+		t.Fatal("no registration")
+		return ""
+	}
+}
+
+func watching(dynamic, relative bool) protocol.ClientCapabilities {
+	return protocol.ClientCapabilities{Workspace: &protocol.WorkspaceClientCapabilities{DidChangeWatchedFiles: &protocol.DidChangeWatchedFilesClientCapabilities{DynamicRegistration: &dynamic, RelativePatternSupport: &relative}}}
+}
+
+// The server watches the config, the directories of the stores it loads
+// for new stores, and a store not named *.memo by its name, with a ?
+// for each glob character, anew when they change. A directory that
+// doesn't exist is left out.
+func TestWatchRegistration(t *testing.T) {
+	dir := t.TempDir()
+	config := filepath.Join(dir, "config.yaml")
+	for _, d := range []string{"a", "b", "c"} {
+		if err := os.Mkdir(filepath.Join(dir, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var current atomic.Pointer[transport.Setup]
+	current.Store(&transport.Setup{Stores: []string{filepath.Join(dir, "a", "x.memo"), filepath.Join(dir, "a", "y.memo"), filepath.Join(dir, "b", "z.txt"), filepath.Join(dir, "b", "{z}[1]*?.txt"), filepath.Join(dir, "missing", "v.memo"), transport.Embed + "base"}})
+	server, c := watchServer(t, config, &current, watching(true, true), false)
+	method := protocol.MethodWorkspaceDidChangeWatchedFiles
+	want := "register watch " + method + ": " + dir + " *config.yaml, " + filepath.Join(dir, "a") + " *.memo, " + filepath.Join(dir, "b") + " *z.txt, " + filepath.Join(dir, "b") + " *?z??1???.txt"
+	if got := c.next(t); got != want {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+	current.Store(&transport.Setup{Stores: []string{filepath.Join(dir, "c", "w.memo")}})
+	changed := &protocol.DidChangeWatchedFilesParams{Changes: []protocol.FileEvent{{URI: uri.File(config), Type: protocol.FileChangeTypeChanged}}}
+	if err := server.DidChangeWatchedFiles(context.Background(), changed); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"unregister watch " + method, "register watch " + method + ": " + dir + " *config.yaml, " + filepath.Join(dir, "c") + " *.memo"} {
+		if got := c.next(t); got != want {
+			t.Errorf("got %q\nwant %q", got, want)
+		}
+	}
+}
+
+// The server registers again only when the watches changed, also after
+// the client refused them: an event that changes none sends nothing, so
+// the next message is that of the next change.
+func TestWatchRegistrationOnlyWhenChanged(t *testing.T) {
+	dir := t.TempDir()
+	for _, d := range []string{"a", "b", "c"} {
+		if err := os.Mkdir(filepath.Join(dir, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var current atomic.Pointer[transport.Setup]
+	use := func(d string) { current.Store(&transport.Setup{Stores: []string{filepath.Join(dir, d, "x.memo")}}) }
+	use("a")
+	ctx, method := context.Background(), protocol.MethodWorkspaceDidChangeWatchedFiles
+	reg := func(d string) string { return "register watch " + method + ": " + filepath.Join(dir, d) + " *.memo" }
+	changed := &protocol.DidChangeWatchedFilesParams{Changes: []protocol.FileEvent{{URI: uri.File(filepath.Join(dir, "a", "x.memo")), Type: protocol.FileChangeTypeChanged}}}
+	event := func(server protocol.Server) {
+		if err := server.DidChangeWatchedFiles(ctx, changed); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var c *watchClient
+	expect := func(want ...string) {
+		t.Helper()
+		for _, w := range want {
+			if got := c.next(t); got != w {
+				t.Errorf("got %q\nwant %q", got, w)
+			}
+		}
+	}
+	server, c := watchServer(t, "", &current, watching(true, true), true)
+	expect(reg("a"))
+	event(server)
+	use("b")
+	c.refuse.Store(false)
+	event(server)
+	expect(reg("b")) // without an unregistration: the client refused a
+	event(server)
+	use("c")
+	event(server)
+	expect("unregister watch "+method, reg("c"))
+}
+
+// The directory of a config created after the start is watched from the
+// next open of a document.
+func TestWatchCreatedConfigDir(t *testing.T) {
+	dir := t.TempDir()
+	conf, store := filepath.Join(dir, "conf"), filepath.Join(dir, "x.memo")
+	var current atomic.Pointer[transport.Setup]
+	current.Store(&transport.Setup{Stores: []string{store}})
+	server, c := watchServer(t, filepath.Join(conf, "config.yaml"), &current, watching(true, true), false)
+	method := protocol.MethodWorkspaceDidChangeWatchedFiles
+	if got, want := c.next(t), "register watch "+method+": "+dir+" *.memo"; got != want {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+	if err := os.Mkdir(conf, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := server.DidOpen(context.Background(), &protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{URI: uri.File(store), Text: ""}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"unregister watch " + method, "register watch " + method + ": " + conf + " *config.yaml, " + dir + " *.memo"} {
+		if got := c.next(t); got != want {
+			t.Errorf("got %q\nwant %q", got, want)
+		}
+	}
+}
+
+// Without dynamic registration and relative patterns, the server asks
+// the client to watch nothing.
+func TestNoWatchRegistration(t *testing.T) {
+	var current atomic.Pointer[transport.Setup]
+	current.Store(&transport.Setup{Stores: []string{filepath.Join(t.TempDir(), "x.memo")}})
+	for _, caps := range []protocol.ClientCapabilities{{}, watching(true, false), watching(false, true)} {
+		server, c := watchServer(t, "", &current, caps, false)
+		// Its response follows the handling of initialized.
+		if err := server.Shutdown(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case r := <-c.regs:
+			t.Errorf("%+v: %s", caps.Workspace, r)
+		default:
 		}
 	}
 }

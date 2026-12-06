@@ -40,7 +40,17 @@ type Server struct {
 	order []uri.URI             // the URIs of docs, the one opened or changed last at the end
 	utf8  atomic.Bool           // client positions count bytes
 	cache map[uri.URI]*analysed // by the URI whose text stands for its path, "" for none
+
+	watchable    atomic.Bool // the client watches files the server registers, by relative patterns
+	watchMu      sync.Mutex
+	watchAgain   bool // watch was called since the registering goroutine last read the watches
+	watchRunning bool
+	watched      []watch // tried last, by the registering goroutine
+	registered   bool    // the client accepted them
 }
+
+// watch is a pattern of files in dir, relative to it.
+type watch struct{ dir, pattern string }
 
 // analysed is an analysis with the URI whose text it loaded for each path.
 type analysed struct {
@@ -173,6 +183,10 @@ func (s *Server) Initialize(_ context.Context, p *protocol.InitializeParams) (*p
 	if g := p.Capabilities.General; g != nil && slices.Contains(g.PositionEncodings, protocol.PositionEncodingKindUTF8) {
 		s.utf8.Store(true)
 	}
+	if w := p.Capabilities.Workspace; w != nil && w.DidChangeWatchedFiles != nil {
+		d := w.DidChangeWatchedFiles
+		s.watchable.Store(d.DynamicRegistration != nil && *d.DynamicRegistration && d.RelativePatternSupport != nil && *d.RelativePatternSupport)
+	}
 	enc := protocol.PositionEncodingKindUTF16
 	if s.utf8.Load() {
 		enc = protocol.PositionEncodingKindUTF8
@@ -198,6 +212,11 @@ func (s *Server) Initialize(_ context.Context, p *protocol.InitializeParams) (*p
 	}, nil
 }
 
+func (s *Server) Initialized(ctx context.Context, _ *protocol.InitializedParams) error {
+	s.watch(ctx)
+	return nil
+}
+
 func (s *Server) Shutdown(context.Context) error {
 	s.shutdown.Store(true)
 	return nil
@@ -210,6 +229,7 @@ func (s *Server) Exit(context.Context) error {
 
 func (s *Server) DidOpen(ctx context.Context, p *protocol.DidOpenTextDocumentParams) error {
 	s.set(p.TextDocument.URI, &p.TextDocument.Text)
+	s.watch(ctx) // a directory that was missing may exist now
 	return s.publish(ctx)
 }
 
@@ -224,11 +244,127 @@ func (s *Server) DidChange(ctx context.Context, p *protocol.DidChangeTextDocumen
 
 func (s *Server) DidClose(ctx context.Context, p *protocol.DidCloseTextDocumentParams) error {
 	s.set(p.TextDocument.URI, nil)
+	s.watch(ctx)
 	err := client(ctx).PublishDiagnostics(ctx, &protocol.PublishDiagnosticsParams{URI: p.TextDocument.URI, Diagnostics: []protocol.Diagnostic{}})
 	if err != nil {
 		return err
 	}
 	return s.publish(ctx)
+}
+
+// DidChangeWatchedFiles analyses anew, as a change of the files on disk
+// can change the problems of an open document.
+func (s *Server) DidChangeWatchedFiles(ctx context.Context, _ *protocol.DidChangeWatchedFilesParams) error {
+	s.mu.Lock()
+	s.cache = nil
+	s.mu.Unlock()
+	if err := s.publish(ctx); err != nil {
+		return err
+	}
+	s.watch(ctx) // the config may load other stores now
+	return nil
+}
+
+// watch registers the watches anew when they changed. It returns at once:
+// the read loop has to go on to read the answers of the client. One
+// goroutine registers at a time, and runs once more for the calls made
+// while it ran.
+func (s *Server) watch(ctx context.Context) {
+	if !s.watchable.Load() {
+		return
+	}
+	s.watchMu.Lock()
+	defer s.watchMu.Unlock()
+	s.watchAgain = true
+	if s.watchRunning {
+		return
+	}
+	s.watchRunning = true
+	// jsonrpc2 reuses the context of a notification once it is handled.
+	ctx = protocol.WithClient(context.Background(), client(ctx))
+	go func() {
+		for {
+			s.watchMu.Lock()
+			again := s.watchAgain
+			s.watchAgain, s.watchRunning = false, again
+			s.watchMu.Unlock()
+			if !again {
+				return
+			}
+			if err := s.rewatch(ctx); err != nil {
+				logError(ctx, protocol.MethodClientRegisterCapability, err)
+			}
+		}
+	}()
+}
+
+// rewatch registers the watches when they differ from those it tried last,
+// so a client that refuses them is asked again only for others.
+func (s *Server) rewatch(ctx context.Context) error {
+	ws := s.watches()
+	if slices.Equal(ws, s.watched) {
+		return nil
+	}
+	s.watched = ws
+	// Unregistration precedes registration, so one ID serves all.
+	c, reg := client(ctx), protocol.Unregistration{ID: "watch", Method: protocol.MethodWorkspaceDidChangeWatchedFiles}
+	if s.registered {
+		s.registered = false
+		if err := c.UnregisterCapability(ctx, &protocol.UnregistrationParams{Unregisterations: []protocol.Unregistration{reg}}); err != nil {
+			return err
+		}
+	}
+	if len(ws) == 0 {
+		return nil
+	}
+	watchers := make([]protocol.FileSystemWatcher, len(ws))
+	for i, w := range ws {
+		watchers[i].GlobPattern = &protocol.RelativePattern{BaseURI: protocol.URI(uri.File(w.dir)), Pattern: protocol.Pattern(w.pattern)}
+	}
+	opts, err := protocol.Marshal(protocol.DidChangeWatchedFilesRegistrationOptions{Watchers: watchers})
+	if err != nil {
+		return err
+	}
+	err = c.RegisterCapability(ctx, &protocol.RegistrationParams{Registrations: []protocol.Registration{{ID: reg.ID, Method: reg.Method, RegisterOptions: opts}}})
+	s.registered = err == nil
+	return err
+}
+
+// globLiteral matches the characters that some glob of a client gives a
+// meaning by any character: LSP globs have no escape, Neovim rejects a
+// `]` outside a range, and Neovim and Zed read `\` as one.
+var globLiteral = strings.NewReplacer("*", "?", "[", "?", "]", "?", "{", "?", "}", "?", `\`, "?")
+
+// watches cover the files whose change can change an analysis: the
+// config file and the stores it loads. Open documents outside them don't
+// need one, as their text comes from the client. A directory that doesn't
+// exist gets none, as Neovim reports it to its user as an error, until
+// the watches are read again: at an open or close of a document or a
+// reported change.
+func (s *Server) watches() []watch {
+	var ws []watch
+	add := func(p, pattern string) {
+		p, err := filepath.Abs(p)
+		if fi, serr := os.Stat(filepath.Dir(p)); err == nil && serr == nil && fi.IsDir() {
+			// Zed turns a pattern without a wildcard into one that never matches.
+			if w := (watch{filepath.Dir(p), cmp.Or(pattern, "*"+globLiteral.Replace(filepath.Base(p)))}); !slices.Contains(ws, w) {
+				ws = append(ws, w)
+			}
+		}
+	}
+	if s.svc.Config != "" {
+		add(s.svc.Config, "")
+	}
+	for _, st := range s.setup().Stores {
+		switch {
+		case strings.HasPrefix(st, transport.Embed):
+		case filepath.Ext(st) == ".memo":
+			add(st, "*.memo") // also a new store that a glob of the config matches
+		default:
+			add(st, "")
+		}
+	}
+	return ws
 }
 
 func (s *Server) set(u uri.URI, text *string) {

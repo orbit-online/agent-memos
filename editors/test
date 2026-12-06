@@ -49,6 +49,45 @@ got=$(timeout 60 nix shell nixpkgs#neovim --command nvim --headless --clean --cm
   -c 'sleep 2' -c "luafile $tmp/check.lua" </dev/null)
 [[ $got == "memo no-filter,pragmas tokens=1 markdown=6-7" ]] || { echo "Neovim: $got"; exit 1; }
 echo "$got"
+# With the opt-in of docs/editors.md, a store of the config changed on
+# disk changes the diagnostics of its importer. Neovim watches only for a
+# client with a workspace folder.
+mkdir -p "$tmp/ws/.git" "$tmp/xdg/agent-memos"
+printf -- '-- store/properties --\nversion=1.0\nname=doc.memo\n-- store/imports --\nimport=team.memo\n' >"$tmp/ws/doc.memo"
+printf -- '-- store/properties --\nversion=1.0\nname=other.memo\n' >"$tmp/xdg/agent-memos/team.memo"
+printf 'stores:\n- team.memo\n' >"$tmp/xdg/agent-memos/config.yaml"
+{ cat "$here/neovim/memo.lua"
+  echo "vim.lsp.config('memo', { capabilities = { workspace = { didChangeWatchedFiles = { dynamicRegistration = true } } } })"
+} >"$tmp/watching.lua"
+cat >"$tmp/watch.lua" <<'LUA'
+local ok, out = pcall(function()
+  local function codes()
+    local cs = {}
+    for _, d in ipairs(vim.diagnostic.get(0)) do cs[#cs + 1] = d.code end
+    return table.concat(cs, ',')
+  end
+  vim.wait(10000, function() return codes() ~= '' end, 100)
+  local before, dir, last = codes(), vim.env.XDG_CONFIG_HOME .. '/agent-memos/', nil
+  -- Replaced whole by a rename, and again each second: a watcher may
+  -- start after the registration, and a debounce of Neovim takes 500 ms.
+  -- vim.wait checks the condition at every event too, hence the clock.
+  vim.wait(10000, function()
+    if not last or vim.uv.now() - last >= 1000 then
+      vim.fn.writefile({ '-- store/properties --', 'version=1.0', 'name=team.memo' }, dir .. 'team.new')
+      assert(vim.uv.fs_rename(dir .. 'team.new', dir .. 'team.memo'))
+      last = vim.uv.now()
+    end
+    return codes() == ''
+  end, 100)
+  return before .. ' -> ' .. codes()
+end)
+io.stdout:write((ok and '' or 'error: ') .. tostring(out) .. '\n')
+vim.cmd('qa!')
+LUA
+got=$(XDG_CONFIG_HOME=$tmp/xdg timeout 60 nix shell nixpkgs#neovim --command nvim --headless --clean -u "$tmp/watching.lua" "$tmp/ws/doc.memo" \
+  -c "luafile $tmp/watch.lua" </dev/null)
+[[ $got == "import -> " ]] || { echo "Neovim after a change on disk: $got"; exit 1; }
+echo "a change on disk: $got"
 
 echo "== Helix"
 mkdir -p "$tmp/config/helix"
