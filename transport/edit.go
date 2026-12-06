@@ -278,7 +278,8 @@ func memoSlugs(f txtar.File) []string {
 }
 
 // editMu serialises edits, so two edits of a file in one process don't
-// both read it before either writes it.
+// both read it before either writes it; lockStore does so across
+// processes.
 var editMu sync.Mutex
 
 // Test hooks: rename replaces the store file, beforeRename runs just
@@ -309,6 +310,11 @@ func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, e
 	if !info.Mode().IsRegular() {
 		return "", fmt.Errorf("%s isn't a regular file", path)
 	}
+	unlock, err := lockStore(path, real)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
 	src, err := os.ReadFile(real)
 	if err != nil {
 		return "", fmt.Errorf("Can't read %s: %s", path, cause(err))

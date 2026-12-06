@@ -112,7 +112,8 @@ these rules:
    agent can't make `memo` run another program.
 4. An edit is refused when it adds a [problem](problems.md) to the stores.
 5. An edit with a `hash` is refused when the file changed since the `show` that
-   returned the hash.
+   returned the hash. Edits of one file from several `memo mcp` servers run one
+   at a time.
 6. An edit is refused when the user running `memo` can't write the store
    file, or for a symlink the file it points to.
 7. An edit keeps every other byte of the file, comments and broken lines
