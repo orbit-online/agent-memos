@@ -31,6 +31,34 @@ func TestEmbed(t *testing.T) {
 	}
 }
 
+func TestDuplicateStore(t *testing.T) {
+	dir := t.TempDir()
+	path := func(file, name string) string {
+		p := filepath.Join(dir, file)
+		if err := os.WriteFile(p, []byte("-- store/properties --\nversion=1.0\nname="+name+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	a, b, c := path("a.memo", "t/dup"), path("b.memo", "t/dup"), path("c.memo", "t/dup")
+	base := path("base.memo", "memo/base")
+	for _, tc := range []struct {
+		stores []string
+		want   string
+	}{
+		{[]string{a, b}, "error: duplicate-store: " + a + " store/properties:1: store t/dup is loaded again later, from " + b + "\n"},
+		{[]string{a, b, c}, "error: duplicate-store: " + a + " store/properties:1: store t/dup is loaded again later, from " + c + "\n" +
+			"error: duplicate-store: " + b + " store/properties:1: store t/dup is loaded again later, from " + c + "\n"},
+		{[]string{a, a}, "error: duplicate-store: " + a + " store/properties:1: store t/dup is listed more than once\n"},
+		{[]string{base, Embed + "base"}, "error: duplicate-store: " + base + " store/properties:1: store memo/base is loaded again later, from embed:base\n"},
+		{[]string{Embed + "base", Embed + "base"}, "error: duplicate-store: embed:base store/properties:1: store memo/base is listed more than once\n"},
+	} {
+		if got, _ := New(Setup{Stores: tc.stores}).Check(Text); string(got) != tc.want {
+			t.Errorf("check %q:\n%s\nwant:\n%s", tc.stores, got, tc.want)
+		}
+	}
+}
+
 // The stores memo ships load and lint clean together, and embed:docs
 // answers a section of the docs by doc=PAGE/ANCHOR.
 func TestBuiltin(t *testing.T) {

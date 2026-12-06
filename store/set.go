@@ -41,8 +41,12 @@ func Load(stores []*Store, problems []Problem) *Set {
 		last[s.Name] = s
 	}
 	for _, s := range stores {
-		if last[s.Name] != s {
-			set.problem(Problem{Name: PDuplicateStore, Source: s.Source, Store: s.Source, Loc: s.Loc, Msg: "store " + s.Name + " is loaded again later"})
+		if l := last[s.Name]; l != s {
+			msg := "store " + s.Name + " is loaded again later, from " + l.Source
+			if l.Source == s.Source {
+				msg = "store " + s.Name + " is listed more than once"
+			}
+			set.problem(Problem{Name: PDuplicateStore, Source: s.Source, Store: s.Source, Loc: s.Loc, Msg: msg})
 			continue
 		}
 		set.byName[s.Name] = s
