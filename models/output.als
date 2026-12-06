@@ -97,7 +97,9 @@ assert setExample {
 }
 check setExample for 4 but 2 Scope
 
-// Scope 4. Dropping keeps the meaning of the scope (absorption law).
+// Scope 4: the clauses `kept` after dropping each clause that is
+// narrower than another, and of two that are each narrower than the
+// other the later one
 pred clauseNarrowerAll[c, d: Clause] {
   all p: picks[c] | some q: picks[d] | clauseNarrower[c, p, d, q]
 }
@@ -107,6 +109,7 @@ fun kept[s: Scope]: set Clause {
         clauseNarrowerAll[c, d]
         and (not clauseNarrowerAll[d, c] or s.clauses.idxOf[d] < s.clauses.idxOf[c]) }
 }
+// Scope 4: dropping keeps the meaning of the scope (absorption law)
 assert absorptionKeepsMeaning {
   all s: Scope, n: Notif |
     singleValued[n] implies (scopeHolds[s, n] iff some c: kept[s] | clauseHolds[c, n])

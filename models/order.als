@@ -133,7 +133,7 @@ assert shapeGroupsScopes {
 }
 check shapeGroupsScopes for 4 but exactly 3 Block, exactly 6 Ord, 5 int
 
-// Output requirements 4, the tree. A block need not come after every
+// The tree of Output requirements 4. A block need not come after every
 // broader scope: a scope under two scopes that aren't narrower than
 // each other (`activity=coding language=go` under `language=go` and
 // `activity=coding`) has only one of them as its parent.
@@ -143,6 +143,7 @@ pred followsTree[x: Ord] {
   all s: Sc, a, c: subtree[s], b: Block |
     (pos[x, a] < pos[x, b] and pos[x, b] < pos[x, c]) implies b in subtree[s]
 }
+// Output requirements 4: without pragmas, the answer follows the tree
 assert shapeFollowsTree {
   noPragmas implies (all x: Ord | final[x] implies followsTree[x])
 }

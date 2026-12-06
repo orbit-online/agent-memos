@@ -37,19 +37,22 @@ assert goStarNotAgo {
 }
 check goStarNotAgo for 2 but 4 seq, 5 int
 
-// Types, `string`: `*`, as prefix, suffix, substring and any value
+// Types, `string`: `b*` matches the values that start with `b`
 assert prefix {
   all g: SG, b: Byte | g.pat = 0 -> b + 1 -> Star implies (matches[g] iff (some g.val and g.val[0] = b))
 }
 check prefix for 2 but 4 seq, 5 int
+// Types, `string`: `*b` matches the values that end with `b`
 assert suffix {
   all g: SG, b: Byte | g.pat = 0 -> Star + 1 -> b implies (matches[g] iff (some g.val and g.val.last = b))
 }
 check suffix for 2 but 4 seq, 5 int
+// Types, `string`: `*b*` matches the values that contain `b`
 assert substring {
   all g: SG, b: Byte | g.pat = 0 -> Star + 1 -> b + 2 -> Star implies (matches[g] iff b in g.val.elems)
 }
 check substring for 2 but 4 seq, 5 int
+// Types, `string`: `*` matches any value
 assert anyValue {
   all g: SG | g.pat = 0 -> Star implies matches[g]
 }
@@ -84,6 +87,7 @@ assert trailingStarStar {
     (pmatches[g] iff (some g.pval and g.pval[0] = e))
 }
 check trailingStarStar for 2 but 4 seq, 5 int
+// Types, `path`: `/**` matches `/` and every path
 assert rootStarStar {
   all g: PG | g.ppat = 0 -> PDStar implies pmatches[g]
 }
@@ -110,5 +114,7 @@ check doubleStarStar for 2 but 4 seq, 5 int
 // Not vacuous: one glob matches a non-empty value, another doesn't.
 pred someStringMatch { some g, h: SG | matches[g] and not matches[h] and some g.val and some h.val }
 run someStringMatch for 2 but 4 seq, 5 int expect 1
+// Not vacuous: one path glob matches a path of two elements or more,
+// another doesn't.
 pred somePathMatch { some g, h: PG | pmatches[g] and not pmatches[h] and #g.pval > 1 }
 run somePathMatch for 2 but 4 seq, 5 int expect 1

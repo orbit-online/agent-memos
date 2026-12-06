@@ -28,12 +28,12 @@ assert shapeFollowsTree4 {
 }
 check shapeFollowsTree4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
 
-// order.als optimumWithoutCrossScope and oneLinePerScope, over four
-// blocks.
+// order.als optimumWithoutCrossScope, over four blocks
 assert optimumWithoutCrossScope4 {
   (counts and no scopeOrd) implies (all x: Ord | final[x] iff optimum[x])
 }
 check optimumWithoutCrossScope4 for 4 but exactly 4 Block, exactly 24 Ord, 6 int
+// order.als oneLinePerScope, over four blocks
 assert oneLinePerScope4 {
   no iden & ^scopeOrd implies (all x: Ord | final[x] implies lines[x] = #Sc)
 }

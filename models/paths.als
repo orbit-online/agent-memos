@@ -67,6 +67,8 @@ check starStarMatchesItself for 3 but 5 seq
 pred satisfiedBroken[g: Pattern, p: Path] {
   g.proot = Slash and p.root = Slash and satisfied[g, p]
 }
+// `path`, the problem `home`: what is satisfied with the problem is
+// satisfied without it, so the problem only removes matches
 assert brokenHomeOnlyRemoves {
   all g: Pattern, p: Path | satisfiedBroken[g, p] implies satisfied[g, p]
 }

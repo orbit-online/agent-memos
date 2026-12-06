@@ -130,13 +130,14 @@ pred allSV {
     some s2: Notif | s2.a = s.a ++ nm -> x
 }
 
-// `covers` and `overlaps` against Covers 2 to 4 and Overlaps 1 and 2 as
-// written; the checks below rest on these two. Two names and two values
-// already need 9 single-valued notifications.
+// `covers` against Covers 2 to 4 as written; the checks below rest on
+// this one and the next. Two names and two values already need 9
+// single-valued notifications.
 assert coversIsMatching {
   allSV implies all f: Filter, n: Notif | covers[f, n] iff coversLit[f, n]
 }
 check coversIsMatching for 3 but 2 Name, 2 Value, 1 Glob, 11 Notif
+// `overlaps` against Overlaps 1 and 2 as written
 assert overlapsIsOverlaps {
   allSV implies all f: Filter, n: Notif | overlaps[f, n] iff overlapsLit[f, n]
 }
@@ -239,10 +240,12 @@ assert listedFiltersExample {
 }
 check listedFiltersExample for 4
 
+// Merging stores 4: the explicit attributes E replace the injected
+// attributes I with the same name
+fun effective[e, i: Name -> Value]: Name -> Value { e + (i - (e.Value -> Value)) }
 // Notifications 3 and store model Merging stores 4: the malformed
 // explicit attribute (nm, bad) is omitted and still replaces the
 // injected attributes with its name. Explicit E, injected I.
-fun effective[e, i: Name -> Value]: Name -> Value { e + (i - (e.Value -> Value)) }
 assert malformedGivesSubset {
   all m: Memo, actual, correct: Notif, e, i: Name -> Value, nm: Name, bad: Value |
     (nm -> bad in e

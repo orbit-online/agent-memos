@@ -138,12 +138,13 @@ assert emptyValueRemoves {
 }
 check emptyValueRemoves for 3 but 2 Line
 
-// Merging stores 6, `retyped`. Without one, every claimant has the type
-// the call uses (2).
+// Merging stores 6, `retyped`
 fun prevClaimant[s: Store, n: Name]: lone Store { so/max[so/prevs[s] & claimants[n]] }
 fun retyped: Store -> Store -> Name {
   { p, s: Store, n: Name | s in claimants[n] and p = prevClaimant[s, n] and p.types[n] != s.types[n] }
 }
+// Merging stores 6: without a `retyped`, every claimant has the type the
+// call uses (2)
 assert noRetypedMeansOneType {
   all n: Name | no retyped.n implies (all s: claimants[n] | s.types[n] = typeOf[n])
 }
@@ -185,6 +186,9 @@ assert oneDocPerValueMerged {
   all n: Name, v: Value | lone valueDocs[n, v]
 }
 check oneDocPerValueMerged for 3 but 2 Line
+// Merging stores 5: a set of two values, then a later store that
+// documents one of them, and each value listed with different
+// documentation
 run laterValueReplacesSetMember {
   some disj l, m: Line, disj a, b: Value | l.members = a + b and m.members = a
     and l.ln = m.ln and m.st in so/nexts[l.st] and l.ln not in omittedNames

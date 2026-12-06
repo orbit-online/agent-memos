@@ -8,10 +8,8 @@
 module store_model
 
 // `leftOut` omits the later of two stores with one name, where Store
-// problems, `duplicate-store`, omits the earlier one. Whether a store
-// is omitted depends on which earlier stores are, so `leftOutIsUnique`
-// checks that `leftOut` has exactly one answer. A store without a name
-// (`store`) or with a `version` problem is omitted as a whole.
+// problems, `duplicate-store`, omits the earlier one. A store without a
+// name (`store`) or with a `version` problem is omitted as a whole.
 
 sig SName {}
 sig LStore { rank: one Int, sname: lone SName, versionBroken: lone LStore }
@@ -26,6 +24,8 @@ pred leftOut[out: set LStore] {
      or some t: LStore - out | t.rank < s.rank and some s.sname and t.sname = s.sname)
 }
 
+// Whether a store is omitted depends on which earlier stores are, so
+// `leftOut` must not have two answers
 assert leftOutIsUnique {
   all o1, o2: set LStore | leftOut[o1] and leftOut[o2] implies o1 = o2
 }
@@ -85,8 +85,8 @@ assert importAliasUsable {
 }
 check importAliasUsable for 2 but 8 seq, 5 int
 
-// txtar Memo references. An alias is a key (txtar Key-value) or a
-// deduced alias, so it may contain `/`; a slug can't (store model Slug).
+// An alias is a key (txtar Key-value) or a deduced alias, so it may
+// contain `/`; a slug can't (store model Slug).
 sig Ref { alias: seq Ch, slug: seq Ch, written: seq Ch }
 fact {
   all r: Ref {
@@ -95,6 +95,8 @@ fact {
     r.written = r.alias.append[(0 -> Sl)].append[r.slug]
   }
 }
+// txtar Memo references: a written reference splits at its last `/`
+// into its alias and its slug
 assert referenceReadsBack {
   all r: Ref | #r.alias < 4 and #r.slug < 4 implies
     (let k = max[r.written.Sl] |

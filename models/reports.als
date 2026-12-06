@@ -86,11 +86,13 @@ assert reportLinesAreRecognised {
 }
 check reportLinesAreRecognised for 3 but 5 seq
 
-// Not vacuous: answers with a listing or block line starting
-// `MALFORMED: ` exist.
+// Not vacuous: a `list` answer with a listing line starting
+// `MALFORMED: ` exists.
 run listWithMarkedListing {
   some a: Answer | some a.isList and a.lines[0] = Ok and some i: a.marked | a.lines[i] = Listing
 } for 3 but 5 seq
+// Not vacuous: a `get` answer with a report line and a block line
+// starting `MALFORMED: ` exists.
 run getWithMarkedBlock {
   some a: Answer | no a.isList and Report in a.lines.elems
     and some i: a.marked | a.lines[i] = Block
