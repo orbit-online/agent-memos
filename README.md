@@ -307,7 +307,7 @@ filter=topic=go machine=build-01
 Run the tests with `go test -p 1`.
 ```
 
-On `build-01`:
+The store injects the host name, so on `build-01`:
 
 ```console
 $ memo get -- 'topic=go'
