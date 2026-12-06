@@ -135,6 +135,64 @@ func TestDefinitionOfPathOpenTwice(t *testing.T) {
 	}
 }
 
+// Each URI of a path open twice is answered from its own text: other has
+// four more lines before the store types, one more type (lang) and its
+// own doc of topic=go.
+func TestPathOpenTwiceWithOwnTexts(t *testing.T) {
+	s, u, where := navServer(t)
+	dir := filepath.Dir(u.FsPath())
+	other := uri.URI(string(uri.File(dir)) + "/../" + filepath.Base(dir) + "/doc.memo")
+	text := "\n\n\n\n" + strings.NewReplacer("-- store/types --\n", "-- store/types --\nlang=string\n", "# Go\n", "# Golang\n").Replace(navDoc)
+	cl := &captureClient{diags: map[uri.URI][]protocol.Diagnostic{}}
+	ctx := protocol.WithClient(context.Background(), cl)
+	if err := s.DidOpen(ctx, &protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{URI: other, Text: text}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		u                     uri.URI
+		docs, filter          uint32 // lines of topic=go's doc and of the filter on topic
+		types, golang, noLang string
+	}{
+		{u, 8, 10, "doc.memo:6:0-6:12 team.memo:4:0-4:12", "`topic=go`: Go", "lang"},
+		{other, 13, 15, "doc.memo:11:0-11:12 team.memo:4:0-4:12", "`topic=go`: Golang", ""},
+	} {
+		var redoc []uint32
+		for _, d := range cl.diags[c.u] {
+			if d.Code == protocol.String("redocumented") {
+				redoc = append(redoc, d.Range.Start.Line)
+			}
+		}
+		if fmt.Sprint(redoc) != fmt.Sprint([]uint32{c.docs}) {
+			t.Errorf("%s: redocumented on lines %v, want %d", c.u, redoc, c.docs)
+		}
+		h, err := s.Hover(ctx, &protocol.HoverParams{TextDocumentPositionParams: tdp(c.u, c.filter, 14)})
+		if err != nil || h == nil || h.Contents.(*protocol.MarkupContent).Value != c.golang {
+			t.Errorf("%s: hover %+v %v, want %q", c.u, h, err, c.golang)
+		}
+		res, err := s.Completion(ctx, &protocol.CompletionParams{TextDocumentPositionParams: tdp(c.u, c.docs, 0)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		lang := ""
+		for _, it := range res.(*protocol.CompletionList).Items {
+			if it.Label == "lang" {
+				lang = "lang"
+			}
+		}
+		if lang == c.noLang {
+			t.Errorf("%s: completion offers %q, want it only for the text with that type", c.u, c.noLang+lang)
+		}
+		def, err := s.Definition(ctx, &protocol.DefinitionParams{TextDocumentPositionParams: tdp(c.u, c.filter, 8)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ls := def.(protocol.LocationSlice)
+		if got := where(ls); got != c.types || len(ls) == 0 || ls[0].URI != c.u {
+			t.Errorf("%s: definition %q in %v, want %q in it", c.u, got, ls, c.types)
+		}
+	}
+}
+
 func TestNoDefinitionInEmbeddedStores(t *testing.T) {
 	u := uri.File("/doc.memo")
 	s := newServer(u, "-- store/properties --\nversion=1.0\nname=doc\n-- a/pragmas --\nfilter=date>=2026-01-01\n")

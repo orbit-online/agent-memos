@@ -36,9 +36,9 @@ type Server struct {
 	shutdown atomic.Bool
 
 	mu    sync.Mutex
-	docs  map[uri.URI]string // open documents by the URI the client opened them with
-	utf8  atomic.Bool        // client positions count bytes
-	cache *transport.Analysis
+	docs  map[uri.URI]string              // open documents by the URI the client opened them with
+	utf8  atomic.Bool                     // client positions count bytes
+	cache map[uri.URI]*transport.Analysis // by the URI whose text stands for its path, "" for none
 }
 
 var (
@@ -153,8 +153,13 @@ func path(u uri.URI) string {
 	return p
 }
 
-// uriOf picks the document that analysis loads for source.
-func uriOf(docs map[uri.URI]string, source string) uri.URI {
+// uriOf picks the document whose text the analysis for u loads for source.
+func uriOf(docs map[uri.URI]string, u uri.URI, source string) uri.URI {
+	if source == path(u) {
+		if _, ok := docs[u]; ok {
+			return u
+		}
+	}
 	for _, u := range slices.Backward(slices.Sorted(maps.Keys(docs))) {
 		if path(u) == source {
 			return u
@@ -236,28 +241,41 @@ func (s *Server) set(u uri.URI, text *string) {
 	s.cache = nil
 }
 
-// Of two documents with one path, the later URI in byte order is loaded.
-func (s *Server) analysis() (*transport.Analysis, map[uri.URI]string) {
+// analysis is the analysis in which the text of u stands for its path.
+// For every other path, and for that of u when u is closed, the later
+// open URI in byte order is loaded. URIs whose texts agree share one.
+func (s *Server) analysis(u uri.URI) (*transport.Analysis, map[uri.URI]string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.cache == nil {
+	key := uri.URI("")
+	if text, ok := s.docs[u]; ok && s.docs[uriOf(s.docs, "", path(u))] != text {
+		key = u
+	}
+	if s.cache[key] == nil {
 		overlay := map[string][]byte{}
-		for _, u := range slices.Sorted(maps.Keys(s.docs)) {
-			overlay[path(u)] = []byte(s.docs[u])
+		for _, d := range slices.Sorted(maps.Keys(s.docs)) {
+			overlay[path(d)] = []byte(s.docs[d])
+		}
+		if key != "" {
+			overlay[path(key)] = []byte(s.docs[key])
 		}
 		svc := s.svc
 		svc.Setup = s.setup()
 		a := svc.Analyze(overlay)
-		s.cache = &a
+		if s.cache == nil {
+			s.cache = map[uri.URI]*transport.Analysis{}
+		}
+		s.cache[key] = &a
 	}
-	return s.cache, maps.Clone(s.docs)
+	return s.cache[key], maps.Clone(s.docs)
 }
 
 // publish covers every open document, since a change to one store can
 // change the problems of another (imports, duplicate names, cycles).
 func (s *Server) publish(ctx context.Context) error {
-	a, docs := s.analysis()
+	_, docs := s.analysis("")
 	for u, text := range docs {
+		a, _ := s.analysis(u)
 		p, m := path(u), s.positions(text)
 		ds := []protocol.Diagnostic{}
 		add := func(ps []store.Problem, sev protocol.DiagnosticSeverity) {

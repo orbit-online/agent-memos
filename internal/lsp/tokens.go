@@ -222,7 +222,7 @@ func nodeText(n *parse.Node) string {
 }
 
 func (s *Server) SemanticTokensFull(_ context.Context, p *protocol.SemanticTokensParams) (*protocol.SemanticTokens, error) {
-	_, docs := s.analysis()
+	_, docs := s.analysis(p.TextDocument.URI)
 	text := docs[p.TextDocument.URI]
 	m := s.positions(text)
 	var data []uint32

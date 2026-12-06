@@ -142,7 +142,7 @@ func landsOnLocation(r *rapid.T, text string) {
 	if err := s.DidOpen(ctx, &protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{URI: u, Text: text}}); err != nil {
 		r.Fatal(err)
 	}
-	a, _ := s.analysis()
+	a, _ := s.analysis(u)
 	ps := append(slices.Clone(a.Problems), a.Warnings...)
 	ds := c.diags[u]
 	if len(ds) != len(ps) {

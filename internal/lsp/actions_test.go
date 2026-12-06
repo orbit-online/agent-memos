@@ -92,7 +92,7 @@ func TestIgnoreActions(t *testing.T) {
 func TestIgnoreActionsIgnore(t *testing.T) {
 	u := uri.File("/tmp/d.memo")
 	count := func(s *Server, name string) (n int) {
-		a, _ := s.analysis()
+		a, _ := s.analysis(u)
 		for _, w := range a.Warnings {
 			if w.Name == name || name == "" {
 				n++
@@ -143,7 +143,7 @@ func TestIgnoreActionsIgnore(t *testing.T) {
 				r.Fatalf("ignoring %s: %v", n, err)
 			}
 		}
-		a, _ := newServer(u, text).analysis()
+		a, _ := newServer(u, text).analysis(u)
 		for _, w := range a.Warnings {
 			if w.Name != txtar.PUnusedIgnore {
 				r.Fatalf("%s left in %q", w.Detail(), text)

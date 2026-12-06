@@ -12,7 +12,7 @@ import (
 // A memo symbol spans from its first entry to the end of its last, also
 // when other entries lie between them.
 func (s *Server) DocumentSymbol(_ context.Context, p *protocol.DocumentSymbolParams) (protocol.DocumentSymbolResult, error) {
-	_, docs := s.analysis()
+	_, docs := s.analysis(p.TextDocument.URI)
 	text := docs[p.TextDocument.URI]
 	m := s.positions(text)
 	at := func(off int) protocol.Position {

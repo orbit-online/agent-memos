@@ -36,7 +36,7 @@ type analysisView struct {
 }
 
 func (s *Server) at(u uri.URI, pos protocol.Position) (at, bool) {
-	a, docs := s.analysis()
+	a, docs := s.analysis(u)
 	text, ok := docs[u]
 	if !ok {
 		return at{}, false
@@ -416,7 +416,7 @@ func (s *Server) hover(c at) string {
 }
 
 func (s *Server) diagnosticDocs(u uri.URI, pos protocol.Position) []string {
-	a, docs := s.analysis()
+	a, docs := s.analysis(u)
 	m := s.positions(docs[u])
 	before := func(p, q protocol.Position) bool {
 		return p.Line < q.Line || p.Line == q.Line && p.Character <= q.Character
@@ -437,7 +437,7 @@ func (s *Server) diagnosticDocs(u uri.URI, pos protocol.Position) []string {
 }
 
 func (s *Server) CodeAction(_ context.Context, p *protocol.CodeActionParams) ([]protocol.CommandOrCodeAction, error) {
-	a, docs := s.analysis()
+	a, docs := s.analysis(p.TextDocument.URI)
 	out := []protocol.CommandOrCodeAction{}
 	text, ok := docs[p.TextDocument.URI]
 	if !ok {
