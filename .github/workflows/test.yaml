@@ -95,6 +95,22 @@ jobs:
       with:
         stores: actions/check/test/lint.memo
         lint: false
+    - name: Check a store with a space in its name
+      uses: ./actions/check
+      with:
+        stores: actions/check/test/with space/*.memo
+    - name: Check with a lint value that is neither true nor false
+      id: lintvalue
+      continue-on-error: true
+      uses: ./actions/check
+      with:
+        stores: actions/check/test/clean.memo
+        lint: "yes"
+    - name: The lint value failed
+      if: steps.lintvalue.outcome != 'failure'
+      run: |
+        echo "::error::The lint value passed"
+        exit 1
     - name: Check a pattern that matches nothing
       id: nomatch
       continue-on-error: true

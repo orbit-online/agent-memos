@@ -31,6 +31,12 @@ runs:
       LINT: ${{ inputs.lint }}
     run: |
       shopt -s globstar nullglob
+      case $LINT in
+        true|false) ;;
+        *) echo "::error title=memo check::lint is \"$LINT\": give true or false"; exit 1 ;;
+      esac
+      # No word splitting: a pattern is one path, spaces included.
+      IFS=
       args=(--format=github)
       while IFS= read -r pattern; do
         [[ -n $pattern ]] || continue

@@ -1,0 +1,12 @@
+-- store/properties --
+version=1.0
+name=clean.memo
+-- store/types --
+topic=string
+-- store/docs --
+topic       # What the work is about
+topic=memos # memo itself
+-- memos/pragmas --
+filter=topic=memos
+-- memos/instructions --
+Keep each memo to one instruction.
