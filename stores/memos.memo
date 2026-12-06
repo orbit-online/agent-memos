@@ -178,8 +178,8 @@ filter=activity=authoring topic=memos
 after=writing-filter-reach
 -- changing/instructions --
 Find the memos that already cover a change and reword them, in their voice,
-stale lines included; write a new memo only when none do. Ask first only
-when the change is ambiguous or conflicts with an existing memo.
+stale lines included; write a new memo only when none do. Save no memo text
+the user hasn't approved: show the new or changed text first.
 -- changing-amend/pragmas --
 filter=activity={auditing,authoring} topic=memos
 after=changing
@@ -216,8 +216,7 @@ after=cleanup-fresh
 3. A line that records a correction exists because a model got it wrong.
    Drop one only when you are sure you wouldn't repeat the mistake, and say
    why.
-4. Fix typos without putting them up for review.
-5. Summarise the rest for review, one short line each, naming the memo, the
-   change and the reason: drops, rewrites, merges and moves, corrections
+4. Summarise the changes for review, one short line each, naming the memo,
+   the change and the reason: drops, rewrites, merges and moves, corrections
    you'd drop. End with one line listing the typo fixes.
-6. Apply what the user approves, then run `memo check` and `memo lint`.
+5. Apply what the user approves, then run `memo check` and `memo lint`.
