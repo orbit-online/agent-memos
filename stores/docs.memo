@@ -486,7 +486,9 @@ warning.
 filter=doc=cli/memo-mcp
 -- cli-memo-mcp/instructions --
 `memo mcp` serves lookups and store editing over the Model Context Protocol on
-standard input and output. [MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) describes its tools.
+standard input and output. [MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) describes its tools. A line of input
+that isn't a valid JSON-RPC message gets an error reply, and the server keeps
+running.
 -- cli-memo-lsp/pragmas --
 filter=doc=cli/memo-lsp
 -- cli-memo-lsp/instructions --
@@ -985,8 +987,10 @@ filter=doc=mcp/mcp
 `memo mcp` serves lookups and store editing over the Model Context Protocol, on
 standard input and output. It reads the config and loads the stores again on
 every tool call, so an edit, a new config entry or a new file a glob matches
-takes effect without a restart. The examples on this page use the store
-`example/go` of [Writing a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md).
+takes effect without a restart. A line of input that isn't a valid JSON-RPC
+message gets an error reply, and the server keeps running. `memo mcp` answers
+no batches: a line holding several messages gets an error reply. The examples
+on this page use the store `example/go` of [Writing a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md).
 -- mcp-connecting-a-client/pragmas --
 filter=doc=mcp/connecting-a-client
 -- mcp-connecting-a-client/instructions --

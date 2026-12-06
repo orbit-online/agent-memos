@@ -156,7 +156,9 @@ warning.
 ## `memo mcp`
 
 `memo mcp` serves lookups and store editing over the Model Context Protocol on
-standard input and output. [MCP](mcp.md) describes its tools.
+standard input and output. [MCP](mcp.md) describes its tools. A line of input
+that isn't a valid JSON-RPC message gets an error reply, and the server keeps
+running.
 
 ## `memo lsp`
 

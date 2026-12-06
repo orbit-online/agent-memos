@@ -1,7 +1,9 @@
 package transport
 
 import (
+	"bufio"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -9,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -380,5 +383,191 @@ func TestMCPCheckLocatesHomeOfValues(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("findings\n%q\nwant\n%q", got, want)
+	}
+}
+
+// stdioServer runs serveMCP over pipes. send writes to its input, recv reads a
+// line of its output, and stop closes the input and returns what serveMCP did.
+func stdioServer(t *testing.T) (send func(string), recv func() string, stop func() error) {
+	t.Helper()
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	done := make(chan error, 1)
+	svc := New(Setup{Stores: []string{filepath.Join(t.TempDir(), "a.memo")}})
+	go func() {
+		err := serveMCP(context.Background(), svc, inR, outW)
+		outW.CloseWithError(err)
+		done <- err
+	}()
+	t.Cleanup(func() { inW.Close(); outR.Close() })
+	lines := make(chan string)
+	var readErr error
+	go func() {
+		sc := bufio.NewScanner(outR)
+		sc.Buffer(nil, 1<<20)
+		for sc.Scan() {
+			select {
+			case lines <- sc.Text():
+			case <-t.Context().Done():
+				return
+			}
+		}
+		readErr = sc.Err()
+		close(lines)
+	}()
+	send = func(s string) {
+		if _, err := io.WriteString(inW, s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A server that ends closes its output with its error; one that swallows a
+	// line answers nothing.
+	recv = func() string {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatalf("no reply: %v", readErr)
+			}
+			return line
+		case <-time.After(10 * time.Second):
+			t.Fatal("no reply within 10 s")
+			return ""
+		}
+	}
+	stop = func() error {
+		inW.Close()
+		return <-done
+	}
+	return send, recv, stop
+}
+
+const (
+	mcpInit        = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`
+	mcpPing        = `{"jsonrpc":"2.0","id":4,"method":"ping"}`
+	mcpPong        = `{"jsonrpc":"2.0","id":4,"result":{}}`
+	mcpParseError  = `{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}`
+	mcpInvalid     = `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid Request"}}`
+	mcpInitialized = `{"jsonrpc":"2.0","method":"notifications/initialized"}`
+	mcpToolsList   = `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`
+)
+
+// handshake initializes a session and lists the tools, ending lines with eol.
+func handshake(t *testing.T, send func(string), recv func() string, eol string) {
+	t.Helper()
+	handshakeVersion(t, send, recv, eol, "2025-06-18")
+}
+
+func handshakeVersion(t *testing.T, send func(string), recv func() string, eol, version string) {
+	t.Helper()
+	send(strings.Replace(mcpInit, "2025-06-18", version, 1) + eol)
+	if got := recv(); !strings.HasPrefix(got, `{"jsonrpc":"2.0","id":1,"result":{`) {
+		t.Fatalf("initialize: %.200s", got)
+	}
+	send(mcpInitialized + eol + mcpToolsList + eol)
+	if got := recv(); !strings.HasPrefix(got, `{"jsonrpc":"2.0","id":2,"result":{`) || !strings.Contains(got, `"name":"get"`) {
+		t.Fatalf("tools/list: %.200s", got)
+	}
+}
+
+// A line the SDK can't decode gets an error reply, and the session goes on.
+func TestMCPStdioMalformedLine(t *testing.T) {
+	parse, invalid := mcpParseError, mcpInvalid
+	for _, c := range []struct{ line, want string }{
+		{"not json", parse},
+		{`{"jsonrpc":"2.0","id":5,"method":`, parse},
+		{`{"jsonrpc":"2.0","id":5,"method":"ping"} {}`, parse},
+		{mcpPing + "\u00a0", parse},
+		{"{}", invalid},
+		{"[]", invalid},
+		{"null", invalid},
+		{`"ping"`, invalid},
+		{`{"jsonrpc":"2.0"}`, invalid},
+		{`{"jsonrpc":"1.0","id":7,"method":"ping"}`, `{"jsonrpc":"2.0","id":7,"error":{"code":-32600,"message":"Invalid Request"}}`},
+		{`{"id":"a","method":"ping"}`, `{"jsonrpc":"2.0","id":"a","error":{"code":-32600,"message":"Invalid Request"}}`},
+		{`{"jsonrpc":"2.0","id":true,"method":"ping"}`, invalid},
+		{`[{"jsonrpc":"2.0","id":3,"method":"ping"},{}]`, invalid},
+		{`[{"jsonrpc":"2.0","id":3,"method":"ping"},{"jsonrpc":"2.0","id":3,"method":"ping"}]`, invalid},
+		{`[` + mcpPing + `]`, invalid},
+		{strings.Repeat("[", 1001) + strings.Repeat("]", 1001), invalid},
+		{`{"jsonrpc":"2.0","method":"x","params":` + strings.Repeat("[", 1000) + strings.Repeat("]", 1000) + `}`, invalid},
+		{strings.Repeat("x", mcp.DefaultMaxLineLength+1), invalid},
+		{`{"jsonrpc":"2.0","method":"x","params":"` + strings.Repeat("a", mcp.DefaultMaxLineLength) + `"}`, invalid},
+		{"", ""},
+		{" \t", ""},
+	} {
+		send, recv, stop := stdioServer(t)
+		send(c.line + "\n")
+		if c.want != "" {
+			if got := recv(); got != c.want {
+				t.Errorf("%.80q: %s, want %s", c.line, got, c.want)
+			}
+		}
+		handshake(t, send, recv, "\n")
+		if err := stop(); err != nil {
+			t.Errorf("%.80q: serve: %v", c.line, err)
+		}
+	}
+}
+
+func TestMCPStdioCRLF(t *testing.T) {
+	send, recv, stop := stdioServer(t)
+	handshake(t, send, recv, "\r\n")
+	if err := stop(); err != nil {
+		t.Error(err)
+	}
+}
+
+// A line cut off by the end of the input gets a parse error, and the server
+// ends as at any end of input.
+func TestMCPStdioEOFMidLine(t *testing.T) {
+	send, recv, stop := stdioServer(t)
+	handshake(t, send, recv, "\n")
+	send(`{"jsonrpc":"2.0","id":3,"method":`)
+	errc := make(chan error, 1)
+	go func() { errc <- stop() }()
+	if got := recv(); got != mcpParseError {
+		t.Errorf("%s, want %s", got, mcpParseError)
+	}
+	if err := <-errc; err != nil {
+		t.Error(err)
+	}
+}
+
+// memo answers no batches, in any protocol version and before initialize.
+func TestMCPStdioBatch(t *testing.T) {
+	for _, version := range []string{"2025-03-26", "2025-06-18"} {
+		send, recv, stop := stdioServer(t)
+		batch := "[" + mcpPing + "," + strings.Replace(mcpPing, "4", "5", 1) + "]\n"
+		send(batch)
+		if got := recv(); got != mcpInvalid {
+			t.Errorf("%s, before initialize: %s, want %s", version, got, mcpInvalid)
+		}
+		handshakeVersion(t, send, recv, "\n", version)
+		send(batch + mcpPing + "\n")
+		if got := recv(); got != mcpInvalid {
+			t.Errorf("%s: %s, want %s", version, got, mcpInvalid)
+		}
+		if got := recv(); got != mcpPong {
+			t.Errorf("%s: %s, want %s", version, got, mcpPong)
+		}
+		if err := stop(); err != nil {
+			t.Errorf("%s: serve: %v", version, err)
+		}
+	}
+}
+
+// A cut-off line gets a parse error, and the line after it in the same write
+// is served.
+func TestMCPStdioCutOffLine(t *testing.T) {
+	send, recv, stop := stdioServer(t)
+	send(`{"jsonrpc":"2.0","id":5,"method":` + "\n" + mcpInit + "\n")
+	if got := recv(); got != mcpParseError {
+		t.Errorf("%s, want %s", got, mcpParseError)
+	}
+	if got := recv(); !strings.HasPrefix(got, `{"jsonrpc":"2.0","id":1,"result":{`) {
+		t.Errorf("initialize: %.200s", got)
+	}
+	if err := stop(); err != nil {
+		t.Error(err)
 	}
 }

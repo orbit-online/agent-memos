@@ -1,12 +1,19 @@
 package transport
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
+	"os"
 	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	agentmemos "github.com/orbit-online/agent-memos"
@@ -244,5 +251,116 @@ func NewMCP(base Service) *mcp.Server {
 }
 
 func ServeMCP(ctx context.Context, svc Service) error {
-	return NewMCP(svc).Run(ctx, &mcp.StdioTransport{})
+	return serveMCP(ctx, svc, os.Stdin, os.Stdout)
 }
+
+func serveMCP(ctx context.Context, svc Service, in io.Reader, out io.Writer) error {
+	s := &mcpStdio{in: bufio.NewReader(in), out: out}
+	// mcpStdio bounds the lines.
+	return NewMCP(svc).Run(ctx, &mcp.IOTransport{Reader: s, Writer: s, MaxLineLength: -1})
+}
+
+// mcpStdio hands the SDK only lines that its decoder accepts, as the SDK ends
+// the session on the first message it can't decode. It answers any other line
+// with an error itself and drops it. The SDK writes one message per Write call,
+// and the lock keeps an error reply from landing inside one.
+type mcpStdio struct {
+	in      *bufio.Reader
+	line    []byte
+	pending []byte
+	err     error
+	mu      sync.Mutex
+	out     io.Writer
+}
+
+func (s *mcpStdio) Read(p []byte) (int, error) {
+	for len(s.pending) == 0 {
+		if s.err != nil {
+			return 0, s.err
+		}
+		// The buffer of a long line isn't kept for the rest of the session.
+		if cap(s.line) > 64<<10 {
+			s.line = nil
+		}
+		s.line = s.line[:0]
+		for {
+			var chunk []byte
+			chunk, s.err = s.in.ReadSlice('\n')
+			if len(s.line) <= mcp.DefaultMaxLineLength {
+				s.line = append(s.line, chunk...)
+			}
+			if s.err != bufio.ErrBufferFull {
+				break
+			}
+		}
+		if err := s.take(bytes.TrimSuffix(s.line, []byte("\n"))); err != nil {
+			return 0, err
+		}
+	}
+	n := copy(p, s.pending)
+	s.pending = s.pending[n:]
+	return n, nil
+}
+
+// take queues a line for the SDK or answers it with an error. An over-long
+// line is skipped, so that one message can't end the session.
+func (s *mcpStdio) take(line []byte) error {
+	if len(line) > mcp.DefaultMaxLineLength {
+		return s.reply(jsonrpc.CodeInvalidRequest, nil)
+	}
+	// The SDK takes only a line end after a message, so the space goes.
+	line = bytes.Trim(line, " \t\r")
+	if len(line) == 0 {
+		return nil
+	}
+	if !json.Valid(line) {
+		return s.reply(jsonrpc.CodeParseError, nil)
+	}
+	// memo answers no batches: the SDK ends the session on some of them.
+	if line[0] == '[' {
+		return s.reply(jsonrpc.CodeInvalidRequest, nil)
+	}
+	if _, err := jsonrpc.DecodeMessage(line); err != nil {
+		return s.reply(jsonrpc.CodeInvalidRequest, requestID(line))
+	}
+	s.pending = append(line, '\n')
+	return nil
+}
+
+// requestID returns the id of a request as JSON, or nil when it has none.
+func requestID(line []byte) []byte {
+	var m struct {
+		ID any `json:"id"`
+	}
+	d := json.NewDecoder(bytes.NewReader(line))
+	d.UseNumber()
+	if d.Decode(&m) != nil {
+		return nil
+	}
+	if id, err := jsonrpc.MakeID(m.ID); err != nil || !id.IsValid() {
+		return nil
+	}
+	b, _ := json.Marshal(m.ID)
+	return b
+}
+
+func (s *mcpStdio) reply(code int64, id []byte) error {
+	msg := "Invalid Request"
+	if code == jsonrpc.CodeParseError {
+		msg = "Parse error"
+	}
+	if id == nil {
+		id = []byte("null")
+	}
+	_, err := s.Write(fmt.Appendf(nil, `{"jsonrpc":"2.0","id":%s,"error":{"code":%d,"message":%q}}`+"\n", id, code, msg))
+	return err
+}
+
+func (s *mcpStdio) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.out.Write(p)
+}
+
+// Close leaves the streams open: they belong to the process.
+func (s *mcpStdio) Close() error { return nil }

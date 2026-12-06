@@ -3,8 +3,10 @@
 `memo mcp` serves lookups and store editing over the Model Context Protocol, on
 standard input and output. It reads the config and loads the stores again on
 every tool call, so an edit, a new config entry or a new file a glob matches
-takes effect without a restart. The examples on this page use the store
-`example/go` of [Writing a store](writing-stores.md).
+takes effect without a restart. A line of input that isn't a valid JSON-RPC
+message gets an error reply, and the server keeps running. `memo mcp` answers
+no batches: a line holding several messages gets an error reply. The examples
+on this page use the store `example/go` of [Writing a store](writing-stores.md).
 
 ## Connecting a client
 
