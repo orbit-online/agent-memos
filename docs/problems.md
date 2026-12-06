@@ -385,7 +385,7 @@ priority=high
 ```
 
 ```
-error: injected: example/go priority=high
+error: injected: example/go store/values/static:7: priority=high
 ```
 
 ### `overlap-limit`

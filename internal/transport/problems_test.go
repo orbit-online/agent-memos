@@ -211,6 +211,15 @@ func TestCheckFailsExactlyWhenItReports(t *testing.T) {
 	})
 }
 
+func TestGitHubAnnotatesInjected(t *testing.T) {
+	path := writeStore(t, "-- store/properties --\nversion=1.0\nname=a\n-- store/types --\nn=number\n-- store/values/static --\nn=abc\n")
+	ps, _ := New(Setup{Stores: []string{path}}).Findings(t.Context(), false, "")
+	got := string(GitHub.Lines("error", ps))
+	if want := "::error file=" + ghProperty(path) + ",line=7,col=3,endColumn=6,title=memo injected::a store/values/static:7: n=abc\n"; got != want {
+		t.Errorf("report %q, want %q", got, want)
+	}
+}
+
 // ghCommand is a workflow command as the runner reads it: the command,
 // its properties and its message.
 var ghCommand = regexp.MustCompile(`^::(error|warning)(?: ([^:]*))?::(.*)$`)

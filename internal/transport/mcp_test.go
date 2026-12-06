@@ -533,6 +533,19 @@ func TestMCPCheckLocatesHomeOfValues(t *testing.T) {
 	}
 }
 
+func TestMCPCheckOfStoreKeepsInjected(t *testing.T) {
+	path := writeStore(t, "-- store/properties --\nversion=1.0\nname=a\n-- store/types --\nn=number\n-- store/values/static --\nn=abc\n")
+	res, err := mcpSession(t, New(Setup{Stores: []string{path}})).CallTool(context.Background(),
+		&mcp.CallToolParams{Name: "check", Arguments: map[string]any{"store": "a"}})
+	if err != nil || res.IsError {
+		t.Fatalf("check: %v %+v", err, res)
+	}
+	got := res.StructuredContent.(map[string]any)["findings"]
+	if want := []any{"error: injected: a store/values/static:7: n=abc"}; !slices.Equal(got.([]any), want) {
+		t.Errorf("findings %q, want %q", got, want)
+	}
+}
+
 // stdioServer runs ServeMCP over pipes. send writes to its input, recv reads a
 // line of its output, and stop closes the input and returns what ServeMCP did.
 func stdioServer(t *testing.T) (send func(string), recv func() string, stop func() error) {
