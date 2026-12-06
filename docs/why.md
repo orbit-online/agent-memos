@@ -181,8 +181,9 @@ shows its answer, and go to definition leads to the memos it loads.
 ### Layered
 
 The config lists stores in order. An organization's store, a team's and your
-own load together, each kept by whoever owns it. A store can be replaced by a
-copy of your own, the embedded ones included.
+own load together, each kept by whoever owns it. To change a store you don't
+own, the embedded ones included, name an edited copy in the config in its
+place, or disable or exclude some of its memos there.
 
 ### Edited in place
 
