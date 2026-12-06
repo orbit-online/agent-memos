@@ -7,9 +7,9 @@
 // HIDE: Ch L At Dot Sl
 module store_model
 
-// `leftOut` omits the later of two stores with one name, where Store
-// problems, `duplicate-store`, omits the earlier one. A store without a
-// name (`store`) or with a `version` problem is omitted as a whole.
+// `leftOut` omits the earlier of two stores with one name (Store
+// problems, `duplicate-store`). A store without a name (`store`) or with
+// a `version` problem is omitted as a whole.
 
 sig SName {}
 sig LStore { rank: one Int, sname: lone SName, versionBroken: lone LStore }
@@ -21,10 +21,10 @@ fact {
 pred leftOut[out: set LStore] {
   all s: LStore | s in out iff
     (some s.versionBroken or no s.sname
-     or some t: LStore - out | t.rank < s.rank and some s.sname and t.sname = s.sname)
+     or some t: LStore - out | t.rank > s.rank and some s.sname and t.sname = s.sname)
 }
 
-// Whether a store is omitted depends on which earlier stores are, so
+// Whether a store is omitted depends on which later stores are, so
 // `leftOut` must not have two answers
 assert leftOutIsUnique {
   all o1, o2: set LStore | leftOut[o1] and leftOut[o2] implies o1 = o2
@@ -32,11 +32,27 @@ assert leftOutIsUnique {
 check leftOutIsUnique for 5
 
 // Store problems, `duplicate-store`: no two stores left share a name
-assert earlierNameWins {
+assert oneStorePerName {
   all out: set LStore | leftOut[out] implies
     (all disj s, t: LStore - out | some s.sname implies s.sname != t.sname)
 }
-check earlierNameWins for 5
+check oneStorePerName for 5
+
+// Store problems, `duplicate-store`: of the stores with one name that
+// aren't omitted as a whole, the last one stays
+assert lastStoreStays {
+  all out: set LStore, s: LStore | leftOut[out] and no s.versionBroken and some s.sname
+    and (no t: LStore | t.rank > s.rank and no t.versionBroken and t.sname = s.sname)
+    implies s not in out
+}
+check lastStoreStays for 5
+
+// Not vacuous: `leftOut` has an answer that keeps a later store and
+// leaves out an earlier one with the same name
+run laterKeptEarlierLeftOut {
+  some out: set LStore, s, t: LStore | leftOut[out] and s.rank < t.rank
+    and some s.sname and s.sname = t.sname and s in out and t not in out
+} for 5 expect 1
 
 // txtar `store/imports` 1 to 3. Names (store model Name) are byte
 // classes: a letter (any byte Name allows but `.`, `/` and `@`), `@`,

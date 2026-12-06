@@ -45,10 +45,9 @@ fact lines {
   }
 }
 
-// Listings 4, the `\` before documentation that starts with `[`. The
-// model leaves out documentation that starts with `\`.
+// Listings 4, the `\` before documentation that starts with `[` or `\`
 fun printedDef[l: Line]: seq Ch {
-  l.def[0] = LBr implies one_[Bs].append[l.def] else l.def
+  l.def[0] in LBr + Bs implies one_[Bs].append[l.def] else l.def
 }
 
 pred sepAt[p: seq Ch, k: Int] { p[k] = Sp and p[add[k, 1]] = Hash and p[add[k, 2]] = Sp }
@@ -83,3 +82,20 @@ assert bracketMeansTags {
       ((l.printed[c] = LBr and some k: l.printed.inds | k > c and l.printed[k] = RBr) iff some l.hasTags)
 }
 check bracketMeansTags for 2 but 13 seq, 5 int
+
+// A reader that skips the tags (tags hold no `]`) and the space after
+// them, and drops one leading `\` of the rest.
+fun docStart[l: Line]: Int {
+  let c = add[#l.text, 3] |
+    l.printed[c] = LBr implies add[min[{ k: l.printed.inds | k > c and l.printed[k] = RBr }], 2] else c
+}
+fun readDoc[l: Line]: seq Ch {
+  let d = l.printed.subseq[docStart[l], sub[#l.printed, 1]] | d[0] = Bs implies d.rest else d
+}
+
+// Listings 4: the reader gets the documentation back, also when it
+// starts with `[` or `\`
+assert documentationReadsBack {
+  all l: Line | (some l.hasTags or some l.def) implies readDoc[l] = l.def
+}
+check documentationReadsBack for 2 but 16 seq, 6 int
