@@ -60,6 +60,10 @@ func TestMCPLeavesOutInvalidUTF8(t *testing.T) {
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Skip("the file system refuses the name:", err)
 	}
+	// Windows stores names as UTF-16, where the byte becomes U+FFFD.
+	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), "d\ufffd")); err == nil {
+		t.Skip("the file system changes the name")
+	}
 	path := filepath.Join(dir, "a.memo")
 	src := "-- store/properties --\nversion=1.0\nname=a.memo\n-- store/types --\npath=path\n-- x/pragmas --\nfilter=topic=a path!=x\n-- x/instructions --\nIn x.\n-- y/pragmas --\nfilter=topic=b\n-- y/instructions --\nIn é.\n"
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {

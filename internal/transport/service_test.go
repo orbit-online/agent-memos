@@ -199,7 +199,7 @@ func TestMCPCallSeesOneConfig(t *testing.T) {
 	if out, isErr := call(t, cs, "write_memo", map[string]any{"store": "a", "memo": "m", "instructions": "M."}); isErr {
 		t.Errorf("write_memo: %s", out)
 	}
-	if out, _ := call(t, cs, "check", map[string]any{}); !strings.Contains(out, missing) {
+	if out, _ := call(t, cs, "check", map[string]any{}); !strings.Contains(out, filepath.Base(missing)) {
 		t.Errorf("check after the change %s, want the problem of %s", out, missing)
 	}
 }
