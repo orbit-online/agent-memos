@@ -146,19 +146,20 @@ My instructions live in memo, as short notes (memos) that load by the work at ha
 
 ## Why memos
 
-- **A one-line start**: the instruction file shrinks to one line, and a memo
-  costs no context until its work comes up. Write instructions for every case.
-- **Loaded by context**: filters match the working directory, the date, the
-  model or anything a program reports. A model fix loads for that model only.
-- **Processes**: a step of a memo can be a lookup of other memos, so a
-  procedure composes from parts that other work reuses.
+- **Less context**: a memo costs no context until the work comes up. The
+  instruction file shrinks to one line.
+- **Relevant instructions**: memos load when the work begins, right before
+  the agent acts on them.
+- **Composable**: one memo serves coding and reviewing alike, and a memo can
+  look up other memos.
 - **Rationale and provenance**: a memo records why it exists and where it came
-  from, outside the answer the agent reads.
+  from, outside the answer.
 - **Layered stores**: organization, team and personal stores load together,
   each maintained by its owner.
 - **Checked like code**: `memo check`, `memo lint`, a language server and a
   GitHub action. An agent edits memos over MCP, checked as it writes.
-- **An open format**: a public specification with a conformance suite.
+- **Open and extensible**: a public specification with a conformance suite,
+  open to other encodings than txtar and to extensions under `@` names.
 
 ## Examples
 
