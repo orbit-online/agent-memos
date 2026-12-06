@@ -1,4 +1,4 @@
-{ lib, buildGo126Module }:
+{ lib, buildGo126Module, version }:
 buildGo126Module {
   name = "memo";
   meta.mainProgram = "memo";
@@ -27,5 +27,5 @@ buildGo126Module {
   excludedPackages = [ "internal/docgen" ];
   vendorHash = "sha256-adG8cO62clSzm3e745LEiyEHOlsNNvMh2If4ZjBhsYw=";
   env.CGO_ENABLED = 0;
-  ldflags = [ "-s" "-w" ];
+  ldflags = [ "-s" "-w" "-X main.version=${version}" ];
 }

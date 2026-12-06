@@ -21,7 +21,16 @@
         in
         {
           packages = {
-            default = pkgs.callPackage ./nix/package.nix { };
+            default = pkgs.callPackage ./nix/package.nix {
+              # A flake knows no tags, so memo reports the date and commit of the source.
+              version =
+                let
+                  d = self.lastModifiedDate;
+                  rev = self.shortRev or self.dirtyShortRev or null;
+                in
+                "0-unstable-${lib.substring 0 4 d}-${lib.substring 4 2 d}-${lib.substring 6 2 d}"
+                + lib.optionalString (rev != null) "-${rev}";
+            };
             inherit docs-config;
             docs = pkgs.runCommand "agent-memos-site" { nativeBuildInputs = [ pkgs.mkdocs ]; } ''
               mkdocs build --strict --config-file ${docs-config} --site-dir "$out"
