@@ -303,6 +303,7 @@ func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, e
 	if err != nil {
 		return "", fmt.Errorf("Can't read %s: %s", path, cause(err))
 	}
+	// Checked before the lock opens the file, and again once it is held.
 	info, err := os.Stat(real)
 	if err != nil {
 		return "", fmt.Errorf("Can't read %s: %s", path, cause(err))
@@ -310,14 +311,17 @@ func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, e
 	if !info.Mode().IsRegular() {
 		return "", fmt.Errorf("%s isn't a regular file", path)
 	}
-	unlock, err := lockStore(path, real)
+	lock, err := lockStore(path, real)
 	if err != nil {
 		return "", err
 	}
-	defer unlock()
-	src, err := os.ReadFile(real)
+	defer lock.unlock()
+	info, src, err := lock.read()
 	if err != nil {
 		return "", fmt.Errorf("Can't read %s: %s", path, cause(err))
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("%s isn't a regular file", path)
 	}
 	was := Hash(src)
 	if hash != "" && hash != was {
@@ -342,7 +346,7 @@ func (s Service) edit(arg, hash string, f func(root *parse.Node) (*parse.Node, e
 	if bytes.Equal(out, src) {
 		return was, nil
 	}
-	if err := replaceFile(real, info.Mode().Perm(), was, out); err != nil {
+	if err := replaceFile(real, info, was, out); err != nil {
 		return "", err
 	}
 	return Hash(out), nil
@@ -396,7 +400,8 @@ func newProblems(before, after []store.Problem) []store.Problem {
 	return out
 }
 
-func replaceFile(path string, perm fs.FileMode, was string, data []byte) (err error) {
+// info is the file as read, whose permissions the new file gets.
+func replaceFile(path string, info fs.FileInfo, was string, data []byte) (err error) {
 	// The rename needs only a writable directory, so it would replace a
 	// file the user made read-only.
 	f, err := os.OpenFile(path, os.O_WRONLY, 0)
@@ -417,7 +422,7 @@ func replaceFile(path string, perm fs.FileMode, was string, data []byte) (err er
 	}()
 	_, err = tmp.Write(data)
 	if err == nil {
-		err = tmp.Chmod(perm)
+		err = tmp.Chmod(info.Mode().Perm())
 	}
 	if err == nil {
 		err = tmp.Sync()
@@ -433,7 +438,13 @@ func replaceFile(path string, perm fs.FileMode, was string, data []byte) (err er
 	if err != nil {
 		return fmt.Errorf("Can't read %s: %s", path, cause(err))
 	}
-	if Hash(cur) != was {
+	// A copy with the same bytes renamed over the file would let another
+	// edit lock the copy while this one goes on.
+	now, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("Can't read %s: %s", path, cause(err))
+	}
+	if Hash(cur) != was || !os.SameFile(info, now) {
 		return ErrChanged
 	}
 	if err = rename(tmp.Name(), path); err != nil {

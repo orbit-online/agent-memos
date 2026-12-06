@@ -15,9 +15,12 @@ func lockPath(real string) string {
 	return filepath.Join(filepath.Dir(real), "."+filepath.Base(real)+".lock")
 }
 
+// The open fails while another process removes the lock file.
 func openLock(path, real string) (*os.File, error) {
 	f, err := os.OpenFile(lockPath(real), os.O_RDWR|os.O_CREATE, 0o644)
-	if err != nil {
+	if errors.Is(err, windows.ERROR_SHARING_VIOLATION) || errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+		return nil, errBusy
+	} else if err != nil {
 		return nil, fmt.Errorf("Can't write next to %s: %s", path, cause(err))
 	}
 	return f, nil
@@ -34,6 +37,16 @@ func tryLock(f *os.File) (bool, error) {
 		return false, errNoLocks
 	}
 	return false, err
+}
+
+// The store is read through a handle of its own, closed before the
+// rename.
+func (l *storeLock) store() (*os.File, func(), error) {
+	f, err := os.Open(l.real)
+	if err != nil {
+		return nil, nil, err
+	}
+	return f, func() { f.Close() }, nil
 }
 
 // os.OpenFile shares no delete access, so the removal fails while

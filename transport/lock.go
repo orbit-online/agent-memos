@@ -3,6 +3,8 @@ package transport
 import (
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"time"
 )
@@ -11,43 +13,77 @@ import (
 // milliseconds.
 var lockWait = 5 * time.Second
 
-// errNoLocks is a file system that doesn't support locks.
-var errNoLocks = errors.New("no locks")
+var (
+	// errNoLocks is a file system that doesn't support locks.
+	errNoLocks = errors.New("no locks")
+	// errBusy is a lock file that another process is removing.
+	errBusy = errors.New("busy")
+)
+
+type storeLock struct {
+	f    *os.File
+	real string
+}
 
 // lockStore locks the store file at real against edits of other
 // processes, from reading it to replacing it. On a file system without
 // locks it locks nothing. Errors name the store by path.
-func lockStore(path, real string) (unlock func(), err error) {
+func lockStore(path, real string) (*storeLock, error) {
 	deadline := time.Now().Add(lockWait)
-	f, err := openLock(path, real)
-	if err != nil {
-		return nil, err
-	}
+	var f *os.File
 	for {
-		held, err := tryLock(f)
+		var err error
+		if f == nil {
+			f, err = openLock(path, real)
+		}
+		held := false
+		if err == nil {
+			if held, err = tryLock(f); err != nil && !errors.Is(err, errNoLocks) {
+				err = fmt.Errorf("Can't lock %s: %s", path, cause(err))
+			}
+		}
 		switch {
-		case errors.Is(err, errNoLocks):
-			f.Close()
-			return func() {}, nil
+		case errors.Is(err, errNoLocks), held && sameFile(f, lockPath(real)):
+			return &storeLock{f, real}, nil
+		case errors.Is(err, errBusy):
 		case err != nil:
-			f.Close()
-			return nil, fmt.Errorf("Can't lock %s: %s", path, cause(err))
-		case held && sameFile(f, lockPath(real)):
-			return func() { unlockFile(f, real) }, nil
+			if f != nil {
+				f.Close()
+			}
+			return nil, err
 		case held:
 			// The edit that held the lock replaced the file, so f is
 			// the file replaced.
 			f.Close()
-			if f, err = openLock(path, real); err != nil {
-				return nil, err
-			}
-		case time.Now().After(deadline):
-			f.Close()
-			return nil, fmt.Errorf("Can't lock %s: another process has held the lock for %s; try the edit again", path, lockWait)
-		default:
-			time.Sleep(5 * time.Millisecond)
+			f = nil
+			continue
 		}
+		if time.Now().After(deadline) {
+			if f != nil {
+				f.Close()
+			}
+			return nil, fmt.Errorf("Can't lock %s: another process has held the lock for %s; try the edit again", path, lockWait)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
+}
+
+func (l *storeLock) unlock() { unlockFile(l.f, l.real) }
+
+// read returns the store file as locked, and its content if it is a
+// regular file.
+func (l *storeLock) read() (fs.FileInfo, []byte, error) {
+	f, done, err := l.store()
+	if err != nil {
+		return nil, nil, err
+	}
+	defer done()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return info, nil, err
+	}
+	src, err := io.ReadAll(f)
+	return info, src, err
 }
 
 func sameFile(f *os.File, path string) bool {

@@ -112,11 +112,12 @@ these rules:
    agent can't make `memo` run another program.
 4. An edit is refused when it adds a [problem](problems.md) to the stores.
 5. An edit with a `hash` is refused when the file changed since the `show` that
-   returned the hash. Edits of one file from several `memo mcp` servers run one
-   at a time.
-6. An edit is refused when the user running `memo` can't write the store
+   returned the hash.
+6. On a file system with locks, an edit waits for an edit of the same file by
+   another `memo` process, and is refused after 5 seconds.
+7. An edit is refused when the user running `memo` can't write the store
    file, or for a symlink the file it points to.
-7. An edit keeps every other byte of the file, comments and broken lines
+8. An edit keeps every other byte of the file, comments and broken lines
    included.
 
 A tool names its store by the store name, such as `example/go`, or by the path
