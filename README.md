@@ -326,14 +326,14 @@ slug from answers, `memo check` and `memo lint`.
 
 | | Loads only what the work needs | Any agent | Your files | Conditions beyond paths | Rationale and provenance |
 |---|---|---|---|---|---|
-| `AGENTS.md` | by directory, in some agents | $\color{green}{\checkmark}$ | $\color{green}{\checkmark}$ | ❌ | ❌ |
-| `CLAUDE.md` and Claude Code rules | by directory or glob | ❌ | $\color{green}{\checkmark}$ | paths only | ❌ |
-| Skills | by description, or path globs in Claude Code and Grok Build | $\color{green}{\checkmark}$ | $\color{green}{\checkmark}$ | paths only, in Claude Code and Grok Build | ❌ |
+| `AGENTS.md` | by directory, in some agents | ✅ | ✅ | ❌ | ❌ |
+| `CLAUDE.md` and Claude Code rules | by directory or glob | ❌ | ✅ | paths only | ❌ |
+| Skills | by description, or path globs in Claude Code and Grok Build | ✅ | ✅ | paths only, in Claude Code and Grok Build | ❌ |
 | ChatGPT memory | chosen by ChatGPT | ❌ | ❌ | ❌ | ❌ |
 | Claude memory on claude.ai | not documented | ❌ | ❌ | ❌ | ❌ |
-| Grok Build (Cursor) rules | by glob or description | ❌ | $\color{green}{\checkmark}$ | paths only | ❌ |
-| Copilot instructions | by glob | ❌ | $\color{green}{\checkmark}$ | paths only | ❌ |
-| agent-memos | by filter | $\color{green}{\checkmark}$ | $\color{green}{\checkmark}$ | $\color{green}{\checkmark}$ | $\color{green}{\checkmark}$ |
+| Grok Build (Cursor) rules | by glob or description | ❌ | ✅ | paths only | ❌ |
+| Copilot instructions | by glob | ❌ | ✅ | paths only | ❌ |
+| agent-memos | by filter | ✅ | ✅ | ✅ | ✅ |
 
 ## Status
 
