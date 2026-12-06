@@ -1,16 +1,16 @@
 # agent-memos
 
-An AI agent reads its whole instruction file at the start of every session.
-Every correction adds a line to that file. After a few months most of it is
-about work other than the work at hand, and the agent spends context on all
-of it.
+An AI agent loads its instruction file at the start of every session. Every
+correction adds a line to that file. After a few months most of it is about
+work other than the work at hand, and the agent spends context on all of it.
 
 agent-memos splits the instructions into memos. Each memo has filters that
 name the work it is for. The agent names the work in front of it, and the
 `memo` command prints the memos for that work.
 
 `memo` is one static binary. Memos live in text files that you write and keep
-in git. No service or database runs beside `memo`.
+in git. No service or database runs beside `memo`, and it sends nothing
+anywhere.
 
 ## Memos and stores
 
