@@ -49,7 +49,7 @@ fact lines {
 
 // Listings 4, the `\` before documentation that starts with `[` or `\`
 fun printedDef[l: Line]: seq Ch {
-  l.def[0] in LBr + Bs implies one_[Bs].append[l.def] else l.def
+  some l.def and l.def[0] in LBr + Bs implies one_[Bs].append[l.def] else l.def
 }
 
 pred sepAt[p: seq Ch, k: Int] { p[k] = Sp and p[add[k, 1]] = Hash and p[add[k, 2]] = Sp }
@@ -84,6 +84,13 @@ assert bracketMeansTags {
       ((l.printed[c] = LBr and some k: l.printed.inds | k > c and l.printed[k] = RBr) iff some l.hasTags)
 }
 check bracketMeansTags for 2 but 16 seq, 6 int
+
+// Listings 4: without documentation, the line ends with the tags. Empty
+// documentation starts with neither `[` nor `\`, so gets no `\`.
+assert tagsEndLineWithoutDoc {
+  all l: Line | (some l.hasTags and no l.def) implies l.printed.last = RBr
+}
+check tagsEndLineWithoutDoc for 2 but 16 seq, 6 int
 
 // A reader that skips the tags (tags hold no `]`) and the space after
 // them, and drops one leading `\` of the rest.
