@@ -439,7 +439,7 @@ Here the key `stores` is misspelt:
 
 ```console
 $ memo check
-error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: yaml: unmarshal errors: line 2: field store not found in type transport.Config
+error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: line 2: unknown key store; a config has $schema and stores
 ```
 
 ### `read`

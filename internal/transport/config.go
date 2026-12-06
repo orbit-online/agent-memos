@@ -1,6 +1,8 @@
 package transport
 
 import (
+	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -8,7 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -18,40 +20,6 @@ import (
 )
 
 const PConfig = "config"
-
-type Config struct {
-	// Schema exists so that KnownFields accepts $schema.
-	Schema string       `yaml:"$schema"`
-	Stores []StoreEntry `yaml:"stores"`
-}
-
-type StoreEntry struct {
-	Store   string   `yaml:"store"`
-	Exclude []string `yaml:"exclude"`
-}
-
-// KnownFields doesn't reach a custom unmarshaler, so this checks the keys
-// itself.
-func (e *StoreEntry) UnmarshalYAML(n *yaml.Node) error {
-	if n.Kind == yaml.ScalarNode {
-		return n.Decode(&e.Store)
-	}
-	if n.Kind == yaml.MappingNode {
-		for i := 0; i < len(n.Content); i += 2 {
-			if k := n.Content[i]; k.Value != "store" && k.Value != "exclude" {
-				return fmt.Errorf("line %d: field %s not found in a store entry", k.Line, k.Value)
-			}
-		}
-	}
-	type plain StoreEntry
-	if err := n.Decode((*plain)(e)); err != nil {
-		return err
-	}
-	if e.Store == "" {
-		return fmt.Errorf("line %d: a store entry without a store", n.Line)
-	}
-	return nil
-}
 
 type Setup struct {
 	Stores   []string
@@ -88,32 +56,154 @@ func readPortable(path string) ([]byte, error) {
 	return src, err
 }
 
+// The keys of a config and of a store entry, which config.schema.json
+// lists too.
+var configKeys, entryKeys = []string{"$schema", "stores"}, []string{"store", "exclude"}
+
+// LoadConfig reads the first YAML document of file. A path or slug is the
+// text of its scalar as written, so that 5 is a file named 5.
 func LoadConfig(file string) (Setup, error) {
 	src, err := readPortable(file)
 	if err != nil {
 		return Setup{}, err
 	}
-	var c Config
-	dec := yaml.NewDecoder(strings.NewReader(string(src)))
-	dec.KnownFields(true)
-	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
-		// A yaml error lists one problem per indented line; a detail is one line.
-		return Setup{}, fmt.Errorf("Malformed config: %s", regexp.MustCompile(`\n\s*`).ReplaceAllString(err.Error(), " "))
+	var doc yaml.Node
+	err = yaml.NewDecoder(bytes.NewReader(src)).Decode(&doc)
+	if errors.Is(err, io.EOF) || err == nil && isNull(doc.Content[0]) {
+		return Setup{}, nil
+	} else if err != nil {
+		return Setup{}, fmt.Errorf("Malformed config: %w", err)
 	}
+	if root := doc.Content[0]; root.Kind != yaml.MappingNode {
+		return Setup{}, malformed(root, "the config is %s; give a mapping with stores", kind(root))
+	}
+	const give = "give a store file or embed:NAME"
 	home, _ := os.UserHomeDir()
 	var out Setup
-	for _, e := range c.Stores {
-		if err := checkGlobs("exclude", e.Store, e.Exclude); err != nil {
-			return Setup{}, err
+	entry := func(n *yaml.Node) error {
+		v, wrong, ex := n, "the store entry is %s; "+give, (*yaml.Node)(nil)
+		if n.Kind == yaml.MappingNode {
+			m, err := fields(n, "a store entry", entryKeys)
+			if err != nil {
+				return err
+			}
+			v, wrong, ex = m["store"], "store is %s; "+give, m["exclude"]
 		}
-		stores, err := expand(e.Store, file, home)
+		store, err := scalar(v, wrong)
+		if err == nil && store == "" {
+			err = malformed(cmp.Or(v, n), "the store entry names no store; "+give)
+		}
+		var exclude []string
+		if err == nil {
+			err = each(ex, "exclude is %s; give a list of slugs", func(s *yaml.Node) error {
+				if s.Kind != yaml.ScalarNode || isNull(s) {
+					return malformed(s, "the slug is %s; give a slug or a glob of slugs", kind(s))
+				}
+				exclude = append(exclude, s.Value)
+				return nil
+			})
+		}
+		if err == nil {
+			err = checkGlobs("exclude", store, exclude)
+		}
 		if err != nil {
-			return Setup{}, err
+			return err
 		}
+		stores, err := expand(store, file, home)
 		out.Stores = append(out.Stores, stores...)
-		out.Exclude = addGlobs(out.Exclude, stores, e.Exclude)
+		out.Exclude = addGlobs(out.Exclude, stores, exclude)
+		return err
+	}
+	m, err := fields(doc.Content[0], "a config", configKeys)
+	if err == nil {
+		_, err = scalar(m["$schema"], "$schema is %s; give the URL of the schema or a path to it")
+	}
+	if err == nil {
+		err = each(m["stores"], "stores is %s; give a list of stores", entry)
+	}
+	if err != nil {
+		return Setup{}, err
 	}
 	return out, nil
+}
+
+// fields returns the values of the mapping n by key. Its keys have to be
+// known ones, each given once.
+func fields(n *yaml.Node, what string, known []string) (map[string]*yaml.Node, error) {
+	m := map[string]*yaml.Node{}
+	for i := 0; i < len(n.Content); i += 2 {
+		k, name := resolve(n.Content[i]), ""
+		if k.Kind == yaml.ScalarNode && !isNull(k) {
+			name = k.Value
+		}
+		if !slices.Contains(known, name) {
+			if name != "" {
+				name = " " + name
+			}
+			return nil, malformed(k, "unknown key%s; %s has %s", name, what, strings.Join(known, " and "))
+		}
+		if m[name] != nil {
+			return nil, malformed(k, "%s is stated more than once", name)
+		}
+		m[name] = resolve(n.Content[i+1])
+	}
+	return m, nil
+}
+
+// each calls f on each item of the list n, which may be missing or null
+// for none. In each and scalar, wrong is the message for a node of
+// another kind, which gets what the node is.
+func each(n *yaml.Node, wrong string, f func(*yaml.Node) error) error {
+	if isNull(n) {
+		return nil
+	}
+	if n.Kind != yaml.SequenceNode {
+		return malformed(n, wrong, kind(n))
+	}
+	for _, it := range n.Content {
+		if err := f(resolve(it)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// scalar returns the text of n, or "" if n is missing or null.
+func scalar(n *yaml.Node, wrong string) (string, error) {
+	if isNull(n) {
+		return "", nil
+	}
+	if n.Kind != yaml.ScalarNode {
+		return "", malformed(n, wrong, kind(n))
+	}
+	return n.Value, nil
+}
+
+// resolve follows an alias to its node, which then has the line of the
+// alias.
+func resolve(n *yaml.Node) *yaml.Node {
+	if n.Kind != yaml.AliasNode {
+		return n
+	}
+	r := *n.Alias
+	r.Line = n.Line
+	return &r
+}
+
+func isNull(n *yaml.Node) bool {
+	return n == nil || n.Kind == yaml.ScalarNode && n.ShortTag() == "!!null"
+}
+
+// kind names what n is in a message, which names no YAML tag.
+func kind(n *yaml.Node) string {
+	if k := map[yaml.Kind]string{yaml.MappingNode: "a mapping", yaml.SequenceNode: "a list"}[n.Kind]; k != "" {
+		return k
+	}
+	return cmp.Or(map[string]string{"!!null": "nothing", "!!int": "a number", "!!float": "a number"}[n.ShortTag()], "a string")
+}
+
+func malformed(n *yaml.Node, format string, a ...any) error {
+	return fmt.Errorf("Malformed config: line %d: "+format, append([]any{n.Line}, a...)...)
 }
 
 func checkGlobs(key, store string, globs []string) error {

@@ -18,8 +18,8 @@ import (
 	"github.com/orbit-online/agent-memos/internal/store"
 )
 
-// The schema has a property per field of Config and per field of StoreEntry in
-// its object entry, its embed: pattern names exactly the stores of Shipped,
+// The schema has a property per key of a config and per key of a store
+// entry in its object entry, its embed: pattern names exactly the stores of Shipped,
 // and Builtin loads every store memo ships.
 func TestConfigSchema(t *testing.T) {
 	src, err := os.ReadFile("config.schema.json")
@@ -39,19 +39,13 @@ func TestConfigSchema(t *testing.T) {
 	if err := json.Unmarshal(src, &schema); err != nil {
 		t.Fatal(err)
 	}
-	same := func(typ reflect.Type, props []string) {
-		var fields []string
-		for f := range typ.Fields() {
-			fields = append(fields, strings.Split(f.Tag.Get("yaml"), ",")[0])
-		}
-		slices.Sort(fields)
-		slices.Sort(props)
-		if !slices.Equal(fields, props) {
-			t.Errorf("schema properties %v, %s fields %v", props, typ.Name(), fields)
+	same := func(keys, props []string) {
+		if slices.Sort(props); !slices.Equal(slices.Sorted(slices.Values(keys)), props) {
+			t.Errorf("schema properties %v, keys %v", props, keys)
 		}
 	}
-	same(reflect.TypeFor[Config](), slices.Collect(maps.Keys(schema.Properties)))
-	same(reflect.TypeFor[StoreEntry](), slices.Collect(maps.Keys(schema.Properties["stores"].Items.AnyOf[2].Properties)))
+	same(configKeys, slices.Collect(maps.Keys(schema.Properties)))
+	same(entryKeys, slices.Collect(maps.Keys(schema.Properties["stores"].Items.AnyOf[2].Properties)))
 	m := regexp.MustCompile(`^\^embed:\((.*)\)\$$`).FindStringSubmatch(schema.Properties["stores"].Items.AnyOf[0].Pattern)
 	if m == nil {
 		t.Fatal("no embed: pattern")
@@ -189,22 +183,95 @@ func TestExpandHome(t *testing.T) {
 	}
 }
 
-// An entry that isn't a store, an unknown key such as disable, or an
-// exclude that isn't a list of globs, makes the config unusable.
-func TestLoadConfigBadEntry(t *testing.T) {
-	for _, src := range []string{
-		"stores:\n- exclude: [x]\n",
-		"stores:\n- store: embed:base\n  disable: [x]\n",
-		"stores:\n- store: embed:base\n  exclude: x\n",
-		"stores:\n- store: embed:base\n  exclude: ['[']\n",
-		"stores:\n- [embed:base]\n",
+// A config loads the stores of its first document, written in any of the
+// shapes YAML allows, and a config of another shape makes it unusable,
+// with a message that names the line. A store is shown relative to the
+// directory of the config, with its exclude list if it has one, and the
+// home directory is h in it.
+func TestLoadConfigShapes(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"", ""},
+		{"# a comment\n", ""},
+		{"---\n", ""},
+		{"~\n", ""},
+		{"{}\n", ""},
+		{"stores:\n", ""},
+		{"stores: []\n", ""},
+		{"$schema: 5\nstores: [embed:base, a.memo]\n", "embed:base a.memo"},
+		{"$schema: null\n", ""},
+		{"stores: [5, true, 1e3, ~/a.memo, '*.none']\n", "5 true 1e3 h/a.memo"},
+		{"$schema: &s x.memo\nstores: [*s]\n", "x.memo"},
+		{"stores: [&s a, *s]\n", "a a"},
+		{"s: &s [a]\n", "Malformed config: line 1: unknown key s; a config has $schema and stores"},
+		{"stores:\n- &e {store: a, exclude: [x]}\n- *e\n", "a[x x] a[x x]"},
+		{"stores:\n- store: a\n  exclude: [5, true, '']\n", "a[5 true ]"},
+		{"stores: ~\n", ""},
+		{"stores:\n- store: a\n  exclude: ~\n", "a"},
+		{"stores:\n- store: a\n  exclude:\n", "a"},
+		{"stores: [a]\n---\nfoo: [\n", "a"},
+		{"- a\n", "Malformed config: line 1: the config is a list; give a mapping with stores"},
+		{"5\n", "Malformed config: line 1: the config is a number; give a mapping with stores"},
+		{"x\n", "Malformed config: line 1: the config is a string; give a mapping with stores"},
+		{"stores: [a]\nexclude: [x]\n", "Malformed config: line 2: unknown key exclude; a config has $schema and stores"},
+		{"<<: {stores: [a]}\n", "Malformed config: line 1: unknown key <<; a config has $schema and stores"},
+		{"? [a]\n: x\n", "Malformed config: line 1: unknown key; a config has $schema and stores"},
+		{"~: x\n", "Malformed config: line 1: unknown key; a config has $schema and stores"},
+		{"? !!null\n", "Malformed config: line 1: unknown key; a config has $schema and stores"},
+		{"'': x\n", "Malformed config: line 1: unknown key; a config has $schema and stores"},
+		{"stores:\n- store: a\n  {x: y}: z\n", "Malformed config: line 3: unknown key; a store entry has store and exclude"},
+		{"$schema: &s x\nstores: *s\n", "Malformed config: line 2: stores is a string; give a list of stores"},
+		{"stores: [a]\nstores: [b]\n", "Malformed config: line 2: stores is stated more than once"},
+		{"$schema: [x]\n", "Malformed config: line 1: $schema is a list; give the URL of the schema or a path to it"},
+		{"stores: 5\n", "Malformed config: line 1: stores is a number; give a list of stores"},
+		{"stores: true\n", "Malformed config: line 1: stores is a string; give a list of stores"},
+		{"stores: a.memo\n", "Malformed config: line 1: stores is a string; give a list of stores"},
+		{"stores: {a: b}\n", "Malformed config: line 1: stores is a mapping; give a list of stores"},
+		{"stores:\n- [embed:base]\n", "Malformed config: line 2: the store entry is a list; give a store file or embed:NAME"},
+		{"stores:\n- ''\n", "Malformed config: line 2: the store entry names no store; give a store file or embed:NAME"},
+		{"stores:\n-\n", "Malformed config: line 2: the store entry names no store; give a store file or embed:NAME"},
+		{"stores:\n- exclude: [x]\n", "Malformed config: line 2: the store entry names no store; give a store file or embed:NAME"},
+		{"stores:\n- ~\n", "Malformed config: line 2: the store entry names no store; give a store file or embed:NAME"},
+		{"stores:\n- null\n", "Malformed config: line 2: the store entry names no store; give a store file or embed:NAME"},
+		{"stores:\n- store: ~\n", "Malformed config: line 2: the store entry names no store; give a store file or embed:NAME"},
+		{"stores:\n- store:\n", "Malformed config: line 2: the store entry names no store; give a store file or embed:NAME"},
+		{"$schema: &e ''\nstores:\n- *e\n", "Malformed config: line 3: the store entry names no store; give a store file or embed:NAME"},
+		{"stores:\n- exclude: [x]\n  store: ''\n", "Malformed config: line 3: the store entry names no store; give a store file or embed:NAME"},
+		{"'stores ': [a]\n", "Malformed config: line 1: unknown key stores ; a config has $schema and stores"},
+		{"$schema: &k x\n*k : y\n", "Malformed config: line 2: unknown key x; a config has $schema and stores"},
+		{"? &k stores\n: [a]\n*k : [b]\n", "Malformed config: line 3: stores is stated more than once"},
+		{"stores:\n- store: embed:base\n  disable: [x]\n", "Malformed config: line 3: unknown key disable; a store entry has store and exclude"},
+		{"stores:\n- store: a\n  store: b\n", "Malformed config: line 3: store is stated more than once"},
+		{"stores:\n- store: [a]\n", "Malformed config: line 2: store is a list; give a store file or embed:NAME"},
+		{"stores:\n- store: a\n  exclude: x\n", "Malformed config: line 3: exclude is a string; give a list of slugs"},
+		{"stores:\n- store: a\n  exclude: [[x]]\n", "Malformed config: line 3: the slug is a list; give a slug or a glob of slugs"},
+		{"stores:\n- store: a\n  exclude: [~]\n", "Malformed config: line 3: the slug is nothing; give a slug or a glob of slugs"},
+		{"stores:\n- store: a\n  exclude:\n  -\n", "Malformed config: line 4: the slug is nothing; give a slug or a glob of slugs"},
+		{"stores:\n- store: embed:base\n  exclude: ['[']\n", "Malformed glob [ in the exclude of embed:base: syntax error in pattern"},
+		{"stores: [a\n", "Malformed config: yaml: line 1: did not find expected ',' or ']'"},
 	} {
-		path := filepath.Join(t.TempDir(), "config.yaml")
-		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		dir := t.TempDir()
+		t.Setenv("HOME", filepath.Join(dir, "h"))
+		t.Setenv("USERPROFILE", filepath.Join(dir, "h"))
+		path := filepath.Join(dir, "config.yaml")
+		if err := os.WriteFile(path, []byte(c.src), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if got, err := LoadConfig(path); err == nil {
-			t.Errorf("LoadConfig of %q is %v", src, got)
+		setup, err := LoadConfig(path)
+		var got []string
+		for _, s := range setup.Stores {
+			if rel, err := filepath.Rel(dir, s); err == nil && !strings.HasPrefix(s, Embed) {
+				s = filepath.ToSlash(rel)
+			}
+			if ex := setup.Exclude[filepath.Join(dir, s)]; ex != nil {
+				s += fmt.Sprint(ex)
+			}
+			got = append(got, s)
+		}
+		if err != nil {
+			got = append(got, err.Error())
+		}
+		if g := strings.Join(got, " "); g != c.want {
+			t.Errorf("LoadConfig of %q is %q, want %q", c.src, g, c.want)
 		}
 	}
 }
