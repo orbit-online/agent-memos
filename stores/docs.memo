@@ -1242,6 +1242,9 @@ the returned `entry` to the config's `stores` list:
 { "file": "go", "name": "example/go", "description": "Conventions for Go code." }
 ```
 
+On a file system without hard links, such as FAT, the file exists empty for a
+moment before `create_store` writes it.
+
 With `dir`, an existing directory as an absolute path or one from `~`, it
 writes the store there instead, such as in a checkout of a shared repository.
 When the config already loads the file, through a glob that matches it,
