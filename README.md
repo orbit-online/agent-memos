@@ -50,72 +50,17 @@ SCOPE: activity=reviewing
 Ask for missing tests before commenting on style.
 ```
 
-## Why memos
+A **store** is a named set of memos in a file. The agent describes its work as
+a **notification**, such as `topic=go activity=coding`; stores add **injected**
+attributes such as the date, the working directory and the model. `memo` prints
+every memo with a filter that covers the result. The [docs](docs/index.md)
+explain each part, and the [specification](spec/memo.md) defines every rule.
 
-Each point links to a longer explanation in [Why memos](docs/why.md).
+To start an agent on memo, its instruction file needs one line:
 
-### You own it
-
-- **[Any agent](docs/why.md#any-agent)**: Claude, Codex, Gemini CLI,
-  opencode and more read the same memos, over MCP or the command line.
-- **[An open format](docs/why.md#an-open-format)**: a public specification,
-  a conformance suite and formal models. Nothing ties your instructions to a
-  vendor, or to this implementation.
-- **[Local and private](docs/why.md#local-and-private)**: plain text files
-  and one binary. No service, no account.
-- **[In sync everywhere](docs/why.md#in-sync-everywhere)**: stores are files
-  in git, so every machine, every agent and everyone in an organization loads
-  the same memos.
-
-### Less context, more instructions
-
-- **[A small start](docs/why.md#a-small-start)**: the instruction file
-  shrinks to one line, and the agent loads only the memos for its work.
-- **[Room for detail](docs/why.md#room-for-detail)**: a memo costs nothing
-  until its work comes up, so you can write instructions for every scenario.
-- **[Short memos](docs/why.md#short-memos)**: the filter states when a memo
-  applies, so its text doesn't have to.
-- **[Reusable memos](docs/why.md#reusable-memos)**: one small memo serves
-  every piece of work its filter covers.
-- **[Any combination](docs/why.md#any-combination)**: filters combine freely,
-  for work areas that overlap.
-- **[Per model and agent](docs/why.md#per-model-and-agent)**: a fix for one
-  model's habit loads for that model only.
-
-### Knowledge and processes
-
-- **[Knowledge](docs/why.md#knowledge)**: facts in memos grow into a wiki
-  that agents query.
-- **[Processes](docs/why.md#processes)**: memos encode procedures, and link
-  to other memos the agent follows.
-- **[Retrieval](docs/why.md#retrieval)**: a query language with typed
-  values: dates, versions, numbers and paths with globs.
-- **[Keyed to context](docs/why.md#keyed-to-context)**: a path, a repo, a
-  machine, or anything else a program can report.
-- **[Dated](docs/why.md#dated)**: memos that start or stop on a date, for a
-  queue, a code freeze or a reminder.
-- **[Discoverable](docs/why.md#discoverable)**: `memo list` documents every
-  name and value an agent can ask for.
-- **[Lighter than skills](docs/why.md#lighter-than-skills)**: a memo loads on
-  any context memo knows, costs nothing until then, and can be a single line.
-
-### Instructions that last
-
-- **[Rationale](docs/why.md#rationale)**: a memo records why it exists.
-- **[Provenance](docs/why.md#provenance)**: a memo records where it came from.
-- **[Metadata](docs/why.md#metadata)**: a memo carries its conditions, its
-  order and annotations of your own.
-- **[Readable diffs](docs/why.md#readable-diffs)**: the txtar format reads
-  naturally in git.
-- **[Checked like code](docs/why.md#checked-like-code)**: `memo check`,
-  `memo lint`, a language server and a GitHub action.
-- **[Explainable](docs/why.md#explainable)**: the scope line of an answer shows
-  why a memo loaded, and `memo show` what memo injects and what the config
-  disables.
-- **[Layered](docs/why.md#layered)**: organization, team and personal stores
-  stack, and a later store adds to the ones before it.
-- **[Edited in place](docs/why.md#edited-in-place)**: an agent corrects the
-  memo a correction belongs in, through MCP.
+```
+My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
+```
 
 ## Quick start
 
@@ -199,6 +144,73 @@ Each point links to a longer explanation in [Why memos](docs/why.md).
    The agent takes you through creating your first store and memo. You add
    one line to memo's config yourself: the agent never changes the config.
 
+## Why memos
+
+Each point links to a longer explanation in [Why memos](docs/why.md).
+
+### You own it
+
+- **[Any agent](docs/why.md#any-agent)**: Claude, Codex, Gemini CLI,
+  opencode and more read the same memos, over MCP or the command line.
+- **[An open format](docs/why.md#an-open-format)**: a public specification,
+  a conformance suite and formal models. Nothing ties your instructions to a
+  vendor, or to this implementation.
+- **[Local and private](docs/why.md#local-and-private)**: plain text files
+  and one binary. No service, no account.
+- **[In sync everywhere](docs/why.md#in-sync-everywhere)**: stores are files
+  in git, so every machine, every agent and everyone in an organization loads
+  the same memos.
+
+### Less context, more instructions
+
+- **[A small start](docs/why.md#a-small-start)**: the instruction file
+  shrinks to one line, and the agent loads only the memos for its work.
+- **[Room for detail](docs/why.md#room-for-detail)**: a memo costs nothing
+  until its work comes up, so you can write instructions for every scenario.
+- **[Short memos](docs/why.md#short-memos)**: the filter states when a memo
+  applies, so its text doesn't have to.
+- **[Reusable memos](docs/why.md#reusable-memos)**: one small memo serves
+  every piece of work its filter covers.
+- **[Any combination](docs/why.md#any-combination)**: filters combine freely,
+  for work areas that overlap.
+- **[Per model and agent](docs/why.md#per-model-and-agent)**: a fix for one
+  model's habit loads for that model only.
+
+### Knowledge and processes
+
+- **[Knowledge](docs/why.md#knowledge)**: facts in memos grow into a wiki
+  that agents query.
+- **[Processes](docs/why.md#processes)**: memos encode procedures, and link
+  to other memos the agent follows.
+- **[Retrieval](docs/why.md#retrieval)**: a query language with typed
+  values: dates, versions, numbers and paths with globs.
+- **[Keyed to context](docs/why.md#keyed-to-context)**: a path, a repo, a
+  machine, or anything else a program can report.
+- **[Dated](docs/why.md#dated)**: memos that start or stop on a date, for a
+  queue, a code freeze or a reminder.
+- **[Discoverable](docs/why.md#discoverable)**: `memo list` documents every
+  name and value an agent can ask for.
+- **[Lighter than skills](docs/why.md#lighter-than-skills)**: a memo loads on
+  any context memo knows, costs nothing until then, and can be a single line.
+
+### Instructions that last
+
+- **[Rationale](docs/why.md#rationale)**: a memo records why it exists.
+- **[Provenance](docs/why.md#provenance)**: a memo records where it came from.
+- **[Metadata](docs/why.md#metadata)**: a memo carries its conditions, its
+  order and annotations of your own.
+- **[Readable diffs](docs/why.md#readable-diffs)**: the txtar format reads
+  naturally in git.
+- **[Checked like code](docs/why.md#checked-like-code)**: `memo check`,
+  `memo lint`, a language server and a GitHub action.
+- **[Explainable](docs/why.md#explainable)**: the scope line of an answer shows
+  why a memo loaded, and `memo show` what memo injects and what the config
+  disables.
+- **[Layered](docs/why.md#layered)**: organization, team and personal stores
+  stack, and a later store adds to the ones before it.
+- **[Edited in place](docs/why.md#edited-in-place)**: an agent corrects the
+  memo a correction belongs in, through MCP.
+
 ## Examples
 
 Each example is a memo, the lookup, and the answer: what the agent reads.
@@ -247,6 +259,24 @@ Don't add a compatibility shim for an API you changed: change the callers.
 agent, or for Codex from each MCP call. Without either, or with an alias such
 as `--model opus` that has no version, a memo for one model doesn't load.
 
+### A process with a rationale and provenance
+
+```
+-- release/pragmas --
+filter=topic=release
+-- release/annotations --
+rationale=v2.3.0 went out without a changelog entry and broke two integrators.
+provenance=Retrospective of v2.3.0: https://github.com/example/shop/issues/88
+-- release/instructions --
+1. Run memo:get:topic=release activity=changelog and follow it.
+2. Tag with `git tag -s vX.Y.Z`.
+3. Run memo:get:topic=release activity=announcing.
+```
+
+Each `memo:get:` line is a lookup the agent makes when it gets there. The
+rationale and the provenance stay out of the answer, next to the memo in its
+file.
+
 ### A dated memo
 
 ```
@@ -270,24 +300,6 @@ SCOPE: topic=release
 SCOPE: topic=release date>=2026-12-15 date<=2027-01-05
 Code freeze: only fixes for the release go in. Ask before merging anything else.
 ```
-
-### A process with a rationale and provenance
-
-```
--- release/pragmas --
-filter=topic=release
--- release/annotations --
-rationale=v2.3.0 went out without a changelog entry and broke two integrators.
-provenance=Retrospective of v2.3.0: https://github.com/example/shop/issues/88
--- release/instructions --
-1. Run memo:get:topic=release activity=changelog and follow it.
-2. Tag with `git tag -s vX.Y.Z`.
-3. Run memo:get:topic=release activity=announcing.
-```
-
-Each `memo:get:` line is a lookup the agent makes when it gets there. The
-rationale and the provenance stay out of the answer, next to the memo in its
-file.
 
 ### A memo for one machine
 
@@ -315,22 +327,6 @@ OK
 
 SCOPE: topic=go machine=build-01
 Run the tests with `go test -p 1`.
-```
-
-## How it works
-
-A **memo** is a piece of instructions with the filters that select it. A
-**store** is a named set of memos in a file. The agent describes its work as a
-**notification**, such as `topic=go activity=coding`; stores add **injected**
-attributes such as the date, the working directory and the model. `memo`
-prints every memo with a filter that covers the result. The
-[docs](docs/index.md) explain each part, and the
-[specification](spec/memo.md) defines every rule.
-
-To start an agent on memo, its instruction file needs one line:
-
-```
-My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
 ```
 
 ## Components
