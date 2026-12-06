@@ -739,6 +739,13 @@ provides:
 - references of an attribute name: every filter in the loaded stores that
   constrains it.
 
+The language server asks the editor to watch the config file and the
+directories of the stores it loads, and checks the open files again when one
+of them changes on disk. VS Code and Zed do this as they are, and so does
+Neovim on macOS and Windows. Helix and Neovim on Linux report no changes made
+outside them: there, the stores are checked again at the next edit of an open
+store file. Neovim on Linux can be set to report them ([Neovim](https://github.com/orbit-online/agent-memos/blob/main/docs/editors.md#neovim)).
+
 To load other stores, pass `--config=PATH` or `--store=PATH` after `lsp`.
 
 The integrations are in `editors/` in the repository.
@@ -811,6 +818,18 @@ put it on `runtimepath` as `parser/txtar.so`. To select stores, add arguments to
 ```lua
 cmd = { 'memo', 'lsp', '--config=/home/u/.config/agent-memos/config.yaml' },
 ```
+
+On Linux, Neovim reports changes on disk to `memo lsp` only with this line in
+the table of `plugin/memo.lua`:
+
+```lua
+capabilities = { workspace = { didChangeWatchedFiles = { dynamicRegistration = true } } },
+```
+
+Neovim then watches the directory of each store together with everything
+below it, which stalls the editor for a store in a large directory, such as
+`/nix/store` or the root of a big repository. With `inotifywait` (from
+inotify-tools) on `PATH` it watches faster.
 -- editors-helix/pragmas --
 filter=doc=editors/helix
 -- editors-helix/instructions --
