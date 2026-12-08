@@ -42,7 +42,7 @@ labels() {
 # A Paseo agent counts as started by hand only without labels but the
 # open-agent-tab ones of the UI. unknown isn't cached, so a later lookup
 # tries again.
-paseo() {
+paseo_origin() {
   cache=${XDG_RUNTIME_DIR:-/tmp}/memo-session-origin-$PASEO_AGENT_ID
   if [ -r "$cache" ] && read -r origin <"$cache" && [ -n "$origin" ]; then
     return
@@ -75,7 +75,7 @@ paseo() {
 # starts). Only Linux shows the environment of another process as a file,
 # /proc/PID/environ; elsewhere a session started by another counts as
 # started by hand.
-claude() {
+claude_origin() {
   case ${CLAUDE_CODE_ENTRYPOINT:-} in
   '' | cli | claude-desktop | claude-vscode) origin=manual ;;
   *) origin=program ;;
@@ -106,9 +106,9 @@ EOF
 }
 
 case ${PASEO_AGENT_ID:-} in
-'') claude ;;
+'') claude_origin ;;
 *[!A-Za-z0-9-]*) origin=unknown ;; # not an ID, nor a safe file name
-*) paseo ;;
+*) paseo_origin ;;
 esac
 echo "session.origin=$origin"
 echo 'UNSCOPED: session.origin'

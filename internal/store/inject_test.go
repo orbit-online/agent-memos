@@ -461,4 +461,14 @@ func TestSessionOrigin(t *testing.T) {
 	if got := origin(); got != "schedule" {
 		t.Errorf("cached schedule: %s", got)
 	}
+	// PASEO_CLI unset: the injector runs the paseo on PATH
+	t.Setenv("PASEO_CLI", "")
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("PASEO_AGENT_ID", "b-2")
+	if err := os.WriteFile(paseo, []byte("#!/bin/sh\necho '[{\"id\": \"b-2\", \"labels\": {\"paseo.schedule-id\": \"s\"}}]'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := origin(); got != "schedule" {
+		t.Errorf("paseo on PATH: %s, want schedule", got)
+	}
 }
