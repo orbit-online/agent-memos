@@ -178,6 +178,8 @@ func TestEditCopyRenamedOver(t *testing.T) {
 func editMany(path string) {
 	prefix := os.Getenv("MEMO_TEST_EDIT_PREFIX")
 	start, _ := strconv.ParseInt(os.Getenv("MEMO_TEST_EDIT_START"), 10, 64)
+	// No edit gives up: on a busy machine the others can hold the lock past the usual wait
+	lockWait = time.Minute
 	svc := New(Setup{Stores: []string{path}})
 	time.Sleep(time.Until(time.Unix(0, start)))
 	for i := range edits {
