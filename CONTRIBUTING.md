@@ -53,19 +53,30 @@ follow the module path in `go.mod`.
 
 ## Releases
 
-A tag `vX.Y.Z` starts `.github/workflows/release.yaml`. After the tests pass,
-it packages the VS Code extension and runs GoReleaser, which builds `memo` for
-Linux, macOS and Windows on amd64 and arm64 and uploads the archives,
-`memo.mcpb`, the extension, `config.schema.json` and `checksums.txt` to a
-GitHub release, with a changelog of the commits since the previous tag.
-The job then attests the build provenance of every file that `checksums.txt`
-lists, which `gh attestation verify` checks. Last, a job points the branch `stable` at the release, in a commit that adds
-`nix/version` and the pin of the plugin: `plugin/version` and the
-`checksums.txt` of the release. The same commit writes the version into the
-manifests of the plugin (`plugin.json`, `plugin/plugin.json` and
-`plugin/.claude-plugin/plugin.json`), and the version and `checksums.txt`
-into `paseo/server/pin.ts` for the Paseo plugin, which writes them out beside
-its copy of the wrapper. The marketplace files install the
-plugin from `stable`, and Paseo installs the default branch, which is
-`stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with
-a fake release from a directory.
+A tag `vX.Y.Z` starts `.github/workflows/release.yaml`. The tag has to be
+signed with an SSH key that `.github/allowed_signers` lists under the
+principal `releaser` (`git tag -s`, with `gpg.format` set to `ssh`), and
+GitHub has to report the signature as verified, which needs the key added
+as a signing key to the GitHub account of the tagger. Without both, the
+release stops before anything is built. To check a tag before pushing it:
+
+```console
+$ git -c gpg.ssh.allowedSignersFile=.github/allowed_signers tag -v vX.Y.Z
+```
+
+After the tests pass and the tag passes these checks, the workflow packages
+the VS Code extension and runs GoReleaser, which builds `memo` for Linux,
+macOS and Windows on amd64 and arm64 and uploads the archives, `memo.mcpb`,
+the extension, `config.schema.json` and `checksums.txt` to a GitHub release,
+with a changelog of the commits since the previous tag. The job then attests
+the build provenance of every file that `checksums.txt` lists, which `gh
+attestation verify` checks. Last, a job points the branch `stable` at the
+release, in a commit that adds `nix/version` and the pin of the plugin:
+`plugin/version` and the `checksums.txt` of the release. The same commit
+writes the version into the manifests of the plugin (`plugin.json`,
+`plugin/plugin.json` and `plugin/.claude-plugin/plugin.json`), and the version
+and `checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, which
+writes them out beside its copy of the wrapper. The marketplace files install
+the plugin from `stable`, and Paseo installs the default branch, which is
+`stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with a
+fake release from a directory.

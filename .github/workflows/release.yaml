@@ -42,6 +42,24 @@ jobs:
           echo "::error::$GITHUB_REF_NAME is lower than $latest"
           exit 1
         fi
+    - name: Check the signature of the tag
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        tag=$(git rev-parse "refs/tags/$GITHUB_REF_NAME")
+        if [[ $(git rev-parse "$tag^{commit}") != "$GITHUB_SHA" ]]; then
+          echo "::error::$GITHUB_REF_NAME moved to another commit after the push"
+          exit 1
+        fi
+        if ! git -c gpg.ssh.allowedSignersFile=.github/allowed_signers tag -v "$GITHUB_REF_NAME"; then
+          echo "::error::$GITHUB_REF_NAME has no signature of a key in .github/allowed_signers"
+          exit 1
+        fi
+        verification=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag" --jq '.verification | "\(.verified) \(.reason)"')
+        if [[ $verification != "true valid" ]]; then
+          echo "::error::GitHub reports the signature of $GITHUB_REF_NAME as $verification"
+          exit 1
+        fi
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
