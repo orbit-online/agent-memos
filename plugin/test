@@ -141,3 +141,9 @@ status=0
 err=$(PATH=$tmp/path /bin/sh "$root/bin/memo" get x 2>&1) || status=$?
 [[ $status == 1 && $err == *"needs curl or wget"* ]] || fail "$status: $err"
 echo "said so"
+
+echo "== the MCP files of the repository root"
+# Antigravity reads mcp_config.json where other agents read mcp.json.
+entry() { grep -E '"(command|args)":' "$1" | tr -d ' ,'; }
+[[ -n $(entry "$here/../mcp.json") && $(entry "$here/../mcp.json") == "$(entry "$here/../mcp_config.json")" ]] || fail "mcp.json and mcp_config.json start different servers"
+echo "start the same server"
