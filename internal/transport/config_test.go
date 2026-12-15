@@ -507,3 +507,28 @@ func TestExcludeCycle(t *testing.T) {
 		}
 	}
 }
+
+// On macOS the config directory is the one Linux has, whatever HOME and
+// XDG_CONFIG_HOME are, and not the ~/Library/Application Support of
+// os.UserConfigDir there.
+func TestConfigDirOnMacOS(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("compares with os.UserConfigDir of Linux")
+	}
+	home := t.TempDir()
+	for _, env := range [][2]string{
+		{home, ""},
+		{home, filepath.Join(home, "xdg")},
+		{home, "relative"},
+		{"", ""},
+		{"", filepath.Join(home, "xdg")},
+	} {
+		t.Setenv("HOME", env[0])
+		t.Setenv("XDG_CONFIG_HOME", env[1])
+		want, wantErr := os.UserConfigDir()
+		got, err := configDir("darwin")
+		if got != want || (err == nil) != (wantErr == nil) {
+			t.Errorf("HOME=%q XDG_CONFIG_HOME=%q: %q, %v; Linux has %q, %v", env[0], env[1], got, err, want, wantErr)
+		}
+	}
+}

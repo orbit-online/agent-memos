@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json",
   "title": "memo config",
-  "description": "memo's config file: config.yaml in the agent-memos directory of the user's config directory ($XDG_CONFIG_HOME/agent-memos on Linux, ~/Library/Application Support/agent-memos on macOS, %AppData%\\agent-memos on Windows), or the file --config names.",
+  "description": "memo's config file: config.yaml in the agent-memos directory of the user's config directory ($XDG_CONFIG_HOME/agent-memos on Linux and macOS, %AppData%\\agent-memos on Windows), or the file --config names.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

@@ -625,8 +625,7 @@ directory:
 
 | OS | Path |
 |---|---|
-| Linux | `$XDG_CONFIG_HOME/agent-memos/config.yaml`, by default `~/.config/agent-memos/config.yaml` |
-| macOS | `~/Library/Application Support/agent-memos/config.yaml` |
+| Linux, macOS | `$XDG_CONFIG_HOME/agent-memos/config.yaml`, by default `~/.config/agent-memos/config.yaml` |
 | Windows | `%AppData%\agent-memos\config.yaml` |
 
 `memo --help` prints the path on the current machine. The option

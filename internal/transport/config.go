@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"syscall"
@@ -38,11 +39,31 @@ func (s Setup) Excludes(source, slug string) bool {
 }
 
 func DefaultConfig() (string, error) {
-	dir, err := os.UserConfigDir()
+	dir, err := configDir(runtime.GOOS)
 	if err != nil {
 		return "", fmt.Errorf("No config directory: %w", err)
 	}
 	return filepath.Join(dir, "agent-memos", "config.yaml"), nil
+}
+
+// configDir is os.UserConfigDir, except that macOS gets the directory of
+// Linux: ~/Library/Application Support is where apps keep their state,
+// and command line tools there keep their config under ~/.config.
+func configDir(goos string) (string, error) {
+	if goos != "darwin" {
+		return os.UserConfigDir()
+	}
+	if dir := os.Getenv("XDG_CONFIG_HOME"); dir != "" {
+		if !filepath.IsAbs(dir) {
+			return "", errors.New("path in $XDG_CONFIG_HOME is relative")
+		}
+		return dir, nil
+	}
+	home := os.Getenv("HOME")
+	if home == "" {
+		return "", errors.New("neither $XDG_CONFIG_HOME nor $HOME are defined")
+	}
+	return filepath.Join(home, ".config"), nil
 }
 
 // readPortable is os.ReadFile, failing on a directory as on unix:
