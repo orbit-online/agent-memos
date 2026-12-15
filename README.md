@@ -8,6 +8,9 @@ applies to; the agent describes the work at hand, and the `memo` command
 prints the memos that match. Any agent, one static binary, plain text files
 in git.
 
+agent-memos is the project. `memo` is its command, and the name this page
+uses from here on.
+
 - [What a memo is](#what-a-memo-is)
 - [Quick start](#quick-start)
 - [Why memos](#why-memos)
@@ -156,7 +159,7 @@ work does, under the `SCOPE:` line that says why.
 
    [Installing](docs/install.md) has the details, Home Manager and a build
    from source.
-2. Ask the agent to set memo up with you. An agent in a terminal needs only
+2. Ask the agent to set `memo` up with you. An agent in a terminal needs only
    `memo` on `PATH`:
 
    ```
@@ -164,7 +167,7 @@ work does, under the `SCOPE:` line that says why.
    step at a time.
    ```
 
-   Claude Desktop with the extension of step 1 has memo as an MCP server, so
+   Claude Desktop with the extension of step 1 has `memo` as an MCP server, so
    a new chat needs less:
 
    ```
@@ -172,9 +175,9 @@ work does, under the `SCOPE:` line that says why.
    ```
 
    The agent takes you through creating your first store and memo. You add
-   one line to memo's config yourself: the agent never changes the config.
+   one line to the config of `memo` yourself: the agent never changes the config.
 3. The setup ends with a short text in the instruction file of the agent,
-   such as `CLAUDE.md` or `AGENTS.md`. It starts every session on memo, and
+   such as `CLAUDE.md` or `AGENTS.md`. It starts every session on `memo`, and
    `memo` prints it:
 
    ```console
@@ -198,9 +201,9 @@ work does, under the `SCOPE:` line that says why.
 - **Open and extensible**: a public specification with a conformance suite,
   open to other encodings than txtar and to extensions under `@` names.
 
-memo works together with the other ways to instruct an agent. The instruction
-file starts every session and holds the few lines that bring memo in, skills
-bring their scripts and assets, and memo adds the instructions that depend on
+`memo` works together with the other ways to instruct an agent. The instruction
+file starts every session and holds the few lines that bring `memo` in, skills
+bring their scripts and assets, and `memo` adds the instructions that depend on
 the work at hand. How they differ:
 
 | | Loads only when needed | Loading conditions beyond file paths | Works in any agent | Loads without the agent asking |
