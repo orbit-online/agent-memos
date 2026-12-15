@@ -7,7 +7,7 @@ the store `example/go` of [Writing a store](writing-stores.md).
 ```
 memo get [options] [--store=PATH]... [--] [NOTIFICATION...]
 memo list [options] [--store=PATH]... [--] [NAME]
-memo check [options] [--store=PATH]... [--format=FMT]
+memo check [options] [--store=PATH]... [--format=FMT] [--no-injectors]
 memo lint [options] [--store=PATH]... [--format=FMT]
 memo mcp [options] [--store=PATH]...
 memo lsp [options] [--store=PATH]...
@@ -116,6 +116,11 @@ error: import: example/go store/imports:6: imports example/team, which isn't loa
 
 Each line is `error: PROBLEM: DETAIL`. [Problems](problems.md) lists every
 problem name.
+
+`memo check --no-injectors` runs no [injector](../spec/memo.md#injectors) and
+leaves out the problems that only an injector shows: one that fails, and a
+value it gives that is malformed or doesn't fit its type. Use it on stores
+whose programs you don't trust, such as those of a pull request.
 
 ## `memo lint`
 

@@ -230,3 +230,29 @@ func TestEditRefusesInjected(t *testing.T) {
 		t.Errorf("the store changed:\n%s", got)
 	}
 }
+
+// With NoInjectors, check runs no injector and reports none of its
+// problems; without it, the injector runs and its failure is reported.
+func TestNoInjectors(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the injector is a shell script")
+	}
+	dir := t.TempDir()
+	ran, path := filepath.Join(dir, "ran"), filepath.Join(dir, "a.memo")
+	file := "-- store/properties --\nversion=1.0\nname=a.memo\n-- store/values/dynamic --\ndefault=x\n" +
+		"-- store/bin/x --\n#!/bin/sh\n: >'" + ran + "'\nexit 3\n"
+	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(Setup{Stores: []string{path}})
+	svc.NoInjectors = true
+	ps, _ := svc.Findings(t.Context(), false, "")
+	if _, err := os.Stat(ran); len(ps) > 0 || err == nil {
+		t.Fatalf("without injectors: ran %v, problems:\n%s", err == nil, Text.Lines("error", ps))
+	}
+	svc.NoInjectors = false
+	ps, _ = svc.Findings(t.Context(), false, "")
+	if _, err := os.Stat(ran); len(ps) != 1 || ps[0].Name != "injector" || err != nil {
+		t.Fatalf("with injectors: ran %v, problems:\n%s", err == nil, Text.Lines("error", ps))
+	}
+}

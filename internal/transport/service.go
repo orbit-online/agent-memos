@@ -39,6 +39,8 @@ type Service struct {
 	Transmits func(string) bool
 	// Version is the version of memo that the servers report.
 	Version string
+	// NoInjectors keeps Findings from running an injector.
+	NoInjectors bool
 }
 
 func New(setup Setup) Service {
@@ -229,7 +231,8 @@ func (s Service) callOn(ctx context.Context, l loaded, written []byte) output.Ca
 	return output.Call{Set: set, Env: env, Read: env.Read(written, set.Inject(ctx, s.Caller), s.Transmits), Transmits: s.Transmits}
 }
 
-// static is the call of check on l with the static values alone.
+// static is the call of check on l with the static values alone, which
+// runs no injector.
 func (s Service) static(l loaded) output.Call {
 	env := l.set.Env(s.Env)
 	return output.Call{Set: l.set, Env: env, Read: env.Read(nil, l.set.Static(), s.Transmits), Transmits: s.Transmits}
@@ -314,15 +317,20 @@ func CheckName(name string) error {
 }
 
 // Findings are the warnings of memo lint if lint is set, otherwise the
-// problems of memo check. An arg other than "" limits them to the store
-// storePath finds for it.
+// problems of memo check, without those of the injectors if NoInjectors
+// is set. An arg other than "" limits them to the store storePath finds
+// for it.
 func (s Service) Findings(ctx context.Context, lint bool, arg string) ([]store.Problem, error) {
 	l := s.withAll().load()
 	var ps []store.Problem
 	if lint {
 		ps = s.warnings(l)
 	} else {
-		ps = output.Problems(s.callOn(ctx, l, nil))
+		if s.NoInjectors {
+			ps = output.Problems(s.static(l))
+		} else {
+			ps = output.Problems(s.callOn(ctx, l, nil))
+		}
 		if len(s.Exclude) > 0 {
 			ps = withCycles(ps, s.load().set)
 		}

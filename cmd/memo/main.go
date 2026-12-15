@@ -24,7 +24,7 @@ const usage = `memo - instructions selected by what the work is about
 Usage:
   memo get [options] [--store=PATH]... [--] [NOTIFICATION...]
   memo list [options] [--store=PATH]... [--] [NAME]
-  memo check [options] [--store=PATH]... [--format=FMT]
+  memo check [options] [--store=PATH]... [--format=FMT] [--no-injectors]
   memo lint [options] [--store=PATH]... [--format=FMT]
   memo mcp [options] [--store=PATH]...
   memo lsp [options] [--store=PATH]...
@@ -50,6 +50,7 @@ Options:
   --store=PATH     A store to load in place of the config's, in store order
   --config=PATH    The config file, by default ` + "$CONFIG" + `
   --format=FMT     text, or github for GitHub Actions [default: text]
+  --no-injectors   Check without running the injectors of the stores
   -h --help        Show this help
   --version        Show memo's version
 
@@ -169,6 +170,7 @@ func main() {
 		if opts["lint"] == true {
 			level = "warning"
 		}
+		svc.NoInjectors = opts["--no-injectors"] == true
 		ps, _ := svc.Findings(ctx, level == "warning", "")
 		write(format.Lines(level, ps))
 		if len(ps) > 0 {

@@ -283,6 +283,60 @@
     error: injected: a.memo store/values/static:7: n=abc doesn't fit the type number
   exit: 1
 
+- name: check reports an injector that fails
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/values/dynamic --
+      default=x
+      -- store/bin/x --
+      #!/bin/sh
+      exit 3
+  args: [check, --store=a.memo]
+  unix: true
+  stdout: |
+    error: injector: a.memo store/values/dynamic:5 default: exited with status 3
+  exit: 1
+
+- name: check --no-injectors runs no injector
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/values/dynamic --
+      default=x
+      -- store/bin/x --
+      #!/bin/sh
+      exit 3
+  args: [check, --store=a.memo, --no-injectors]
+  unix: true
+  stdout: ""
+  exit: 0
+
+- name: check --no-injectors reports a static value that doesn't fit its type
+  files:
+    a.memo: |
+      -- store/properties --
+      version=1.0
+      name=a.memo
+      -- store/types --
+      n=number
+      -- store/values/static --
+      n=abc
+  args: [check, --store=a.memo, --no-injectors]
+  stdout: |
+    error: injected: a.memo store/values/static:7: n=abc doesn't fit the type number
+  exit: 1
+
+- name: only check takes --no-injectors
+  files: {}
+  args: [lint, --no-injectors]
+  stdout: ""
+  exit: 64
+
 - name: lint reports likely mistakes
   files:
     a.memo: |
