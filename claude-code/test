@@ -5,6 +5,7 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
 version=9.9.9
 fail() { echo "FAIL: $*"; exit 1; }
 
@@ -16,13 +17,15 @@ for platform in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64; do
 done
 sums=$(cd "$tmp/releases/v$version" && if command -v sha256sum >/dev/null; then sha256sum agent-memos_*; else shasum -a 256 agent-memos_*; fi)
 export MEMO_PLUGIN_RELEASES=file://$tmp/releases
-unset CLAUDE_PLUGIN_DATA
+export HOME=$tmp/home
+unset CLAUDE_PLUGIN_DATA XDG_CACHE_HOME
 
 # plugin_copy NAME [CHECKSUMS]: a copy of the plugin as Claude Code caches it.
 plugin_copy() {
   plugins=$tmp/$1
   root=$plugins/cache/agent-memos/memo/0123456789ab
   mkdir -p "$root"
+  echo '{}' >"$plugins/known_marketplaces.json"
   cp -R "$here/bin" "$here/.mcp.json" "$root/"
   echo "$version" >"$root/version"
   printf '%s\n' "${2:-$sums}" >"$root/checksums.txt"
@@ -57,9 +60,30 @@ cp -R "$root/." "$tmp/inplace/"
 root=$tmp/inplace
 CLAUDE_PLUGIN_DATA=$tmp/inplace-data run
 [[ $status == 0 && -x $tmp/inplace-data/memo-$version ]] || fail "$status: $err"
+CLAUDE_PLUGIN_DATA=relative run
+[[ $status == 0 && ! -e $tmp/relative && -x $HOME/.cache/agent-memos/memo-$version ]] || fail "$status: $err"
+echo "used CLAUDE_PLUGIN_DATA when absolute"
+
+echo "== the user cache outside the cache of Claude Code"
+rm -rf "$HOME"
 run
-[[ $status == 1 && $err == *"CLAUDE_PLUGIN_DATA is unset"* ]] || fail "$status: $err"
-echo "used CLAUDE_PLUGIN_DATA, and refused without it"
+[[ $status == 0 && $out == "fake memo get x" ]] || fail "$status: $out $err"
+[[ -x $HOME/.cache/agent-memos/memo-$version ]] || fail "no binary in $HOME/.cache/agent-memos"
+[[ $(find "$HOME/.cache" "$HOME/.cache/agent-memos" -maxdepth 0 -perm 700 | wc -l) == 2 ]] || fail "the cache is not private"
+XDG_CACHE_HOME=$tmp/xdg-absolute run
+[[ $status == 0 && -x $tmp/xdg-absolute/agent-memos/memo-$version ]] || fail "$status: $err"
+XDG_CACHE_HOME=xdg run
+[[ $status == 0 && ! -e $tmp/xdg && -z $err ]] || fail "$status: $err"
+HOME=relative run
+[[ $status == 1 && $err == *"HOME is not an absolute path"* ]] || fail "$status: $err"
+echo "used XDG_CACHE_HOME when absolute, else HOME/.cache, and refused without either"
+
+echo "== the cache of Codex"
+plugin_copy codex
+rm "$plugins/known_marketplaces.json"
+XDG_CACHE_HOME=$tmp/codex-xdg run
+[[ $status == 0 && -x $tmp/codex-xdg/agent-memos/memo-$version && ! -e $plugins/data ]] || fail "$status: $err"
+echo "used the user cache"
 
 echo "== two first runs at once"
 plugin_copy parallel

@@ -1,0 +1,18 @@
+{
+  "name": "agent-memos",
+  "owner": {
+    "name": "Anders Ingemann and Orbit Online A/S"
+  },
+  "plugins": [
+    {
+      "name": "memo",
+      "description": "Conditional, composable, maintainable agent instructions: the memo MCP server",
+      "source": {
+        "source": "github",
+        "repo": "orbit-online/agent-memos",
+        "ref": "stable",
+        "path": "claude-code"
+      }
+    }
+  ]
+}

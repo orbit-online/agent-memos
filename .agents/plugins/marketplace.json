@@ -1,0 +1,22 @@
+{
+  "name": "agent-memos",
+  "interface": {
+    "displayName": "agent-memos"
+  },
+  "plugins": [
+    {
+      "name": "memo",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/orbit-online/agent-memos.git",
+        "path": "./claude-code",
+        "ref": "stable"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

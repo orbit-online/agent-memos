@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "memo",
+  "description": "Conditional, composable, maintainable agent instructions: the memo MCP server",
+  "author": {
+    "name": "Anders Ingemann and Orbit Online A/S"
+  },
+  "homepage": "https://github.com/orbit-online/agent-memos",
+  "repository": "https://github.com/orbit-online/agent-memos",
+  "license": "MIT"
+}

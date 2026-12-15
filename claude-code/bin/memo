@@ -10,25 +10,38 @@ die() {
 
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 [ -f "$root/version" ] && [ -f "$root/checksums.txt" ] ||
-  die "no release is pinned in $root; install the plugin from its marketplace, which follows the stable branch"
+  die "no release is pinned in $root; install the plugin from the branch stable of orbit-online/agent-memos"
 version=$(cat "$root/version")
 case $version in
   '' | *[!0-9.]* | .* | *. | *..*) die "the pinned version \"$version\" is no version" ;;
 esac
 
-# The Bash tool runs this without CLAUDE_PLUGIN_DATA. Claude Code keeps the
-# plugin in <plugins>/cache/<marketplace>/<plugin>/<version> and its data
-# in <plugins>/data/<id>, with <id> made of <plugin>@<marketplace>.
+# The Bash tool of Claude Code runs this without CLAUDE_PLUGIN_DATA. Claude
+# Code keeps the plugin in <plugins>/cache/<marketplace>/<plugin>/<version>,
+# its data in <plugins>/data/<id>, with <id> made of <plugin>@<marketplace>,
+# and the marketplaces in <plugins>/known_marketplaces.json. Codex caches
+# plugins in the same shape, without that file.
 plugin_dir=$(dirname "$root")
 marketplace_dir=$(dirname "$plugin_dir")
 cache=$(dirname "$marketplace_dir")
-if [ "$(basename "$cache")" = cache ]; then
+if [ "$(basename "$cache")" = cache ] && [ -f "$(dirname "$cache")/known_marketplaces.json" ]; then
   id=$(printf '%s@%s' "$(basename "$plugin_dir")" "$(basename "$marketplace_dir")" | tr -c 'A-Za-z0-9_-' -)
   data=$(dirname "$cache")/data/$id
-elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
-  data=$CLAUDE_PLUGIN_DATA
 else
-  die "$root is outside the plugin cache of Claude Code and CLAUDE_PLUGIN_DATA is unset, so there is no place for the binary"
+  case ${CLAUDE_PLUGIN_DATA:-} in
+    /*) data=$CLAUDE_PLUGIN_DATA ;;
+    *)
+      case ${XDG_CACHE_HOME:-} in
+        /*) data=$XDG_CACHE_HOME/agent-memos ;;
+        *)
+          case ${HOME:-} in
+            /*) data=$HOME/.cache/agent-memos ;;
+            *) die "HOME is not an absolute path, so there is no place for the binary" ;;
+          esac
+          ;;
+      esac
+      ;;
+  esac
 fi
 bin=$data/memo-$version
 [ -x "$bin" ] && exec "$bin" "$@"
@@ -67,9 +80,9 @@ fi
 # MEMO_PLUGIN_RELEASES only moves where the bytes come from: what runs has
 # to match checksums.txt all the same.
 url=${MEMO_PLUGIN_RELEASES:-https://github.com/orbit-online/agent-memos/releases/download}/v$version/$archive
-mkdir -p "$data"
 (
   umask 077
+  mkdir -p "$data"
   tmp=$(mktemp -d "$data/.fetch.XXXXXX")
   trap 'rm -rf "$tmp"' EXIT
   trap 'exit 1' HUP INT TERM
