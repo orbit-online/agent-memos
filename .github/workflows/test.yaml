@@ -284,6 +284,27 @@ jobs:
     - name: Check the models
       run: nix shell nixpkgs#alloy6 nixpkgs#jq --command models/check
 
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install Nix
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      with:
+        extra_nix_config: experimental-features = nix-command flakes
+    - name: Lint the workflows
+      run: nix shell nixpkgs#actionlint nixpkgs#shellcheck --command actionlint
+    # actionlint reads workflows only.
+    - name: Lint the scripts of the action
+      run: |
+        steps=$(nix shell nixpkgs#yq-go --command yq '.runs.steps | length' action.yml)
+        for ((i = 0; i < steps; i++)); do
+          nix shell nixpkgs#yq-go --command yq ".runs.steps[$i].run // \"\"" action.yml |
+            nix shell nixpkgs#shellcheck --command shellcheck --shell=bash -
+        done
+
   vscode:
     runs-on: ubuntu-latest
     timeout-minutes: 6

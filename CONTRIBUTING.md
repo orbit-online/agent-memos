@@ -23,6 +23,7 @@ $ go tool staticcheck ./...
 $ go generate ./...           # the generated files, see above
 $ models/check                # Alloy models of the spec
 $ editors/test "$(which memo)" # Neovim, Helix and Zed setups
+$ actionlint                  # the workflows
 $ nix flake check             # the package and the docs site
 ```
 
