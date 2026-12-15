@@ -1,5 +1,8 @@
 name: memo check
 description: Check memo stores for problems, and lint them, with annotations on the files.
+branding:
+  icon: filter
+  color: blue
 inputs:
   stores:
     description: Store files or globs (`**` included), one per line, relative to the workspace. Leave it out to use the stores of `config`.
