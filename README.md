@@ -217,9 +217,11 @@ SCOPE: activity=coding
 Don't add a compatibility shim for an API you changed: change the callers.
 ```
 
-`memo` learns the model from a `--model` option on the command line of the
-agent, or for Codex from each MCP call. Without either, or with an alias such
-as `--model opus` that has no version, a memo for one model doesn't load.
+`memo` finds the model by looking at how the agent that runs it was started:
+an agent started with `--model` shows it there. Codex sends the model with
+each MCP call instead. For an agent started without the option, or with an
+alias such as `--model opus` that has no version, a memo for one model
+doesn't load.
 
 ### A process with a rationale and provenance
 
@@ -236,8 +238,8 @@ provenance=Retrospective of v2.3.0: https://github.com/example/shop/issues/88
 ```
 
 Each `memo:get:` line is a lookup the agent makes when it gets there. The
-rationale and the provenance stay out of the answer, next to the memo in its
-file.
+answer leaves out the rationale and the provenance. They are for whoever
+maintains the memo, and for a later judgement of whether it still applies.
 
 ### A dated memo
 
@@ -261,6 +263,25 @@ SCOPE: topic=release
 
 SCOPE: topic=release date>=2026-12-15 date<=2027-01-05
 Code freeze: only fixes for the release go in. Ask before merging anything else.
+```
+
+### A task queued for a later session
+
+```editorconfig
+-- entry-2026-12-15-certificate/pragmas --
+filter=session.phase=start date>=2027-01-10
+-- entry-2026-12-15-certificate/instructions --
+Queued on 2026-12-15: the certificate of staging expires on 2027-01-17.
+Offer to renew it, and delete this memo once that is done.
+```
+
+Until 2027-01-10 no session sees the memo. From that day on, the answer every
+session starts with ends on it, until a session deletes it:
+
+```
+SCOPE: session.phase=start date>=2027-01-10
+Queued on 2026-12-15: the certificate of staging expires on 2027-01-17.
+Offer to renew it, and delete this memo once that is done.
 ```
 
 ### A memo for one machine
