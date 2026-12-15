@@ -1,0 +1,11 @@
+{
+  "name": "memo",
+  "version": "0.0.0",
+  "description": "Conditional, composable, maintainable agent instructions.",
+  "mcpServers": {
+    "memo": {
+      "command": "${extensionPath}${/}memo",
+      "args": ["mcp"]
+    }
+  }
+}
