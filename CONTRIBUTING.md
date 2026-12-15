@@ -68,10 +68,12 @@ After the tests pass and the tag passes these checks, the workflow packages
 the VS Code extension and runs GoReleaser, which builds `memo` for Linux,
 macOS and Windows on amd64 and arm64 and uploads the archives, `memo.mcpb`,
 the extension, `config.schema.json` and `checksums.txt` to a GitHub release,
-with a changelog of the commits since the previous tag. The job then attests
-the build provenance of every file that `checksums.txt` lists, which `gh
-attestation verify` checks. Last, a job points the branch `stable` at the
-release, in a commit that adds `nix/version` and the pin of the plugin:
+with notes of the commits since the previous tag, grouped by the area before
+the colon of their subjects. The notes leave out the areas of housekeeping
+that `.goreleaser.yaml` lists, such as `release` and `build(deps)`. The job
+then attests the build provenance of every file that `checksums.txt` lists,
+which `gh attestation verify` checks. Last, a job points the branch `stable`
+at the release, in a commit that adds `nix/version` and the pin of the plugin:
 `plugin/version` and the `checksums.txt` of the release. The same commit
 writes the version into the manifests of the plugin (`plugin.json`,
 `plugin/plugin.json` and `plugin/.claude-plugin/plugin.json`), and the version

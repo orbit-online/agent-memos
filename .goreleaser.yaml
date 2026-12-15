@@ -73,6 +73,37 @@ release:
 
 changelog:
   use: git
+  abbrev: 8
+  filters:
+    exclude:
+    - '^(build\(deps(-dev)?\)|release|ci|gha|gitignore|test|models|conformance|docgen|gen|internal/gen|comments|explore)(, [^:]+)?:'
+  groups:
+  - title: Specification
+    regexp: '^(spec|deviations)(, [^:]+)?:'
+    order: 0
+  - title: Queries and stores
+    regexp: '^(ql|store|stores|txtar|parse|lint|config|output)(, [^:]+)?:'
+    order: 1
+  - title: CLI and MCP server
+    regexp: '^(cmd(/memo)?|cli|memo|mcp|transport|serve|session|usage)(, [^:]+)?:'
+    order: 2
+  - title: Agent plugins
+    regexp: '^(plugins?|claude-code|paseo|mcpb|gemini)(, [^:]+)?:'
+    order: 3
+  - title: Editors
+    regexp: '^(lsp|editors|vscode)(, [^:]+)?:'
+    order: 4
+  - title: GitHub Action
+    regexp: '^(action|actions|actions/check)(, [^:]+)?:'
+    order: 5
+  - title: Nix
+    regexp: '^nix(, [^:]+)?:'
+    order: 6
+  - title: Documentation
+    regexp: '^(docs|readme|README|SECURITY|contributing)(, [^:]+)?:'
+    order: 7
+  - title: Other changes
+    order: 99
 
 # The tags of the specification (spec/1.0) are no releases of memo: without
 # this, the changelog of a release would start at the latest of them.
