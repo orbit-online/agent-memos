@@ -9,7 +9,7 @@
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/orbit-online/agent-memos.git",
-        "path": "./claude-code",
+        "path": "./plugin",
         "ref": "stable"
       },
       "policy": {

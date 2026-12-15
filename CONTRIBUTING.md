@@ -5,7 +5,7 @@ default branch, `stable`, holds the latest release and only a release moves it.
 
 - The specification in `spec/` changes only on purpose. A fix to it, or a
   place where the implementation departs from it, starts as an issue.
-- After changing `docs/`, `spec/` or `claude-code/bin/memo`, run
+- After changing `docs/`, `spec/` or `plugin/bin/memo`, run
   `go generate ./...`: CI fails when `stores/docs.memo`,
   `internal/lsp/docs_gen.go` or `paseo/server/wrapper.ts` is out of date.
 - A commit subject starts with the area it changes, usually a package or a
@@ -59,10 +59,10 @@ Linux, macOS and Windows on amd64 and arm64 and uploads the archives,
 `memo.mcpb`, the extension, `config.schema.json` and `checksums.txt` to a
 GitHub release, with a changelog of the commits since the previous tag.
 Then it points the branch `stable` at the release, in a commit that adds
-`nix/version` and the pin of the Claude Code plugin: `claude-code/version` and
-the `checksums.txt` of the release. The same commit writes the version and
+`nix/version` and the pin of the plugin: `plugin/version` and the
+`checksums.txt` of the release. The same commit writes the version and
 `checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, which writes
-them out beside its copy of the wrapper. `.claude-plugin/marketplace.json`
-installs the Claude Code plugin from `stable`, and Paseo installs the default
-branch, which is `stable`. So `main` carries no pin, and `claude-code/test`
-tests the wrapper with a fake release from a directory.
+them out beside its copy of the wrapper. The marketplace files install the
+plugin from `stable`, and Paseo installs the default branch, which is
+`stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with
+a fake release from a directory.

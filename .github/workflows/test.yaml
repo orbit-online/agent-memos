@@ -135,7 +135,7 @@ jobs:
         echo "::error::The broken store passed"
         exit 1
 
-  claude-code:
+  plugin:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
@@ -145,7 +145,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Test the wrapper of the plugin
-      run: claude-code/test
+      run: plugin/test
 
   paseo:
     runs-on: ubuntu-latest

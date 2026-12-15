@@ -11,7 +11,7 @@
         "source": "github",
         "repo": "orbit-online/agent-memos",
         "ref": "stable",
-        "path": "claude-code"
+        "path": "plugin"
       }
     }
   ]

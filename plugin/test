@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: claude-code/test. Tests bin/memo with a release served from a
+# Usage: plugin/test. Tests bin/memo with a release served from a
 # directory, without the network.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

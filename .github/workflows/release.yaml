@@ -98,20 +98,20 @@ jobs:
         fi
         version=${GITHUB_REF_NAME#v}
         echo "$version" > nix/version
-        # The pin of claude-code/bin/memo, and the same pin for the copy of
+        # The pin of plugin/bin/memo, and the same pin for the copy of
         # it that the Paseo plugin writes out.
-        echo "$version" > claude-code/version
-        gh release download "$GITHUB_REF_NAME" --pattern checksums.txt --dir claude-code
+        echo "$version" > plugin/version
+        gh release download "$GITHUB_REF_NAME" --pattern checksums.txt --dir plugin
         for platform in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64; do
-          grep -q " agent-memos_${version}_$platform\.tar\.gz\$" claude-code/checksums.txt ||
+          grep -q " agent-memos_${version}_$platform\.tar\.gz\$" plugin/checksums.txt ||
             { echo "::error::checksums.txt has no archive for $platform"; exit 1; }
         done
         header=$(grep '^//' paseo/server/pin.ts)
         version_ts=$(jq -n --arg v "$version" '$v')
-        checksums_ts=$(jq -Rs . claude-code/checksums.txt)
+        checksums_ts=$(jq -Rs . plugin/checksums.txt)
         printf '%s\nexport const VERSION = %s;\nexport const CHECKSUMS = %s;\n' \
           "$header" "$version_ts" "$checksums_ts" > paseo/server/pin.ts
-        git add nix/version claude-code/version claude-code/checksums.txt paseo/server/pin.ts
+        git add nix/version plugin/version plugin/checksums.txt paseo/server/pin.ts
         git config user.name 'github-actions[bot]'
         git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
         stable=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "release: $GITHUB_REF_NAME")
