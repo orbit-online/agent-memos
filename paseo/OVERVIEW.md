@@ -4,4 +4,4 @@ The plugin adds one MCP server named `memo`, started as `memo mcp`, each time an
 
 Setup: the `memo` binary has to be on the PATH of the Paseo daemon, on Linux or macOS. The plugin does not download it. An agent whose launch already has an MCP server named `memo` keeps that one.
 
-The plugin makes no network requests and reads no files. The `memo` process it starts runs with the access of the daemon user, reads the stores named in the config file of `memo`, and sends nothing to a remote host. Providers without MCP support fail to open an agent while the plugin is enabled. Requires Paseo 0.18.0 or later.
+The plugin makes no network requests and reads no files. The `memo` process it starts runs with the access of the daemon user, reads the stores named in the config file of `memo`, and sends nothing to a remote host. Providers without MCP support fail to open an agent while the plugin is enabled. Requires Paseo 0.19.2 or later.

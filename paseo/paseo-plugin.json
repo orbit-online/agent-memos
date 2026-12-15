@@ -3,6 +3,6 @@
   "name": "memo",
   "description": "Gives the agents Paseo runs the memo MCP server.",
   "requirements": {
-    "paseo": ">=0.18.0"
+    "paseo": ">=0.19.2"
   }
 }
