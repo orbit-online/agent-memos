@@ -7,6 +7,13 @@ version: 2
 before:
   hooks:
   - sh -c 'mkdir -p dist-extra && sed "s/\"0\.0\.0\"/\"{{ .Version }}\"/" gemini/gemini-extension.json > dist-extra/gemini-extension.json'
+  # The binary embeds stores/docs.memo, so the docs a release answers with
+  # name the tag of that release in the uses line of the GitHub action. A
+  # snapshot leaves the tracked file alone.
+  - >-
+    sh -c '{{ if .IsSnapshot }}exit 0;{{ end }}
+    grep -q "^- uses: orbit-online/agent-memos@main$" stores/docs.memo &&
+    sed -i "s|^- uses: orbit-online/agent-memos@main$|- uses: orbit-online/agent-memos@{{ .Tag }}|" stores/docs.memo'
 
 builds:
 - id: memo

@@ -81,7 +81,9 @@ writes the version into the manifests of the plugin (`plugin.json`,
 and `checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, which
 writes them out beside its copy of the wrapper, and the tag into the `uses:`
 line of the GitHub action in `docs/action.md` and `stores/docs.memo`, which
-show `@main` on `main`. The marketplace files install
+show `@main` on `main`. The release build writes the same tag into its copy
+of `stores/docs.memo` before it compiles, so the docs a released `memo`
+answers with name that release. The marketplace files install
 the plugin from `stable`, and Paseo installs the default branch, which is
 `stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with a
 fake release from a directory. It also checks that every marketplace file and
