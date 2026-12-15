@@ -447,6 +447,8 @@ type watchClient struct {
 func (c *watchClient) LogMessage(context.Context, *protocol.LogMessageParams) error { return nil }
 
 func (c *watchClient) RegisterCapability(_ context.Context, p *protocol.RegistrationParams) error {
+	// Read before the test learns of the registration and may change it.
+	refuse := c.refuse.Load()
 	for _, r := range p.Registrations {
 		var opts protocol.DidChangeWatchedFilesRegistrationOptions
 		if err := protocol.Unmarshal(r.RegisterOptions, &opts); err != nil {
@@ -459,7 +461,7 @@ func (c *watchClient) RegisterCapability(_ context.Context, p *protocol.Registra
 		}
 		c.regs <- "register " + r.ID + " " + r.Method + ": " + strings.Join(ws, ", ")
 	}
-	if c.refuse.Load() {
+	if refuse {
 		return errors.New("refused")
 	}
 	return nil
@@ -570,8 +572,8 @@ func TestWatchRegistrationOnlyWhenChanged(t *testing.T) {
 	server, c := watchServer(t, "", &current, watching(true, true), true)
 	expect(reg("a"))
 	event(server)
-	use("b")
 	c.refuse.Store(false)
+	use("b")
 	event(server)
 	expect(reg("b")) // without an unregistration: the client refused a
 	event(server)
