@@ -8,9 +8,10 @@ lookups, go-to-definition for memo references, imports, attribute names,
 values and lookups, references to attribute names, an outline, and
 Markdown highlighting in instructions.
 
-The extension runs `memo lsp`, so `memo` has to be installed. The server
-loads the stores in memo's config file, so references and definitions
-from other stores resolve, and checks open files as you type.
+The extension runs `memo lsp`, so `memo` has to be installed
+([Installing](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md)).
+The server loads the stores in memo's config file, so references and
+definitions from other stores resolve, and checks open files as you type.
 
 With the YAML extension (redhat.vscode-yaml), memo's config file is
 checked against memo's JSON Schema as you edit it: `agent-memos/config.yaml` in

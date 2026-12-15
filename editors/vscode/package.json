@@ -3,7 +3,7 @@
   "displayName": "agent-memos",
   "description": "Language support for memo stores in the txtar encoding: diagnostics, highlighting, completion, hover, go-to-definition, references and an outline, from `memo lsp`.",
   "version": "0.1.0",
-  "publisher": "andsens",
+  "publisher": "orbit-online",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -65,12 +65,13 @@
   },
   "scripts": {
     "vscode:prepublish": "cp ../../internal/transport/config.schema.json .",
-    "package": "vsce package --allow-missing-repository"
+    "package": "vsce package"
   },
   "dependencies": {
     "vscode-languageclient": "12.0.0"
   },
   "devDependencies": {
-    "@vscode/vsce": "4.1.1"
+    "@vscode/vsce": "4.1.1",
+    "ovsx": "1.5.0"
   }
 }

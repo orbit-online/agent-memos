@@ -146,3 +146,40 @@ jobs:
         git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
         stable=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "release: $GITHUB_REF_NAME")
         git push origin "$stable:refs/heads/stable"
+
+  # Apart from stable, so that a marketplace that refuses the upload holds
+  # up no other part of the release. A rerun skips the marketplace that has
+  # the version already. Both trusted publishers name this workflow file and
+  # no ref, so the checks of the tag in the job release guard them.
+  extension:
+    needs: release
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install Nix
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      with:
+        extra_nix_config: experimental-features = nix-command flakes
+    - name: Install the dependencies
+      run: nix shell nixpkgs#nodejs --command npm ci
+    - name: Download the extension of the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release download "$GITHUB_REF_NAME" --pattern "agent-memos-${GITHUB_REF_NAME#v}.vsix" --dir "$RUNNER_TEMP"
+    - name: Publish to the VS Code Marketplace
+      run: |
+        nix shell nixpkgs#nodejs --command npx vsce publish --oidc --skip-duplicate \
+          --packagePath "$RUNNER_TEMP/agent-memos-${GITHUB_REF_NAME#v}.vsix"
+    - name: Publish to Open VSX
+      if: ${{ !cancelled() }}
+      run: |
+        nix shell nixpkgs#nodejs --command npx ovsx publish --trusted-publishing --skip-duplicate \
+          "$RUNNER_TEMP/agent-memos-${GITHUB_REF_NAME#v}.vsix"

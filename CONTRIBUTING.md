@@ -83,3 +83,15 @@ the plugin from `stable`, and Paseo installs the default branch, which is
 `stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with a
 fake release from a directory. It also checks that every marketplace file and
 manifest parses and that each path one of them names exists.
+
+Beside the job that moves `stable`, a job publishes the extension of the
+release, `orbit-online.agent-memos`, to the VS Code Marketplace (`vsce publish
+--oidc`) and to Open VSX (`ovsx publish --trusted-publishing`). It stores no
+token: each marketplace trusts the workflow file `release.yaml` of
+`orbit-online/agent-memos` through a trusted publisher, set up under the
+publisher `orbit-online` on the Marketplace and under the namespace
+`orbit-online` on Open VSX. Neither names a branch or tag; the job runs only
+after the release job has checked the tag. The job publishes the
+`.vsix` attached to the release, and skips a marketplace that has the version
+already, so a failed upload can be run again on its own. A failure there
+leaves the GitHub release and `stable` as they are.
