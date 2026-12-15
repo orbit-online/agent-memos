@@ -149,6 +149,14 @@ per operating system and processor: `linux_amd64` and `linux_arm64`,
 `windows_amd64` for most Windows PCs and `windows_arm64`. The archive holds
 `memo` (`memo.exe` on Windows).
 
+Each file that `checksums.txt` of a release lists has an attestation of the
+workflow run that built it. Check a download with the
+[GitHub CLI](https://cli.github.com/):
+
+```console
+$ gh attestation verify agent-memos_*_linux_amd64.tar.gz --owner orbit-online
+```
+
 1. Download the archive and unpack `memo` to a directory on `PATH`
    (`~/.local/bin` is an example; it has to exist and be on `PATH`):
 

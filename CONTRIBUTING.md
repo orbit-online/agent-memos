@@ -58,7 +58,8 @@ it packages the VS Code extension and runs GoReleaser, which builds `memo` for
 Linux, macOS and Windows on amd64 and arm64 and uploads the archives,
 `memo.mcpb`, the extension, `config.schema.json` and `checksums.txt` to a
 GitHub release, with a changelog of the commits since the previous tag.
-Then it points the branch `stable` at the release, in a commit that adds
+The job then attests the build provenance of every file that `checksums.txt`
+lists, which `gh attestation verify` checks. Last, a job points the branch `stable` at the release, in a commit that adds
 `nix/version` and the pin of the plugin: `plugin/version` and the
 `checksums.txt` of the release. The same commit writes the version into the
 manifests of the plugin (`plugin.json`, `plugin/plugin.json` and
