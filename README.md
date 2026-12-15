@@ -2,14 +2,12 @@
 
 **Conditional, composable, maintainable agent instructions**
 
-agent-memos gives an AI agent the instructions for the work in front of it,
-and only those. Instructions live in memos, each with filters for the work it
-applies to; the agent describes the work at hand, and the `memo` command
-prints the memos that match. Any agent, one static binary, plain text files
-in git.
-
-agent-memos is the project. `memo` is its command, and the name this page
-uses from here on.
+Write a thousand instructions, and the agent reads the ten that apply. It
+tells `memo` what it is working on and gets back the memos that fit. A memo
+is a few lines, written once and loaded wherever it applies; everything else
+stays out of the context. Stores of memos are plain text in git, with a
+checker, a linter and a language server behind them. Any agent, any model,
+one static binary.
 
 - [What a memo is](#what-a-memo-is)
 - [Quick start](#quick-start)
@@ -391,6 +389,8 @@ Run the tests with `go test -p 1`.
 ```
 
 ## Components
+
+agent-memos is the project, `memo` is the command it ships.
 
 | Component | What it does | Install |
 |---|---|---|
