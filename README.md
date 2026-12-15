@@ -176,30 +176,27 @@ work does, under the `SCOPE:` line that says why.
 
    [Installing](docs/install.md) has the details, Home Manager and a build
    from source.
-2. Ask the agent to set `memo` up with you. An agent in a terminal needs only
-   `memo` on `PATH`:
+2. Start a session. An agent that has `memo` as an MCP server (the Claude
+   Code plugin and the Claude Desktop extension of step 1) finds that there
+   is no config yet and offers to set `memo` up with you. If it doesn't, ask:
+
+   ```
+   Help me set up memo, one step at a time.
+   ```
+
+   An agent that only has the `memo` command (the archives and Nix of step 1)
+   needs the lookup spelled out:
 
    ```
    Run `memo get -- 'doc=setup/setting-up-memo'` and take me through it, one
    step at a time.
    ```
 
-   Claude Desktop with the extension of step 1 has `memo` as an MCP server, so
-   a new chat needs less:
-
-   ```
-   Help me set up memo, one step at a time.
-   ```
-
-   The agent takes you through creating your first store and memo. You add
-   one line to the config of `memo` yourself: the agent never changes the config.
-3. The setup ends with a short text in the instruction file of the agent,
-   such as `CLAUDE.md` or `AGENTS.md`. It starts every session on `memo`, and
-   `memo` prints it:
-
-   ```console
-   $ memo get -- 'session.phase=init'
-   ```
+The agent takes you through creating your first store and memo. You add one
+line to the config of `memo` yourself: the agent never changes the config. The
+setup ends with a short text in the instruction file of the agent, such as
+`CLAUDE.md` or `AGENTS.md`, which starts every session on `memo`.
+`memo get -- 'session.phase=init'` prints that text.
 
 ## Why memos
 
