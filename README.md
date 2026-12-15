@@ -8,6 +8,15 @@ applies to; the agent describes the work at hand, and the `memo` command
 prints the memos that match. Any agent, one static binary, plain text files
 in git.
 
+- [What a memo is](#what-a-memo-is)
+- [Quick start](#quick-start)
+- [Why memos](#why-memos)
+- [Sharing stores](#sharing-stores)
+- [Examples](#examples)
+- [Components](#components)
+- [Status](#status)
+- [Documentation](#documentation)
+
 ## What a memo is
 
 A memo is a few lines of instructions with a filter. Memos live in store
@@ -189,6 +198,52 @@ work does, under the `SCOPE:` line that says why.
 - **Open and extensible**: a public specification with a conformance suite,
   open to other encodings than txtar and to extensions under `@` names.
 
+memo works together with the other ways to instruct an agent. The instruction
+file starts every session and holds the few lines that bring memo in, skills
+bring their scripts and assets, and memo adds the instructions that depend on
+the work at hand. How they differ:
+
+| | Loads only when needed | Loading conditions beyond file paths | Works in any agent | Loads without the agent asking |
+|---|:-:|:-:|:-:|:-:|
+| Instruction file (`AGENTS.md`) | ❌ | ❌ | ✅ | ✅ |
+| Path rules (Claude Code, Grok Build, Copilot) | ✅ | ❌ | ❌ | ✅ |
+| Skills | ✅ | ❌ | ✅ | ❌ |
+| agent-memos | ✅ | ✅ | ✅ | ❌ |
+
+## Sharing stores
+
+A store is a file, so a store of your organization or team can live in a git
+repository of its own. `memo` fetches nothing: clone the repositories and list
+the store files in the config, in order. A config replaces the built-in list of
+stores, so it names the embedded stores first:
+
+```yaml
+stores:
+  - embed:base
+  - embed:agent
+  - embed:session
+  - embed:facets
+  - embed:usage
+  - embed:memos
+  - embed:conventions
+  - embed:docs
+  - ~/src/org-memos/org.memo
+  - store: ~/src/team-memos/team.memo
+    exclude: [deploy-staging]
+  - personal.memo
+```
+
+A store can carry injector programs that `memo` runs on every lookup
+([Injectors](docs/writing-stores.md#inject-an-attribute)): add only stores you
+trust.
+
+Each store adds its memos to those before it. Of the stores that type an
+attribute name, the last sets its type and injected values, also when it
+injects none. For a store you share but don't edit, `exclude` hides memos by
+slug from answers, `memo check` and `memo lint`.
+[Config](docs/config.md#store-order) explains store order and the problems
+`memo check` reports when stores disagree.
+
 ## Examples
 
 Each example is a memo, the lookup, and the answer: what the agent reads.
@@ -337,52 +392,6 @@ Run the tests with `go test -p 1`.
 | Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
 | GitHub action | `memo check` and `memo lint` with annotations on PRs | [actions/check](actions/check/README.md) |
 
-## Sharing stores
-
-A store is a file, so a store of your organization or team can live in a git
-repository of its own. `memo` fetches nothing: clone the repositories and list
-the store files in the config, in order. A config replaces the built-in list of
-stores, so it names the embedded stores first:
-
-```yaml
-stores:
-  - embed:base
-  - embed:agent
-  - embed:session
-  - embed:facets
-  - embed:usage
-  - embed:memos
-  - embed:conventions
-  - embed:docs
-  - ~/src/org-memos/org.memo
-  - store: ~/src/team-memos/team.memo
-    exclude: [deploy-staging]
-  - personal.memo
-```
-
-A store can carry injector programs that `memo` runs on every lookup
-([Injectors](docs/writing-stores.md#inject-an-attribute)): add only stores you
-trust.
-
-Each store adds its memos to those before it. Of the stores that type an
-attribute name, the last sets its type and injected values, also when it
-injects none. For a store you share but don't edit, `exclude` hides memos by
-slug from answers, `memo check` and `memo lint`.
-[Config](docs/config.md#store-order) explains store order and the problems
-`memo check` reports when stores disagree.
-
-## Compared to
-
-| | Loads only when needed | Loading conditions beyond file paths | Works in any agent | Loads without the agent asking |
-|---|:-:|:-:|:-:|:-:|
-| Instruction file (`AGENTS.md`) | ❌ | ❌ | ✅ | ✅ |
-| Path rules (Claude Code, Grok Build, Copilot) | ✅ | ❌ | ❌ | ✅ |
-| Skills | ✅ | ❌ | ✅ | ❌ |
-| agent-memos | ✅ | ✅ | ✅ | ❌ |
-
-memo works beside the others: the instruction file holds the few lines that
-make the agent ask, and skills keep their scripts and assets.
-
 ## Status
 
 The [specification](spec/memo.md#versions) is at version 1.0 and changes by its
@@ -402,12 +411,3 @@ commits.
 - [Editors](docs/editors.md), [problems](docs/problems.md)
 - Specification: [memo](spec/memo.md) and the
   [txtar encoding](spec/encodings/txtar.md)
-
-## Development
-
-[Contributing](CONTRIBUTING.md) has the checks to run, the layout of the
-repository and how releases are cut.
-
-## License
-
-MIT
