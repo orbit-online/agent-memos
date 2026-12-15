@@ -1,6 +1,6 @@
 # agent-memos
 
-**Manage your agent instructions like a database**
+**Conditional, composable, maintainable agent instructions**
 
 agent-memos gives an AI agent the instructions for the work in front of it,
 and only those. Instructions live in memos, each with filters for the work it
