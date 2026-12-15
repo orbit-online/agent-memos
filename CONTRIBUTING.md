@@ -81,4 +81,5 @@ and `checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, which
 writes them out beside its copy of the wrapper. The marketplace files install
 the plugin from `stable`, and Paseo installs the default branch, which is
 `stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with a
-fake release from a directory.
+fake release from a directory. It also checks that every marketplace file and
+manifest parses and that each path one of them names exists.
