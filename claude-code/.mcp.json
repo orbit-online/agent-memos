@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "memo": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/memo",
+      "args": ["mcp"]
+    }
+  }
+}

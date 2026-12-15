@@ -135,6 +135,18 @@ jobs:
         echo "::error::The broken store passed"
         exit 1
 
+  claude-code:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Test the wrapper of the plugin
+      run: claude-code/test
+
   # The targets share about 30 s of fuzzing: adding one lowers -fuzztime.
   # Not a required check: it can find something new on any run. Commit an
   # uploaded failing input under the testdata/fuzz of its package so go test

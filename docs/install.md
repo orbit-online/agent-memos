@@ -4,6 +4,41 @@
 since agents and editors run it by name. An agent app that starts it as an MCP
 server, such as Claude Desktop, runs it by its full path instead.
 
+## Claude Code on Linux and macOS
+
+The Claude Code plugin of agent-memos registers `memo mcp` as an MCP server
+and puts `memo` on the `PATH` of the shell tool. Install it from your shell
+(Claude Code v2.1.292 or later):
+
+```console
+$ claude plugin install memo --marketplace orbit-online/agent-memos
+```
+
+This adds the marketplace `agent-memos` and installs the plugin `memo` from
+it. In a session, `/plugin install memo --marketplace orbit-online/agent-memos`
+does the same.
+
+The plugin carries a short script in place of the binary. On first use the
+script downloads the release archive for the system from GitHub, checks it
+against the SHA-256 that the plugin pins, and keeps `memo` in
+`~/.claude/plugins/data/memo-agent-memos/`. Later starts run that copy and
+need no network. The download needs `curl` or `wget`, and `sha256sum` or
+`shasum`. The plugin runs on Linux and macOS, on amd64 and arm64.
+
+Each release moves the pin. Update the plugin with:
+
+```console
+$ claude plugin update memo@agent-memos
+```
+
+The next session, or `/reload-plugins` in a running one, downloads the new
+release. Claude Code updates plugins of this marketplace by itself only when
+auto-update is on for it in `/plugin`, under **Marketplaces**. Uninstalling
+the plugin deletes the downloaded `memo` too.
+
+Then ask Claude in a new session to set `memo` up with you. [Setting up
+`memo`](setup.md) has the steps.
+
 ## macOS and Windows with Claude Desktop
 
 1. Download

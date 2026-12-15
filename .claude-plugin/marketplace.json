@@ -1,0 +1,19 @@
+{
+  "name": "agent-memos",
+  "description": "agent-memos for Claude Code",
+  "owner": {
+    "name": "Orbit Online"
+  },
+  "plugins": [
+    {
+      "name": "memo",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/orbit-online/agent-memos",
+        "path": "claude-code",
+        "ref": "stable"
+      },
+      "description": "Conditional, composable, maintainable agent instructions: the memo MCP server, and memo on the PATH of the shell tool"
+    }
+  ]
+}

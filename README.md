@@ -98,6 +98,19 @@ work does, under the `SCOPE:` line that says why.
 1. Install `memo` for your system:
 
    <details>
+   <summary>Claude Code on Linux and macOS</summary>
+
+   ```console
+   $ claude plugin install memo --marketplace orbit-online/agent-memos
+   ```
+
+   This connects `memo` to Claude Code as an MCP server and puts it on the
+   `PATH` of the shell tool. The plugin downloads `memo` on first use, with
+   `curl` or `wget`.
+
+   </details>
+
+   <details>
    <summary>Claude Desktop on macOS and Windows</summary>
 
    Download
@@ -390,7 +403,7 @@ Run the tests with `go test -p 1`.
 
 | Component | What it does | Install |
 |---|---|---|
-| `memo` | Lookups, checks, MCP server, language server | [Installing](docs/install.md): Claude Desktop extension, release archive, Nix and Home Manager, Go |
+| `memo` | Lookups, checks, MCP server, language server | [Installing](docs/install.md): Claude Code plugin, Claude Desktop extension, release archive, Nix and Home Manager, Go |
 | MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): Claude Code, Claude Desktop, Codex, Gemini CLI, opencode, Crush, Cline, Roo Code, Goose |
 | Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
 | GitHub action | `memo check` and `memo lint` with annotations on PRs | [actions/check](actions/check/README.md) |

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Usage: claude-code/test. Tests bin/memo with a release served from a
+# directory, without the network.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+version=9.9.9
+fail() { echo "FAIL: $*"; exit 1; }
+
+mkdir -p "$tmp/fake" "$tmp/releases/v$version"
+printf '#!/bin/sh\necho "fake memo $*"\n' >"$tmp/fake/memo"
+chmod +x "$tmp/fake/memo"
+for platform in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64; do
+  tar -czf "$tmp/releases/v$version/agent-memos_${version}_$platform.tar.gz" -C "$tmp/fake" memo
+done
+sums=$(cd "$tmp/releases/v$version" && if command -v sha256sum >/dev/null; then sha256sum agent-memos_*; else shasum -a 256 agent-memos_*; fi)
+export MEMO_PLUGIN_RELEASES=file://$tmp/releases
+unset CLAUDE_PLUGIN_DATA
+
+# plugin_copy NAME [CHECKSUMS]: a copy of the plugin as Claude Code caches it.
+plugin_copy() {
+  plugins=$tmp/$1
+  root=$plugins/cache/agent-memos/memo/0123456789ab
+  mkdir -p "$root"
+  cp -R "$here/bin" "$here/.mcp.json" "$root/"
+  echo "$version" >"$root/version"
+  printf '%s\n' "${2:-$sums}" >"$root/checksums.txt"
+  data=$plugins/data/memo-agent-memos
+}
+
+# run: bin/memo get x, with its output in $out, its errors in $err and its
+# exit code in $status.
+run() {
+  status=0
+  out=$("$root/bin/memo" get x 2>"$tmp/err") || status=$?
+  err=$(cat "$tmp/err")
+}
+
+echo "== first run"
+plugin_copy first
+run
+[[ $status == 0 && $out == "fake memo get x" ]] || fail "$status: $out $err"
+[[ $err == *"fetching memo $version"* ]] || fail "no fetching message: $err"
+[[ -x $data/memo-$version ]] || fail "no binary in $data"
+[[ -z $(find "$data" -name '.fetch.*') ]] || fail "a temporary directory is left"
+echo "fetched and ran"
+
+echo "== second run"
+MEMO_PLUGIN_RELEASES=file://$tmp/nowhere run
+[[ $status == 0 && $out == "fake memo get x" && -z $err ]] || fail "$status: $out $err"
+echo "ran the cached binary"
+
+echo "== CLAUDE_PLUGIN_DATA outside the cache"
+mkdir -p "$tmp/inplace"
+cp -R "$root/." "$tmp/inplace/"
+root=$tmp/inplace
+CLAUDE_PLUGIN_DATA=$tmp/inplace-data run
+[[ $status == 0 && -x $tmp/inplace-data/memo-$version ]] || fail "$status: $err"
+run
+[[ $status == 1 && $err == *"CLAUDE_PLUGIN_DATA is unset"* ]] || fail "$status: $err"
+echo "used CLAUDE_PLUGIN_DATA, and refused without it"
+
+echo "== two first runs at once"
+plugin_copy parallel
+"$root/bin/memo" a >"$tmp/a" 2>&1 & a=$!
+"$root/bin/memo" b >"$tmp/b" 2>&1 & b=$!
+wait "$a" || fail "first: $(cat "$tmp/a")"
+wait "$b" || fail "second: $(cat "$tmp/b")"
+if ! grep -q 'fake memo a' "$tmp/a" || ! grep -q 'fake memo b' "$tmp/b"; then fail "$(cat "$tmp/a" "$tmp/b")"; fi
+echo "both ran"
+
+echo "== wrong checksum"
+plugin_copy wrong "$(awk -v zeros="$(printf '%064d' 0)" '{ print zeros "  " $2 }' <<<"$sums")"
+run
+[[ $status == 1 && $err == *"refusing to run it"* ]] || fail "$status: $out $err"
+[[ ! -e $data/memo-$version && -z $(find "$data" -name '.fetch.*') ]] || fail "something is left in $data"
+echo "refused"
+
+echo "== no pin"
+root=$here
+run
+[[ $status == 1 && $err == *"no release is pinned"* ]] || fail "$status: $err"
+echo "refused"
+
+echo "== unsupported platform"
+plugin_copy bsd
+mkdir -p "$tmp/uname"
+cat >"$tmp/uname/uname" <<'SH'
+#!/bin/sh
+if [ "$1" = -s ]; then echo FreeBSD; else echo amd64; fi
+SH
+chmod +x "$tmp/uname/uname"
+PATH=$tmp/uname:$PATH run
+[[ $status == 1 && $err == *"no memo for FreeBSD on amd64"* ]] || fail "$status: $err"
+echo "said so"
+
+echo "== no downloader"
+plugin_copy nodownloader
+mkdir -p "$tmp/path"
+for tool in sh dirname basename cat tr uname awk mkdir mktemp sha256sum shasum tar gzip chmod mv rm; do
+  if p=$(command -v "$tool"); then ln -s "$p" "$tmp/path/$tool"; fi
+done
+status=0
+err=$(PATH=$tmp/path /bin/sh "$root/bin/memo" get x 2>&1) || status=$?
+[[ $status == 1 && $err == *"needs curl or wget"* ]] || fail "$status: $err"
+echo "said so"
