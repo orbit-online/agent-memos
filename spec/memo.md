@@ -1,9 +1,9 @@
 # memo specification
 
-Status: draft. This spec is normative: an implementation that disagrees with it
-is wrong. A rule is stated in the indicative. The word "may" grants a
-permission. Text labelled Informative states no requirement. A word set in bold
-is defined there and has that meaning throughout this spec.
+Version 1.0 ([Versions](#versions)). This spec is normative: an implementation
+that disagrees with it is wrong. A rule is stated in the indicative. The word
+"may" grants a permission. Text labelled Informative states no requirement. A
+word set in bold is defined there and has that meaning throughout this spec.
 
 ## Query language
 

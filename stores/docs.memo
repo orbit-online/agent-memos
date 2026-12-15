@@ -2794,10 +2794,10 @@ In CI, `--format=github` annotates the store file in the pull request
 -- spec-memo-memo-specification/pragmas --
 filter=doc=spec/memo/memo-specification
 -- spec-memo-memo-specification/instructions --
-Status: draft. This spec is normative: an implementation that disagrees with it
-is wrong. A rule is stated in the indicative. The word "may" grants a
-permission. Text labelled Informative states no requirement. A word set in bold
-is defined there and has that meaning throughout this spec.
+Version 1.0 ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)). This spec is normative: an implementation
+that disagrees with it is wrong. A rule is stated in the indicative. The word
+"may" grants a permission. Text labelled Informative states no requirement. A
+word set in bold is defined there and has that meaning throughout this spec.
 -- spec-memo-query-language/pragmas --
 filter=doc=spec/memo/query-language
 -- spec-memo-query-language/instructions --
@@ -4019,10 +4019,11 @@ An encoding defines the same meaning for what it specifies.
 -- spec-txtar-memo-txtar-encoding/pragmas --
 filter=doc=spec/txtar/memo-txtar-encoding
 -- spec-txtar-memo-txtar-encoding/instructions --
-Status: draft. This spec is normative: an implementation that disagrees with it
-is wrong. A rule is stated in the indicative. The word "may" grants a
-permission. Text labelled Informative states no requirement. A word set in bold
-is defined there and has that meaning throughout this spec.
+Version 1.0 of the memo specification ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#versions)). This spec is
+normative: an implementation that disagrees with it is wrong. A rule is stated
+in the indicative. The word "may" grants a permission. Text labelled Informative
+states no requirement. A word set in bold is defined there and has that meaning
+throughout this spec.
 
 This spec is an encoding of the store model ([Store
 model](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-model)): it specifies how a store is stored in a txtar
