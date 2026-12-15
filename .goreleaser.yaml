@@ -45,3 +45,9 @@ release:
 
 changelog:
   use: git
+
+# The tags of the specification (spec/1.0) are no releases of memo: without
+# this, the changelog of a release would start at the latest of them.
+git:
+  ignore_tags:
+  - "spec/*"
