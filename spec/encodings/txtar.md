@@ -57,8 +57,8 @@ A file is UTF-8. A file that isn't valid UTF-8 is a `utf-8` problem
 feed.
 
 A file is a txtar archive. The rules below conform to the
-[`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.52.0/txtar) package at
-v0.52.0.
+[`txtar`](https://pkg.go.dev/golang.org/x/tools@v0.53.0/txtar) package at
+v0.53.0.
 
 1. A **marker line** starts with `-- `, ends with ` --`, and has text between
    the two. That text, with leading and trailing white space (characters with
@@ -424,7 +424,7 @@ language=string
 model=string
 priority=number
 -- store/docs --
-language    # The programming language the work is in
+language    # The language of the work
 model       # The model answering, as its API id
 priority    # How urgent the work is, 1 to 5, passed by the caller
 language=go # Go, the language at go.dev

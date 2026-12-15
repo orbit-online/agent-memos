@@ -23,7 +23,7 @@ of the call ([Covers](#covers)).
   matched against.
 - **Memo**: instructions together with the filters that select them.
 - **Filter**: a list of constraints.
-- **Constraint**: an attribute name, an operator and a value (`topic=memos`,
+- **Constraint**: an attribute name, an operator and a value (`topic=memo`,
   `topic!=finance`, `date>=2026-10-01`).
 - **Covers**: a filter covers a notification when the notification satisfies it
   ([Covers](#covers)).
@@ -43,7 +43,7 @@ There are two kinds of attributes, which differ in what they describe.
 
 - **Classification**: what an instruction is about. The attribute name of a
   classification attribute is a **facet**, its value a **term**, the attribute a
-  **focus** (plural **foci**): `topic=memos`, `activity=coding`. Facets are
+  **focus** (plural **foci**): `topic=memo`, `activity=coding`. Facets are
   open: a memo may introduce one without a registry.
 - **Situation**: where and when an instruction is delivered, independent of what
   it is about,[^dey] such as `arch`, `path` or `date`.
@@ -52,10 +52,10 @@ Nothing in the query language depends on the line between the two.
 
 Attributes also differ in their source:
 
-- **Explicit**: passed by the caller (`topic=memos`, `hook=startup`,
+- **Explicit**: passed by the caller (`topic=memo`, `activity=coding`,
   `path=~/src/app`).
 - **Injected**: added by the implementation, without the caller naming them
-  (`date=2026-10-25`, `model=claude-opus-5.5`).
+  (`date=2026-10-25`, `model=claude-opus-5-5`).
 
 The store model specifies which attributes are injected into a call and how they
 combine with its explicit attributes ([Merging stores](#merging-stores)).
@@ -416,8 +416,8 @@ For example, `topic!=a` covers `topic=a topic=b`, since `topic=b` satisfies it.
    notification. A filter whose check exceeds that limit isn't listed, and the
    answer has the problem `overlap-limit`.
 
-For example, the filter `topic=memos activity=coding` overlaps the notification
-`topic=memos`, and the filter `topic=nix activity=coding` doesn't.
+For example, the filter `topic=memo activity=coding` overlaps the notification
+`topic=memo`, and the filter `topic=nix activity=coding` doesn't.
 
 ### Lookups
 
@@ -873,7 +873,7 @@ A scope informs the reader of what a block applies to.
    constraints are the same when they have the same attribute name and the same
    operator, and their values read the same ([Filters](#filters)).
    `activity=coding language=go` is narrower than `activity=coding`,
-   `topic=memos` than `topic={memos,nix}`, and every scope than `general`.
+   `topic=memo` than `topic={memo,nix}`, and every scope than `general`.
 3. Two scopes are the same when each is narrower than the other.
 4. A clause is dropped when, taken as a scope of its own, it is narrower than
    another clause of the same scope. When two clauses are each narrower than the
@@ -979,7 +979,7 @@ Wrap errors with fmt.Errorf("...: %w", err).
 
 Start error messages lower-case.
 
-SCOPE: topic=memos | activity=authoring
+SCOPE: topic=memo | activity=authoring
 State each rule in general terms.
 ```
 
