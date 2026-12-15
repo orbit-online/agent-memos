@@ -3,7 +3,7 @@
   "name": "memo",
   "display_name": "Agent memos",
   "version": "0.0.0",
-  "description": "Gives the agent the instructions for the work in front of it, and only those.",
+  "description": "Conditional, composable, maintainable agent instructions.",
   "long_description": "memo keeps instructions in memos, each with filters for the work it applies to. The agent describes the work at hand and gets the memos that match. Ask the agent to set memo up with you to create your first store.",
   "author": { "name": "secoya" },
   "repository": { "type": "git", "url": "https://github.com/orbit-online/agent-memos" },
