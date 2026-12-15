@@ -212,10 +212,9 @@ the work at hand. How they differ:
 
 ## Sharing stores
 
-A store is a file, so a store of your organization or team can live in a git
-repository of its own. `memo` fetches nothing: clone the repositories and list
-the store files in the config, in order. A config replaces the built-in list of
-stores, so it names the embedded stores first:
+A store is a plain file, so an organization or a team can keep its stores in a
+git repository. `memo` downloads nothing: clone the repository, and add its
+store files to the `stores` list of the config.
 
 ```yaml
 stores:
@@ -227,22 +226,23 @@ stores:
   - embed:memos
   - embed:conventions
   - embed:docs
-  - ~/src/org-memos/org.memo
-  - store: ~/src/team-memos/team.memo
+  - ~/src/org-memos/org.memo          # from the repository of the organization
+  - store: ~/src/team-memos/team.memo # from the team, without one of its memos
     exclude: [deploy-staging]
-  - personal.memo
+  - personal.memo                     # next to config.yaml
 ```
 
-A store can carry injector programs that `memo` runs on every lookup
-([Injectors](docs/writing-stores.md#inject-an-attribute)): add only stores you
-trust.
+- The list replaces the one built into `memo`, so it starts with the embedded
+  stores.
+- Stores load in the order of the list.
+- `exclude` leaves out single memos of a store.
+- Where two stores define the same attribute name differently, the later one
+  wins and `memo check` reports it.
+- A store can carry programs that `memo` runs on every lookup
+  ([Injectors](docs/writing-stores.md#inject-an-attribute)). Add only stores
+  you trust.
 
-Each store adds its memos to those before it. Of the stores that type an
-attribute name, the last sets its type and injected values, also when it
-injects none. For a store you share but don't edit, `exclude` hides memos by
-slug from answers, `memo check` and `memo lint`.
-[Config](docs/config.md#store-order) explains store order and the problems
-`memo check` reports when stores disagree.
+[Config](docs/config.md) has every key and the problems `memo check` reports.
 
 ## Examples
 
