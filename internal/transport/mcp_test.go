@@ -29,8 +29,8 @@ func TestMCP(t *testing.T) {
 	}
 	cs := mcpSession(t, New(Setup{Stores: []string{path}}))
 	ctx := context.Background()
-	if got := cs.InitializeResult().Instructions; !strings.Contains(got, "session.phase=start") {
-		t.Errorf("instructions %q, want them to start on session.phase=start", got)
+	if got := cs.InitializeResult().Instructions; got != mcpInstructions {
+		t.Errorf("instructions %q, want %q", got, mcpInstructions)
 	}
 	for _, c := range []struct {
 		tool string
@@ -49,6 +49,59 @@ func TestMCP(t *testing.T) {
 		if got := res.Content[0].(*mcp.TextContent).Text; got != c.want {
 			t.Errorf("%s %v: %q, want %q", c.tool, c.args, got, c.want)
 		}
+	}
+}
+
+func TestMCPTextsDependOnConfigFile(t *testing.T) {
+	for _, c := range []struct {
+		name         string
+		setup        Setup
+		instructions string
+		getEnds      string
+	}{
+		{"config file", Setup{Stores: Builtin}, mcpInstructions, ""},
+		{"no config file", Setup{Stores: Builtin, NoConfig: true}, mcpInstructionsNoConfig, " " + getNoConfig},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			cs := mcpSession(t, New(c.setup))
+			if got := cs.InitializeResult().Instructions; got != c.instructions {
+				t.Errorf("instructions %q, want %q", got, c.instructions)
+			}
+			tools, err := cs.ListTools(context.Background(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, tool := range tools.Tools {
+				if tool.Name != "get" {
+					if strings.Contains(tool.Description, "no config file") {
+						t.Errorf("%s: description %q mentions the config file", tool.Name, tool.Description)
+					}
+					continue
+				}
+				if c.getEnds == "" && strings.Contains(tool.Description, "no config file") {
+					t.Errorf("get: description %q mentions a missing config file", tool.Description)
+				}
+				if !strings.HasPrefix(tool.Description, "Carries out the lookup `memo:get:N`") || !strings.HasSuffix(tool.Description, "pass only what the lookup names."+c.getEnds) {
+					t.Errorf("get: description %q, want today's text then %q", tool.Description, c.getEnds)
+				}
+			}
+		})
+	}
+}
+
+func TestStoresFlagsMissingConfig(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("HOME", dir)
+	if s := Stores(nil, ""); !s.NoConfig {
+		t.Errorf("Stores without a config file: %+v, want NoConfig", s)
+	}
+	path := filepath.Join(dir, "c.yaml")
+	if err := os.WriteFile(path, []byte("stores: []\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := Stores(nil, path); s.NoConfig {
+		t.Errorf("Stores with a config file: %+v, want no NoConfig", s)
 	}
 }
 

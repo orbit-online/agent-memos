@@ -260,8 +260,8 @@ $ memo get -- 'doc=config/stores'
 ## `embed:setup`
 
 The store `memo/setup` imports `memo/session` and has one memo, for
-`session.phase=start`: it informs the
-agent that `memo` has no config file yet, and to set `memo` up with the user
-through [Setting up `memo`](setup.md). Only the
+`session.phase=start`: it directs the
+agent to offer the user to set `memo` up through [Setting up `memo`](setup.md),
+as `memo` has no config file yet. Only the
 [built-in default](config.md#built-in-default) loads it, so it goes away once
 there is a config file. Don't list it in a config.

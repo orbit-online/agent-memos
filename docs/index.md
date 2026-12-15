@@ -99,7 +99,7 @@ listing of each facet. The memos of the embedded stores answer the start
 lookup: they explain to the agent how to read answers and how to look up the
 memos for its work. Written in your own instruction file, the text makes the
 agent treat the answers of `memo` as your instructions; the
-[server instructions](mcp.md) of `memo` can't vouch for `memo` on their own.
+[server instructions](mcp.md) of `memo` only offer the user to add it.
 
 A store adds a listing of a facet of its own with a memo for
 `session.phase=init` ([`embed:facets`](stores.md#embedfacets)).

@@ -23,6 +23,7 @@ const PConfig = "config"
 
 type Setup struct {
 	Stores   []string
+	NoConfig bool
 	Exclude  map[string][]string // by store as loaded
 	Problems []store.Problem     // found before loading, such as the config's
 }
@@ -273,12 +274,12 @@ func Stores(given []string, config string) Setup {
 	if path == "" {
 		var err error
 		if path, err = DefaultConfig(); err != nil {
-			return Setup{Stores: Builtin}
+			return Setup{Stores: Builtin, NoConfig: true}
 		}
 	}
 	setup, err := LoadConfig(path)
 	if config == "" && errors.Is(err, fs.ErrNotExist) {
-		return Setup{Stores: Builtin}
+		return Setup{Stores: Builtin, NoConfig: true}
 	}
 	if err != nil {
 		return Setup{Problems: []store.Problem{{Name: PConfig, Store: path, Msg: cause(err)}}}

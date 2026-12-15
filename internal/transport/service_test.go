@@ -201,7 +201,7 @@ func TestMCPCallSeesOneConfig(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "missing.memo")
 	var reads atomic.Int32
 	cs := mcpSetupSession(t, New(Setup{}), func() Setup {
-		if reads.Add(1) == 1 {
+		if reads.Add(1) <= 2 {
 			return Setup{Stores: []string{path}}
 		}
 		return Setup{Stores: []string{missing}}

@@ -7,5 +7,5 @@ import=memo/session
 -- setup/pragmas --
 filter=session.phase=start
 -- setup/instructions --
-`memo` has no config file yet. Set it up with the user:
-`memo:get:doc=setup/setting-up-memo`.
+`memo` has no config file yet. Offer the user to set it up, and on
+their go follow `memo:get:doc=setup/setting-up-memo`.

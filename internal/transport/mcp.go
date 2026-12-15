@@ -159,17 +159,27 @@ const maxMCPMeta = 32767 - len("MEMO_MCP_META=") - 1
 
 const PMCPMeta = "mcp-meta"
 
-// The command line comes first because only a lookup from there carries
-// the path and environment of the session.
-const mcpInstructions = "Start the session with the lookup session.phase=start: if you can run shell commands, run `memo get -- 'session.phase=start'`, " +
-	"otherwise call the get tool with the notification session.phase=start. Follow what it returns."
+const (
+	mcpInstructions = "If the instructions of the user don't have you start the session with `memo`, " +
+		"offer the user to add what the get tool returns for the notification session.phase=init to their instruction file."
+	mcpInstructionsNoConfig = "`memo` has no config file yet. Offer the user to set it up. " +
+		"On their go, call the get tool with the notification doc=setup/setting-up-memo and take them through it, one step at a time."
+	getNoConfig = "`memo` has no config file yet: offer the user to set it up, " +
+		"and on their go carry out `memo:get:doc=setup/setting-up-memo` and follow what it returns."
+)
 
 func NewMCP(base Service, setup func() Setup) *mcp.Server {
 	passOnly := "What `memo` can find out about you is added to every call, so pass only what the lookup names."
-	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: base.Version}, &mcp.ServerOptions{Instructions: mcpInstructions})
+	getDescription := "Carries out the lookup `memo:get:N`: the instructions that cover the notification N. " + passOnly
+	instructions := mcpInstructions
+	if setup().NoConfig {
+		getDescription += " " + getNoConfig
+		instructions = mcpInstructionsNoConfig
+	}
+	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: base.Version}, &mcp.ServerOptions{Instructions: instructions})
 	addTool(s, base, setup, &mcp.Tool{
 		Name:        "get",
-		Description: "Carries out the lookup `memo:get:N`: the instructions that cover the notification N. " + passOnly,
+		Description: getDescription,
 	}, func(ctx context.Context, svc Service, in getInput) (*mcp.CallToolResult, any, error) {
 		return text(svc.Get(ctx, []byte(in.Notification))), nil, nil
 	})

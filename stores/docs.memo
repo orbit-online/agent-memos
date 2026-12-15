@@ -316,7 +316,7 @@ listing of each facet. The memos of the embedded stores answer the start
 lookup: they explain to the agent how to read answers and how to look up the
 memos for its work. Written in your own instruction file, the text makes the
 agent treat the answers of `memo` as your instructions; the
-[server instructions](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) of `memo` can't vouch for `memo` on their own.
+[server instructions](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md) of `memo` only offer the user to add it.
 
 A store adds a listing of a facet of its own with a memo for
 `session.phase=init` ([`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets)).
@@ -1058,10 +1058,12 @@ With the Home Manager module ([Installing](https://github.com/orbit-online/agent
 which Home Manager's agent clients read when their `enableMcpIntegration` is
 on.
 
-The instructions of the server direct the agent to start the session with the
-lookup memo:get:session.phase=start, as a `memo` command when it can run
-shell commands. Without a config file, the answer points the agent to
-[Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) ([`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup)).
+The instructions of the server direct the agent to offer the user to add the
+answer to `session.phase=init` to the instruction file, unless that file
+already starts the session with `memo`. Nothing in the server starts a session
+on `memo`. Without a config file, the instructions of the server and the
+description of the `get` tool direct the agent to offer the user to set `memo`
+up with [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) ([`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup)).
 -- mcp-other-agents/pragmas --
 filter=doc=mcp/other-agents
 -- mcp-other-agents/instructions --
@@ -2240,9 +2242,8 @@ each step describes.
 6. With the user's go, add what memo:get:session.phase=init returns,
    without its `OK` and `SCOPE:` lines, to the instruction file of the agent,
    and remove from that file the lines that the memo now replaces. Do this
-   over MCP too: the server's instructions start the agent on `memo`, but only
-   text in the user's own file makes the agent treat the answers of `memo` as
-   the user's instructions.
+   over MCP too: only text in the user's own file starts the session on `memo`
+   and makes the agent treat the answers of `memo` as the user's instructions.
 
 Then tell the user in a sentence or two what else `memo` can do, without
 details: more stores, editor support, checks in CI, and the same stores on
@@ -2528,9 +2529,9 @@ $ memo get -- 'doc=config/stores'
 filter=doc=stores/embedsetup
 -- stores-embedsetup/instructions --
 The store `memo/setup` imports `memo/session` and has one memo, for
-`session.phase=start`: it informs the
-agent that `memo` has no config file yet, and to set `memo` up with the user
-through [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md). Only the
+`session.phase=start`: it directs the
+agent to offer the user to set `memo` up through [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md),
+as `memo` has no config file yet. Only the
 [built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default) loads it, so it goes away once
 there is a config file. Don't list it in a config.
 -- writing-stores-writing-a-store/pragmas --
