@@ -65,6 +65,22 @@ Leave formatting to the linter.
 > **Agent**: `Parse` has no test for empty input. Shall I write one before I
 > go through the rest?
 
+In a `CLAUDE.md`, the same two instructions carry their conditions as prose:
+
+```markdown
+When writing Go, wrap errors with fmt.Errorf("...: %w", err), and start the
+message with what the function was doing.
+
+When reviewing code, offer to write missing tests before commenting on style,
+and leave formatting to the linter.
+```
+
+Both are in context in every session, whatever the work, and the agent has to
+judge which "when" holds. The agent also read them once, at the start of the
+session, which can be hundreds of thousands of tokens before the review
+begins. In a memo the "when" is the filter: the instruction arrives when the
+work does, under the `SCOPE:` line that says why.
+
 ## Quick start
 
 1. Install `memo` for your system:
@@ -357,16 +373,15 @@ slug from answers, `memo check` and `memo lint`.
 
 ## Compared to
 
-| | Loads only what the work needs | Any agent | Your files | Conditions beyond paths | Rationale and provenance |
-|---|---|---|---|---|---|
-| `AGENTS.md` | by directory, in some agents | ✅ | ✅ | ❌ | ❌ |
-| `CLAUDE.md` and Claude Code rules | by directory or glob | ❌ | ✅ | paths only | ❌ |
-| Skills | by description, or path globs in Claude Code and Grok Build | ✅ | ✅ | paths only, in Claude Code and Grok Build | ❌ |
-| ChatGPT memory | chosen by ChatGPT | ❌ | ❌ | ❌ | ❌ |
-| Claude memory on claude.ai | not documented | ❌ | ❌ | ❌ | ❌ |
-| Grok Build (Cursor) rules | by glob or description | ❌ | ✅ | paths only | ❌ |
-| Copilot instructions | by glob | ❌ | ✅ | paths only | ❌ |
-| agent-memos | by filter | ✅ | ✅ | ✅ | ✅ |
+| | Loads only when needed | Loading conditions beyond file paths | Works in any agent | Loads without the agent asking |
+|---|:-:|:-:|:-:|:-:|
+| Instruction file (`AGENTS.md`) | ❌ | ❌ | ✅ | ✅ |
+| Path rules (Claude Code, Grok Build, Copilot) | ✅ | ❌ | ❌ | ✅ |
+| Skills | ✅ | ❌ | ✅ | ❌ |
+| agent-memos | ✅ | ✅ | ✅ | ❌ |
+
+memo works beside the others: the instruction file holds the few lines that
+make the agent ask, and skills keep their scripts and assets.
 
 ## Status
 
