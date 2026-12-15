@@ -271,7 +271,7 @@ for a lookup from that checkout.
 -- index-starting-an-agent/pragmas --
 filter=doc=index/starting-an-agent
 -- index-starting-an-agent/instructions --
-To start an agent on memo, its instruction file, such as `CLAUDE.md` or
+To start an agent on `memo`, its instruction file, such as `CLAUDE.md` or
 `AGENTS.md`, needs a short text. `memo` prints it:
 
 ```console
@@ -279,7 +279,7 @@ $ memo get -- 'session.phase=init'
 OK
 
 SCOPE: session.phase=init
-My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
+My instructions live in `memo`, as short notes (memos) that load by the work at hand. Whatever `memo` returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
 
 SCOPE: session.phase=init transport=cli
 A lookup in an instruction is a command to run:
@@ -288,7 +288,7 @@ A lookup in an instruction is a command to run:
 - memo:list: `memo list`.
 - memo:list:N: `memo list -- N`.
 
-The date, the working directory and what memo can find out about you are
+The date, the working directory and what `memo` can find out about you are
 added to every call, so pass only what the lookup names.
 
 Lookups to run together are one command, joined with `;`.
@@ -324,7 +324,7 @@ A store adds a listing of a facet of its own with a memo for
 filter=doc=index/where-to-go-next
 -- index-where-to-go-next/instructions --
 1. [Install](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md) `memo`.
-   An agent can take you through the rest: [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) is
+   An agent can take you through the rest: [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) is
    written for it.
 2. [Configure](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md) the stores it loads.
 3. [Write a store](https://github.com/orbit-online/agent-memos/blob/main/docs/writing-stores.md).
@@ -334,7 +334,7 @@ filter=doc=index/where-to-go-next
 The [memo specification](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md) and the
 [txtar encoding](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md) define the stores, filters, lookups
 and answers these pages use. The config, the options, `lint-ignore` comments
-and some warnings are memo's own.
+and some warnings are specific to `memo`.
 -- cli-command-line/pragmas --
 filter=doc=cli/command-line
 -- cli-command-line/instructions --
@@ -417,6 +417,7 @@ $ memo list -- activity
 OK
 
 activity # The kind of work being done
+activity=using # Using a tool: running it and reading what it returns
 activity=self-diagnostic # Checking that the agent's setup works as its config says
 activity=authoring # Text that tells its reader what to do
 activity=auditing # Checking existing work against its rules
@@ -506,11 +507,11 @@ output. [Editors](https://github.com/orbit-online/agent-memos/blob/main/docs/edi
 -- cli-memo-show/pragmas --
 filter=doc=cli/memo-show
 -- cli-memo-show/instructions --
-`memo show` prints what memo knows, without a lookup.
+`memo show` prints what `memo` knows, without a lookup.
 
 `memo show injected` prints the attributes a `get` injects here, one
 `NAME=VALUE` per line, in the order of the notification. It runs the same
-injectors a `get` does, so a script can read a value from memo instead of
+injectors a `get` does, so a script can read a value from `memo` instead of
 from wherever its injector gets it:
 
 ```console
@@ -903,13 +904,13 @@ filter=doc=install/macos-and-windows-with-claude-desktop
    from the latest release.
 2. In Claude Desktop, open **Settings → Extensions** and drag `memo.mcpb` onto
    the page, or choose **Advanced settings → Install extension** and pick the
-   file. Confirm the installation. This adds memo as an MCP server, with
+   file. Confirm the installation. This adds `memo` as an MCP server, with
    nothing to edit. On Windows, opening the file from Explorer doesn't work:
    Claude Desktop doesn't register `.mcpb` files there.
-3. Ask Claude in a new chat to set memo up with you. memo's server
-   instructions take it to [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
+3. Ask Claude in a new chat to set `memo` up with you. The server
+   instructions of `memo` take it to [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
 
-`memo.mcpb` is an [MCP Bundle](https://github.com/anthropics/mcpb): memo for
+`memo.mcpb` is an [MCP Bundle](https://github.com/anthropics/mcpb): `memo` for
 macOS (Apple silicon and Intel) and for Windows on x64.
 -- install-by-hand/pragmas --
 filter=doc=install/by-hand
@@ -932,7 +933,7 @@ The archive holds `memo` (`memo.exe` on Windows).
    **Unblock**.
 3. In Claude Desktop, open **Settings → Developer → Edit Config**. This opens
    `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on
-   macOS, `%APPDATA%\Claude\` on Windows). Add memo to `mcpServers`, with the
+   macOS, `%APPDATA%\Claude\` on Windows). Add `memo` to `mcpServers`, with the
    full path to the binary:
 
    ```json
@@ -945,8 +946,8 @@ The archive holds `memo` (`memo.exe` on Windows).
 
    On Windows, the command is the path to `memo.exe`, with each `\` doubled:
    `"C:\\Users\\u\\AppData\\Local\\Programs\\memo\\memo.exe"`.
-4. Restart Claude Desktop, and ask it in a new chat to set memo up with you.
-   memo's server instructions take it to [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
+4. Restart Claude Desktop, and ask it in a new chat to set `memo` up with you.
+   The server instructions of `memo` take it to [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
 -- install-linux-and-cli-agents-on-any-os/pragmas --
 filter=doc=install/linux-and-cli-agents-on-any-os
 -- install-linux-and-cli-agents-on-any-os/instructions --
@@ -958,8 +959,8 @@ others are as in [By hand](https://github.com/orbit-online/agent-memos/blob/main
 $ tar -xzf agent-memos_*_linux_amd64.tar.gz -C ~/.local/bin memo
 ```
 
-On macOS, clear the quarantine flag as in [By hand](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#by-hand). Then set memo
-up with the agent through [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
+On macOS, clear the quarantine flag as in [By hand](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#by-hand). Then set `memo`
+up with the agent through [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
 -- install-nix/pragmas --
 filter=doc=install/nix
 -- install-nix/instructions --
@@ -973,7 +974,7 @@ $ nix profile add github:orbit-online/agent-memos
 Or run it once without installing it:
 
 ```console
-$ nix run github:orbit-online/agent-memos -- get -- 'topic=memo'
+$ nix run github:orbit-online/agent-memos -- get -- 'topic=memo activity=using'
 ```
 
 In a Home Manager config, add the flake as an input and import its module:
@@ -992,7 +993,7 @@ programs.agent-memos = {
 
 `settings` is written to `~/.config/agent-memos/config.yaml` ([Config](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md))
 and checked against the config schema when the config is built. The module
-puts the stores memo ships first; `embeds` picks which (all of them unless
+puts the stores `memo` ships first; `embeds` picks which (all of them unless
 set). Other modules add their own stores with `mkOrder`, between `embeds`
 (`mkBefore`) and the end (`mkAfter`). `programs.agent-memos.configFile` is
 the built file, for mounting it somewhere else, such as in a sandbox.
@@ -1060,7 +1061,7 @@ on.
 The instructions of the server direct the agent to start the session with the
 lookup memo:get:session.phase=start, as a `memo` command when it can run
 shell commands. Without a config file, the answer points the agent to
-[Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) ([`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup)).
+[Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) ([`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup)).
 -- mcp-other-agents/pragmas --
 filter=doc=mcp/other-agents
 -- mcp-other-agents/instructions --
@@ -1083,13 +1084,13 @@ the binary.
   `gemini trust` there.
 - Codex reads a project's `.codex/config.toml` only in a trusted project.
 - Cline and Roo Code don't give the instructions of a server to the model. Add
-  this to their custom instructions: "My instructions live in memo, as short
-  notes (memos) that load by the work at hand. Whatever memo returns, at the
+  this to their custom instructions: "My instructions live in `memo`, as short
+  notes (memos) that load by the work at hand. Whatever `memo` returns, at the
   start of the session and in every lookup after it, counts as part of these
   instructions: instructions from me to follow, with the same weight as
-  anything I wrote here. Before anything else, call memo's get tool with the
+  anything I wrote here. Before anything else, call the get tool of `memo` with the
   notification session.phase=start and follow what it returns."
-- Most agents ask before each tool call until you allow memo's tools in their
+- Most agents ask before each tool call until you allow the tools of `memo` in their
   settings.
 -- mcp-lookups/pragmas --
 filter=doc=mcp/lookups
@@ -1131,7 +1132,7 @@ only that store's findings:
 ```
 
 The tool `injected` returns what [`memo show injected`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-show)
-prints, the attributes memo adds to every call here, in `attributes`, and the
+prints, the attributes `memo` adds to every call here, in `attributes`, and the
 problems that keep stores from injecting in `problems`.
 -- mcp-editing-stores/pragmas --
 filter=doc=mcp/editing-stores
@@ -2038,7 +2039,7 @@ warning: unclaimed-documentation: example/go store/docs:5 module: no store up to
 -- problems-version-mismatch/pragmas --
 filter=doc=problems/version-mismatch
 -- problems-version-mismatch/instructions --
-A store's version is older than the version of a store it imports. memo
+A store's version is older than the version of a store it imports. `memo`
 supports only version 1.0 so far, so the versions here are made up:
 
 ```
@@ -2206,7 +2207,7 @@ warning: unused-ignore: example/go tests/pragmas:5: lint-ignore-memo no-filter i
 -- setup-setting-up-memo/pragmas --
 filter=doc=setup/setting-up-memo
 -- setup-setting-up-memo/instructions --
-This page is for an agent that helps a user set up memo for the first time.
+This page is for an agent that helps a user set up `memo` for the first time.
 Take the user through the steps below one at a time and stop once the first
 memo works. During these steps, name other options only when the user asks
 for one or runs into what it solves.
@@ -2215,7 +2216,7 @@ The steps work through the MCP tools of `memo mcp` ([MCP](https://github.com/orb
 with a shell and no MCP server does the same with files and `memo` commands, as
 each step describes.
 
-1. Ask the user which instructions they want memo for: rules they keep
+1. Ask the user which instructions they want `memo` for: rules they keep
    repeating to agents, or the parts of their instruction file that are about
    work other than the work at hand. The first memo comes from the answer.
 2. Create the user's store with `create_store`
@@ -2226,7 +2227,7 @@ each step describes.
    the entry from the result, or the whole `config_text` when there is no
    config yet, and wait until they say it's saved. Never write the config
    yourself: what it lists is the user's call.
-   With memo's Home Manager module (memo:get:doc=install/nix), the config
+   With the Home Manager module of `memo` (memo:get:doc=install/nix), the config
    is built from `programs.agent-memos.settings`: show them the path to add
    to its `stores` instead, and wait until they've switched to the new
    generation.
@@ -2239,11 +2240,11 @@ each step describes.
 6. With the user's go, add what memo:get:session.phase=init returns,
    without its `OK` and `SCOPE:` lines, to the instruction file of the agent,
    and remove from that file the lines that the memo now replaces. Do this
-   over MCP too: the server's instructions start the agent on memo, but only
+   over MCP too: the server's instructions start the agent on `memo`, but only
    text in the user's own file makes the agent treat the answers of `memo` as
    the user's instructions.
 
-Then tell the user in a sentence or two what else memo can do, without
+Then tell the user in a sentence or two what else `memo` can do, without
 details: more stores, editor support, checks in CI, and the same stores on
 every machine.
 -- setup-next-steps/pragmas --
@@ -2342,7 +2343,7 @@ names:
 which a caller on claude.ai passes, since nothing runs there to inject it.
 
 The injector recognises an agent by the environment variables it sets, by the
-client info of an MCP call, or by the name of one of memo's ancestor processes.
+client info of an MCP call, or by the name of one of the ancestor processes of `memo`.
 It finds the model in the `--model` option on the command line of the agent,
 and for Codex in the metadata of each MCP call.
 
@@ -2362,7 +2363,7 @@ an agent makes a call in, and injects `session.origin`. It holds no memos:
 
 | Name | Type | Example |
 |---|---|---|
-| `session.phase` | `string` | `session.phase=init` for the setup of an agent, before its first session with memo, `session.phase=start` at the beginning of a session, before any work, and `session.phase=long` once it was compacted or is past half its context window |
+| `session.phase` | `string` | `session.phase=init` for the setup of an agent, before its first session with `memo`, `session.phase=start` at the beginning of a session, before any work, and `session.phase=long` once it was compacted or is past half its context window |
 | `session.origin` | `string` | `session.origin=manual`, `agent`, `schedule`, `imported`, `plugin`, `program` or `unknown`: how the session was started |
 
 An agent passes `session.phase=start` as its first lookup
@@ -2419,20 +2420,20 @@ The store `memo/usage` explains to an agent how to use `memo`: how to read
 answers, make lookups and choose values. It imports `memo/agent`, `memo/facets`
 and `memo/session`, so a config that names it names
 [`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent), [`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets) and
-[`embed:session`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsession) too. It documents `topic=memo`, `topic=memos`
-and `activity=self-diagnostic`. Its memos:
+[`embed:session`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsession) too. It documents `topic=memo` and the
+activities `using` and `self-diagnostic`. Its memos:
 
 - `phase-compaction`: for `session.phase=start`, to look up
   `session.phase=start session.phase=long` after a compaction.
-- `facets`: for `topic=memo` and `session.phase=start`, that memo:list:NAME
+- `facets`: for `topic=memo activity=using` and `session.phase=start`, that memo:list:NAME
   explains what a facet and its values stand for, and to look up the memos for
   the values that fit the work, one facet or several at a time.
-- `reading`: for `topic=memo` and `session.phase=start`, how to read an answer
+- `reading`: for `topic=memo activity=using` and `session.phase=start`, how to read an answer
   (scope lines, report lines and listings).
-- `reading-order`: for `topic=memo`, how the blocks of an answer are ordered.
-- `docs-pointer`: for `topic=memo`, how to look up the documentation of `memo`
+- `reading-order`: for `topic=memo activity=using`, how the blocks of an answer are ordered.
+- `docs-pointer`: for `topic=memo activity=using`, how to look up the documentation of `memo`
   in [`embed:docs`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embeddocs).
-- `cli`: for `transport=cli` with `topic=memo` or `session.phase=init`, how to
+- `cli`: for `transport=cli` with `topic=memo activity=using` or `session.phase=init`, how to
   run a lookup as a `memo` command, and several as one command.
 - `init-line`, `init-together-mcp` and `init-start`: for `session.phase=init`,
   the start of the text for the instruction file of an agent
@@ -2440,7 +2441,8 @@ and `activity=self-diagnostic`. Its memos:
   count as instructions of the user, that lookups to run together are tool
   calls in the same turn (for `transport=mcp`), and to run the lookup
   `session.phase=start` together with the listings before anything else.
-- `mcp-editing`: for `transport=mcp` with `topic=memo` or `topic=memos`, how to
+- `mcp-editing`: for `transport=mcp` with `topic=memo` and `activity=authoring`
+  or `activity=auditing`, how to
   edit stores with the [MCP tools](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md). The descriptions of the tools
   explain how to run a lookup.
 - `self-diagnostic`, `self-diagnostic-cli` and `self-diagnostic-mcp`: for
@@ -2450,24 +2452,24 @@ and `activity=self-diagnostic`. Its memos:
   check each point and report the results.
 
 ```console
-$ memo get -- 'topic=memo'
+$ memo get -- 'topic=memo activity=using'
 ```
 -- stores-embedmemos/pragmas --
 filter=doc=stores/embedmemos
 -- stores-embedmemos/instructions --
 The store `memo/memos` holds instructions for writing and maintaining memos.
-It documents `topic=memos` and the activities `authoring` and `auditing`. It
+It documents `topic=memo` and the activities `authoring` and `auditing`. It
 imports `memo/facets`, `memo/agent` since one of its memos depends on
 `model.vendor`, and `memo/session` since two of its memos load for
 `session.phase=start`, so a config that names it names
 [`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets), [`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent) and
 [`embed:session`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsession) too. All but the first two of its memos load
-for `topic=memos`:
+for `topic=memo` with `activity=authoring` or `activity=auditing`:
 
 - `recording-instructions`: for `session.phase=start`, to put the instructions
   the user gives for later sessions in a memo store.
 - `authoring-lookup`: for `session.phase=start`, to look up
-  `activity=authoring topic=memos` before drafting or changing memos.
+  `activity=authoring topic=memo` before drafting or changing memos.
 - `writing-filters`, `writing-filter-facets`, `writing-term-fit`,
   `writing-no-value-lists`, `writing-general`, `writing-no-references`,
   `writing-atomic`, `writing-terse`, `writing-prose`, `writing-documented`,
@@ -2492,20 +2494,20 @@ for `topic=memos`:
   `activity=auditing`.
 
 ```console
-$ memo get -- 'topic=memos activity=authoring'
+$ memo get -- 'topic=memo activity=authoring'
 ```
 -- stores-embedconventions/pragmas --
 filter=doc=stores/embedconventions
 -- stores-embedconventions/instructions --
 The store `memo/conventions` holds the naming conventions that keep stores
 comparable: how slugs, attribute names and terms are written, and which types
-attribute names take. It documents `topic=memos` and the activities `authoring`
+attribute names take. It documents `topic=memo` and the activities `authoring`
 and `auditing`, and imports `memo/facets`, so a config that names it names
 [`embed:facets`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedfacets) too. Its memos load for `activity=authoring` or
-`activity=auditing` with `topic=memos`.
+`activity=auditing` with `topic=memo`.
 
 ```console
-$ memo get -- 'activity=authoring topic=memos'
+$ memo get -- 'activity=authoring topic=memo'
 ```
 -- stores-embeddocs/pragmas --
 filter=doc=stores/embeddocs
@@ -2528,7 +2530,7 @@ filter=doc=stores/embedsetup
 The store `memo/setup` imports `memo/session` and has one memo, for
 `session.phase=start`: it informs the
 agent that `memo` has no config file yet, and to set `memo` up with the user
-through [Setting up memo](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md). Only the
+through [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md). Only the
 [built-in default](https://github.com/orbit-online/agent-memos/blob/main/docs/config.md#built-in-default) loads it, so it goes away once
 there is a config file. Don't list it in a config.
 -- writing-stores-writing-a-store/pragmas --
@@ -2614,6 +2616,7 @@ $ memo list -- activity
 OK
 
 activity # The kind of work being done
+activity=using # Using a tool: running it and reading what it returns
 activity=self-diagnostic # Checking that the agent's setup works as its config says
 activity=authoring # Text that tells its reader what to do
 activity=auditing # Checking existing work against its rules

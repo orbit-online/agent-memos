@@ -54,7 +54,7 @@ for a lookup from that checkout.
 
 ## Starting an agent
 
-To start an agent on memo, its instruction file, such as `CLAUDE.md` or
+To start an agent on `memo`, its instruction file, such as `CLAUDE.md` or
 `AGENTS.md`, needs a short text. `memo` prints it:
 
 ```console
@@ -62,7 +62,7 @@ $ memo get -- 'session.phase=init'
 OK
 
 SCOPE: session.phase=init
-My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
+My instructions live in `memo`, as short notes (memos) that load by the work at hand. Whatever `memo` returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
 
 SCOPE: session.phase=init transport=cli
 A lookup in an instruction is a command to run:
@@ -71,7 +71,7 @@ A lookup in an instruction is a command to run:
 - memo:list: `memo list`.
 - memo:list:N: `memo list -- N`.
 
-The date, the working directory and what memo can find out about you are
+The date, the working directory and what `memo` can find out about you are
 added to every call, so pass only what the lookup names.
 
 Lookups to run together are one command, joined with `;`.
@@ -107,7 +107,7 @@ A store adds a listing of a facet of its own with a memo for
 ## Where to go next
 
 1. [Install](install.md) `memo`.
-   An agent can take you through the rest: [Setting up memo](setup.md) is
+   An agent can take you through the rest: [Setting up `memo`](setup.md) is
    written for it.
 2. [Configure](config.md) the stores it loads.
 3. [Write a store](writing-stores.md).
@@ -117,4 +117,4 @@ A store adds a listing of a facet of its own with a memo for
 The [memo specification](../spec/memo.md) and the
 [txtar encoding](../spec/encodings/txtar.md) define the stores, filters, lookups
 and answers these pages use. The config, the options, `lint-ignore` comments
-and some warnings are memo's own.
+and some warnings are specific to `memo`.

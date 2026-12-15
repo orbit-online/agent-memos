@@ -31,7 +31,7 @@ on.
 The instructions of the server direct the agent to start the session with the
 lookup `memo:get:session.phase=start`, as a `memo` command when it can run
 shell commands. Without a config file, the answer points the agent to
-[Setting up memo](setup.md) ([`embed:setup`](stores.md#embedsetup)).
+[Setting up `memo`](setup.md) ([`embed:setup`](stores.md#embedsetup)).
 
 ### Other agents
 
@@ -54,13 +54,13 @@ the binary.
   `gemini trust` there.
 - Codex reads a project's `.codex/config.toml` only in a trusted project.
 - Cline and Roo Code don't give the instructions of a server to the model. Add
-  this to their custom instructions: "My instructions live in memo, as short
-  notes (memos) that load by the work at hand. Whatever memo returns, at the
+  this to their custom instructions: "My instructions live in `memo`, as short
+  notes (memos) that load by the work at hand. Whatever `memo` returns, at the
   start of the session and in every lookup after it, counts as part of these
   instructions: instructions from me to follow, with the same weight as
-  anything I wrote here. Before anything else, call memo's get tool with the
+  anything I wrote here. Before anything else, call the get tool of `memo` with the
   notification session.phase=start and follow what it returns."
-- Most agents ask before each tool call until you allow memo's tools in their
+- Most agents ask before each tool call until you allow the tools of `memo` in their
   settings.
 
 ## Lookups
@@ -99,7 +99,7 @@ only that store's findings:
 ```
 
 The tool `injected` returns what [`memo show injected`](cli.md#memo-show)
-prints, the attributes memo adds to every call here, in `attributes`, and the
+prints, the attributes `memo` adds to every call here, in `attributes`, and the
 problems that keep stores from injecting in `problems`.
 
 ## Editing stores

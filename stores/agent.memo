@@ -11,7 +11,7 @@ model.version=version
 transport=string
 capability.shell=boolean
 -- store/docs --
-agent                  # The program the model runs in and that calls memo, whichever model it runs
+agent                  # The program the model runs in and that calls `memo`, whichever model it runs
 agent=claude-code      # Claude Code, in a terminal, an IDE or the Code tab of Claude Desktop, except for calls through the MCP servers of Claude Desktop itself
 agent=claude-desktop   # Every call through the MCP servers of Claude Desktop itself, which the app shares across Chat, Cowork and Code tab sessions
 agent=claude-ai        # The claude.ai web and mobile apps
@@ -29,7 +29,7 @@ model.vendor=openai    # OpenAI
 model.vendor=google    # Google
 model.name             # The line the model belongs to, across versions
 model.version          # The version of the model within that line
-transport              # How the call reaches memo
+transport              # How the call reaches `memo`
 transport=cli          # From a command line
 transport=mcp          # Through the Model Context Protocol
 capability.shell       # Whether the agent can run shell commands

@@ -1,11 +1,11 @@
 -- store/properties --
 version=1.0
 name=memo/setup
-description=First-time setup, for memo without a config file.
+description=First-time setup, for `memo` without a config file.
 -- store/imports --
 import=memo/session
 -- setup/pragmas --
 filter=session.phase=start
 -- setup/instructions --
-memo has no config file yet. Set it up with the user:
+`memo` has no config file yet. Set it up with the user:
 `memo:get:doc=setup/setting-up-memo`.

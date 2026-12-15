@@ -21,7 +21,7 @@ import (
 )
 
 type getInput struct {
-	Notification string `json:"notification" jsonschema:"N of the lookup memo:get:N, as written, e.g. topic=memos activity=coding"`
+	Notification string `json:"notification" jsonschema:"N of the lookup memo:get:N, as written, e.g. topic=memo activity=authoring"`
 }
 
 type listInput struct {
@@ -165,7 +165,7 @@ const mcpInstructions = "Start the session with the lookup session.phase=start: 
 	"otherwise call the get tool with the notification session.phase=start. Follow what it returns."
 
 func NewMCP(base Service, setup func() Setup) *mcp.Server {
-	passOnly := "What memo can find out about you is added to every call, so pass only what the lookup names."
+	passOnly := "What `memo` can find out about you is added to every call, so pass only what the lookup names."
 	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: base.Version}, &mcp.ServerOptions{Instructions: mcpInstructions})
 	addTool(s, base, setup, &mcp.Tool{
 		Name:        "get",
@@ -184,21 +184,21 @@ func NewMCP(base Service, setup func() Setup) *mcp.Server {
 	})
 	addTool(s, base, setup, &mcp.Tool{
 		Name:        "check",
-		Description: "Reports the problems of the stores and their injectors, as memo check does: what makes memo leave memos out or a store unusable.",
+		Description: "Reports the problems of the stores and their injectors, as `memo check` does: what makes `memo` leave memos out or a store unusable.",
 	}, func(ctx context.Context, svc Service, in reportInput) (*mcp.CallToolResult, report, error) {
 		ps, err := svc.Findings(ctx, false, in.Store)
 		return nil, report{append([]string{}, TextLines(false, ps)...)}, err
 	})
 	addTool(s, base, setup, &mcp.Tool{
 		Name:        "lint",
-		Description: "Reports the likely mistakes in the stores, as memo lint does: things that load but probably don't do what the author meant.",
+		Description: "Reports the likely mistakes in the stores, as `memo lint` does: things that load but probably don't do what the author meant.",
 	}, func(ctx context.Context, svc Service, in reportInput) (*mcp.CallToolResult, report, error) {
 		ps, err := svc.Findings(ctx, true, in.Store)
 		return nil, report{append([]string{}, TextLines(true, ps)...)}, err
 	})
 	addTool(s, base, setup, &mcp.Tool{
 		Name:        "injected",
-		Description: "Shows what memo adds to every get and list call here without being asked: the injected attributes, as memo show injected prints them, with the problems that keep stores from injecting.",
+		Description: "Shows what `memo` adds to every get and list call here without being asked: the injected attributes, as `memo show injected` prints them, with the problems that keep stores from injecting.",
 	}, func(ctx context.Context, svc Service, _ struct{}) (*mcp.CallToolResult, injected, error) {
 		attrs, ps := svc.Injected(ctx)
 		out := injected{Attributes: []string{}, Problems: append([]string{}, TextLines(false, ps)...)}
@@ -209,7 +209,7 @@ func NewMCP(base Service, setup func() Setup) *mcp.Server {
 	})
 	addTool(s, base, setup, &mcp.Tool{
 		Name:        "dump",
-		Description: "Gives an embedded store as memo ships it, as memo dump prints it: to read it whole, or to save a copy the user lists in the config in its place, which edits can then change.",
+		Description: "Gives an embedded store as `memo` ships it, as `memo dump` prints it: to read it whole, or to save a copy the user lists in the config in its place, which edits can then change.",
 	}, func(_ context.Context, svc Service, in dumpInput) (*mcp.CallToolResult, any, error) {
 		name, ok := strings.CutPrefix(in.Store, Embed)
 		src, err := agentmemos.Store(name)
@@ -219,7 +219,7 @@ func NewMCP(base Service, setup func() Setup) *mcp.Server {
 		return text(src), nil, nil
 	})
 	edits := "Every edit keeps the rest of the file byte for byte, is refused when the stores would have problems they didn't have, and never changes store/values/dynamic or store/bin/: no edit makes memo run something else."
-	lints := "The result lists what memo lint finds in the store after the edit that it didn't before."
+	lints := "The result lists what `memo lint` finds in the store after the edit that it didn't before."
 	addTool(s, base, setup, &mcp.Tool{
 		Name:        "show",
 		Description: "Shows a store's sections an edit may change, with its memos' slugs, or one memo: its pragmas, annotations and instructions. Items are the lines that read; comments and broken lines are left out and edits keep them. The hash is for the next edit.",

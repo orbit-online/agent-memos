@@ -7,7 +7,7 @@ import=memo/agent
 import=memo/facets
 import=memo/session
 -- store/docs --
-topic=memos          # Memos and the stores that hold them
+topic=memo           # `memo`, its memos and its stores
 activity=authoring   # Text that tells its reader what to do
 activity=auditing    # Checking existing work against its rules
 -- recording-instructions/pragmas --
@@ -20,41 +20,41 @@ filter=session.phase=start
 after=recording-instructions
 -- authoring-lookup/instructions --
 Before drafting or changing a memo, a filter or the documentation of a
-value, run `memo:get:activity=authoring topic=memos`.
+value, run `memo:get:activity=authoring topic=memo`.
 -- writing-filters/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 -- writing-filters/instructions --
 Filters decide when a memo loads. Pick values from memo:list:NAME; a new
 value is fine when none fits.
 -- writing-filter-facets/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-filters
 -- writing-filter-facets/instructions --
 A memo can filter on one facet, or on several when its instruction only
 holds where they meet.
 -- writing-term-fit/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-filter-facets
 -- writing-term-fit/instructions --
 Check that every term a filter uses fits its facet as memo:list:NAME
 documents it. A term that names a different kind of thing goes under the
 facet it fits, or a new one.
 -- writing-start-phase/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-filters
 -- writing-start-phase/instructions --
 A filter on `session.phase=start` puts a memo in the answer every session
 starts from. Use it only for what every session needs before its first
 lookup, and keep the instruction short.
 -- writing-no-value-lists/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-term-fit
 -- writing-no-value-lists/instructions --
 An instruction never lists the values of an attribute name. A memo that
 says when to load others names the lookups: memo:list:NAME, then
 memo:get:NAME=VALUE for the values that fit.
 -- writing-general/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-no-value-lists
 -- writing-general/annotations --
 rationale=<<EOF
@@ -66,13 +66,13 @@ State the rule in general terms. No quoted wording and no sample replies:
 readers match the quote and miss the general case. Notation (a command, a
 path, a format) is fine.
 -- writing-no-references/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-general
 -- writing-no-references/instructions --
 No references to other memos. When an instruction needs another memo, the
 same lookup has to bring it in.
 -- writing-atomic/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-no-references
 -- writing-atomic/instructions --
 A memo holds one instruction that stands on its own: no lead-in, no context
@@ -82,20 +82,20 @@ another filter (a memo loads when any one of its filters matches) instead of
 copying it or folding it into a larger memo, so each improvement to it
 reaches every place it loads.
 -- writing-terse/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-atomic
 -- writing-terse/instructions --
 Keep memos terse.
 -- writing-prose/pragmas --
-filter=activity=authoring model.vendor=anthropic topic=memos
-filter=activity=auditing topic=memos
+filter=activity=authoring model.vendor=anthropic topic=memo
+filter=activity=auditing topic=memo
 after=writing-terse
 -- writing-prose/instructions --
 Write a memo's instructions as paragraphs. Use a list only for content
 that is a list in its own right, such as steps in order or a set of
 items; several instructions in one memo are separate paragraphs.
 -- writing-documented/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-prose
 -- writing-documented/annotations --
 rationale=<<EOF
@@ -111,20 +111,20 @@ whole field of work a value stands for, broad enough that any instruction
 about it fits under it, and what sets it apart from the values it could be
 mistaken for. Never derive it from the memos it filters today.
 -- writing-disable/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-documented
 -- writing-disable/instructions --
 To switch a memo off without deleting it, give it the pragma
 `state=disabled`.
 -- writing-rationale/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-disable
 -- writing-rationale/instructions --
 The annotation `rationale` explains why the instructions of a memo exist:
 the mistake they fix or the decision behind them. It is for the people and
 tools maintaining the memo, and stays out of answers.
 -- writing-provenance/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-rationale
 -- writing-provenance/instructions --
 The annotation `provenance` records where the instructions of a memo came
@@ -132,19 +132,19 @@ from, so that someone can go back to that context later and judge whether
 the memo still applies and whether it fixed what it was written for. It is
 for the people and tools maintaining the memo, and stays out of answers.
 -- writing-checks/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-provenance
 -- writing-checks/instructions --
-A store passes memo's check and lint before it's saved for good.
+A store passes the check and lint of `memo` before it's saved for good.
 -- writing-check-draft/pragmas --
-filter=activity=authoring topic=memos
+filter=activity=authoring topic=memo
 after=writing-checks
 -- writing-check-draft/instructions --
 Before showing memo text, a filter or the documentation of a value to the
 user, or saving it, check the draft against each memo of
-`memo:get:activity=authoring topic=memos` in turn and fix what it breaks.
+`memo:get:activity=authoring topic=memo` in turn and fix what it breaks.
 -- writing-store-order/pragmas --
-filter=activity=authoring topic=memos
+filter=activity=authoring topic=memo
 after=writing-checks
 -- writing-store-order/annotations --
 rationale=<<EOF
@@ -158,7 +158,7 @@ before or after one in another store, say so with `before=`/`after=` and
 the other store in `store/imports`, never by naming files so they sort
 that way.
 -- writing-shared-stores/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-store-order
 -- writing-shared-stores/instructions --
 A memo in a store that other people load holds nothing of one user: no
@@ -167,34 +167,34 @@ accounts, no plans, commits or repos of theirs, in annotations either. It
 refers to the user neutrally, and names shared repos and stores, which
 read the same everywhere.
 -- writing-filter-reach/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=writing-store-order
 -- writing-filter-reach/instructions --
 An instruction about writing memos usually holds when auditing or cleaning
 them up too. When picking its activity filter, go through the related
 activities and include every one where it applies.
 -- changing/pragmas --
-filter=activity=authoring topic=memos
+filter=activity=authoring topic=memo
 after=writing-filter-reach
 -- changing/instructions --
 Find the memos that already cover a change and reword them, in their voice,
 stale lines included; write a new memo only when none do. Save no memo text
 the user hasn't approved: show the new or changed text first.
 -- changing-amend/pragmas --
-filter=activity={auditing,authoring} topic=memos
+filter=activity={auditing,authoring} topic=memo
 after=changing
 -- changing-amend/instructions --
 Before amending a memo, read its filters and check that the amended
 instruction still holds under each of them. Where it doesn't, split the memo
 or duplicate the instruction under narrower filters instead.
 -- changing-unasked/pragmas --
-filter=activity=authoring topic=memos
+filter=activity=authoring topic=memo
 after=changing-amend
 -- changing-unasked/instructions --
 Don't add or propose instructions the user didn't ask for, unless they
 have seen the agent get that behaviour wrong.
 -- cleanup-fresh/pragmas --
-filter=activity=auditing topic=memos
+filter=activity=auditing topic=memo
 after=writing-filter-reach
 -- cleanup-fresh/annotations --
 rationale=<<EOF
@@ -205,7 +205,7 @@ EOF
 Run a cleanup of memos in a fresh session, so it isn't anchored on the
 memos it judges.
 -- cleanup/pragmas --
-filter=activity=auditing topic=memos
+filter=activity=auditing topic=memo
 after=cleanup-fresh
 -- cleanup/instructions --
 1. Read every memo of the stores in scope in full, and run `memo lint`.

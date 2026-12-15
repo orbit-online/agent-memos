@@ -5,15 +5,15 @@ description=Naming conventions that keep memo stores comparable.
 -- store/imports --
 import=memo/facets
 -- store/docs --
-topic=memos          # Memos and the stores that hold them
+topic=memo           # `memo`, its memos and its stores
 activity=authoring   # Text that tells its reader what to do
 activity=auditing    # Checking existing work against its rules
 -- convention-slug-case/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 -- convention-slug-case/instructions --
 Memo slugs are kebab-case.
 -- convention-slug-prefix/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=convention-slug-case
 -- convention-slug-prefix/instructions --
 Memo slugs start with a theme prefix that groups related memos. Reuse a
@@ -21,13 +21,13 @@ prefix the store already has (memo's `show` tool lists its slugs), add one
 only when none fits. When a memo's theme changes, rename it and migrate its
 references (`before=`/`after=` lines).
 -- convention-attribute-names/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=convention-slug-prefix
 -- convention-attribute-names/instructions --
 Attribute names are dotted: a name that narrows another adds a part after
 a dot. Join words within a part with hyphens only when no single word fits.
 -- convention-attribute-members/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=convention-attribute-names
 -- convention-attribute-members/annotations --
 rationale=<<EOF
@@ -38,7 +38,7 @@ EOF
 A property that holds several members at once is one `boolean` attribute
 name per member: the name of the property, a dot, and the member.
 -- convention-terms/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=convention-attribute-members
 -- convention-terms/annotations --
 rationale=<<EOF
@@ -51,7 +51,7 @@ EOF
 Terms are single words where one fits, kebab-case where none does. A term
 whose parts would each be a focus on its own is two foci: filter on both.
 -- convention-facet-type/pragmas --
-filter=activity={authoring,auditing} topic=memos
+filter=activity={authoring,auditing} topic=memo
 after=convention-terms
 -- convention-facet-type/annotations --
 rationale=Terms name categories, which have no order to compare by.

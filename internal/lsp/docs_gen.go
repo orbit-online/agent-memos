@@ -77,6 +77,6 @@ var (
 		"unused-injector":         "A store has a `default` injector beside `windows` and `unix` ones, which leave\nno operating system for it.",
 		"utf-8":                   "The file isn't UTF-8 ([Layout](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md#layout)).",
 		"version":                 "The version of the store is missing, isn't of the form `MAJOR.MINOR`, or is one the implementation doesn't support ([Versions](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#versions)).",
-		"version-mismatch":        "A store's version is older than the version of a store it imports. memo\nsupports only version 1.0 so far, so the versions here are made up:",
+		"version-mismatch":        "A store's version is older than the version of a store it imports. `memo`\nsupports only version 1.0 so far, so the versions here are made up:",
 	}
 )

@@ -7,7 +7,7 @@ session.phase=string
 session.origin=string
 -- store/docs --
 session.phase           # How far the session has come, from the setup of the agent to a long run
-session.phase=init      # The setup of an agent, before its first session with memo
+session.phase=init      # The setup of an agent, before its first session with `memo`
 session.phase=start     # The beginning of a session, before any work
 session.phase=long      # A session that was compacted, or is past half its context window
 session.origin          # How the session was started

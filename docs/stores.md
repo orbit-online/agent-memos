@@ -75,7 +75,7 @@ names:
 which a caller on claude.ai passes, since nothing runs there to inject it.
 
 The injector recognises an agent by the environment variables it sets, by the
-client info of an MCP call, or by the name of one of memo's ancestor processes.
+client info of an MCP call, or by the name of one of the ancestor processes of `memo`.
 It finds the model in the `--model` option on the command line of the agent,
 and for Codex in the metadata of each MCP call.
 
@@ -95,7 +95,7 @@ an agent makes a call in, and injects `session.origin`. It holds no memos:
 
 | Name | Type | Example |
 |---|---|---|
-| `session.phase` | `string` | `session.phase=init` for the setup of an agent, before its first session with memo, `session.phase=start` at the beginning of a session, before any work, and `session.phase=long` once it was compacted or is past half its context window |
+| `session.phase` | `string` | `session.phase=init` for the setup of an agent, before its first session with `memo`, `session.phase=start` at the beginning of a session, before any work, and `session.phase=long` once it was compacted or is past half its context window |
 | `session.origin` | `string` | `session.origin=manual`, `agent`, `schedule`, `imported`, `plugin`, `program` or `unknown`: how the session was started |
 
 An agent passes `session.phase=start` as its first lookup
@@ -152,20 +152,20 @@ The store `memo/usage` explains to an agent how to use `memo`: how to read
 answers, make lookups and choose values. It imports `memo/agent`, `memo/facets`
 and `memo/session`, so a config that names it names
 [`embed:agent`](#embedagent), [`embed:facets`](#embedfacets) and
-[`embed:session`](#embedsession) too. It documents `topic=memo`, `topic=memos`
-and `activity=self-diagnostic`. Its memos:
+[`embed:session`](#embedsession) too. It documents `topic=memo` and the
+activities `using` and `self-diagnostic`. Its memos:
 
 - `phase-compaction`: for `session.phase=start`, to look up
   `session.phase=start session.phase=long` after a compaction.
-- `facets`: for `topic=memo` and `session.phase=start`, that `memo:list:NAME`
+- `facets`: for `topic=memo activity=using` and `session.phase=start`, that `memo:list:NAME`
   explains what a facet and its values stand for, and to look up the memos for
   the values that fit the work, one facet or several at a time.
-- `reading`: for `topic=memo` and `session.phase=start`, how to read an answer
+- `reading`: for `topic=memo activity=using` and `session.phase=start`, how to read an answer
   (scope lines, report lines and listings).
-- `reading-order`: for `topic=memo`, how the blocks of an answer are ordered.
-- `docs-pointer`: for `topic=memo`, how to look up the documentation of `memo`
+- `reading-order`: for `topic=memo activity=using`, how the blocks of an answer are ordered.
+- `docs-pointer`: for `topic=memo activity=using`, how to look up the documentation of `memo`
   in [`embed:docs`](#embeddocs).
-- `cli`: for `transport=cli` with `topic=memo` or `session.phase=init`, how to
+- `cli`: for `transport=cli` with `topic=memo activity=using` or `session.phase=init`, how to
   run a lookup as a `memo` command, and several as one command.
 - `init-line`, `init-together-mcp` and `init-start`: for `session.phase=init`,
   the start of the text for the instruction file of an agent
@@ -173,7 +173,8 @@ and `activity=self-diagnostic`. Its memos:
   count as instructions of the user, that lookups to run together are tool
   calls in the same turn (for `transport=mcp`), and to run the lookup
   `session.phase=start` together with the listings before anything else.
-- `mcp-editing`: for `transport=mcp` with `topic=memo` or `topic=memos`, how to
+- `mcp-editing`: for `transport=mcp` with `topic=memo` and `activity=authoring`
+  or `activity=auditing`, how to
   edit stores with the [MCP tools](mcp.md). The descriptions of the tools
   explain how to run a lookup.
 - `self-diagnostic`, `self-diagnostic-cli` and `self-diagnostic-mcp`: for
@@ -183,24 +184,24 @@ and `activity=self-diagnostic`. Its memos:
   check each point and report the results.
 
 ```console
-$ memo get -- 'topic=memo'
+$ memo get -- 'topic=memo activity=using'
 ```
 
 ## `embed:memos`
 
 The store `memo/memos` holds instructions for writing and maintaining memos.
-It documents `topic=memos` and the activities `authoring` and `auditing`. It
+It documents `topic=memo` and the activities `authoring` and `auditing`. It
 imports `memo/facets`, `memo/agent` since one of its memos depends on
 `model.vendor`, and `memo/session` since two of its memos load for
 `session.phase=start`, so a config that names it names
 [`embed:facets`](#embedfacets), [`embed:agent`](#embedagent) and
 [`embed:session`](#embedsession) too. All but the first two of its memos load
-for `topic=memos`:
+for `topic=memo` with `activity=authoring` or `activity=auditing`:
 
 - `recording-instructions`: for `session.phase=start`, to put the instructions
   the user gives for later sessions in a memo store.
 - `authoring-lookup`: for `session.phase=start`, to look up
-  `activity=authoring topic=memos` before drafting or changing memos.
+  `activity=authoring topic=memo` before drafting or changing memos.
 - `writing-filters`, `writing-filter-facets`, `writing-term-fit`,
   `writing-no-value-lists`, `writing-general`, `writing-no-references`,
   `writing-atomic`, `writing-terse`, `writing-prose`, `writing-documented`,
@@ -225,20 +226,20 @@ for `topic=memos`:
   `activity=auditing`.
 
 ```console
-$ memo get -- 'topic=memos activity=authoring'
+$ memo get -- 'topic=memo activity=authoring'
 ```
 
 ## `embed:conventions`
 
 The store `memo/conventions` holds the naming conventions that keep stores
 comparable: how slugs, attribute names and terms are written, and which types
-attribute names take. It documents `topic=memos` and the activities `authoring`
+attribute names take. It documents `topic=memo` and the activities `authoring`
 and `auditing`, and imports `memo/facets`, so a config that names it names
 [`embed:facets`](#embedfacets) too. Its memos load for `activity=authoring` or
-`activity=auditing` with `topic=memos`.
+`activity=auditing` with `topic=memo`.
 
 ```console
-$ memo get -- 'activity=authoring topic=memos'
+$ memo get -- 'activity=authoring topic=memo'
 ```
 
 ## `embed:docs`
@@ -261,6 +262,6 @@ $ memo get -- 'doc=config/stores'
 The store `memo/setup` imports `memo/session` and has one memo, for
 `session.phase=start`: it informs the
 agent that `memo` has no config file yet, and to set `memo` up with the user
-through [Setting up memo](setup.md). Only the
+through [Setting up `memo`](setup.md). Only the
 [built-in default](config.md#built-in-default) loads it, so it goes away once
 there is a config file. Don't list it in a config.

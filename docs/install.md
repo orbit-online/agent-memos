@@ -11,13 +11,13 @@ server, such as Claude Desktop, runs it by its full path instead.
    from the latest release.
 2. In Claude Desktop, open **Settings → Extensions** and drag `memo.mcpb` onto
    the page, or choose **Advanced settings → Install extension** and pick the
-   file. Confirm the installation. This adds memo as an MCP server, with
+   file. Confirm the installation. This adds `memo` as an MCP server, with
    nothing to edit. On Windows, opening the file from Explorer doesn't work:
    Claude Desktop doesn't register `.mcpb` files there.
-3. Ask Claude in a new chat to set memo up with you. memo's server
-   instructions take it to [Setting up memo](setup.md).
+3. Ask Claude in a new chat to set `memo` up with you. The server
+   instructions of `memo` take it to [Setting up `memo`](setup.md).
 
-`memo.mcpb` is an [MCP Bundle](https://github.com/anthropics/mcpb): memo for
+`memo.mcpb` is an [MCP Bundle](https://github.com/anthropics/mcpb): `memo` for
 macOS (Apple silicon and Intel) and for Windows on x64.
 
 ### By hand
@@ -40,7 +40,7 @@ The archive holds `memo` (`memo.exe` on Windows).
    **Unblock**.
 3. In Claude Desktop, open **Settings → Developer → Edit Config**. This opens
    `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on
-   macOS, `%APPDATA%\Claude\` on Windows). Add memo to `mcpServers`, with the
+   macOS, `%APPDATA%\Claude\` on Windows). Add `memo` to `mcpServers`, with the
    full path to the binary:
 
    ```json
@@ -53,8 +53,8 @@ The archive holds `memo` (`memo.exe` on Windows).
 
    On Windows, the command is the path to `memo.exe`, with each `\` doubled:
    `"C:\\Users\\u\\AppData\\Local\\Programs\\memo\\memo.exe"`.
-4. Restart Claude Desktop, and ask it in a new chat to set memo up with you.
-   memo's server instructions take it to [Setting up memo](setup.md).
+4. Restart Claude Desktop, and ask it in a new chat to set `memo` up with you.
+   The server instructions of `memo` take it to [Setting up `memo`](setup.md).
 
 ## Linux, and CLI agents on any OS
 
@@ -66,8 +66,8 @@ others are as in [By hand](#by-hand). Unpack `memo` to a directory on `PATH`
 $ tar -xzf agent-memos_*_linux_amd64.tar.gz -C ~/.local/bin memo
 ```
 
-On macOS, clear the quarantine flag as in [By hand](#by-hand). Then set memo
-up with the agent through [Setting up memo](setup.md).
+On macOS, clear the quarantine flag as in [By hand](#by-hand). Then set `memo`
+up with the agent through [Setting up `memo`](setup.md).
 
 ## Nix
 
@@ -81,7 +81,7 @@ $ nix profile add github:orbit-online/agent-memos
 Or run it once without installing it:
 
 ```console
-$ nix run github:orbit-online/agent-memos -- get -- 'topic=memo'
+$ nix run github:orbit-online/agent-memos -- get -- 'topic=memo activity=using'
 ```
 
 In a Home Manager config, add the flake as an input and import its module:
@@ -100,7 +100,7 @@ programs.agent-memos = {
 
 `settings` is written to `~/.config/agent-memos/config.yaml` ([Config](config.md))
 and checked against the config schema when the config is built. The module
-puts the stores memo ships first; `embeds` picks which (all of them unless
+puts the stores `memo` ships first; `embeds` picks which (all of them unless
 set). Other modules add their own stores with `mkOrder`, between `embeds`
 (`mkBefore`) and the end (`mkAfter`). `programs.agent-memos.configFile` is
 the built file, for mounting it somewhere else, such as in a sandbox.

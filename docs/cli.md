@@ -79,6 +79,7 @@ $ memo list -- activity
 OK
 
 activity # The kind of work being done
+activity=using # Using a tool: running it and reading what it returns
 activity=self-diagnostic # Checking that the agent's setup works as its config says
 activity=authoring # Text that tells its reader what to do
 activity=auditing # Checking existing work against its rules
@@ -168,11 +169,11 @@ output. [Editors](editors.md) sets it up in an editor.
 
 ## `memo show`
 
-`memo show` prints what memo knows, without a lookup.
+`memo show` prints what `memo` knows, without a lookup.
 
 `memo show injected` prints the attributes a `get` injects here, one
 `NAME=VALUE` per line, in the order of the notification. It runs the same
-injectors a `get` does, so a script can read a value from memo instead of
+injectors a `get` does, so a script can read a value from `memo` instead of
 from wherever its injector gets it:
 
 ```console

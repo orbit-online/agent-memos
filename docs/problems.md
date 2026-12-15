@@ -645,7 +645,7 @@ warning: unclaimed-documentation: example/go store/docs:5 module: no store up to
 
 ### `version-mismatch`
 
-A store's version is older than the version of a store it imports. memo
+A store's version is older than the version of a store it imports. `memo`
 supports only version 1.0 so far, so the versions here are made up:
 
 ```

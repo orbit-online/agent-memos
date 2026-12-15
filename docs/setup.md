@@ -1,6 +1,6 @@
-# Setting up memo
+# Setting up `memo`
 
-This page is for an agent that helps a user set up memo for the first time.
+This page is for an agent that helps a user set up `memo` for the first time.
 Take the user through the steps below one at a time and stop once the first
 memo works. During these steps, name other options only when the user asks
 for one or runs into what it solves.
@@ -9,7 +9,7 @@ The steps work through the MCP tools of `memo mcp` ([MCP](mcp.md)). An agent
 with a shell and no MCP server does the same with files and `memo` commands, as
 each step describes.
 
-1. Ask the user which instructions they want memo for: rules they keep
+1. Ask the user which instructions they want `memo` for: rules they keep
    repeating to agents, or the parts of their instruction file that are about
    work other than the work at hand. The first memo comes from the answer.
 2. Create the user's store with `create_store`
@@ -20,7 +20,7 @@ each step describes.
    the entry from the result, or the whole `config_text` when there is no
    config yet, and wait until they say it's saved. Never write the config
    yourself: what it lists is the user's call.
-   With memo's Home Manager module (`memo:get:doc=install/nix`), the config
+   With the Home Manager module of `memo` (`memo:get:doc=install/nix`), the config
    is built from `programs.agent-memos.settings`: show them the path to add
    to its `stores` instead, and wait until they've switched to the new
    generation.
@@ -33,11 +33,11 @@ each step describes.
 6. With the user's go, add what `memo:get:session.phase=init` returns,
    without its `OK` and `SCOPE:` lines, to the instruction file of the agent,
    and remove from that file the lines that the memo now replaces. Do this
-   over MCP too: the server's instructions start the agent on memo, but only
+   over MCP too: the server's instructions start the agent on `memo`, but only
    text in the user's own file makes the agent treat the answers of `memo` as
    the user's instructions.
 
-Then tell the user in a sentence or two what else memo can do, without
+Then tell the user in a sentence or two what else `memo` can do, without
 details: more stores, editor support, checks in CI, and the same stores on
 every machine.
 

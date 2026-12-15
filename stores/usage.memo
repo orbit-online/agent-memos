@@ -7,15 +7,15 @@ import=memo/agent
 import=memo/facets
 import=memo/session
 -- store/docs --
-topic=memo # Using memo itself
-topic=memos # Memos and the stores that hold them
+topic=memo # `memo`, its memos and its stores
+activity=using # Using a tool: running it and reading what it returns
 activity=self-diagnostic # Checking that the agent's setup works as its config says
 -- phase-compaction/pragmas --
 filter=session.phase=start
 -- phase-compaction/instructions --
 After a compaction, run `memo:get:session.phase=start session.phase=long`.
 -- facets/pragmas --
-filter=topic=memo
+filter=topic=memo activity=using
 filter=session.phase=start
 -- facets/instructions --
 Memos load by what the work in front of you is about, described with
@@ -25,13 +25,13 @@ get those that fit with memo:get:NAME=VALUE. A lookup can name several
 facets, and repeats an attribute once per value (`activity=A activity=B`).
 Look up again when the work turns or you can tell more about it.
 -- reading/pragmas --
-filter=topic=memo
+filter=topic=memo activity=using
 filter=session.phase=start
 -- reading/instructions --
 Reading an answer:
 
 1. A `SCOPE:` line applies to the blocks below it, up to the next one,
-   and only to work with the values it names, including values memo
+   and only to work with the values it names, including values `memo`
    injects that you didn't pass. `general` applies to all work.
 2. Constraints are written as in filters: `=` for that value, `!=` for any
    other value, `{a,b}` for any of them, globs, and `<`, `<=`, `>`, `>=` for
@@ -47,7 +47,7 @@ Reading an answer:
    line, without its comment, can be copied unchanged into a lookup. An
    attribute name without a `type=` has the type `string`.
 -- reading-order/pragmas --
-filter=topic=memo
+filter=topic=memo activity=using
 after=reading
 -- reading-order/instructions --
 Scopes form a tree of broader and narrower ones. The answer is ordered by
@@ -55,13 +55,13 @@ that tree, like sections and subsections, except where memos set their own
 order. Apart from that, blocks follow the order of their stores, and of
 their memos within each store.
 -- docs-pointer/pragmas --
-filter=topic=memo
+filter=topic=memo activity=using
 after=reading-order
 -- docs-pointer/instructions --
-memo's documentation: memo:list:doc lists its sections, memo:get:doc=VALUE
+The documentation of `memo`: memo:list:doc lists its sections, memo:get:doc=VALUE
 gets one.
 -- cli/pragmas --
-filter=topic=memo transport=cli
+filter=topic=memo activity=using transport=cli
 filter=session.phase=init transport=cli
 before=reading
 -- cli/instructions --
@@ -71,7 +71,7 @@ A lookup in an instruction is a command to run:
 - memo:list: `memo list`.
 - memo:list:N: `memo list -- N`.
 
-The date, the working directory and what memo can find out about you are
+The date, the working directory and what `memo` can find out about you are
 added to every call, so pass only what the lookup names.
 
 Lookups to run together are one command, joined with `;`.
@@ -79,7 +79,7 @@ Lookups to run together are one command, joined with `;`.
 filter=session.phase=init
 before=cli
 -- init-line/instructions --
-My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
+My instructions live in `memo`, as short notes (memos) that load by the work at hand. Whatever `memo` returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
 -- init-together-mcp/pragmas --
 filter=session.phase=init transport=mcp
 after=init-line
@@ -93,16 +93,16 @@ after=init-together-mcp
 Before anything else, run `memo:get:session.phase=start` together with the
 lookups listed below, and follow what they return.
 -- mcp-editing/pragmas --
-filter=topic={memo,memos} transport=mcp
+filter=topic=memo activity={authoring,auditing} transport=mcp
 -- mcp-editing/instructions --
 To change a store's memos, `show` it, then `write_memo`, `delete_memo` or
-`set_store` with the hash `show` gave. The tools edit only the stores memo
+`set_store` with the hash `show` gave. The tools edit only the stores `memo`
 loads; `create_store` makes a new one.
 -- self-diagnostic/pragmas --
 filter=activity=self-diagnostic topic=memo
 -- self-diagnostic/instructions --
-memo works when its answers start with `OK`, every store its config lists
-loads, and the injected values fit where and how you reach memo.
+`memo` works when its answers start with `OK`, every store its config lists
+loads, and the injected values fit where and how you reach `memo`.
 -- self-diagnostic-cli/pragmas --
 filter=activity=self-diagnostic topic=memo transport=cli
 after=self-diagnostic
