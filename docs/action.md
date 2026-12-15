@@ -1,12 +1,12 @@
-# memo check
+# GitHub action
 
-A composite action that checks memo stores for problems, and lints
-them, annotating each finding on its file and line. It builds `memo`
-from its own checkout at the ref you use, so it needs no release.
+The action `memo check` checks memo stores for problems, and lints them,
+with an annotation on the file and line of each finding. It builds `memo`
+from the repository at the ref you use.
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: orbit-online/agent-memos/actions/check@main
+- uses: orbit-online/agent-memos@main
   with:
     stores: |
       embed:base
@@ -16,7 +16,7 @@ from its own checkout at the ref you use, so it needs no release.
       memos/**/*.memo
 ```
 
-Inputs:
+## Inputs
 
 - `stores`: store files or globs (`**` included), one per line,
   relative to the workspace. A pattern that matches nothing fails.
@@ -29,8 +29,10 @@ Inputs:
 - `injectors`: `true` or `false`: run the injector programs of the stores
   (default `false`).
 
-The step fails when `memo check` finds a problem, or, with `lint`,
-when `memo lint` finds a likely mistake.
+The step fails when [`memo check`](cli.md#memo-check) finds a problem, or,
+with `lint`, when [`memo lint`](cli.md#memo-lint) finds a likely mistake.
+
+## Injectors
 
 The injector programs of the stores are code, and on a pull request they
 are code from that pull request. The action runs none of them unless

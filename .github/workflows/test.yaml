@@ -96,28 +96,28 @@ jobs:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Check a clean store
-      uses: ./actions/check
+      uses: ./
       with:
-        stores: actions/check/test/clean.memo
+        stores: testdata/action/clean.memo
     - name: Check the stores of a config
-      uses: ./actions/check
+      uses: ./
       with:
-        config: actions/check/test/config.yaml
+        config: testdata/action/config.yaml
     - name: Check a store with a lint warning without lint
-      uses: ./actions/check
+      uses: ./
       with:
-        stores: actions/check/test/lint.memo
+        stores: testdata/action/lint.memo
         lint: false
     - name: Check a store with a space in its name
-      uses: ./actions/check
+      uses: ./
       with:
-        stores: actions/check/test/with space/*.memo
+        stores: testdata/action/with space/*.memo
     - name: Check with a lint value that is neither true nor false
       id: lintvalue
       continue-on-error: true
-      uses: ./actions/check
+      uses: ./
       with:
-        stores: actions/check/test/clean.memo
+        stores: testdata/action/clean.memo
         lint: "yes"
     - name: The lint value failed
       if: steps.lintvalue.outcome != 'failure'
@@ -125,9 +125,9 @@ jobs:
         echo "::error::The lint value passed"
         exit 1
     - name: Check a store with an injector
-      uses: ./actions/check
+      uses: ./
       with:
-        stores: actions/check/test/injector/store.memo
+        stores: testdata/action/injector/store.memo
     - name: The injector did not run
       if: env.MEMO_INJECTOR_RAN != ''
       run: |
@@ -136,9 +136,9 @@ jobs:
     - name: Check a store with an injector that fails, with injectors
       id: injectors
       continue-on-error: true
-      uses: ./actions/check
+      uses: ./
       with:
-        stores: actions/check/test/injector/store.memo
+        stores: testdata/action/injector/store.memo
         injectors: true
     - name: The injector ran and failed the step
       if: steps.injectors.outcome != 'failure' || env.MEMO_INJECTOR_RAN != '1'
@@ -148,9 +148,9 @@ jobs:
     - name: Check with an injectors value that is neither true nor false
       id: injectorsvalue
       continue-on-error: true
-      uses: ./actions/check
+      uses: ./
       with:
-        stores: actions/check/test/clean.memo
+        stores: testdata/action/clean.memo
         injectors: "yes"
     - name: The injectors value failed
       if: steps.injectorsvalue.outcome != 'failure'
@@ -160,9 +160,9 @@ jobs:
     - name: Check a pattern that matches nothing
       id: nomatch
       continue-on-error: true
-      uses: ./actions/check
+      uses: ./
       with:
-        stores: actions/check/test/nothing/*.memo
+        stores: testdata/action/nothing/*.memo
     - name: The pattern that matches nothing failed
       if: steps.nomatch.outcome != 'failure'
       run: |
@@ -171,10 +171,10 @@ jobs:
     - name: Check a broken store
       id: broken
       continue-on-error: true
-      uses: ./actions/check
+      uses: ./
       with:
         stores: |
-          actions/check/test/*.memo
+          testdata/action/*.memo
     - name: The broken store failed
       if: steps.broken.outcome != 'failure'
       run: |

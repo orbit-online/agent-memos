@@ -42,8 +42,9 @@ $ nix flake check             # the package and the docs site
 | `models` | Alloy models of the spec |
 
 `spec/base.memo` is `embed:base`, and `stores/` holds the other embedded
-stores. `editors/`, `actions/check`, `mcpb/` and `nix/` hold the editor
-setups, the GitHub action, the Claude Desktop bundle and the Nix package.
+stores. `editors/`, `mcpb/` and `nix/` hold the editor setups, the Claude
+Desktop bundle and the Nix package. `action.yml` is the GitHub action, and
+`testdata/action` holds the fixtures of the test job of the action.
 
 ## Forks
 
@@ -78,7 +79,9 @@ at the release, in a commit that adds `nix/version` and the pin of the plugin:
 writes the version into the manifests of the plugin (`plugin.json`,
 `plugin/plugin.json` and `plugin/.claude-plugin/plugin.json`), and the version
 and `checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, which
-writes them out beside its copy of the wrapper. The marketplace files install
+writes them out beside its copy of the wrapper, and the tag into the `uses:`
+line of the GitHub action in `docs/action.md` and `stores/docs.memo`, which
+show `@main` on `main`. The marketplace files install
 the plugin from `stable`, and Paseo installs the default branch, which is
 `stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with a
 fake release from a directory. It also checks that every marketplace file and

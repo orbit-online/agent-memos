@@ -42,6 +42,7 @@ writeText "mkdocs.yml" (
       { "Writing a store" = "writing-stores.md"; }
       { MCP = "mcp.md"; }
       { Editors = "editors.md"; }
+      { "GitHub action" = "action.md"; }
       { Problems = "problems.md"; }
       {
         Specs = [

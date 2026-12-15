@@ -397,7 +397,7 @@ agent-memos is the project, `memo` is the command it ships.
 | `memo` | Lookups, checks, MCP server, language server | [Installing](docs/install.md): plugins and extensions for agents, release archives, Nix and Home Manager, Go |
 | MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): Claude Code, Claude Desktop, Codex, Gemini CLI, opencode, Crush, Cline, Roo Code, Goose |
 | Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
-| GitHub action | `memo check` and `memo lint` with annotations on PRs | [actions/check](actions/check/README.md) |
+| GitHub action | `memo check` and `memo lint` with annotations on PRs | [GitHub action](docs/action.md) |
 
 ## Status
 
@@ -415,6 +415,7 @@ commits.
 - [Config](docs/config.md), [command line](docs/cli.md), [MCP](docs/mcp.md)
 - [Writing a store](docs/writing-stores.md) and the
   [embedded stores](docs/stores.md)
-- [Editors](docs/editors.md), [problems](docs/problems.md)
+- [Editors](docs/editors.md), the [GitHub action](docs/action.md),
+  [problems](docs/problems.md)
 - Specification: [memo](spec/memo.md) and the
   [txtar encoding](spec/encodings/txtar.md)

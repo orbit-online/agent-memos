@@ -49,7 +49,7 @@ Offer each of these when the user's work calls for it:
 - Editor support, when the user edits stores by hand:
   `memo:get:doc=editors/editors`.
 - Checks in CI, when stores live in a repository: `memo:get:doc=cli/memo-check`
-  and the action `actions/check` in the repository.
+  and `memo:get:doc=action/github-action`.
 - The same stores on every machine: `memo:get:doc=setup/one-set-of-stores-on-every-machine`.
 
 ## One set of stores on every machine

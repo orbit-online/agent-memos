@@ -11,6 +11,9 @@ doc=index/memos-and-stores # agent-memos > Memos and stores
 doc=index/lookups # agent-memos > Lookups
 doc=index/starting-an-agent # agent-memos > Starting an agent
 doc=index/where-to-go-next # agent-memos > Where to go next
+doc=action/github-action # GitHub action
+doc=action/inputs # GitHub action > Inputs
+doc=action/injectors # GitHub action > Injectors
 doc=cli/command-line # Command line
 doc=cli/memo-get # Command line > memo get
 doc=cli/memo-list # Command line > memo list
@@ -340,6 +343,54 @@ The [memo specification](https://github.com/orbit-online/agent-memos/blob/main/s
 [txtar encoding](https://github.com/orbit-online/agent-memos/blob/main/spec/encodings/txtar.md) define the stores, filters, lookups
 and answers these pages use. The config, the options, `lint-ignore` comments
 and some warnings are specific to `memo`.
+-- action-github-action/pragmas --
+filter=doc=action/github-action
+-- action-github-action/instructions --
+The action `memo check` checks memo stores for problems, and lints them,
+with an annotation on the file and line of each finding. It builds `memo`
+from the repository at the ref you use.
+
+```yaml
+- uses: actions/checkout@v7
+- uses: orbit-online/agent-memos@main
+  with:
+    stores: |
+      embed:base
+      embed:agent
+      embed:session
+      embed:facets
+      memos/**/*.memo
+```
+-- action-inputs/pragmas --
+filter=doc=action/inputs
+-- action-inputs/instructions --
+- `stores`: store files or globs (`**` included), one per line,
+  relative to the workspace. A pattern that matches nothing fails.
+  These are the only stores memo loads, so list the embedded stores
+  yours rely on too.
+- `config`: a memo config file whose stores to check, when `stores` is
+  left out.
+- `lint`: `true` or `false`: also report likely mistakes and fail on them
+  (default `true`).
+- `injectors`: `true` or `false`: run the injector programs of the stores
+  (default `false`).
+
+The step fails when [`memo check`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-check) finds a problem, or,
+with `lint`, when [`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint) finds a likely mistake.
+-- action-injectors/pragmas --
+filter=doc=action/injectors
+-- action-injectors/instructions --
+The injector programs of the stores are code, and on a pull request they
+are code from that pull request. The action runs none of them unless
+`injectors` is `true`. Without them it leaves out the problems that only
+a program shows: one that fails, and a value it gives that is malformed
+or doesn't fit its type.
+
+With `injectors: true`, run the action in a job of its own on a
+GitHub-hosted runner, with no secrets and
+`permissions: {contents: read}`, and not on `pull_request_target`. The
+programs see the environment and the workspace of the step, and can
+change later steps of the job through `GITHUB_ENV` and `GITHUB_PATH`.
 -- cli-command-line/pragmas --
 filter=doc=cli/command-line
 -- cli-command-line/instructions --
@@ -2388,7 +2439,7 @@ Offer each of these when the user's work calls for it:
 - Editor support, when the user edits stores by hand:
   memo:get:doc=editors/editors.
 - Checks in CI, when stores live in a repository: memo:get:doc=cli/memo-check
-  and the action `actions/check` in the repository.
+  and memo:get:doc=action/github-action.
 - The same stores on every machine: memo:get:doc=setup/one-set-of-stores-on-every-machine.
 -- setup-one-set-of-stores-on-every-machine/pragmas --
 filter=doc=setup/one-set-of-stores-on-every-machine
@@ -2921,7 +2972,8 @@ $ memo lint | grep example/go
 A `lint-ignore` comment in the store ignores an intended warning ([`memo lint`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-lint)).
 
 In CI, `--format=github` annotates the store file in the pull request
-([`--format`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#-format)).
+([`--format`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#-format)), and the [GitHub action](https://github.com/orbit-online/agent-memos/blob/main/docs/action.md) runs both
+checks.
 -- spec-memo-memo-specification/pragmas --
 filter=doc=spec/memo/memo-specification
 -- spec-memo-memo-specification/instructions --

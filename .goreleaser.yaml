@@ -94,7 +94,7 @@ changelog:
     regexp: '^(lsp|editors|vscode)(, [^:]+)?:'
     order: 4
   - title: GitHub Action
-    regexp: '^(action|actions|actions/check)(, [^:]+)?:'
+    regexp: '^(action|actions)(, [^:]+)?:'
     order: 5
   - title: Nix
     regexp: '^nix(, [^:]+)?:'

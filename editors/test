@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/bin" && ln -s "$memo" "$tmp/bin/memo"
 export PATH=$tmp/bin:$PATH
-broken=$here/../actions/check/test/broken.memo
+broken=$here/../testdata/action/broken.memo
 rev=$(grep -oP 'rev = "\K[0-9a-f]{40}' "$here/zed/extension.toml")
 grep -q "rev = \"$rev\"" "$here/helix/languages.toml" || { echo "Helix and Zed pin different txtar grammars"; exit 1; }
 for q in "$here/helix/runtime/queries/memo/injections.scm" "$here/neovim/queries/memo/injections.scm"; do

@@ -141,7 +141,14 @@ jobs:
           jq --arg v "$version" '.version = $v' "$manifest" > "$manifest.new"
           mv "$manifest.new" "$manifest"
         done
-        git add nix/version plugin/version plugin/checksums.txt paseo/server/pin.ts "${manifests[@]}"
+        # stores/docs.memo holds a copy of docs/action.md.
+        docs=(docs/action.md stores/docs.memo)
+        for doc in "${docs[@]}"; do
+          grep -q '^- uses: orbit-online/agent-memos@main$' "$doc" ||
+            { echo "::error::$doc has no uses line orbit-online/agent-memos@main"; exit 1; }
+          sed -i "s|^- uses: orbit-online/agent-memos@main\$|- uses: orbit-online/agent-memos@$GITHUB_REF_NAME|" "$doc"
+        done
+        git add nix/version plugin/version plugin/checksums.txt paseo/server/pin.ts "${manifests[@]}" "${docs[@]}"
         git config user.name 'github-actions[bot]'
         git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
         stable=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "release: $GITHUB_REF_NAME")
