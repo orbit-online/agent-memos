@@ -901,15 +901,15 @@ server, such as Claude Desktop, runs it by its full path instead.
 filter=doc=install/claude-code-on-linux-and-macos
 -- install-claude-code-on-linux-and-macos/instructions --
 The Claude Code plugin of agent-memos registers `memo mcp` as an MCP server
-and puts `memo` on the `PATH` of the shell tool. Install it from your shell
+and puts `memo` on the `PATH` of the shell tool. Install it in a session
 (Claude Code v2.1.292 or later):
 
-```console
-$ claude plugin install memo --marketplace orbit-online/agent-memos
+```
+/plugin install memo --marketplace orbit-online/agent-memos
 ```
 
 This adds the marketplace `agent-memos` and installs the plugin `memo` from
-it. In a session, `/plugin install memo --marketplace orbit-online/agent-memos`
+it. From a shell, `claude plugin install memo --marketplace orbit-online/agent-memos`
 does the same.
 
 The plugin carries a short script in place of the binary. On first use the

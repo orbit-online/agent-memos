@@ -100,9 +100,13 @@ work does, under the `SCOPE:` line that says why.
    <details>
    <summary>Claude Code on Linux and macOS</summary>
 
-   ```console
-   $ claude plugin install memo --marketplace orbit-online/agent-memos
+   In a session:
+
    ```
+   /plugin install memo --marketplace orbit-online/agent-memos
+   ```
+
+   Or from a shell: `claude plugin install memo --marketplace orbit-online/agent-memos`.
 
    This connects `memo` to Claude Code as an MCP server and puts it on the
    `PATH` of the shell tool. The plugin downloads `memo` on first use, with
