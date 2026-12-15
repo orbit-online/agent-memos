@@ -7,5 +7,6 @@
   },
   "homepage": "https://github.com/orbit-online/agent-memos",
   "repository": "https://github.com/orbit-online/agent-memos",
-  "license": "MIT"
+  "license": "MIT",
+  "version": "0.4.2"
 }
