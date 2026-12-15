@@ -77,7 +77,8 @@ Leave formatting to the linter.
 > **Agent**: `Parse` has no test for empty input. Shall I write one before I
 > go through the rest?
 
-In a `CLAUDE.md`, the same two instructions carry their conditions as prose:
+In an instruction file such as `AGENTS.md` or `CLAUDE.md`, the same two
+instructions carry their conditions as prose:
 
 ```markdown
 When writing Go, wrap errors with fmt.Errorf("...: %w", err), and start the
@@ -95,42 +96,24 @@ work does, under the `SCOPE:` line that says why.
 
 ## Quick start
 
-1. Install `memo` for your system:
+1. Install `memo` for your agent:
 
-   <details>
-   <summary>Claude Code on Linux and macOS</summary>
+   | Agent | Install |
+   |---|---|
+   | Antigravity CLI | `agy plugin install https://github.com/orbit-online/agent-memos` |
+   | Claude Code | `/plugin install memo --marketplace orbit-online/agent-memos`, in a session |
+   | Claude Desktop | Download [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb) and drag it onto **Settings → Extensions** |
+   | Codex | `codex plugin marketplace add orbit-online/agent-memos`, then install `memo` from `/plugins` |
+   | Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
+   | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` |
+   | Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
+   | OpenClaw | `openclaw plugins install git:github.com/orbit-online/agent-memos --force` |
+   | Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo`, on the machine that runs the daemon |
 
-   In a session:
+   Each connects `memo` to the agent as an MCP server. The Claude Desktop
+   extension is for macOS and Windows, the others are for Linux and macOS.
 
-   ```
-   /plugin install memo --marketplace orbit-online/agent-memos
-   ```
-
-   Or from a shell: `claude plugin install memo --marketplace orbit-online/agent-memos`.
-
-   This connects `memo` to Claude Code as an MCP server and puts it on the
-   `PATH` of the shell tool. The plugin downloads `memo` on first use, with
-   `curl` or `wget`.
-
-   </details>
-
-   <details>
-   <summary>Codex, Copilot CLI, Gemini CLI, Antigravity, Grok Build, OpenClaw, Paseo</summary>
-
-   Each installs `memo` from this repository with its own plugin command:
-   [Other agents](docs/install.md#other-agents) has the line for each.
-
-   </details>
-
-   <details>
-   <summary>Claude Desktop on macOS and Windows</summary>
-
-   Download
-   [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb)
-   and drag it onto **Settings → Extensions**. This connects `memo` to Claude
-   Desktop as an MCP server.
-
-   </details>
+   For an agent that is not in the table, install the `memo` command:
 
    <details>
    <summary>Linux</summary>
@@ -147,7 +130,7 @@ work does, under the `SCOPE:` line that says why.
    </details>
 
    <details>
-   <summary>macOS, for an agent in a terminal</summary>
+   <summary>macOS</summary>
 
    Download the `darwin_arm64` archive (Apple silicon) or `darwin_amd64`
    (Intel) from the
@@ -164,7 +147,7 @@ work does, under the `SCOPE:` line that says why.
    </details>
 
    <details>
-   <summary>Windows, for an agent in a terminal</summary>
+   <summary>Windows</summary>
 
    Download the `windows_amd64` or `windows_arm64` archive from the
    [latest release](https://github.com/orbit-online/agent-memos/releases/latest) and
@@ -182,18 +165,17 @@ work does, under the `SCOPE:` line that says why.
 
    </details>
 
-   [Installing](docs/install.md) has the details, Home Manager and a build
-   from source.
-2. Start a session. An agent that has `memo` as an MCP server (the Claude
-   Code plugin and the Claude Desktop extension of step 1) finds that there
-   is no config yet and offers to set `memo` up with you. If it doesn't, ask:
+   [Installing](docs/install.md) has the details of each, Home Manager and a
+   build from source.
+2. Start a session. An agent that has `memo` as an MCP server (every install
+   in the table of step 1) finds that there is no config yet and offers to
+   set `memo` up with you. If it doesn't, ask:
 
    ```
    Help me set up memo, one step at a time.
    ```
 
-   An agent that only has the `memo` command (the archives and Nix of step 1)
-   needs the lookup spelled out:
+   An agent that only has the `memo` command needs the lookup spelled out:
 
    ```
    Run `memo get -- 'doc=setup/setting-up-memo'` and take me through it, one
@@ -203,7 +185,7 @@ work does, under the `SCOPE:` line that says why.
 The agent takes you through creating your first store and memo. You add one
 line to the config of `memo` yourself: the agent never changes the config. The
 setup ends with a short text in the instruction file of the agent, such as
-`CLAUDE.md` or `AGENTS.md`, which starts every session on `memo`.
+`AGENTS.md` or `CLAUDE.md`, which starts every session on `memo`.
 `memo get -- 'session.phase=init'` prints that text.
 
 ## Why memos
@@ -412,7 +394,7 @@ Run the tests with `go test -p 1`.
 
 | Component | What it does | Install |
 |---|---|---|
-| `memo` | Lookups, checks, MCP server, language server | [Installing](docs/install.md): Claude Code plugin, Claude Desktop extension, release archive, Nix and Home Manager, Go |
+| `memo` | Lookups, checks, MCP server, language server | [Installing](docs/install.md): plugins and extensions for agents, release archives, Nix and Home Manager, Go |
 | MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): Claude Code, Claude Desktop, Codex, Gemini CLI, opencode, Crush, Cline, Roo Code, Goose |
 | Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
 | GitHub action | `memo check` and `memo lint` with annotations on PRs | [actions/check](actions/check/README.md) |

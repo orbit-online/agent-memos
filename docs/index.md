@@ -54,8 +54,8 @@ for a lookup from that checkout.
 
 ## Starting an agent
 
-To start an agent on `memo`, its instruction file, such as `CLAUDE.md` or
-`AGENTS.md`, needs a short text. `memo` prints it:
+To start an agent on `memo`, its instruction file, such as `AGENTS.md` or
+`CLAUDE.md`, needs a short text. `memo` prints it:
 
 ```console
 $ memo get -- 'session.phase=init'

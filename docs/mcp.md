@@ -10,8 +10,10 @@ on this page use the store `example/go` of [Writing a store](writing-stores.md).
 
 ## Connecting a client
 
-Register `memo` with the argument `mcp` as a stdio server. This entry is in the
-`mcpServers` format of a `.mcp.json` file for Claude Code:
+A plugin or an extension registers `memo` for the agents that
+[Installing](install.md#agents) lists. In any other agent, register `memo`
+with the argument `mcp` as a stdio server. This entry is in the `mcpServers`
+format, which Claude Code reads from a `.mcp.json` file:
 
 ```json
 {
@@ -35,7 +37,7 @@ on `memo`. Without a config file, the instructions of the server and the
 description of the `get` tool direct the agent to offer the user to set `memo`
 up with [Setting up `memo`](setup.md) ([`embed:setup`](stores.md#embedsetup)).
 
-### Other agents
+### Per agent
 
 Each agent registers `memo mcp` in its own config. An agent run from a
 terminal finds `memo` on `PATH`; an editor extension started from a desktop
@@ -48,8 +50,8 @@ the binary.
 | Gemini CLI | `gemini mcp add -s user memo memo mcp` | `~/.gemini/settings.json` |
 | opencode | `opencode mcp add memo -- memo mcp` | `~/.config/opencode/opencode.json` |
 | Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
-| Cline | the Claude Code entry above | `~/.cline/data/settings/cline_mcp_settings.json` |
-| Roo Code | the Claude Code entry above | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
+| Cline | the entry above | `~/.cline/data/settings/cline_mcp_settings.json` |
+| Roo Code | the entry above | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
 | Goose | `goose configure`, **Add Extension**, the command `memo mcp` | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows) |
 
 - Gemini CLI connects no MCP server in a folder it doesn't trust: run
