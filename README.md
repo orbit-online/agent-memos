@@ -17,6 +17,7 @@ one static binary.
 - [Components](#components)
 - [Status](#status)
 - [Documentation](#documentation)
+- [GitHub action](docs/action.md)
 
 ## What a memo is
 
