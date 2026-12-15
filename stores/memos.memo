@@ -8,7 +8,7 @@ import=memo/facets
 import=memo/session
 -- store/docs --
 topic=memos          # Memos and the stores that hold them
-activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts
+activity=authoring   # Text that tells its reader what to do
 activity=auditing    # Checking existing work against its rules
 -- recording-instructions/pragmas --
 filter=session.phase=start

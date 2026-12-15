@@ -11,12 +11,12 @@ session.phase=init      # The setup of an agent, before its first session with m
 session.phase=start     # The beginning of a session, before any work
 session.phase=long      # A session that was compacted, or is past half its context window
 session.origin          # How the session was started
-session.origin=manual   # By the user, by hand: a terminal, an editor, or the UI of an agent app
+session.origin=manual   # By the user, by hand
 session.origin=agent    # By another agent
 session.origin=schedule # By a schedule
 session.origin=imported # Imported from another app, where it started earlier
 session.origin=plugin   # By a plugin, or anything else that labels the sessions it starts
-session.origin=program  # By a program outside an agent app: claude -p, an agent SDK, a GitHub Action
+session.origin=program  # By a program outside an agent app
 session.origin=unknown  # A session whose origin couldn't be found out
 -- store/values/dynamic --
 unix=session

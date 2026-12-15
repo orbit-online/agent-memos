@@ -6,7 +6,7 @@ description=Naming conventions that keep memo stores comparable.
 import=memo/facets
 -- store/docs --
 topic=memos          # Memos and the stores that hold them
-activity=authoring   # Text that tells its reader what to do: instructions, rules, prompts
+activity=authoring   # Text that tells its reader what to do
 activity=auditing    # Checking existing work against its rules
 -- convention-slug-case/pragmas --
 filter=activity={authoring,auditing} topic=memos

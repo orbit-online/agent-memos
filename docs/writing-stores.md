@@ -81,7 +81,7 @@ OK
 
 activity # The kind of work being done
 activity=self-diagnostic # Checking that the agent's setup works as its config says
-activity=authoring # Text that tells its reader what to do: instructions, rules, prompts
+activity=authoring # Text that tells its reader what to do
 activity=auditing # Checking existing work against its rules
 activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
