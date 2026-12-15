@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -9,6 +10,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/orbit-online/agent-memos/internal/txtar"
 )
@@ -97,10 +100,21 @@ func (s Service) CreateStore(setup func() Setup, file, name, description, dir st
 	if _, err := os.Stat(s.Config); errors.Is(err, os.ErrNotExist) {
 		out.ConfigText = "stores:\n"
 		for _, b := range append(Shipped, out.Entry) {
-			out.ConfigText += "- " + b + "\n"
+			out.ConfigText += "- " + yamlItem(b) + "\n"
 		}
 	}
 	return out, nil
+}
+
+// yamlItem writes s as an item of a YAML sequence: plain where it reads
+// back as s, otherwise double-quoted.
+func yamlItem(s string) string {
+	var got []string
+	if err := yaml.Unmarshal([]byte("- "+s+"\n"), &got); err == nil && len(got) == 1 && got[0] == s {
+		return s
+	}
+	quoted, _ := json.Marshal(s)
+	return string(quoted)
 }
 
 // writeNew writes the file at path, which must not exist, through a

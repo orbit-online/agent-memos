@@ -8,6 +8,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 )
 
 func noSetup() Setup { return Setup{} }
@@ -169,6 +171,36 @@ func TestCreateStoreDir(t *testing.T) {
 	for _, d := range []string{"shared", filepath.Join(dir, "missing"), config} {
 		if _, err := s.CreateStore(setup, "z", "u/z", "", d); err == nil {
 			t.Errorf("create in %s: no refusal", d)
+		}
+	}
+}
+
+// The config text create_store gives reads back as YAML with the entry
+// of the new store, whatever the directory is called.
+func TestCreateStoreConfigTextIsYAML(t *testing.T) {
+	names := []string{"plain", "a: b", "x #y", "[brackets]", "- dash", "'quote", "tab\there", "&anchor", "trailing:"}
+	if runtime.GOOS == "windows" {
+		names = []string{"plain", "x #y", "[brackets]", "- dash", "'quote", "&anchor"}
+	}
+	for _, name := range names {
+		root := t.TempDir()
+		dir := filepath.Join(root, name)
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		s := New(Setup{})
+		s.Config = filepath.Join(root, "agent-memos", "config.yaml")
+		c, err := s.CreateStore(noSetup, "mine", "u/mine", "", dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var config struct{ Stores []string }
+		if err := yaml.Unmarshal([]byte(c.ConfigText), &config); err != nil {
+			t.Errorf("%q: the config text is no YAML: %v\n%s", name, err, c.ConfigText)
+			continue
+		}
+		if want := append(slices.Clone(Shipped), c.Entry); !slices.Equal(config.Stores, want) {
+			t.Errorf("%q: the config text lists %q, want %q", name, config.Stores, want)
 		}
 	}
 }
