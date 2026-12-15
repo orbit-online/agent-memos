@@ -105,7 +105,7 @@ work does, under the `SCOPE:` line that says why.
    | Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
    | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` |
    | Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
-   | OpenClaw | `openclaw plugins install git:github.com/orbit-online/agent-memos --force` |
+   | OpenClaw | `git clone https://github.com/orbit-online/agent-memos`, then `openclaw plugins install --link ./agent-memos --force --accept-capabilities` |
    | Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo`, on the machine that runs the daemon |
 
    Each connects `memo` to the agent as an MCP server. The Claude Desktop

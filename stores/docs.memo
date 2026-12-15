@@ -47,6 +47,7 @@ doc=install/agents # Installing > Agents
 doc=install/the-plugin # Installing > Agents > The plugin
 doc=install/claude-code # Installing > Agents > Claude Code
 doc=install/gemini-cli # Installing > Agents > Gemini CLI
+doc=install/openclaw # Installing > Agents > OpenClaw
 doc=install/paseo # Installing > Agents > Paseo
 doc=install/claude-desktop # Installing > Agents > Claude Desktop
 doc=install/release-archives # Installing > Release archives
@@ -913,7 +914,7 @@ filter=doc=install/agents
 | Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
 | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` ([Gemini CLI](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#gemini-cli)) |
 | Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
-| OpenClaw | `openclaw plugins install git:github.com/orbit-online/agent-memos --force` |
+| OpenClaw | `git clone https://github.com/orbit-online/agent-memos`, then `openclaw plugins install --link ./agent-memos --force --accept-capabilities` ([OpenClaw](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#openclaw)) |
 | Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo` ([Paseo](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#paseo)) |
 
 Each connects `memo` to the agent as an MCP server. Then ask the agent in a
@@ -967,6 +968,19 @@ $ gemini extensions install https://github.com/orbit-online/agent-memos
 
 Update it with `gemini extensions update memo`, or install it with
 `--auto-update`.
+-- install-openclaw/pragmas --
+filter=doc=install/openclaw
+-- install-openclaw/instructions --
+OpenClaw installs the plugin from a checkout of the repository and links to
+it:
+
+```console
+$ git clone https://github.com/orbit-online/agent-memos
+$ openclaw plugins install --link ./agent-memos --force --accept-capabilities
+```
+
+Keep the checkout where it is. Update the plugin with
+`git -C agent-memos pull`.
 -- install-paseo/pragmas --
 filter=doc=install/paseo
 -- install-paseo/instructions --

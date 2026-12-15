@@ -16,7 +16,7 @@ and register it in the agent yourself ([MCP](mcp.md#connecting-a-client)).
 | Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
 | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` ([Gemini CLI](#gemini-cli)) |
 | Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
-| OpenClaw | `openclaw plugins install git:github.com/orbit-online/agent-memos --force` |
+| OpenClaw | `git clone https://github.com/orbit-online/agent-memos`, then `openclaw plugins install --link ./agent-memos --force --accept-capabilities` ([OpenClaw](#openclaw)) |
 | Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo` ([Paseo](#paseo)) |
 
 Each connects `memo` to the agent as an MCP server. Then ask the agent in a
@@ -70,6 +70,19 @@ $ gemini extensions install https://github.com/orbit-online/agent-memos
 
 Update it with `gemini extensions update memo`, or install it with
 `--auto-update`.
+
+### OpenClaw
+
+OpenClaw installs the plugin from a checkout of the repository and links to
+it:
+
+```console
+$ git clone https://github.com/orbit-online/agent-memos
+$ openclaw plugins install --link ./agent-memos --force --accept-capabilities
+```
+
+Keep the checkout where it is. Update the plugin with
+`git -C agent-memos pull`.
 
 ### Paseo
 
