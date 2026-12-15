@@ -2,7 +2,7 @@
   "name": "agent-memos",
   "description": "agent-memos for Claude Code",
   "owner": {
-    "name": "Orbit Online"
+    "name": "Anders Ingemann and Orbit Online A/S"
   },
   "plugins": [
     {
