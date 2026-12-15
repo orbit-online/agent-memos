@@ -33,10 +33,10 @@ filter=language=golang
 Wrap errors with fmt.Errorf("...: %w", err).
 Start the message with what the function was doing.
 -- review/pragmas --
-filter=activity=reviewing
+filter=language=golang activity=reviewing
 -- review/instructions --
 Offer to write missing tests before commenting on style.
-Leave formatting to the linter.
+Leave formatting to gofmt.
 ```
 
 Asked for work on Go code, the agent first gets the memos for Go:
@@ -67,9 +67,9 @@ SCOPE: language=golang
 Wrap errors with fmt.Errorf("...: %w", err).
 Start the message with what the function was doing.
 
-SCOPE: activity=reviewing
+SCOPE: language=golang activity=reviewing
 Offer to write missing tests before commenting on style.
-Leave formatting to the linter.
+Leave formatting to gofmt.
 ```
 
 > **Agent**: `Parse` has no test for empty input. Shall I write one before I
@@ -82,8 +82,8 @@ instructions carry their conditions as prose:
 When writing Go, wrap errors with fmt.Errorf("...: %w", err), and start the
 message with what the function was doing.
 
-When reviewing code, offer to write missing tests before commenting on style,
-and leave formatting to the linter.
+When reviewing Go code, offer to write missing tests before commenting on
+style, and leave formatting to gofmt.
 ```
 
 Both are in context in every session, whatever the work, and the agent has to
