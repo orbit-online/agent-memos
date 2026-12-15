@@ -1,6 +1,8 @@
 #!/bin/sh
 # The stable job of .github/workflows/release.yaml writes ../version and
 # ../checksums.txt on the stable branch, which the marketplace follows.
+# The Paseo plugin writes out a copy that go generate puts in
+# paseo/server/wrapper.ts, with the pin of paseo/server/pin.ts beside it.
 set -eu
 
 die() {

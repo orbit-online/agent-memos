@@ -5,8 +5,9 @@ default branch, `stable`, holds the latest release and only a release moves it.
 
 - The specification in `spec/` changes only on purpose. A fix to it, or a
   place where the implementation departs from it, starts as an issue.
-- After changing `docs/` or `spec/`, run `go generate ./...`: CI fails when
-  `stores/docs.memo` or `internal/lsp/docs_gen.go` is out of date.
+- After changing `docs/`, `spec/` or `claude-code/bin/memo`, run
+  `go generate ./...`: CI fails when `stores/docs.memo`,
+  `internal/lsp/docs_gen.go` or `paseo/server/wrapper.ts` is out of date.
 - A commit subject starts with the area it changes, usually a package or a
   top-level directory (`spec:`, `docs:`, `store:`, `stores:`, `transport:`,
   `lsp:`, `ci:`), then a sentence: `lint: Skip the references of a memo that
@@ -19,7 +20,7 @@ default branch, `stable`, holds the latest release and only a release moves it.
 ```console
 $ go test -race ./...         # Go tests, conformance suites included
 $ go tool staticcheck ./...
-$ go generate ./...           # stores/docs.memo from docs/ and spec/
+$ go generate ./...           # the generated files, see above
 $ models/check                # Alloy models of the spec
 $ editors/test "$(which memo)" # Neovim, Helix and Zed setups
 $ nix flake check             # the package and the docs site
@@ -36,7 +37,7 @@ $ nix flake check             # the package and the docs site
 | `internal/output` | Answers of `memo get` and `memo list` |
 | `internal/transport` | The service behind the CLI, MCP server and language server: config, store editing, MCP tools |
 | `internal/lsp` | The language server |
-| `internal` | Syntax trees and parsers, shared test helpers, and `docgen` |
+| `internal` | Syntax trees and parsers, shared test helpers, `docgen` and `paseogen` |
 | `conformance` | Test cases for the spec, in YAML |
 | `models` | Alloy models of the spec |
 
@@ -59,6 +60,9 @@ Linux, macOS and Windows on amd64 and arm64 and uploads the archives,
 GitHub release, with a changelog of the commits since the previous tag.
 Then it points the branch `stable` at the release, in a commit that adds
 `nix/version` and the pin of the Claude Code plugin: `claude-code/version` and
-the `checksums.txt` of the release. `.claude-plugin/marketplace.json` installs
-the plugin from `stable`, so `main` carries no pin, and `claude-code/test`
+the `checksums.txt` of the release. The same commit writes the version and
+`checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, which writes
+them out beside its copy of the wrapper. `.claude-plugin/marketplace.json`
+installs the Claude Code plugin from `stable`, and Paseo installs the default
+branch, which is `stable`. So `main` carries no pin, and `claude-code/test`
 tests the wrapper with a fake release from a directory.

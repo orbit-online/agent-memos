@@ -85,6 +85,18 @@ XDG_CACHE_HOME=$tmp/codex-xdg run
 [[ $status == 0 && -x $tmp/codex-xdg/agent-memos/memo-$version && ! -e $plugins/data ]] || fail "$status: $err"
 echo "used the user cache"
 
+echo "== the copy the Paseo plugin writes"
+rm -rf "$HOME"
+root=$HOME/.cache/agent-memos/paseo/$version
+mkdir -p "$root/bin"
+cp "$here/bin/memo" "$root/bin/memo"
+printf '%s' "$version" >"$root/version"
+printf '%s\n' "$sums" >"$root/checksums.txt"
+run
+[[ $status == 0 && $out == "fake memo get x" ]] || fail "$status: $out $err"
+[[ -x $HOME/.cache/agent-memos/memo-$version ]] || fail "no binary in $HOME/.cache/agent-memos"
+echo "used the user cache"
+
 echo "== two first runs at once"
 plugin_copy parallel
 "$root/bin/memo" a >"$tmp/a" 2>&1 & a=$!

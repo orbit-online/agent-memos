@@ -7,6 +7,7 @@ import (
 )
 
 //go:generate go run ./internal/docgen
+//go:generate go run ./internal/paseogen
 
 //go:embed spec/base.memo stores/*.memo
 var files embed.FS

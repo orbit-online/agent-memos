@@ -147,6 +147,26 @@ jobs:
     - name: Test the wrapper of the plugin
       run: claude-code/test
 
+  paseo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: paseo
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install Nix
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      with:
+        extra_nix_config: experimental-features = nix-command flakes
+    - name: Install the dependencies
+      run: nix shell nixpkgs#nodejs --command npm ci
+    - name: Typecheck
+      run: nix shell nixpkgs#nodejs --command npm run typecheck
+    - name: Test
+      run: nix shell nixpkgs#nodejs --command npm test
+
   # The targets share about 30 s of fuzzing: adding one lowers -fuzztime.
   # Not a required check: it can find something new on any run. Commit an
   # uploaded failing input under the testdata/fuzz of its package so go test

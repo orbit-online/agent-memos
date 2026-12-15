@@ -17,8 +17,8 @@ buildGo126Module {
       ../nix/home/default.nix
     ];
   };
-  # go generate's tool, run from a checkout.
-  excludedPackages = [ "internal/docgen" ];
+  # The tools of go generate, run from a checkout.
+  excludedPackages = [ "internal/docgen" "internal/paseogen" ];
   vendorHash = "sha256-vzaaQYcko4HDSpZNURaBDRtX29wp+A55d4gpRhLee5A=";
   env.CGO_ENABLED = 0;
   ldflags = [ "-s" "-w" "-X main.version=${version}" ];
