@@ -39,6 +39,39 @@ the plugin deletes the downloaded `memo` too.
 Then ask Claude in a new session to set `memo` up with you. [Setting up
 `memo`](setup.md) has the steps.
 
+## Other agents
+
+The same plugin serves the agents below. It downloads the `memo` release it
+pins, checks the SHA-256 and keeps the binary in `~/.cache/agent-memos`. Linux
+and macOS only.
+
+| Agent | Install |
+|---|---|
+| Codex | `codex plugin marketplace add orbit-online/agent-memos`, then install `memo` from `/plugins` |
+| Copilot CLI | `copilot plugin install orbit-online/agent-memos` |
+| Antigravity CLI | `agy plugin install https://github.com/orbit-online/agent-memos` |
+| Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
+| OpenClaw | `openclaw plugins install git:github.com/orbit-online/agent-memos --force` |
+
+Gemini CLI installs an extension that carries `memo` itself:
+
+```console
+$ gemini extensions install https://github.com/orbit-online/agent-memos
+```
+
+Update it with `gemini extensions update memo`, or install it with
+`--auto-update`.
+
+Paseo gives `memo` to the agents it runs through a plugin. It needs `memo` on
+the `PATH` of the Paseo daemon, from one of the installs on this page. On the
+machine that runs the daemon:
+
+```console
+$ paseo plugin install github:orbit-online/agent-memos:paseo
+```
+
+[MCP](mcp.md) has the entry for agents without a plugin system.
+
 ## macOS and Windows with Claude Desktop
 
 1. Download

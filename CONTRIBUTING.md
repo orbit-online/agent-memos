@@ -1,6 +1,7 @@
 # Contributing
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome. Open pull requests against `main`: the
+default branch, `stable`, holds the latest release and only a release moves it.
 
 - The specification in `spec/` changes only on purpose. A fix to it, or a
   place where the implementation departs from it, starts as an issue.

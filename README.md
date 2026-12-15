@@ -115,6 +115,14 @@ work does, under the `SCOPE:` line that says why.
    </details>
 
    <details>
+   <summary>Codex, Copilot CLI, Gemini CLI, Antigravity, Grok Build, OpenClaw, Paseo</summary>
+
+   Each installs `memo` from this repository with its own plugin command:
+   [Other agents](docs/install.md#other-agents) has the line for each.
+
+   </details>
+
+   <details>
    <summary>Claude Desktop on macOS and Windows</summary>
 
    Download
