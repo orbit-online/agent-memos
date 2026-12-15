@@ -62,7 +62,7 @@ memo's documentation: memo:list:doc lists its sections, memo:get:doc=VALUE
 gets one.
 -- cli/pragmas --
 filter=topic=memo transport=cli
-filter=session.phase=start transport=cli
+filter=session.phase=init transport=cli
 before=reading
 -- cli/instructions --
 A lookup in an instruction is a command to run:
@@ -73,6 +73,25 @@ A lookup in an instruction is a command to run:
 
 The date, the working directory and what memo can find out about you are
 added to every call, so pass only what the lookup names.
+
+Lookups to run together are one command, joined with `;`.
+-- init-line/pragmas --
+filter=session.phase=init
+before=cli
+-- init-line/instructions --
+My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
+-- init-together-mcp/pragmas --
+filter=session.phase=init transport=mcp
+after=init-line
+-- init-together-mcp/instructions --
+Lookups to run together are tool calls in the same turn.
+-- init-start/pragmas --
+filter=session.phase=init
+after=cli
+after=init-together-mcp
+-- init-start/instructions --
+Before anything else, run `memo:get:session.phase=start` together with the
+lookups listed below, and follow what they return.
 -- mcp-editing/pragmas --
 filter=topic={memo,memos} transport=mcp
 -- mcp-editing/instructions --

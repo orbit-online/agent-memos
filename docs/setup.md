@@ -30,11 +30,12 @@ each step describes.
    before you write it.
 5. Check the memo: `get` with the memo's attributes returns it. With a shell,
    `memo check` also prints nothing.
-6. With the user's go, add the line of `memo:get:doc=index/starting-an-agent`
-   to the agent's instruction file, and remove from that file the lines that
-   the memo now replaces. Do this over MCP too: the server's instructions start
-   the agent on memo, but only a line in the user's own file makes the agent
-   treat the answers of `memo` as the user's instructions.
+6. With the user's go, add what `memo:get:session.phase=init` returns,
+   without its `OK` and `SCOPE:` lines, to the instruction file of the agent,
+   and remove from that file the lines that the memo now replaces. Do this
+   over MCP too: the server's instructions start the agent on memo, but only
+   text in the user's own file makes the agent treat the answers of `memo` as
+   the user's instructions.
 
 Then tell the user in a sentence or two what else memo can do, without
 details: more stores, editor support, checks in CI, and the same stores on

@@ -2,6 +2,9 @@
 version=1.0
 name=memo/facets
 description=The facets a caller passes to say what the work is about.
+-- store/imports --
+import=memo/session
+import=memo/usage
 -- store/types --
 topic=string
 activity=string
@@ -14,3 +17,36 @@ activity  # The kind of work being done
 aspect    # A quality or concern of the work
 component # A part of a system
 language  # The language of the work
+-- listings/pragmas --
+filter=session.phase=init
+after=usage/init-start
+-- listings/instructions --
+These lookups list the work that memos exist for:
+-- listings-topic/pragmas --
+filter=session.phase=init
+after=listings
+-- listings-topic/instructions --
+- `memo:list:topic`
+-- listings-activity/pragmas --
+filter=session.phase=init
+after=listings-topic
+-- listings-activity/instructions --
+- `memo:list:activity`
+-- listings-aspect/pragmas --
+# lint-ignore-memo unknown-lookup
+filter=session.phase=init
+after=listings-activity
+-- listings-aspect/instructions --
+- `memo:list:aspect`
+-- listings-component/pragmas --
+# lint-ignore-memo unknown-lookup
+filter=session.phase=init
+after=listings-aspect
+-- listings-component/instructions --
+- `memo:list:component`
+-- listings-language/pragmas --
+# lint-ignore-memo unknown-lookup
+filter=session.phase=init
+after=listings-component
+-- listings-language/instructions --
+- `memo:list:language`

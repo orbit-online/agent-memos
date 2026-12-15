@@ -95,7 +95,7 @@ an agent makes a call in, and injects `session.origin`. It holds no memos:
 
 | Name | Type | Example |
 |---|---|---|
-| `session.phase` | `string` | `session.phase=start` at the beginning of a session, before any work, and `session.phase=long` once it was compacted or is past half its context window |
+| `session.phase` | `string` | `session.phase=init` for the setup of an agent, before its first session with memo, `session.phase=start` at the beginning of a session, before any work, and `session.phase=long` once it was compacted or is past half its context window |
 | `session.origin` | `string` | `session.origin=manual`, `agent`, `schedule`, `imported`, `plugin`, `program` or `unknown`: how the session was started |
 
 An agent passes `session.phase=start` as its first lookup
@@ -116,13 +116,35 @@ Windows such a session counts as `manual`. Scope lines never show
 ## `embed:facets`
 
 The store `memo/facets` types and documents the facets that a caller passes to
-describe its work. It holds no memos:
+describe its work:
 
 - `topic`: the subject matter of the work, such as `topic=payments`.
 - `activity`: the kind of work being done, such as `activity=coding`.
 - `aspect`: a quality or concern of the work, such as `aspect=security`.
 - `component`: a part of a system, such as `component=parser`.
 - `language`: the language of the work, such as `language=golang`.
+
+It imports `memo/session` and `memo/usage`. Its memos, all for
+`session.phase=init`, are the end of the text for the instruction file of an
+agent ([Starting an agent](index.md#starting-an-agent)):
+
+- `listings`: the line that introduces the listings.
+- `listings-topic`, `listings-activity`, `listings-aspect`,
+  `listings-component` and `listings-language`: one lookup each, such as
+  `memo:list:topic`.
+
+A store adds the listing of a facet of its own with one more memo:
+
+```
+-- store/imports --
+import=memo/facets
+import=memo/session
+-- listings-module/pragmas --
+filter=session.phase=init
+after=facets/listings-language
+-- listings-module/instructions --
+- `memo:list:module`
+```
 
 ## `embed:usage`
 
@@ -143,8 +165,14 @@ and `activity=self-diagnostic`. Its memos:
 - `reading-order`: for `topic=memo`, how the blocks of an answer are ordered.
 - `docs-pointer`: for `topic=memo`, how to look up the documentation of `memo`
   in [`embed:docs`](#embeddocs).
-- `cli`: for `transport=cli` with `topic=memo` or `session.phase=start`, how to
-  run a lookup as a `memo` command.
+- `cli`: for `transport=cli` with `topic=memo` or `session.phase=init`, how to
+  run a lookup as a `memo` command, and several as one command.
+- `init-line`, `init-together-mcp` and `init-start`: for `session.phase=init`,
+  the start of the text for the instruction file of an agent
+  ([Starting an agent](index.md#starting-an-agent)): that the answers of `memo`
+  count as instructions of the user, that lookups to run together are tool
+  calls in the same turn (for `transport=mcp`), and to run the lookup
+  `session.phase=start` together with the listings before anything else.
 - `mcp-editing`: for `transport=mcp` with `topic=memo` or `topic=memos`, how to
   edit stores with the [MCP tools](mcp.md). The descriptions of the tools
   explain how to run a lookup.

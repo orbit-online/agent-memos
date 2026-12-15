@@ -146,17 +146,18 @@ Leave formatting to the linter.
 
    The agent takes you through creating your first store and memo. You add
    one line to memo's config yourself: the agent never changes the config.
-3. The setup ends with one line in the instruction file of the agent, such
-   as `CLAUDE.md` or `AGENTS.md`. It starts every session on memo:
+3. The setup ends with a short text in the instruction file of the agent,
+   such as `CLAUDE.md` or `AGENTS.md`. It starts every session on memo, and
+   `memo` prints it:
 
-   ```
-   My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
+   ```console
+   $ memo get -- 'session.phase=init'
    ```
 
 ## Why memos
 
 - **Less context**: a memo costs no context until the work comes up. The
-  instruction file shrinks to one line.
+  instruction file shrinks to a few lines.
 - **Relevant instructions**: memos load when the work begins, right before
   the agent acts on them.
 - **Composable**: one memo serves coding and reviewing alike, and a memo can

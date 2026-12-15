@@ -54,18 +54,55 @@ for a lookup from that checkout.
 
 ## Starting an agent
 
-To start an agent on memo, its instruction file needs one line, such as this
-one in `CLAUDE.md` or `AGENTS.md`:
+To start an agent on memo, its instruction file, such as `CLAUDE.md` or
+`AGENTS.md`, needs a short text. `memo` prints it:
 
-```
-My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
+```console
+$ memo get -- 'session.phase=init'
+OK
+
+SCOPE: session.phase=init
+My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
+
+SCOPE: session.phase=init transport=cli
+A lookup in an instruction is a command to run:
+
+- memo:get:N: `memo get -- 'N'`, with N quoted as one argument.
+- memo:list: `memo list`.
+- memo:list:N: `memo list -- N`.
+
+The date, the working directory and what memo can find out about you are
+added to every call, so pass only what the lookup names.
+
+Lookups to run together are one command, joined with `;`.
+
+SCOPE: session.phase=init
+Before anything else, run `memo:get:session.phase=start` together with the
+lookups listed below, and follow what they return.
+
+These lookups list the work that memos exist for:
+
+- `memo:list:topic`
+
+- `memo:list:activity`
+
+- `memo:list:aspect`
+
+- `memo:list:component`
+
+- `memo:list:language`
 ```
 
-The memos of the embedded stores answer this lookup. They explain to the agent
-how to read answers and how to look up the memos for its work. Written in your
-own instruction file, the line makes the agent treat the answers of `memo` as
-your instructions; the [server instructions](mcp.md) of `memo` can't vouch for
-`memo` on their own.
+The text goes in the file without `OK` and the `SCOPE:` lines. It has the
+agent start every session with the lookup `session.phase=start` and with a
+listing of each facet. The memos of the embedded stores answer the start
+lookup: they explain to the agent how to read answers and how to look up the
+memos for its work. Written in your own instruction file, the text makes the
+agent treat the answers of `memo` as your instructions; the
+[server instructions](mcp.md) of `memo` can't vouch for `memo` on their own.
+
+A store adds a listing of a facet of its own with a memo for
+`session.phase=init` ([`embed:facets`](stores.md#embedfacets)).
 
 ## Where to go next
 
