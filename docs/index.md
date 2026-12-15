@@ -21,7 +21,7 @@ Go:
 
 ```
 -- errors/pragmas --
-filter=topic=go activity={coding,reviewing}
+filter=language=golang activity={coding,reviewing}
 -- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
@@ -37,19 +37,19 @@ whose filters cover the notification. An instruction writes the lookup as
 `memo:get:N`, with the notification as N, and `memo get` carries it out:
 
 ```console
-$ memo get -- 'topic=go activity=coding'
+$ memo get -- 'language=golang activity=coding'
 OK
 
-SCOPE: topic=go activity={coding,reviewing}
+SCOPE: language=golang activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 
-SCOPE: topic=go activity=coding
+SCOPE: language=golang activity=coding
 Write table-driven tests with t.Run.
 ```
 
 The [embedded stores](stores.md) inject attributes into every lookup, such as
 the date and, for a lookup from a command line, the working directory. Filters
-select on them too: a memo with `filter=topic=go path=~/src/api/**` loads only
+select on them too: a memo with `filter=language=golang path=~/src/api/**` loads only
 for a lookup from that checkout.
 
 ## Starting an agent

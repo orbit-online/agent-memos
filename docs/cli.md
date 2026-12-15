@@ -34,13 +34,13 @@ spaces, which reads the same since a space in a value is written `\ `. Put
 `--` before it, since a notification can start with `-`.
 
 ```console
-$ memo get -- 'topic=go activity=coding'
+$ memo get -- 'language=golang activity=coding'
 OK
 
-SCOPE: topic=go activity={coding,reviewing}
+SCOPE: language=golang activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 
-SCOPE: topic=go activity=coding
+SCOPE: language=golang activity=coding
 Write table-driven tests with t.Run.
 ```
 
@@ -51,7 +51,7 @@ The answer opens with its report lines, or `OK` when there are none. Each
 A malformed attribute in N is omitted and reported in a `MALFORMED:` line:
 
 ```console
-$ memo get -- 'topic=go activity==coding'
+$ memo get -- 'language=golang activity==coding'
 MALFORMED: syntax: activity==coding
 ```
 
@@ -68,6 +68,7 @@ session.phase # How far the session has come, from its start to a long run
 topic # The subject matter of the work
 activity # The kind of work being done
 doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
+language # The language of the work
 ```
 
 With NAME it carries out the lookup `memo:list:N`, with N as NAME, and prints
@@ -118,7 +119,7 @@ problem name.
 ## `memo lint`
 
 `memo lint` prints the [warnings](problems.md#warnings) in the stores, one per
-line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `topic=go kind=unit`, and no loaded store documents
+line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `language=golang kind=unit`, and no loaded store documents
 the attribute name `kind`:
 
 ```console
@@ -135,7 +136,7 @@ This one ignores the warning above in the memo `tests`:
 ```
 -- tests/pragmas --
 # lint-ignore-memo undocumented
-filter=topic=go kind=unit
+filter=language=golang kind=unit
 after=errors
 ```
 

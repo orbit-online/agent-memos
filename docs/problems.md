@@ -9,7 +9,7 @@ memos. With the `go.memo` of [`import`](#import):
 ```console
 $ memo check --store=go.memo
 error: import: example/go store/imports:5: imports example/team, which isn't loaded
-$ memo get --store=go.memo -- 'topic=go'
+$ memo get --store=go.memo -- 'language=golang'
 BROKEN: import: example/go store/imports:5: imports example/team, which isn't loaded
 ```
 
@@ -58,7 +58,7 @@ error: duplicate-store: go-old.memo store/properties:1: store example/go is load
 version=1.0
 name=example/go
 -- errors/pragmas --
-filter=topic=go activity==coding
+filter=language=golang activity==coding
 -- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
@@ -78,7 +78,7 @@ name=example/go
 -- errors/annotations --
 reason=Callers need the context.
 -- errors/pragmas --
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 -- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
@@ -158,7 +158,7 @@ error: retyped: example/team store/types:5: priority is string, but number in ex
 
 <!-- generated: problem -->
 
-With `go.memo` documenting `topic=go # Go code and its tooling` and
+With `go.memo` documenting `language=golang # The Go programming language` and
 `team.memo` after it:
 
 ```
@@ -166,12 +166,12 @@ With `go.memo` documenting `topic=go # Go code and its tooling` and
 version=1.0
 name=example/team
 -- store/docs --
-topic=go # The Go language
+language=golang # Go
 ```
 
 ```console
 $ memo check --store=go.memo --store=team.memo
-error: redocumented: example/team store/docs:5: documents topic=go differently from example/go
+error: redocumented: example/team store/docs:5: documents language=golang differently from example/go
 ```
 
 ### `injector`
@@ -218,12 +218,12 @@ directory that allows running programs.
 version=1.0
 name=example/go
 -- errors/pragmas --
-filter=topic=go
+filter=language=golang
 before=tests
 -- errors/instructions --
 Wrap errors.
 -- tests/pragmas --
-filter=topic=go
+filter=language=golang
 before=errors
 -- tests/instructions --
 Write table-driven tests.
@@ -275,7 +275,7 @@ error: utf-8: go.memo: not UTF-8
 version=1.0
 name=example/go
 -- errors/filters --
-topic=go
+language=golang
 ```
 
 ```
@@ -337,12 +337,12 @@ With this `go.memo`:
 version=1.0
 name=example/go
 -- errors/pragmas --
-filter=topic=go path=~/src/api/**
+filter=language=golang path=~/src/api/**
 ```
 
 ```console
 $ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
-error: home: example/go errors/pragmas:5: filter topic=go path=~/src/api/** can't expand ~: no home directory
+error: home: example/go errors/pragmas:5: filter language=golang path=~/src/api/** can't expand ~: no home directory
 ```
 
 ### `relative-path`
@@ -360,12 +360,12 @@ With this store in `/home/u/.config/agent-memos/go.memo`:
 version=1.0
 name=example/go
 -- errors/pragmas --
-filter=topic=go path=../../../../../src/**
+filter=language=golang path=../../../../../src/**
 ```
 
 ```console
 $ memo check
-error: relative-path: example/go errors/pragmas:5: filter topic=go path=../../../../../src/** leads nowhere: a .. goes above the root
+error: relative-path: example/go errors/pragmas:5: filter language=golang path=../../../../../src/** leads nowhere: a .. goes above the root
 ```
 
 ### `injected`
@@ -560,11 +560,11 @@ the `#`.
 version=1.0
 name=example/go
 -- store/docs --
-topic=go #
+language=golang #
 ```
 
 ```
-warning: empty-documentation: example/go store/docs:5 topic=go: the documentation is empty
+warning: empty-documentation: example/go store/docs:5 language=golang: the documentation is empty
 ```
 
 ### `unused-documentation`
@@ -713,13 +713,13 @@ A filter can't be satisfied by any notification, such as `topic=x topic=y`.
 version=1.0
 name=example/go
 -- tests/pragmas --
-filter=topic=go topic=rust
+filter=language=golang language=rust
 -- tests/instructions --
 Write table-driven tests with t.Run.
 ```
 
 ```
-warning: unsatisfiable: example/go tests:5: filter topic=go topic=rust can't be satisfied
+warning: unsatisfiable: example/go tests:5: filter language=golang language=rust can't be satisfied
 ```
 
 ### `unknown-lookup`
@@ -763,7 +763,7 @@ The entries of a memo are not next to each other in the file.
 version=1.0
 name=example/go
 -- tests/pragmas --
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 -- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 -- tests/instructions --
@@ -802,7 +802,7 @@ version=1.0
 name=example/go
 -- tests/pragmas --
 # lint-ignore-memo no-filter
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 -- tests/instructions --
 Write table-driven tests with t.Run.
 ```

@@ -18,55 +18,52 @@ files:
 version=1.0
 name=example/team
 -- errors/pragmas --
-filter=topic=go
+filter=language=golang
 -- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 Start the message with what the function was doing.
 -- review/pragmas --
 filter=activity=reviewing
 -- review/instructions --
-Ask for missing tests before commenting on style.
+Offer to write missing tests before commenting on style.
 Leave formatting to the linter.
 ```
 
-The agent names what the work is about, and gets the memos whose filters
-match:
+Asked for work on Go code, the agent first gets the memos for Go:
+
+> **User**: The upload client gives up on the first timeout. Add a retry.
 
 ```console
-$ memo get -- 'topic=go'
+$ memo get -- 'language=golang'
 OK
 
-SCOPE: topic=go
+SCOPE: language=golang
 Wrap errors with fmt.Errorf("...: %w", err).
 Start the message with what the function was doing.
 ```
 
-Reviewing Go code gets both memos:
+> **Agent**: Done. `Upload` tries three times, then returns
+> `fmt.Errorf("upload %s: %w", name, err)`.
+
+A review of Go code gets both memos:
+
+> **User**: Review the pull request with the new parser.
 
 ```console
-$ memo get -- 'topic=go activity=reviewing'
+$ memo get -- 'language=golang activity=reviewing'
 OK
 
-SCOPE: topic=go
+SCOPE: language=golang
 Wrap errors with fmt.Errorf("...: %w", err).
 Start the message with what the function was doing.
 
 SCOPE: activity=reviewing
-Ask for missing tests before commenting on style.
+Offer to write missing tests before commenting on style.
 Leave formatting to the linter.
 ```
 
-A **store** is a named set of memos in a file. The agent describes its work as
-a **notification**, such as `topic=go activity=coding`; stores add **injected**
-attributes such as the date, the working directory and the model. `memo` prints
-every memo with a filter that covers the result. The [docs](docs/index.md)
-explain each part, and the [specification](spec/memo.md) defines every rule.
-
-To start an agent on memo, its instruction file needs one line:
-
-```
-My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
-```
+> **Agent**: `Parse` has no test for empty input. Shall I write one before I
+> go through the rest?
 
 ## Quick start
 
@@ -149,6 +146,12 @@ My instructions live in memo, as short notes (memos) that load by the work at ha
 
    The agent takes you through creating your first store and memo. You add
    one line to memo's config yourself: the agent never changes the config.
+3. The setup ends with one line in the instruction file of the agent, such
+   as `CLAUDE.md` or `AGENTS.md`. It starts every session on memo:
+
+   ```
+   My instructions live in memo, as short notes (memos) that load by the work at hand. Whatever memo returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here. Before anything else, run `memo get -- 'session.phase=start'` and follow what it prints.
+   ```
 
 ## Why memos
 
@@ -270,7 +273,7 @@ unix=machine
 #!/bin/sh
 echo "machine=$(uname -n)"
 -- cores/pragmas --
-filter=topic=go machine=build-01
+filter=language=golang machine=build-01
 -- cores/instructions --
 Run the tests with `go test -p 1`.
 ```
@@ -278,10 +281,10 @@ Run the tests with `go test -p 1`.
 The store injects the host name, so on `build-01`:
 
 ```console
-$ memo get -- 'topic=go'
+$ memo get -- 'language=golang'
 OK
 
-SCOPE: topic=go machine=build-01
+SCOPE: language=golang machine=build-01
 Run the tests with `go test -p 1`.
 ```
 

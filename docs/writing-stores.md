@@ -43,7 +43,7 @@ pragmas hold the filters. A memo loads when any one of its filters covers the no
 
 ```
 -- errors/pragmas --
-filter=topic=go activity={coding,reviewing}
+filter=language=golang activity={coding,reviewing}
 -- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
@@ -54,10 +54,10 @@ notation. [`pragmas`](../spec/encodings/txtar.md#pragmas) defines the keys of th
 section.
 
 ```console
-$ memo get -- 'topic=go activity=reviewing'
+$ memo get -- 'language=golang activity=reviewing'
 OK
 
-SCOPE: topic=go activity={coding,reviewing}
+SCOPE: language=golang activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
 
@@ -70,7 +70,7 @@ documentation after ` # `:
 
 ```
 -- store/docs --
-topic=go           # Go code and its tooling
+language=golang    # The Go programming language
 activity=coding    # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
@@ -87,7 +87,8 @@ activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
 
-`topic`, `activity`, `aspect` and `component` themselves are documented by `embed:facets`.
+`topic`, `activity`, `aspect`, `component` and `language` themselves are
+documented by `embed:facets`.
 
 ## Choose attribute names
 
@@ -118,7 +119,7 @@ entries. The pragmas `before` and `after` place one memo relative to another:
 
 ```
 -- tests/pragmas --
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 after=errors
 -- tests/instructions --
 Write table-driven tests with t.Run.
@@ -156,7 +157,7 @@ unix=go-module
 go list -m 2>/dev/null | sed 's/^/module=/'
 exit 0
 -- api/pragmas --
-filter=topic=go module=github.com/example/api
+filter=language=golang module=github.com/example/api
 -- api/instructions --
 Run `make generate` after changing the OpenAPI spec.
 ```
@@ -182,16 +183,16 @@ module:
 
 ```console
 $ cd ~/src/api
-$ memo get -- 'topic=go activity=coding'
+$ memo get -- 'language=golang activity=coding'
 OK
 
-SCOPE: topic=go activity={coding,reviewing}
+SCOPE: language=golang activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 
-SCOPE: topic=go activity=coding
+SCOPE: language=golang activity=coding
 Write table-driven tests with t.Run.
 
-SCOPE: topic=go module=github.com/example/api
+SCOPE: language=golang module=github.com/example/api
 Run `make generate` after changing the OpenAPI spec.
 ```
 
@@ -212,7 +213,7 @@ description=Conventions for Go code.
 -- store/types --
 module=string
 -- store/docs --
-topic=go                      # Go code and its tooling
+language=golang               # The Go programming language
 activity=coding               # Writing or changing code
 activity=reviewing            # Reviewing someone else's change
 module                        # The Go module of the working directory
@@ -224,16 +225,16 @@ unix=go-module
 go list -m 2>/dev/null | sed 's/^/module=/'
 exit 0
 -- errors/pragmas --
-filter=topic=go activity={coding,reviewing}
+filter=language=golang activity={coding,reviewing}
 -- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 -- tests/pragmas --
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 after=errors
 -- tests/instructions --
 Write table-driven tests with t.Run.
 -- api/pragmas --
-filter=topic=go module=github.com/example/api
+filter=language=golang module=github.com/example/api
 -- api/instructions --
 Run `make generate` after changing the OpenAPI spec.
 ```

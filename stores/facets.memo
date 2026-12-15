@@ -7,8 +7,10 @@ topic=string
 activity=string
 aspect=string
 component=string
+language=string
 -- store/docs --
 topic     # The subject matter of the work
 activity  # The kind of work being done
 aspect    # A quality or concern of the work
 component # A part of a system
+language  # The language of the work

@@ -238,7 +238,7 @@ Go:
 
 ```
 \-- errors/pragmas --
-filter=topic=go activity={coding,reviewing}
+filter=language=golang activity={coding,reviewing}
 \-- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
@@ -254,19 +254,19 @@ whose filters cover the notification. An instruction writes the lookup as
 `memo:get:N`, with the notification as N, and `memo get` carries it out:
 
 ```console
-$ memo get -- 'topic=go activity=coding'
+$ memo get -- 'language=golang activity=coding'
 OK
 
-SCOPE: topic=go activity={coding,reviewing}
+SCOPE: language=golang activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 
-SCOPE: topic=go activity=coding
+SCOPE: language=golang activity=coding
 Write table-driven tests with t.Run.
 ```
 
 The [embedded stores](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md) inject attributes into every lookup, such as
 the date and, for a lookup from a command line, the working directory. Filters
-select on them too: a memo with `filter=topic=go path=~/src/api/**` loads only
+select on them too: a memo with `filter=language=golang path=~/src/api/**` loads only
 for a lookup from that checkout.
 -- index-starting-an-agent/pragmas --
 filter=doc=index/starting-an-agent
@@ -335,13 +335,13 @@ spaces, which reads the same since a space in a value is written `\ `. Put
 `--` before it, since a notification can start with `-`.
 
 ```console
-$ memo get -- 'topic=go activity=coding'
+$ memo get -- 'language=golang activity=coding'
 OK
 
-SCOPE: topic=go activity={coding,reviewing}
+SCOPE: language=golang activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 
-SCOPE: topic=go activity=coding
+SCOPE: language=golang activity=coding
 Write table-driven tests with t.Run.
 ```
 
@@ -352,7 +352,7 @@ The answer opens with its report lines, or `OK` when there are none. Each
 A malformed attribute in N is omitted and reported in a `MALFORMED:` line:
 
 ```console
-$ memo get -- 'topic=go activity==coding'
+$ memo get -- 'language=golang activity==coding'
 MALFORMED: syntax: activity==coding
 ```
 -- cli-memo-list/pragmas --
@@ -369,6 +369,7 @@ session.phase # How far the session has come, from its start to a long run
 topic # The subject matter of the work
 activity # The kind of work being done
 doc # A section of memo's docs or specs: its page without .md and encodings/, and its anchor
+language # The language of the work
 ```
 
 With NAME it carries out the lookup memo:list:N, with N as NAME, and prints
@@ -419,7 +420,7 @@ problem name.
 filter=doc=cli/memo-lint
 -- cli-memo-lint/instructions --
 `memo lint` prints the [warnings](https://github.com/orbit-online/agent-memos/blob/main/docs/problems.md#warnings) in the stores, one per
-line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `topic=go kind=unit`, and no loaded store documents
+line. A warning is valid but likely unintended. It exits 1 when there is one. Here the filter of `tests` is `language=golang kind=unit`, and no loaded store documents
 the attribute name `kind`:
 
 ```console
@@ -436,7 +437,7 @@ This one ignores the warning above in the memo `tests`:
 ```
 \-- tests/pragmas --
 # lint-ignore-memo undocumented
-filter=topic=go kind=unit
+filter=language=golang kind=unit
 after=errors
 ```
 
@@ -627,7 +628,7 @@ stores:
 -- config-embedded-stores/pragmas --
 filter=doc=config/embedded-stores
 -- config-embedded-stores/instructions --
-A store memo ships. base types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; session types and documents session.phase and session.origin and injects session.origin; facets types and documents topic, activity, aspect and component; usage tells an agent how to use memo; memos is about writing and cleaning up memos; conventions holds the naming conventions that keep stores comparable; docs holds the documentation of memo, a memo per section. memo dump embed:NAME prints one, to start a copy that replaces it.
+A store memo ships. base types and injects date, time, datetime, path and os; agent injects agent, model, transport and capability.shell; session types and documents session.phase and session.origin and injects session.origin; facets types and documents topic, activity, aspect, component and language; usage tells an agent how to use memo; memos is about writing and cleaning up memos; conventions holds the naming conventions that keep stores comparable; docs holds the documentation of memo, a memo per section. memo dump embed:NAME prints one, to start a copy that replaces it.
 
 ```yaml
 stores:
@@ -1065,7 +1066,7 @@ The tool `get` carries out the lookup `memo:get:N`, with N as `notification`.
 It returns the answer that [`memo get`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-get) prints.
 
 ```json
-{ "notification": "topic=go activity=coding" }
+{ "notification": "language=golang activity=coding" }
 ```
 -- mcp-list/pragmas --
 filter=doc=mcp/list
@@ -1126,7 +1127,7 @@ that `show` returns as `store`.
 An edit that is written returns the file's new `hash`, and in `warnings` what
 `lint` finds in the store after the edit that it didn't before.
 
-A `write_memo` call that gives `tests` the filter `topic=go activity==coding`
+A `write_memo` call that gives `tests` the filter `language=golang activity==coding`
 returns the problem and writes nothing:
 
 ```
@@ -1159,7 +1160,7 @@ For `example/go` it returns:
   ],
   "types": [{ "key": "module", "value": "string" }],
   "docs": [
-    { "subject": "topic=go", "text": "Go code and its tooling" },
+    { "subject": "language=golang", "text": "The Go programming language" },
     { "subject": "activity=coding", "text": "Writing or changing code" },
     { "subject": "activity=reviewing", "text": "Reviewing someone else's change" },
     { "subject": "module", "text": "The Go module of the working directory" },
@@ -1189,7 +1190,7 @@ With the argument `memo`, it returns that memo instead:
   "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a",
   "memo": "tests",
   "pragmas": [
-    { "key": "filter", "value": "topic=go activity=coding" },
+    { "key": "filter", "value": "language=golang activity=coding" },
     { "key": "after", "value": "errors" }
   ],
   "instructions": "Write table-driven tests with t.Run."
@@ -1208,7 +1209,7 @@ in answers ([Order memos](https://github.com/orbit-online/agent-memos/blob/main/
 {
   "store": "example/go",
   "memo": "naming",
-  "pragmas": [{ "key": "filter", "value": "topic=go activity=coding" }],
+  "pragmas": [{ "key": "filter", "value": "language=golang activity=coding" }],
   "instructions": "Name packages in lower case, without underscores.",
   "before_memo": "tests",
   "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a"
@@ -1241,7 +1242,7 @@ the other lines, so they stay:
 {
   "store": "example/go",
   "docs": [
-    { "subject": "topic=go", "text": "Go code and its tooling" },
+    { "subject": "language=golang", "text": "The Go programming language" },
     { "subject": "activity=coding", "text": "Writing or changing code" },
     { "subject": "activity=reviewing", "text": "Reviewing someone else's change" },
     { "subject": "module", "text": "The Go module of the working directory" },
@@ -1323,7 +1324,7 @@ memos. With the `go.memo` of [`import`](https://github.com/orbit-online/agent-me
 ```console
 $ memo check --store=go.memo
 error: import: example/go store/imports:5: imports example/team, which isn't loaded
-$ memo get --store=go.memo -- 'topic=go'
+$ memo get --store=go.memo -- 'language=golang'
 BROKEN: import: example/go store/imports:5: imports example/team, which isn't loaded
 ```
 
@@ -1378,7 +1379,7 @@ A broken pragma, including a filter with a problem under the query language ([Qu
 version=1.0
 name=example/go
 \-- errors/pragmas --
-filter=topic=go activity==coding
+filter=language=golang activity==coding
 \-- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
@@ -1400,7 +1401,7 @@ name=example/go
 \-- errors/annotations --
 reason=Callers need the context.
 \-- errors/pragmas --
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 \-- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
@@ -1490,7 +1491,7 @@ Documentation differs from the documentation it replaces ([Merging stores 6](htt
 
 **Omitted**: Nothing. ([Store problems](https://github.com/orbit-online/agent-memos/blob/main/spec/memo.md#store-problems))
 
-With `go.memo` documenting `topic=go # Go code and its tooling` and
+With `go.memo` documenting `language=golang # The Go programming language` and
 `team.memo` after it:
 
 ```
@@ -1498,12 +1499,12 @@ With `go.memo` documenting `topic=go # Go code and its tooling` and
 version=1.0
 name=example/team
 \-- store/docs --
-topic=go # The Go language
+language=golang # Go
 ```
 
 ```console
 $ memo check --store=go.memo --store=team.memo
-error: redocumented: example/team store/docs:5: documents topic=go differently from example/go
+error: redocumented: example/team store/docs:5: documents language=golang differently from example/go
 ```
 -- problems-injector/pragmas --
 filter=doc=problems/injector
@@ -1556,12 +1557,12 @@ A cycle ([Pragmas 2](https://github.com/orbit-online/agent-memos/blob/main/spec/
 version=1.0
 name=example/go
 \-- errors/pragmas --
-filter=topic=go
+filter=language=golang
 before=tests
 \-- errors/instructions --
 Wrap errors.
 \-- tests/pragmas --
-filter=topic=go
+filter=language=golang
 before=errors
 \-- tests/instructions --
 Write table-driven tests.
@@ -1623,7 +1624,7 @@ An entry name names neither a section nor a program ([`store/bin/NAME`](https://
 version=1.0
 name=example/go
 \-- errors/filters --
-topic=go
+language=golang
 ```
 
 ```
@@ -1689,12 +1690,12 @@ With this `go.memo`:
 version=1.0
 name=example/go
 \-- errors/pragmas --
-filter=topic=go path=~/src/api/**
+filter=language=golang path=~/src/api/**
 ```
 
 ```console
 $ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
-error: home: example/go errors/pragmas:5: filter topic=go path=~/src/api/** can't expand ~: no home directory
+error: home: example/go errors/pragmas:5: filter language=golang path=~/src/api/** can't expand ~: no home directory
 ```
 -- problems-relative-path/pragmas --
 filter=doc=problems/relative-path
@@ -1712,12 +1713,12 @@ With this store in `/home/u/.config/agent-memos/go.memo`:
 version=1.0
 name=example/go
 \-- errors/pragmas --
-filter=topic=go path=../../../../../src/**
+filter=language=golang path=../../../../../src/**
 ```
 
 ```console
 $ memo check
-error: relative-path: example/go errors/pragmas:5: filter topic=go path=../../../../../src/** leads nowhere: a .. goes above the root
+error: relative-path: example/go errors/pragmas:5: filter language=golang path=../../../../../src/** leads nowhere: a .. goes above the root
 ```
 -- problems-injected/pragmas --
 filter=doc=problems/injected
@@ -1915,11 +1916,11 @@ the `#`.
 version=1.0
 name=example/go
 \-- store/docs --
-topic=go #
+language=golang #
 ```
 
 ```
-warning: empty-documentation: example/go store/docs:5 topic=go: the documentation is empty
+warning: empty-documentation: example/go store/docs:5 language=golang: the documentation is empty
 ```
 -- problems-unused-documentation/pragmas --
 filter=doc=problems/unused-documentation
@@ -2068,13 +2069,13 @@ A filter can't be satisfied by any notification, such as `topic=x topic=y`.
 version=1.0
 name=example/go
 \-- tests/pragmas --
-filter=topic=go topic=rust
+filter=language=golang language=rust
 \-- tests/instructions --
 Write table-driven tests with t.Run.
 ```
 
 ```
-warning: unsatisfiable: example/go tests:5: filter topic=go topic=rust can't be satisfied
+warning: unsatisfiable: example/go tests:5: filter language=golang language=rust can't be satisfied
 ```
 -- problems-unknown-lookup/pragmas --
 filter=doc=problems/unknown-lookup
@@ -2118,7 +2119,7 @@ The entries of a memo are not next to each other in the file.
 version=1.0
 name=example/go
 \-- tests/pragmas --
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 \-- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 \-- tests/instructions --
@@ -2157,7 +2158,7 @@ version=1.0
 name=example/go
 \-- tests/pragmas --
 # lint-ignore-memo no-filter
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 \-- tests/instructions --
 Write table-driven tests with t.Run.
 ```
@@ -2279,7 +2280,7 @@ drive and takes `/` or `\` between directories, so `C:\Users\u\src\api` is
 `path=C:/Users/u/src/api`. A filter on these names selects by time or place:
 
 ```
-filter=topic=go path=~/src/api/**
+filter=language=golang path=~/src/api/**
 filter=activity=coding date>=2026-11-01
 ```
 -- stores-embedagent/pragmas --
@@ -2346,10 +2347,11 @@ filter=doc=stores/embedfacets
 The store `memo/facets` types and documents the facets that a caller passes to
 describe its work. It holds no memos:
 
-- `topic`: the subject matter of the work, such as `topic=go`.
+- `topic`: the subject matter of the work, such as `topic=payments`.
 - `activity`: the kind of work being done, such as `activity=coding`.
 - `aspect`: a quality or concern of the work, such as `aspect=security`.
 - `component`: a part of a system, such as `component=parser`.
+- `language`: the language of the work, such as `language=golang`.
 -- stores-embedusage/pragmas --
 filter=doc=stores/embedusage
 -- stores-embedusage/instructions --
@@ -2509,7 +2511,7 @@ pragmas hold the filters. A memo loads when any one of its filters covers the no
 
 ```
 \-- errors/pragmas --
-filter=topic=go activity={coding,reviewing}
+filter=language=golang activity={coding,reviewing}
 \-- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
@@ -2520,10 +2522,10 @@ notation. [`pragmas`](https://github.com/orbit-online/agent-memos/blob/main/spec
 section.
 
 ```console
-$ memo get -- 'topic=go activity=reviewing'
+$ memo get -- 'language=golang activity=reviewing'
 OK
 
-SCOPE: topic=go activity={coding,reviewing}
+SCOPE: language=golang activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 ```
 -- writing-stores-document-the-values/pragmas --
@@ -2536,7 +2538,7 @@ documentation after ` # `:
 
 ```
 \-- store/docs --
-topic=go           # Go code and its tooling
+language=golang    # The Go programming language
 activity=coding    # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
@@ -2553,7 +2555,8 @@ activity=coding # Writing or changing code
 activity=reviewing # Reviewing someone else's change
 ```
 
-`topic`, `activity`, `aspect` and `component` themselves are documented by `embed:facets`.
+`topic`, `activity`, `aspect`, `component` and `language` themselves are
+documented by `embed:facets`.
 -- writing-stores-choose-attribute-names/pragmas --
 filter=doc=writing-stores/choose-attribute-names
 -- writing-stores-choose-attribute-names/instructions --
@@ -2584,7 +2587,7 @@ entries. The pragmas `before` and `after` place one memo relative to another:
 
 ```
 \-- tests/pragmas --
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 after=errors
 \-- tests/instructions --
 Write table-driven tests with t.Run.
@@ -2622,7 +2625,7 @@ unix=go-module
 go list -m 2>/dev/null | sed 's/^/module=/'
 exit 0
 \-- api/pragmas --
-filter=topic=go module=github.com/example/api
+filter=language=golang module=github.com/example/api
 \-- api/instructions --
 Run `make generate` after changing the OpenAPI spec.
 ```
@@ -2648,16 +2651,16 @@ module:
 
 ```console
 $ cd ~/src/api
-$ memo get -- 'topic=go activity=coding'
+$ memo get -- 'language=golang activity=coding'
 OK
 
-SCOPE: topic=go activity={coding,reviewing}
+SCOPE: language=golang activity={coding,reviewing}
 Wrap errors with fmt.Errorf("...: %w", err).
 
-SCOPE: topic=go activity=coding
+SCOPE: language=golang activity=coding
 Write table-driven tests with t.Run.
 
-SCOPE: topic=go module=github.com/example/api
+SCOPE: language=golang module=github.com/example/api
 Run `make generate` after changing the OpenAPI spec.
 ```
 
@@ -2678,7 +2681,7 @@ description=Conventions for Go code.
 \-- store/types --
 module=string
 \-- store/docs --
-topic=go                      # Go code and its tooling
+language=golang               # The Go programming language
 activity=coding               # Writing or changing code
 activity=reviewing            # Reviewing someone else's change
 module                        # The Go module of the working directory
@@ -2690,16 +2693,16 @@ unix=go-module
 go list -m 2>/dev/null | sed 's/^/module=/'
 exit 0
 \-- errors/pragmas --
-filter=topic=go activity={coding,reviewing}
+filter=language=golang activity={coding,reviewing}
 \-- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
 \-- tests/pragmas --
-filter=topic=go activity=coding
+filter=language=golang activity=coding
 after=errors
 \-- tests/instructions --
 Write table-driven tests with t.Run.
 \-- api/pragmas --
-filter=topic=go module=github.com/example/api
+filter=language=golang module=github.com/example/api
 \-- api/instructions --
 Run `make generate` after changing the OpenAPI spec.
 ```

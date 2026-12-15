@@ -51,7 +51,7 @@ drive and takes `/` or `\` between directories, so `C:\Users\u\src\api` is
 `path=C:/Users/u/src/api`. A filter on these names selects by time or place:
 
 ```
-filter=topic=go path=~/src/api/**
+filter=language=golang path=~/src/api/**
 filter=activity=coding date>=2026-11-01
 ```
 
@@ -118,10 +118,11 @@ Windows such a session counts as `manual`. Scope lines never show
 The store `memo/facets` types and documents the facets that a caller passes to
 describe its work. It holds no memos:
 
-- `topic`: the subject matter of the work, such as `topic=go`.
+- `topic`: the subject matter of the work, such as `topic=payments`.
 - `activity`: the kind of work being done, such as `activity=coding`.
 - `aspect`: a quality or concern of the work, such as `aspect=security`.
 - `component`: a part of a system, such as `component=parser`.
+- `language`: the language of the work, such as `language=golang`.
 
 ## `embed:usage`
 

@@ -71,7 +71,7 @@ The tool `get` carries out the lookup `memo:get:N`, with N as `notification`.
 It returns the answer that [`memo get`](cli.md#memo-get) prints.
 
 ```json
-{ "notification": "topic=go activity=coding" }
+{ "notification": "language=golang activity=coding" }
 ```
 
 ### `list`
@@ -132,7 +132,7 @@ that `show` returns as `store`.
 An edit that is written returns the file's new `hash`, and in `warnings` what
 `lint` finds in the store after the edit that it didn't before.
 
-A `write_memo` call that gives `tests` the filter `topic=go activity==coding`
+A `write_memo` call that gives `tests` the filter `language=golang activity==coding`
 returns the problem and writes nothing:
 
 ```
@@ -165,7 +165,7 @@ For `example/go` it returns:
   ],
   "types": [{ "key": "module", "value": "string" }],
   "docs": [
-    { "subject": "topic=go", "text": "Go code and its tooling" },
+    { "subject": "language=golang", "text": "The Go programming language" },
     { "subject": "activity=coding", "text": "Writing or changing code" },
     { "subject": "activity=reviewing", "text": "Reviewing someone else's change" },
     { "subject": "module", "text": "The Go module of the working directory" },
@@ -195,7 +195,7 @@ With the argument `memo`, it returns that memo instead:
   "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a",
   "memo": "tests",
   "pragmas": [
-    { "key": "filter", "value": "topic=go activity=coding" },
+    { "key": "filter", "value": "language=golang activity=coding" },
     { "key": "after", "value": "errors" }
   ],
   "instructions": "Write table-driven tests with t.Run."
@@ -214,7 +214,7 @@ in answers ([Order memos](writing-stores.md#order-memos)).
 {
   "store": "example/go",
   "memo": "naming",
-  "pragmas": [{ "key": "filter", "value": "topic=go activity=coding" }],
+  "pragmas": [{ "key": "filter", "value": "language=golang activity=coding" }],
   "instructions": "Name packages in lower case, without underscores.",
   "before_memo": "tests",
   "hash": "f771b0e5f3a128b9bcd3ce447f7c8de13fa84eee389de720349c97c69790f77a"
@@ -247,7 +247,7 @@ the other lines, so they stay:
 {
   "store": "example/go",
   "docs": [
-    { "subject": "topic=go", "text": "Go code and its tooling" },
+    { "subject": "language=golang", "text": "The Go programming language" },
     { "subject": "activity=coding", "text": "Writing or changing code" },
     { "subject": "activity=reviewing", "text": "Reviewing someone else's change" },
     { "subject": "module", "text": "The Go module of the working directory" },
