@@ -131,17 +131,19 @@ Leave formatting to the linter.
 
    [Installing](docs/install.md) has the details, Home Manager and a build
    from source.
-2. In Claude Desktop, ask in a new chat:
-
-   ```
-   Help me set up memo, one step at a time.
-   ```
-
-   In a terminal, ask the agent:
+2. Ask the agent to set memo up with you. An agent in a terminal needs only
+   `memo` on `PATH`:
 
    ```
    Run `memo get -- 'doc=setup/setting-up-memo'` and take me through it, one
    step at a time.
+   ```
+
+   Claude Desktop with the extension of step 1 has memo as an MCP server, so
+   a new chat needs less:
+
+   ```
+   Help me set up memo, one step at a time.
    ```
 
    The agent takes you through creating your first store and memo. You add

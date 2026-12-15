@@ -23,29 +23,31 @@ after=usage/init-start
 -- listings/instructions --
 These lookups list the work that memos exist for:
 -- listings-topic/pragmas --
+# lint-ignore-memo unknown-lookup?
 filter=session.phase=init
 after=listings
 -- listings-topic/instructions --
 - `memo:list:topic`
 -- listings-activity/pragmas --
+# lint-ignore-memo unknown-lookup?
 filter=session.phase=init
 after=listings-topic
 -- listings-activity/instructions --
 - `memo:list:activity`
 -- listings-aspect/pragmas --
-# lint-ignore-memo unknown-lookup
+# lint-ignore-memo unknown-lookup?
 filter=session.phase=init
 after=listings-activity
 -- listings-aspect/instructions --
 - `memo:list:aspect`
 -- listings-component/pragmas --
-# lint-ignore-memo unknown-lookup
+# lint-ignore-memo unknown-lookup?
 filter=session.phase=init
 after=listings-aspect
 -- listings-component/instructions --
 - `memo:list:component`
 -- listings-language/pragmas --
-# lint-ignore-memo unknown-lookup
+# lint-ignore-memo unknown-lookup?
 filter=session.phase=init
 after=listings-component
 -- listings-language/instructions --
