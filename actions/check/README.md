@@ -26,13 +26,20 @@ Inputs:
   left out.
 - `lint`: `true` or `false`: also report likely mistakes and fail on them
   (default `true`).
+- `injectors`: `true` or `false`: run the injector programs of the stores
+  (default `false`).
 
 The step fails when `memo check` finds a problem, or, with `lint`,
 when `memo lint` finds a likely mistake.
 
-`memo check` runs the injector programs of the stores it checks, so on
-a pull request it runs code from that pull request. Run it in a job of
-its own on a GitHub-hosted runner, with no secrets and
+The injector programs of the stores are code, and on a pull request they
+are code from that pull request. The action runs none of them unless
+`injectors` is `true`. Without them it leaves out the problems that only
+a program shows: one that fails, and a value it gives that is malformed
+or doesn't fit its type.
+
+With `injectors: true`, run the action in a job of its own on a
+GitHub-hosted runner, with no secrets and
 `permissions: {contents: read}`, and not on `pull_request_target`. The
 programs see the environment and the workspace of the step, and can
 change later steps of the job through `GITHUB_ENV` and `GITHUB_PATH`.

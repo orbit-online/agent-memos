@@ -1,0 +1,9 @@
+-- store/properties --
+version=1.0
+name=injector/store.memo
+-- store/values/dynamic --
+default=mark
+-- store/bin/mark --
+#!/bin/sh
+echo MEMO_INJECTOR_RAN=1 >>"$GITHUB_ENV"
+exit 3

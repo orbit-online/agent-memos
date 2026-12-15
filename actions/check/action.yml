@@ -11,6 +11,10 @@ inputs:
     description: Also report likely mistakes, and fail on them. `true` or `false`.
     required: false
     default: "true"
+  injectors:
+    description: Run the injector programs of the stores, which is code a pull request can change. `true` or `false`.
+    required: false
+    default: "false"
 runs:
   using: composite
   steps:
@@ -34,14 +38,21 @@ runs:
       STORES: ${{ inputs.stores }}
       CONFIG: ${{ inputs.config }}
       LINT: ${{ inputs.lint }}
+      INJECTORS: ${{ inputs.injectors }}
     run: |
       shopt -s globstar nullglob
-      case $LINT in
-        true|false) ;;
-        *)
-          value=${LINT//%/%25} value=${value//$'\r'/%0D} value=${value//$'\n'/%0A}
-          echo "::error title=memo check::lint is \"$value\": give true or false"; exit 1 ;;
-      esac
+      # boolean NAME VALUE: fails unless VALUE is true or false.
+      boolean() {
+        local value=$2
+        case $value in
+          true|false) ;;
+          *)
+            value=${value//%/%25} value=${value//$'\r'/%0D} value=${value//$'\n'/%0A}
+            echo "::error title=memo check::$1 is \"$value\": give true or false"; exit 1 ;;
+        esac
+      }
+      boolean lint "$LINT"
+      boolean injectors "$INJECTORS"
       # No word splitting: a pattern is one path, spaces included.
       IFS=
       args=(--format=github)
@@ -59,8 +70,10 @@ runs:
         [[ -n $CONFIG ]] || { echo "::error title=memo check::Give stores or config"; exit 1; }
         args+=("--config=$CONFIG")
       fi
+      check=()
+      [[ $INJECTORS == true ]] || check=(--no-injectors)
       status=0
-      "$RUNNER_TEMP/memo" check "${args[@]}" || status=1
+      "$RUNNER_TEMP/memo" check "${args[@]}" "${check[@]}" || status=1
       if [[ $LINT == true ]]; then
         "$RUNNER_TEMP/memo" lint "${args[@]}" || status=1
       fi

@@ -111,6 +111,39 @@ jobs:
       run: |
         echo "::error::The lint value passed"
         exit 1
+    - name: Check a store with an injector
+      uses: ./actions/check
+      with:
+        stores: actions/check/test/injector/store.memo
+    - name: The injector did not run
+      if: env.MEMO_INJECTOR_RAN != ''
+      run: |
+        echo "::error::The injector ran without injectors"
+        exit 1
+    - name: Check a store with an injector that fails, with injectors
+      id: injectors
+      continue-on-error: true
+      uses: ./actions/check
+      with:
+        stores: actions/check/test/injector/store.memo
+        injectors: true
+    - name: The injector ran and failed the step
+      if: steps.injectors.outcome != 'failure' || env.MEMO_INJECTOR_RAN != '1'
+      run: |
+        echo "::error::The injector did not run, or the step passed"
+        exit 1
+    - name: Check with an injectors value that is neither true nor false
+      id: injectorsvalue
+      continue-on-error: true
+      uses: ./actions/check
+      with:
+        stores: actions/check/test/clean.memo
+        injectors: "yes"
+    - name: The injectors value failed
+      if: steps.injectorsvalue.outcome != 'failure'
+      run: |
+        echo "::error::The injectors value passed"
+        exit 1
     - name: Check a pattern that matches nothing
       id: nomatch
       continue-on-error: true
