@@ -111,7 +111,13 @@ jobs:
         checksums_ts=$(jq -Rs . plugin/checksums.txt)
         printf '%s\nexport const VERSION = %s;\nexport const CHECKSUMS = %s;\n' \
           "$header" "$version_ts" "$checksums_ts" > paseo/server/pin.ts
-        git add nix/version plugin/version plugin/checksums.txt paseo/server/pin.ts
+        # Agents show this version, and some list no plugin without one.
+        manifests=(plugin.json plugin/plugin.json plugin/.claude-plugin/plugin.json)
+        for manifest in "${manifests[@]}"; do
+          jq --arg v "$version" '.version = $v' "$manifest" > "$manifest.new"
+          mv "$manifest.new" "$manifest"
+        done
+        git add nix/version plugin/version plugin/checksums.txt paseo/server/pin.ts "${manifests[@]}"
         git config user.name 'github-actions[bot]'
         git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
         stable=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "release: $GITHUB_REF_NAME")

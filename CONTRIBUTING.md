@@ -60,9 +60,11 @@ Linux, macOS and Windows on amd64 and arm64 and uploads the archives,
 GitHub release, with a changelog of the commits since the previous tag.
 Then it points the branch `stable` at the release, in a commit that adds
 `nix/version` and the pin of the plugin: `plugin/version` and the
-`checksums.txt` of the release. The same commit writes the version and
-`checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, which writes
-them out beside its copy of the wrapper. The marketplace files install the
+`checksums.txt` of the release. The same commit writes the version into the
+manifests of the plugin (`plugin.json`, `plugin/plugin.json` and
+`plugin/.claude-plugin/plugin.json`), and the version and `checksums.txt`
+into `paseo/server/pin.ts` for the Paseo plugin, which writes them out beside
+its copy of the wrapper. The marketplace files install the
 plugin from `stable`, and Paseo installs the default branch, which is
 `stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with
 a fake release from a directory.
