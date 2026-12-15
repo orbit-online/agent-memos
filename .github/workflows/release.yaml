@@ -178,8 +178,11 @@ jobs:
       run: |
         nix shell nixpkgs#nodejs --command npx vsce publish --oidc --skip-duplicate \
           --packagePath "$RUNNER_TEMP/agent-memos-${GITHUB_REF_NAME#v}.vsix"
+    # Open VSX registers a trusted publisher only for the owner of the
+    # namespace and for an extension that has a version. Until that is in
+    # place the variable is unset and each release is uploaded by hand.
     - name: Publish to Open VSX
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && vars.OPEN_VSX_TRUSTED == 'true' }}
       run: |
         nix shell nixpkgs#nodejs --command npx ovsx publish --trusted-publishing --skip-duplicate \
           "$RUNNER_TEMP/agent-memos-${GITHUB_REF_NAME#v}.vsix"
