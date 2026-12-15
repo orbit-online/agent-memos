@@ -101,7 +101,7 @@ work does, under the `SCOPE:` line that says why.
    | Antigravity CLI | `agy plugin install https://github.com/orbit-online/agent-memos` |
    | Claude Code | `/plugin install memo --marketplace orbit-online/agent-memos`, in a session |
    | Claude Desktop | Download [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb) and drag it onto **Settings → Extensions** |
-   | Codex | `codex plugin marketplace add orbit-online/agent-memos`, then install `memo` from `/plugins` |
+   | Codex | `codex plugin marketplace add orbit-online/agent-memos`, then `codex plugin add memo@agent-memos` |
    | Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
    | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` |
    | Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |

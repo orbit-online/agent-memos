@@ -12,7 +12,7 @@ and register it in the agent yourself ([MCP](mcp.md#connecting-a-client)).
 | Antigravity CLI | `agy plugin install https://github.com/orbit-online/agent-memos` |
 | Claude Code | `/plugin install memo --marketplace orbit-online/agent-memos`, in a session ([Claude Code](#claude-code)) |
 | Claude Desktop | The extension `memo.mcpb` ([Claude Desktop](#claude-desktop)) |
-| Codex | `codex plugin marketplace add orbit-online/agent-memos`, then install `memo` from `/plugins` |
+| Codex | `codex plugin marketplace add orbit-online/agent-memos`, then `codex plugin add memo@agent-memos` |
 | Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
 | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` ([Gemini CLI](#gemini-cli)) |
 | Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
