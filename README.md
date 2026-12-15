@@ -1,18 +1,19 @@
 # agent-memos
 
-**Your agent's instructions, as a database you own.**
+**Manage your agent instructions like a database**
 
-`memo` gives an AI agent the instructions for the work in front of it, and
-only those. Instructions live in memos, each with filters that name the work
-it is for; the agent names its work, and `memo` prints the memos that match.
-Any agent, one static binary, plain text files in git.
+agent-memos gives an AI agent the instructions for the work in front of it,
+and only those. Instructions live in memos, each with filters for the work it
+applies to; the agent describes the work at hand, and the `memo` command
+prints the memos that match. Any agent, one static binary, plain text files
+in git.
 
 ## What a memo is
 
 A memo is a few lines of instructions with a filter. Memos live in store
 files:
 
-```
+```editorconfig
 -- store/properties --
 version=1.0
 name=example/team
@@ -20,10 +21,12 @@ name=example/team
 filter=topic=go
 -- errors/instructions --
 Wrap errors with fmt.Errorf("...: %w", err).
+Start the message with what the function was doing.
 -- review/pragmas --
 filter=activity=reviewing
 -- review/instructions --
 Ask for missing tests before commenting on style.
+Leave formatting to the linter.
 ```
 
 The agent names what the work is about, and gets the memos whose filters
@@ -35,6 +38,7 @@ OK
 
 SCOPE: topic=go
 Wrap errors with fmt.Errorf("...: %w", err).
+Start the message with what the function was doing.
 ```
 
 Reviewing Go code gets both memos:
@@ -45,9 +49,11 @@ OK
 
 SCOPE: topic=go
 Wrap errors with fmt.Errorf("...: %w", err).
+Start the message with what the function was doing.
 
 SCOPE: activity=reviewing
 Ask for missing tests before commenting on style.
+Leave formatting to the linter.
 ```
 
 A **store** is a named set of memos in a file. The agent describes its work as
@@ -167,7 +173,7 @@ Each example is a memo, the lookup, and the answer: what the agent reads.
 
 ### A memo for one checkout
 
-```
+```editorconfig
 -- api/pragmas --
 filter=path=~/src/shop/**
 -- api/instructions --
@@ -187,7 +193,7 @@ Run `make generate` after changing `api/openapi.yaml`.
 
 ### A memo for one model
 
-```
+```editorconfig
 -- opus/pragmas --
 filter=activity=coding model.name=opus model.version>=5
 -- opus/instructions --
@@ -211,7 +217,7 @@ as `--model opus` that has no version, a memo for one model doesn't load.
 
 ### A process with a rationale and provenance
 
-```
+```editorconfig
 -- release/pragmas --
 filter=topic=release
 -- release/annotations --
@@ -229,7 +235,7 @@ file.
 
 ### A dated memo
 
-```
+```editorconfig
 -- freeze/pragmas --
 filter=topic=release date>=2026-12-15 date<=2027-01-05
 -- freeze/instructions --
@@ -253,7 +259,7 @@ Code freeze: only fixes for the release go in. Ask before merging anything else.
 
 ### A memo for one machine
 
-```
+```editorconfig
 -- store/types --
 machine=string
 -- store/docs --
