@@ -101,10 +101,3 @@ after the release job has checked the tag. The job publishes the
 `.vsix` attached to the release, and skips a marketplace that has the version
 already, so a failed upload can be run again on its own. A failure there
 leaves the GitHub release and `stable` as they are.
-
-The Open VSX step runs only while the repository variable `OPEN_VSX_TRUSTED`
-is `true`. Open VSX registers a trusted publisher only for the owner of the
-namespace and for an extension that has a version, so until the claim of the
-namespace is approved the variable stays unset, and the `.vsix` of each
-release goes up by hand: `npx ovsx publish agent-memos-VERSION.vsix`, with an
-access token of Open VSX.
