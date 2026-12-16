@@ -6,7 +6,7 @@ from the repository at the ref you use.
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: orbit-online/agent-memos@main
+- uses: orbit-online/agent-memos@v0.4.6
   with:
     stores: |
       embed:base
