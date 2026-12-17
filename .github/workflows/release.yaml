@@ -8,8 +8,12 @@ permissions:
   contents: read
 
 jobs:
+  # Builds the launchers unless launcher/ is the same as on stable; then the
+  # launchers on stable ship again.
   test:
     uses: ./.github/workflows/test.yaml
+    with:
+      release: true
 
   release:
     needs: test
@@ -92,7 +96,7 @@ jobs:
   # A job of its own, so that a failed push can be run again without
   # GoReleaser, which fails on a release that has its assets already.
   stable:
-    needs: release
+    needs: [test, release]
     concurrency:
       group: stable
       cancel-in-progress: false
@@ -107,11 +111,21 @@ jobs:
         fetch-depth: 0
     # The launchers that the job launcher of test.yaml built in this run.
     - name: Download the launchers
+      if: needs.test.outputs.launchers-from == 'fresh'
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         pattern: launcher-*
         merge-multiple: true
         path: plugin/bin
+    # Or, when launcher/ has the tree it has on stable, the launchers there.
+    - name: Take the launchers from stable
+      if: needs.test.outputs.launchers-from == 'stable'
+      env:
+        STABLE: ${{ needs.test.outputs.stable }}
+      run: |
+        for launcher in memo.linux-x86_64 memo.linux-aarch64 memo.macos-x86_64 memo.macos-aarch64 memo.exe; do
+          git show "$STABLE:plugin/bin/$launcher" >"plugin/bin/$launcher"
+        done
     - name: Point stable at the release
       env:
         GH_TOKEN: ${{ github.token }}
@@ -131,7 +145,7 @@ jobs:
         echo "$version" > nix/version
         launchers=(plugin/bin/memo.linux-x86_64 plugin/bin/memo.linux-aarch64 plugin/bin/memo.macos-x86_64 plugin/bin/memo.macos-aarch64 plugin/bin/memo.exe)
         for launcher in "${launchers[@]}"; do
-          [[ -f $launcher ]] || { echo "::error::the run built no $launcher"; exit 1; }
+          [[ -f $launcher ]] || { echo "::error::the run has no $launcher"; exit 1; }
         done
         chmod 755 "${launchers[@]}"
         checksums=$RUNNER_TEMP/checksums.txt

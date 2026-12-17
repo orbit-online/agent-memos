@@ -24,10 +24,20 @@ $ models/check                # Alloy models of the spec
 $ editors/test "$(which memo)" # Neovim, Helix and Zed setups
 $ plugin/test                 # the front of the plugin and the manifests
 $ (cd paseo && npm ci && npm run typecheck && npm test) # the Paseo plugin
+$ launcher/build.sh TARGET OUT # a launcher as the release builds it
 $ launcher/test LAUNCHER      # a launcher built for this system
 $ actionlint                  # the workflows
 $ nix flake check             # the package and the docs site
 ```
+
+`launcher/build.sh` holds the recipe of a launcher, flags included; on
+Linux it needs `zig` and `cargo-zigbuild`, which the workflows take from the
+root `flake.lock`. Those two and the toolchains of the macOS and Windows
+runner images can change the bytes too, but a release builds the launchers
+again only for a change under `launcher/`. The Test workflow builds, tests
+and starts the launchers only when a push changes `launcher/`, `plugin/`,
+`.github/workflows/test.yaml` or `.github/launchers.sh`, which decides this,
+and skips those jobs otherwise.
 
 ## Layout
 
@@ -80,9 +90,14 @@ that `.goreleaser.yaml` lists, such as `release` and `build(deps)`. The job
 then attests the build provenance of every file that `checksums.txt` lists,
 which `gh attestation verify` checks. Last, a job points the branch `stable`
 at the release, in a commit that adds `nix/version` and the launchers of the
-plugin, which the tests of the same run built: `plugin/bin/memo.linux-x86_64`,
-`memo.linux-aarch64`, `memo.macos-x86_64`, `memo.macos-aarch64` and
-`memo.exe`, which serves Windows on Arm too. Beside them goes
+plugin: `plugin/bin/memo.linux-x86_64`, `memo.linux-aarch64`,
+`memo.macos-x86_64`, `memo.macos-aarch64` and `memo.exe`, which serves
+Windows on Arm too. The tests of the same run build them, unless `launcher/`
+has the same tree at the tag as on `stable` and `stable` holds all five;
+then the release takes the five from `stable` unchanged, and only a change
+under `launcher/` builds them again. Either way the tests start `memo`
+through the launchers that ship, on Linux, macOS and Windows on amd64 and
+arm64. Beside them goes
 `plugin/bin/memo.manifest.json`, which `launcher/manifest.sh` writes from
 the `checksums.txt` of the release and which fails unless that lists the
 archives of all six platforms. The same commit writes the version into the
