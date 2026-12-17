@@ -686,3 +686,51 @@ jobs:
       with:
         name: memo-vscode
         path: ${{ runner.temp }}/vsix/*.vsix
+
+  # Beside the job vscode, which packages and checks all seven on Linux: the
+  # package of the platform of each runner, built and installed there.
+  vscode-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: editors/vscode
+    steps:
+    # Go embeds the stores byte for byte; CRLF would change them.
+    - name: Keep line endings
+      if: runner.os == 'Windows'
+      run: git config --global core.autocrlf false
+      working-directory: .
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    - name: Build memo
+      run: |
+        case $RUNNER_OS-$RUNNER_ARCH in
+          Windows-X64) target=win32-x64 goos=windows goarch=amd64 ;;
+          Windows-ARM64) target=win32-arm64 goos=windows goarch=arm64 ;;
+          macOS-X64) target=darwin-x64 goos=darwin goarch=amd64 ;;
+          macOS-ARM64) target=darwin-arm64 goos=darwin goarch=arm64 ;;
+        esac
+        exe=memo
+        [[ $goos == windows ]] && exe=memo.exe
+        CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch go build -trimpath -ldflags='-s -w' -o "bin/$exe" ../../cmd/memo
+        echo "TARGET=$target" >>"$GITHUB_ENV"
+    - name: Install the dependencies
+      run: npm ci
+    - name: Package the extension
+      run: npx vsce package --target "$TARGET" --out "$RUNNER_TEMP/agent-memos-$TARGET.vsix"
+    - name: Test the package
+      run: VSIX=$RUNNER_TEMP/agent-memos-$TARGET.vsix node test/run.js
