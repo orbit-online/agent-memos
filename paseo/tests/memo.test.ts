@@ -228,7 +228,7 @@ describe("memoCommand", () => {
           settled = true;
           return r;
         });
-        await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+        while (vi.getTimerCount() !== 1) await new Promise((resolve) => setImmediate(resolve));
         await vi.advanceTimersByTimeAsync(9_999);
         expect(settled).toBe(false);
         await vi.advanceTimersByTimeAsync(1);
