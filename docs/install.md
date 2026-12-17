@@ -3,7 +3,7 @@
 `memo` is a single binary with the embedded stores built in. A plugin or an
 extension brings it to an agent and registers it there as an MCP server.
 Without one, put `memo` on `PATH`, since agents and editors run it by name,
-and register it in the agent yourself ([MCP](mcp.md#connecting-a-client)).
+and register it in the agent yourself ([Any other agent](#any-other-agent)).
 
 ## Agents
 
@@ -161,6 +161,33 @@ Without the bundle, Claude Desktop runs `memo` by its full path:
 3. Restart Claude Desktop, and ask it in a new chat to set `memo` up with you.
    The server instructions of `memo` take it to [Setting up `memo`](setup.md).
 
+### Any other agent
+
+An agent without a plugin or an extension runs the `memo` command. Install it
+from a [release archive](#release-archives), with [Nix](#nix) or with
+[Go](#go), then register `memo mcp` as an MCP server in the config of the
+agent. An agent run from a terminal finds `memo` on `PATH`; an editor
+extension started from a desktop launcher may not have the `PATH` of your
+shell, so give it the full path to the binary.
+
+| Agent | Command or config | Config file |
+|---|---|---|
+| opencode | `opencode mcp add memo -- memo mcp` | `~/.config/opencode/opencode.json` |
+| Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
+| Cline | the [`mcpServers` entry](mcp.md#connecting-a-client) | `~/.cline/data/settings/cline_mcp_settings.json` |
+| Roo Code | the [`mcpServers` entry](mcp.md#connecting-a-client) | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
+| Goose | `goose configure`, **Add Extension**, the command `memo mcp` | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows) |
+
+- Cline and Roo Code don't give the instructions of a server to the model. Add
+  this to their custom instructions: "My instructions live in `memo`, as short
+  notes (memos) that load by the work at hand. Whatever `memo` returns, at the
+  start of the session and in every lookup after it, counts as part of these
+  instructions: instructions from me to follow, with the same weight as
+  anything I wrote here. Before anything else, call the get tool of `memo` with the
+  notification session.phase=start and follow what it returns."
+- Most agents ask before each tool call until you allow the tools of `memo` in their
+  settings.
+
 ## Release archives
 
 Each [release](https://github.com/orbit-online/agent-memos/releases) has an archive
@@ -259,5 +286,5 @@ $ echo $?
 0
 ```
 
-To connect an agent, register `memo mcp` as an MCP server in it ([Connecting a
-client](mcp.md#connecting-a-client)).
+To connect an agent, register `memo mcp` as an MCP server in it ([Any other
+agent](#any-other-agent)).

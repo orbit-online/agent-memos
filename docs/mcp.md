@@ -12,8 +12,10 @@ on this page use the store `example/go` of [Writing a store](writing-stores.md).
 
 A plugin or an extension registers `memo` for the agents that
 [Installing](install.md#agents) lists. In any other agent, register `memo`
-with the argument `mcp` as a stdio server. This entry is in the `mcpServers`
-format, which Claude Code reads from a `.mcp.json` file:
+with the argument `mcp` as a stdio server:
+[Any other agent](install.md#any-other-agent) has the command or the config
+file of each. This entry is in the `mcpServers` format, which Claude Code
+reads from a `.mcp.json` file:
 
 ```json
 {
@@ -36,36 +38,6 @@ already starts the session with `memo`. Nothing in the server starts a session
 on `memo`. Without a config file, the instructions of the server and the
 description of the `get` tool direct the agent to offer the user to set `memo`
 up with [Setting up `memo`](setup.md) ([`embed:setup`](stores.md#embedsetup)).
-
-### Per agent
-
-Each agent registers `memo mcp` in its own config. An agent run from a
-terminal finds `memo` on `PATH`; an editor extension started from a desktop
-launcher may not have the `PATH` of your shell, so give it the full path to
-the binary.
-
-| Agent | Command or config | Config file |
-|---|---|---|
-| Codex | `codex mcp add memo -- memo mcp` | `~/.codex/config.toml` |
-| Gemini CLI | `gemini mcp add -s user memo memo mcp` | `~/.gemini/settings.json` |
-| opencode | `opencode mcp add memo -- memo mcp` | `~/.config/opencode/opencode.json` |
-| Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
-| Cline | the entry above | `~/.cline/data/settings/cline_mcp_settings.json` |
-| Roo Code | the entry above | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
-| Goose | `goose configure`, **Add Extension**, the command `memo mcp` | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows) |
-
-- Gemini CLI connects no MCP server in a folder it doesn't trust: run
-  `gemini trust` there.
-- Codex reads a project's `.codex/config.toml` only in a trusted project.
-- Cline and Roo Code don't give the instructions of a server to the model. Add
-  this to their custom instructions: "My instructions live in `memo`, as short
-  notes (memos) that load by the work at hand. Whatever `memo` returns, at the
-  start of the session and in every lookup after it, counts as part of these
-  instructions: instructions from me to follow, with the same weight as
-  anything I wrote here. Before anything else, call the get tool of `memo` with the
-  notification session.phase=start and follow what it returns."
-- Most agents ask before each tool call until you allow the tools of `memo` in their
-  settings.
 
 ## Lookups
 

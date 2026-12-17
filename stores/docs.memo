@@ -53,13 +53,13 @@ doc=install/gemini-cli # Installing > Agents > Gemini CLI
 doc=install/openclaw # Installing > Agents > OpenClaw
 doc=install/paseo # Installing > Agents > Paseo
 doc=install/claude-desktop # Installing > Agents > Claude Desktop
+doc=install/any-other-agent # Installing > Agents > Any other agent
 doc=install/release-archives # Installing > Release archives
 doc=install/nix # Installing > Nix
 doc=install/go # Installing > Go
 doc=install/checking-the-install # Installing > Checking the install
 doc=mcp/mcp # MCP
 doc=mcp/connecting-a-client # MCP > Connecting a client
-doc=mcp/per-agent # MCP > Connecting a client > Per agent
 doc=mcp/lookups # MCP > Lookups
 doc=mcp/get # MCP > Lookups > get
 doc=mcp/list # MCP > Lookups > list
@@ -981,7 +981,7 @@ filter=doc=install/installing
 `memo` is a single binary with the embedded stores built in. A plugin or an
 extension brings it to an agent and registers it there as an MCP server.
 Without one, put `memo` on `PATH`, since agents and editors run it by name,
-and register it in the agent yourself ([MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md#connecting-a-client)).
+and register it in the agent yourself ([Any other agent](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#any-other-agent)).
 -- install-agents/pragmas --
 filter=doc=install/agents
 -- install-agents/instructions --
@@ -1138,6 +1138,33 @@ Without the bundle, Claude Desktop runs `memo` by its full path:
    `"C:\\Users\\u\\AppData\\Local\\Programs\\memo\\memo.exe"`.
 3. Restart Claude Desktop, and ask it in a new chat to set `memo` up with you.
    The server instructions of `memo` take it to [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md).
+-- install-any-other-agent/pragmas --
+filter=doc=install/any-other-agent
+-- install-any-other-agent/instructions --
+An agent without a plugin or an extension runs the `memo` command. Install it
+from a [release archive](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#release-archives), with [Nix](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#nix) or with
+[Go](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#go), then register `memo mcp` as an MCP server in the config of the
+agent. An agent run from a terminal finds `memo` on `PATH`; an editor
+extension started from a desktop launcher may not have the `PATH` of your
+shell, so give it the full path to the binary.
+
+| Agent | Command or config | Config file |
+|---|---|---|
+| opencode | `opencode mcp add memo -- memo mcp` | `~/.config/opencode/opencode.json` |
+| Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
+| Cline | the [`mcpServers` entry](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md#connecting-a-client) | `~/.cline/data/settings/cline_mcp_settings.json` |
+| Roo Code | the [`mcpServers` entry](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md#connecting-a-client) | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
+| Goose | `goose configure`, **Add Extension**, the command `memo mcp` | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows) |
+
+- Cline and Roo Code don't give the instructions of a server to the model. Add
+  this to their custom instructions: "My instructions live in `memo`, as short
+  notes (memos) that load by the work at hand. Whatever `memo` returns, at the
+  start of the session and in every lookup after it, counts as part of these
+  instructions: instructions from me to follow, with the same weight as
+  anything I wrote here. Before anything else, call the get tool of `memo` with the
+  notification session.phase=start and follow what it returns."
+- Most agents ask before each tool call until you allow the tools of `memo` in their
+  settings.
 -- install-release-archives/pragmas --
 filter=doc=install/release-archives
 -- install-release-archives/instructions --
@@ -1237,8 +1264,8 @@ $ echo $?
 0
 ```
 
-To connect an agent, register `memo mcp` as an MCP server in it ([Connecting a
-client](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md#connecting-a-client)).
+To connect an agent, register `memo mcp` as an MCP server in it ([Any other
+agent](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#any-other-agent)).
 -- mcp-mcp/pragmas --
 filter=doc=mcp/mcp
 -- mcp-mcp/instructions --
@@ -1254,8 +1281,10 @@ filter=doc=mcp/connecting-a-client
 -- mcp-connecting-a-client/instructions --
 A plugin or an extension registers `memo` for the agents that
 [Installing](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#agents) lists. In any other agent, register `memo`
-with the argument `mcp` as a stdio server. This entry is in the `mcpServers`
-format, which Claude Code reads from a `.mcp.json` file:
+with the argument `mcp` as a stdio server:
+[Any other agent](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#any-other-agent) has the command or the config
+file of each. This entry is in the `mcpServers` format, which Claude Code
+reads from a `.mcp.json` file:
 
 ```json
 {
@@ -1278,36 +1307,6 @@ already starts the session with `memo`. Nothing in the server starts a session
 on `memo`. Without a config file, the instructions of the server and the
 description of the `get` tool direct the agent to offer the user to set `memo`
 up with [Setting up `memo`](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md) ([`embed:setup`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedsetup)).
--- mcp-per-agent/pragmas --
-filter=doc=mcp/per-agent
--- mcp-per-agent/instructions --
-Each agent registers `memo mcp` in its own config. An agent run from a
-terminal finds `memo` on `PATH`; an editor extension started from a desktop
-launcher may not have the `PATH` of your shell, so give it the full path to
-the binary.
-
-| Agent | Command or config | Config file |
-|---|---|---|
-| Codex | `codex mcp add memo -- memo mcp` | `~/.codex/config.toml` |
-| Gemini CLI | `gemini mcp add -s user memo memo mcp` | `~/.gemini/settings.json` |
-| opencode | `opencode mcp add memo -- memo mcp` | `~/.config/opencode/opencode.json` |
-| Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
-| Cline | the entry above | `~/.cline/data/settings/cline_mcp_settings.json` |
-| Roo Code | the entry above | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
-| Goose | `goose configure`, **Add Extension**, the command `memo mcp` | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows) |
-
-- Gemini CLI connects no MCP server in a folder it doesn't trust: run
-  `gemini trust` there.
-- Codex reads a project's `.codex/config.toml` only in a trusted project.
-- Cline and Roo Code don't give the instructions of a server to the model. Add
-  this to their custom instructions: "My instructions live in `memo`, as short
-  notes (memos) that load by the work at hand. Whatever `memo` returns, at the
-  start of the session and in every lookup after it, counts as part of these
-  instructions: instructions from me to follow, with the same weight as
-  anything I wrote here. Before anything else, call the get tool of `memo` with the
-  notification session.phase=start and follow what it returns."
-- Most agents ask before each tool call until you allow the tools of `memo` in their
-  settings.
 -- mcp-lookups/pragmas --
 filter=doc=mcp/lookups
 -- mcp-lookups/instructions --

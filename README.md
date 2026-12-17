@@ -188,7 +188,10 @@ work does, under the `SCOPE:` line that says why.
    Windows. Paseo gets `memo` once you allow the download in the settings of
    the plugin.
 
-   For an agent that is not in the list, install the `memo` command:
+   [Any other agent](docs/install.md#any-other-agent) has the steps for
+   opencode, Crush, Cline, Roo Code and Goose. An agent that is not listed
+   needs `memo mcp` registered as an MCP server by hand. To install the
+   command, follow the guide below that matches your OS:
 
    <details>
    <summary>Linux</summary>
