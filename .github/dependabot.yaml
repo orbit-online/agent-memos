@@ -9,6 +9,17 @@ updates:
     go:
       patterns:
       - '*'
+# The version of mcp-publisher that the release installs.
+- package-ecosystem: gomod
+  directory: /.github/mcp-publisher
+  target-branch: main
+  schedule:
+    interval: weekly
+  # A tool requirement is marked indirect, and Dependabot skips those by
+  # default.
+  allow:
+  - dependency-name: github.com/modelcontextprotocol/registry
+    dependency-type: all
 - package-ecosystem: npm
   directory: /editors/vscode
   target-branch: main
