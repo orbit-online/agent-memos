@@ -20,7 +20,7 @@ session.origin=program  # By a program outside an agent app
 session.origin=unknown  # A session whose origin couldn't be found out
 -- store/values/dynamic --
 unix=session
-windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &(Join-Path $env:MEMO_BIN session.ps1)
+windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &($env:MEMO_BIN+'\session.ps1')
 -- store/bin/session --
 #!/bin/sh
 # session.origin: in Paseo from the labels of the agent, read once per agent
@@ -121,7 +121,7 @@ function Get-PaseoOrigin($id) {
   try {
     $json = (& $cli ls --json --all --global 2>$null) -join "`n"
     if (-not $json) { return 'unknown' }
-    $agents = $json | ConvertFrom-Json -ErrorAction Stop
+    $agents = $json | Microsoft.PowerShell.Utility\ConvertFrom-Json -ErrorAction Stop
   } catch { return 'unknown' }
   $agent = @($agents | Where-Object { $_.id -ceq $id })[0]
   if (-not $agent -or $null -eq $agent.labels) { return 'unknown' }
@@ -137,11 +137,11 @@ if ($id -cmatch '[^A-Za-z0-9-]') {
   $origin = 'unknown'
 } elseif ($id) {
   $dir = if ($env:XDG_RUNTIME_DIR) { $env:XDG_RUNTIME_DIR } else { [IO.Path]::GetTempPath() }
-  $cache = Join-Path $dir "memo-session-origin-$id"
-  $origin = if (Test-Path -LiteralPath $cache) { "$(Get-Content -LiteralPath $cache -TotalCount 1 -ErrorAction SilentlyContinue)" }
+  $cache = Microsoft.PowerShell.Management\Join-Path $dir "memo-session-origin-$id"
+  $origin = if (Microsoft.PowerShell.Management\Test-Path -LiteralPath $cache) { "$(Microsoft.PowerShell.Management\Get-Content -LiteralPath $cache -TotalCount 1 -ErrorAction SilentlyContinue)" }
   if (-not $origin) {
     $origin = Get-PaseoOrigin $id
-    if ($origin -cne 'unknown') { try { Set-Content -LiteralPath $cache -Value $origin -ErrorAction Stop } catch {} }
+    if ($origin -cne 'unknown') { try { Microsoft.PowerShell.Management\Set-Content -LiteralPath $cache -Value $origin -ErrorAction Stop } catch {} }
   }
 } else {
   $origin = if ("$env:CLAUDE_CODE_ENTRYPOINT" -cin '', 'cli', 'claude-desktop', 'claude-vscode') { 'manual' } else { 'program' }
