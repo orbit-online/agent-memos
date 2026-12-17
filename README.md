@@ -329,6 +329,24 @@ stores:
 
 [Config](docs/config.md) has every key and the problems `memo check` reports.
 
+## Editor support
+
+`memo lsp` is the language server for store files. It reports the problems
+and warnings of a store while you edit it, completes sections, keys, attribute
+names, values and memo references, shows documentation and the answers of
+lookups on hover, and goes from a memo reference to its memo. It loads the
+stores of the config, so references resolve across stores.
+
+| Editor | Install | `memo` |
+|---|---|---|
+| VS Code, VSCodium | The extension `orbit-online.agent-memos`, from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=orbit-online.agent-memos) or [Open VSX](https://open-vsx.org/extension/orbit-online/agent-memos) | Comes with the extension |
+| Zed | The dev extension in `editors/zed` | Downloaded by the extension |
+| Neovim 0.11 or later | `editors/neovim/memo.lua`, copied into your config | From `PATH` |
+| Helix | `editors/helix/`, merged into your config | From `PATH` |
+
+[Editors](docs/editors.md) has the steps for each editor, the settings and
+what each one highlights.
+
 ## Examples
 
 Each example is a memo, the lookup, and the answer: what the agent reads.
