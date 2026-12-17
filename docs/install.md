@@ -169,8 +169,9 @@ per operating system and processor: `linux_amd64` and `linux_arm64`,
 `windows_amd64` for most Windows PCs and `windows_arm64`. The archive holds
 `memo` (`memo.exe` on Windows).
 
-Each file that `checksums.txt` of a release lists has an attestation of the
-workflow run that built it. Check a download with the
+Each file that `checksums.txt` of a release lists, and each package of the
+VS Code extension (`agent-memos-*.vsix`), has an attestation of the workflow
+run that built it. Check a download with the
 [GitHub CLI](https://cli.github.com/):
 
 ```console

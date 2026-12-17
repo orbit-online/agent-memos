@@ -22,6 +22,7 @@ $ go tool staticcheck ./...
 $ go generate ./...           # the generated files, see above
 $ models/check                # Alloy models of the spec
 $ editors/test "$(which memo)" # Neovim, Helix and Zed setups
+$ (cd editors/vscode && npm ci && MEMO_BIN="$(which memo)" node test/run.js) # VS Code
 $ plugin/test                 # the front of the plugin and the manifests
 $ (cd paseo && npm ci && npm run typecheck && npm test) # the Paseo plugin
 $ launcher/build.sh TARGET OUT # a launcher as the release builds it
@@ -38,6 +39,15 @@ again only for a change under `launcher/`. The Test workflow builds, tests
 and starts the launchers only when a push changes `launcher/`, `plugin/`,
 `.github/workflows/test.yaml` or `.github/launchers.sh`, which decides this,
 and skips those jobs otherwise.
+
+`test/run.js` of the VS Code extension runs its tests in a stable VS Code
+that it downloads, or in the Electron binary of a VS Code for Linux that
+`CODE` names. With `VSIX=PACKAGE` in place of `MEMO_BIN`, it installs the
+package and tests it with a `memo` on `PATH` that fails, so only the `memo`
+inside the package passes. The Test workflow builds all seven packages on
+Linux, checks the `memo` in each and tests the one for Linux on x64; on
+Windows and macOS, on x64 and arm64 each, it builds the package of that
+platform and tests it the same way.
 
 ## Layout
 
@@ -117,18 +127,26 @@ files and the command of each operating system. The tests pack it from a
 snapshot build, check it with `mcpb/test` and start it on Linux, macOS and
 Windows on amd64 and arm64 with `mcpb/start.js`.
 
-Beside the job that moves `stable`, a job publishes the extension of the
-release, `orbit-online.agent-memos`, to the VS Code Marketplace (`vsce publish
---oidc`) and to Open VSX (`ovsx publish --trusted-publishing`). It stores no
-token: each marketplace trusts the workflow file `release.yaml` of
+Beside the job that moves `stable`, three jobs attach the extension
+`orbit-online.agent-memos` to the release and publish it to the VS Code
+Marketplace (`vsce publish --oidc`) and to Open VSX (`ovsx publish
+--trusted-publishing`). They store no token: each marketplace trusts the workflow file `release.yaml` of
 `orbit-online/agent-memos` through a trusted publisher, set up under the
 publisher `orbit-online` on the Marketplace and under the namespace
-`orbit-online` on Open VSX. Neither names a branch or tag; the job runs only
-after the release job has checked the tag. The job takes `memo` from the
-archives of the release, each checked against `checksums.txt`, and
+`orbit-online` on Open VSX. Neither names a branch or tag; the jobs run only
+after the release job has checked the tag. The job `extension` takes `memo`
+from the archives of the release, each checked against `checksums.txt`, and
 `editors/vscode/package-targets` packages the extension once for each of the
 six platforms with that `memo` inside, and once without a target and
-without `memo`, the package for every other platform. It publishes all
-seven, and skips each package that a marketplace has already, so a failed
-upload can be run again on its own. A failure there
-leaves the GitHub release and `stable` as they are.
+without `memo`, the package for every other platform. It attests the build
+provenance of the seven packages, like the files in `checksums.txt`. The job
+`extension-assets`, the only one of the three that may write to the
+release, attaches them, and `extension-publish` publishes the same seven
+files to both marketplaces. Each of the three can be run again on its own:
+`extension` then takes a package that the release has already, after `gh
+attestation verify` has checked it, in place of the one it built, so the
+release and the marketplaces carry the same bytes; `extension-assets`
+attaches only the packages that the release lacks and fails on one that the
+release has with other bytes; `extension-publish` skips each package that a
+marketplace has already. A failure there leaves the archives of the release
+and `stable` as they are.

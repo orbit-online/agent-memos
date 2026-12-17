@@ -63,8 +63,14 @@ $ code --install-extension orbit-online.agent-memos
 
 VSCodium and other editors built on VS Code install it from
 [Open VSX](https://open-vsx.org/extension/orbit-online/agent-memos) the same
-way. Open VSX also offers each package for download, for **Extensions:
-Install from VSIX...**. To build it yourself, see the
+way. Each [release](https://github.com/orbit-online/agent-memos/releases)
+also has the packages, for **Extensions: Install from VSIX...**:
+`agent-memos-TARGET-VERSION.vsix` with `memo` inside, for the targets
+`win32-x64`, `win32-arm64`, `darwin-x64`, `darwin-arm64`, `linux-x64` and
+`linux-arm64`, and `agent-memos-VERSION.vsix` without `memo`, for every other
+platform. Each has an attestation of the workflow run that built it, which
+`gh attestation verify FILE --owner orbit-online` checks. To
+build it yourself, see the
 [README of the extension](https://github.com/orbit-online/agent-memos/blob/main/editors/vscode/README.md).
 
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
