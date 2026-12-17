@@ -38,7 +38,7 @@ runs:
       LINT: ${{ inputs.lint }}
       INJECTORS: ${{ inputs.injectors }}
     run: |
-      shopt -s globstar nullglob
+      shopt -s nullglob
       # boolean NAME VALUE: fails unless VALUE is true or false.
       boolean() {
         local value=$2
@@ -53,16 +53,44 @@ runs:
       boolean injectors "$INJECTORS"
       # No word splitting: a pattern is one path, spaces included.
       IFS=
+      # expand PATTERN: appends the paths it matches to matches. macOS has bash 3.2,
+      # which lacks globstar, so a ** component is expanded here.
+      expand() {
+        local match dir
+        case /$1/ in
+          */\*\*/*) ;;
+          *) for match in $1; do matches+=("$match"); done; return ;;
+        esac
+        local head=${1%%\*\*/*} rest=${1#*\*\*/}
+        [[ $1 == "$head" ]] && head=${1%\*\*} rest='*'
+        if [[ -z $head ]]; then
+          walk "" "$rest"
+          return
+        fi
+        for dir in $head; do
+          [[ -d $dir ]] || continue
+          walk "$dir" "$rest"
+        done
+      }
+      # walk DIR REST: expands REST in DIR, empty or ending in /, and in
+      # every directory below it.
+      walk() {
+        local sub
+        expand "$1$2"
+        for sub in "$1"*/; do
+          [[ -L ${sub%/} ]] || walk "$sub" "$2"
+        done
+      }
       args=(--format=github)
       while IFS= read -r pattern; do
         pattern=${pattern#"${pattern%%[![:space:]]*}"} pattern=${pattern%"${pattern##*[![:space:]]}"}
         [[ -n $pattern ]] || continue
-        matched=0
-        for store in $pattern; do
+        matches=()
+        expand "$pattern"
+        (( ${#matches[@]} )) || { echo "::error title=memo check::No store matches $pattern"; exit 1; }
+        for store in "${matches[@]}"; do
           args+=("--store=$store")
-          matched=1
         done
-        (( matched )) || { echo "::error title=memo check::No store matches $pattern"; exit 1; }
       done <<<"$STORES"
       if (( ${#args[@]} == 1 )); then
         [[ -n $CONFIG ]] || { echo "::error title=memo check::Give stores or config"; exit 1; }

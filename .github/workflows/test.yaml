@@ -119,6 +119,10 @@ jobs:
       uses: ./
       with:
         stores: testdata/action/with space/*.memo
+    - name: Check the stores a pattern with ** matches
+      uses: ./
+      with:
+        stores: testdata/action/**/clean*.memo
     - name: Check with a lint value that is neither true nor false
       id: lintvalue
       continue-on-error: true
