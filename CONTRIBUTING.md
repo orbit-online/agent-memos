@@ -79,18 +79,23 @@ the colon of their subjects. The notes leave out the areas of housekeeping
 that `.goreleaser.yaml` lists, such as `release` and `build(deps)`. The job
 then attests the build provenance of every file that `checksums.txt` lists,
 which `gh attestation verify` checks. Last, a job points the branch `stable`
-at the release, in a commit that adds `nix/version` and the pin of the plugin:
-`plugin/version` and the `checksums.txt` of the release. The same commit
-writes the version into the manifests of the plugin (`plugin.json`,
-`plugin/plugin.json` and `plugin/.claude-plugin/plugin.json`), and the version
-and `checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, and the
-tag into the `uses:` line of the GitHub action in `docs/action.md` and
-`stores/docs.memo`, which show `@main` on `main`. The release build writes the
-same tag into the copy of `stores/docs.memo` that it compiles, so the docs a
-released `memo` answers with name that release. The marketplace files install
-the plugin from `stable`, and Paseo installs the default branch, which is
-`stable`. So `main` carries no pin, and the tests of the Paseo plugin serve it
-a fake release from a local server. `plugin/test` checks that every
+at the release, in a commit that adds `nix/version` and the launchers of the
+plugin, which the tests of the same run built: `plugin/bin/memo.linux-x86_64`,
+`memo.linux-aarch64`, `memo.macos-x86_64`, `memo.macos-aarch64` and
+`memo.exe`, which serves Windows on Arm too. Beside them goes
+`plugin/bin/memo.manifest.json`, which `launcher/manifest.sh` writes from
+the `checksums.txt` of the release and which fails unless that lists the
+archives of all six platforms. The same commit writes the version into the
+manifests of the plugin (`plugin.json`, `plugin/plugin.json` and
+`plugin/.claude-plugin/plugin.json`), and the version and `checksums.txt` into
+`paseo/server/pin.ts` for the Paseo plugin, and the tag into the `uses:`
+line of the GitHub action in `docs/action.md` and `stores/docs.memo`, which
+show `@main` on `main`. The release build writes the same tag into the copy of
+`stores/docs.memo` that it compiles, so the docs a released `memo` answers
+with name that release. The marketplace files install the plugin from
+`stable`, and Paseo installs the default branch, which is `stable`. So `main`
+carries no launcher and no pin, and the tests of the Paseo plugin serve it a
+fake release from a local server. `plugin/test` checks that every
 marketplace file and manifest parses and that each path one of them names
 exists.
 

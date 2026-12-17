@@ -86,7 +86,7 @@ changelog:
     regexp: '^(cmd(/memo)?|cli|memo|mcp|transport|serve|session|usage)(, [^:]+)?:'
     order: 2
   - title: Agent plugins
-    regexp: '^(plugins?|claude-code|paseo|mcpb|gemini)(, [^:]+)?:'
+    regexp: '^(plugins?|claude-code|paseo|mcpb|gemini|launcher)(, [^:]+)?:'
     order: 3
   - title: Editors
     regexp: '^(lsp|editors|vscode)(, [^:]+)?:'
