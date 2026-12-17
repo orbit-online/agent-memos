@@ -276,6 +276,28 @@ func TestBaseDatetime(t *testing.T) {
 	}
 }
 
+func TestBaseDates(t *testing.T) {
+	src, _ := agentmemos.Store("base")
+	s, problems := txtar.Decode(src, "base")
+	set := store.Load([]*store.Store{s}, problems)
+	before := time.Now()
+	call := set.Env(ql.NewEnv(ql.DefaultTypes, "/home/u")).Read(nil, set.Inject(t.Context(), store.Caller{Transport: "cli"}), nil)
+	after := time.Now()
+	got := map[string]string{}
+	for _, a := range call.Notification.Attrs() {
+		got[a.Name] = a.Value
+	}
+	days := func(layout string, loc *time.Location) []string {
+		return []string{before.In(loc).Format(layout), after.In(loc).Format(layout)}
+	}
+	if d := got["date"]; !slices.Contains(days("2006-01-02", time.Local), d) {
+		t.Errorf("date %q isn't the Gregorian local date of the call, one of %q", d, days("2006-01-02", time.Local))
+	}
+	if d, _, _ := strings.Cut(got["datetime"], "T"); !slices.Contains(days("2006-01-02", time.UTC), d) {
+		t.Errorf("datetime %q doesn't hold the Gregorian UTC date of the call, one of %q", got["datetime"], days("2006-01-02", time.UTC))
+	}
+}
+
 func TestAgentTransport(t *testing.T) {
 	set := agentStore(t)
 	t.Setenv("CLAUDE_CODE_CHILD_SESSION", "1")
