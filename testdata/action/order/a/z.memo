@@ -1,0 +1,9 @@
+-- store/properties --
+version=1.0
+name=order/a/z
+-- store/values/dynamic --
+unix=mark
+windows=cmd /c >>%RUNNER_TEMP%\order echo a/z
+-- store/bin/mark --
+#!/bin/sh
+echo a/z >>"$RUNNER_TEMP/order"

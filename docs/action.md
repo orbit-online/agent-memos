@@ -20,7 +20,10 @@ Windows runners, x64 and arm64.
 ## Inputs
 
 - `stores`: store files or globs (`**` included), one per line,
-  relative to the workspace. A pattern that matches nothing fails.
+  relative to the workspace. A pattern that matches nothing fails. The
+  stores a pattern matches are taken in byte order of their paths, on
+  every runner, whatever its locale; the patterns keep the order of the
+  lines.
   These are the only stores memo loads, so list the embedded stores
   yours rely on too.
 - `config`: a memo config file whose stores to check, when `stores` is

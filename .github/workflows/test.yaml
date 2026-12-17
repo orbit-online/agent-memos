@@ -123,6 +123,15 @@ jobs:
       uses: ./
       with:
         stores: testdata/action/**/clean*.memo
+    - name: Check stores in the order of a pattern with **
+      uses: ./
+      with:
+        stores: testdata/action/order/**/*.memo
+        lint: false
+        injectors: true
+    - name: The stores were in the order of globstar in the C locale
+      run: |
+        diff <(printf '%s\n' B/c Z _u a-b/x a a/z ab/x b) <(tr -d '\r' <"$RUNNER_TEMP/order")
     - name: Check with a lint value that is neither true nor false
       id: lintvalue
       continue-on-error: true

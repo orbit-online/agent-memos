@@ -53,8 +53,24 @@ runs:
       boolean injectors "$INJECTORS"
       # No word splitting: a pattern is one path, spaces included.
       IFS=
-      # expand PATTERN: appends the paths it matches to matches. macOS has bash 3.2,
-      # which lacks globstar, so a ** component is expanded here.
+      # match PATTERN: sets matches to the paths PATTERN matches, in the
+      # order of bash globstar in the C locale. Globbing sorts by the
+      # collation of the locale, which differs between runners, and macOS
+      # has bash 3.2, which lacks globstar.
+      match() {
+        local LC_ALL=C i j path
+        matches=()
+        expand "$1"
+        for ((i = 1; i < ${#matches[@]}; i++)); do
+          path=${matches[i]}
+          for ((j = i; j > 0; j--)); do
+            [[ ${matches[j-1]} > $path ]] || break
+            matches[j]=${matches[j-1]}
+          done
+          matches[j]=$path
+        done
+      }
+      # expand PATTERN: appends the paths it matches to matches.
       expand() {
         local match dir
         case /$1/ in
@@ -85,8 +101,7 @@ runs:
       while IFS= read -r pattern; do
         pattern=${pattern#"${pattern%%[![:space:]]*}"} pattern=${pattern%"${pattern##*[![:space:]]}"}
         [[ -n $pattern ]] || continue
-        matches=()
-        expand "$pattern"
+        match "$pattern"
         (( ${#matches[@]} )) || { echo "::error title=memo check::No store matches $pattern"; exit 1; }
         for store in "${matches[@]}"; do
           args+=("--store=$store")
