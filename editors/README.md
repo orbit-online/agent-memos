@@ -1,7 +1,8 @@
 # Editor support
 
-Every editor here runs `memo lsp`, so `memo` has to be on PATH. The
-server loads the stores of memo's config file, so references and
+Every editor here runs `memo lsp`. The VS Code extension brings `memo`
+on Windows, macOS and Linux on x64 and arm64; for the other editors and
+platforms, `memo` has to be on PATH. The server loads the stores of memo's config file, so references and
 definitions resolve across stores, and checks open files as you type.
 Pass `--config=PATH` or `--store=PATH` after `lsp` to pick other stores.
 

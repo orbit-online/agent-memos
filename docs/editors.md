@@ -1,7 +1,7 @@
 # Editors
 
-Every editor integration runs [`memo lsp`](cli.md#memo-lsp), by default as
-`memo` on `PATH`. The language server loads the stores of the config file, so memo
+Every editor integration runs [`memo lsp`](cli.md#memo-lsp): the VS Code
+extension with the `memo` it brings, the others as `memo` on `PATH`. The language server loads the stores of the config file, so memo
 references and imports resolve across stores. For open store files, it
 provides:
 
@@ -48,8 +48,10 @@ semantic tokens of the language server cover only the lookups.
 ## VS Code
 
 The extension `orbit-online.agent-memos` in `editors/vscode` adds the
-language `memo` for `*.memo` files. It runs `memo` and brings no copy of it,
-so [install](install.md) `memo` first.
+language `memo` for `*.memo` files. It brings `memo` on Windows, macOS and
+Linux on x64 and arm64, and runs that one, whose version matches the
+extension. On other platforms, such as Alpine Linux or 32-bit Arm, it runs
+`memo` from `PATH`, so [install](install.md) `memo` there first.
 
 VS Code installs the extension from the
 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=orbit-online.agent-memos):
@@ -61,9 +63,8 @@ $ code --install-extension orbit-online.agent-memos
 
 VSCodium and other editors built on VS Code install it from
 [Open VSX](https://open-vsx.org/extension/orbit-online/agent-memos) the same
-way. Each [release](https://github.com/orbit-online/agent-memos/releases)
-also has it as `agent-memos-VERSION.vsix`, for **Extensions: Install from
-VSIX...**. To build it yourself, see the
+way. Open VSX also offers each package for download, for **Extensions:
+Install from VSIX...**. To build it yourself, see the
 [README of the extension](https://github.com/orbit-online/agent-memos/blob/main/editors/vscode/README.md).
 
 With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
@@ -74,7 +75,8 @@ A change to `agent-memos.path`, `agent-memos.config` or `agent-memos.args` resta
 ### `agent-memos.path`
 
 `agent-memos.path` sets the `memo` binary that the VS Code extension runs, by
-name on `PATH` or as a path. It defaults to `memo`.
+name on `PATH` or as a path. Empty, the default, selects the `memo` of the
+extension, or `memo` on `PATH` where the extension brings none.
 
 ```json
 "agent-memos.path": "/home/u/.local/bin/memo"
