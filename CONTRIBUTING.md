@@ -80,10 +80,10 @@ release stops before anything is built. To check a tag before pushing it:
 $ git -c gpg.ssh.allowedSignersFile=.github/allowed_signers tag -v vX.Y.Z
 ```
 
-After the tests pass and the tag passes these checks, the workflow packages
-the VS Code extension and runs GoReleaser, which builds `memo` for Linux,
-macOS and Windows on amd64 and arm64 and uploads the archives, `memo.mcpb`,
-the extension, `config.schema.json` and `checksums.txt` to a GitHub release,
+After the tests pass and the tag passes these checks, the workflow runs
+GoReleaser, which builds `memo` for Linux, macOS and Windows on amd64 and
+arm64 and uploads the archives, `memo.mcpb`, `config.schema.json` and
+`checksums.txt` to a GitHub release,
 with notes of the commits since the previous tag, grouped by the area before
 the colon of their subjects. The notes leave out the areas of housekeeping
 that `.goreleaser.yaml` lists, such as `release` and `build(deps)`. The job
@@ -121,7 +121,11 @@ token: each marketplace trusts the workflow file `release.yaml` of
 `orbit-online/agent-memos` through a trusted publisher, set up under the
 publisher `orbit-online` on the Marketplace and under the namespace
 `orbit-online` on Open VSX. Neither names a branch or tag; the job runs only
-after the release job has checked the tag. The job publishes the
-`.vsix` attached to the release, and skips a marketplace that has the version
-already, so a failed upload can be run again on its own. A failure there
+after the release job has checked the tag. The job takes `memo` from the
+archives of the release, each checked against `checksums.txt`, and
+`editors/vscode/package-targets` packages the extension once for each of the
+six platforms with that `memo` inside, and once without a target and
+without `memo`, the package for every other platform. It publishes all
+seven, and skips each package that a marketplace has already, so a failed
+upload can be run again on its own. A failure there
 leaves the GitHub release and `stable` as they are.

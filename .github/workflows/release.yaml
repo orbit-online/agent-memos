@@ -68,19 +68,6 @@ jobs:
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: go.mod
-    - name: Install Nix
-      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-      with:
-        extra_nix_config: experimental-features = nix-command flakes
-    - name: Package the VS Code extension
-      working-directory: editors/vscode
-      run: |
-        mkdir ../../dist-extra
-        nix shell nixpkgs#nodejs --command npm ci
-        nix shell nixpkgs#nodejs --command npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
-        nix shell nixpkgs#nodejs --command npm run package -- --out ../../dist-extra/
-        # GoReleaser refuses a dirty tree.
-        git checkout package.json package-lock.json
     - name: Release
       uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
       with:
@@ -177,9 +164,9 @@ jobs:
         git push origin "$stable:refs/heads/stable"
 
   # Apart from stable, so that a marketplace that refuses the upload holds
-  # up no other part of the release. A rerun skips the marketplace that has
-  # the version already. Both trusted publishers name this workflow file and
-  # no ref, so the checks of the tag in the job release guard them.
+  # up no other part of the release. A rerun skips each package that a
+  # marketplace has already. Both trusted publishers name this workflow file
+  # and no ref, so the checks of the tag in the job release guard them.
   extension:
     needs: release
     permissions:
@@ -199,16 +186,36 @@ jobs:
         extra_nix_config: experimental-features = nix-command flakes
     - name: Install the dependencies
       run: nix shell nixpkgs#nodejs --command npm ci
-    - name: Download the extension of the release
+    - name: Download memo of the release
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release download "$GITHUB_REF_NAME" --pattern "agent-memos-${GITHUB_REF_NAME#v}.vsix" --dir "$RUNNER_TEMP"
+      run: |
+        version=${GITHUB_REF_NAME#v}
+        release=$RUNNER_TEMP/release
+        gh release download "$GITHUB_REF_NAME" --dir "$release" \
+          --pattern checksums.txt --pattern "agent-memos_${version}_*"
+        for platform in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64 windows_amd64 windows_arm64; do
+          archive=agent-memos_${version}_$platform.tar.gz
+          [[ $platform == windows_* ]] && archive=agent-memos_${version}_$platform.zip
+          grep -E "^[0-9a-f]{64}  $archive\$" "$release/checksums.txt" | (cd "$release" && sha256sum -c -)
+          mkdir -p "$RUNNER_TEMP/bins/$platform"
+          if [[ $platform == windows_* ]]; then
+            unzip -q "$release/$archive" memo.exe -d "$RUNNER_TEMP/bins/$platform"
+          else
+            tar -xzf "$release/$archive" -C "$RUNNER_TEMP/bins/$platform" memo
+          fi
+        done
+    - name: Package the extension
+      run: |
+        nix shell nixpkgs#nodejs --command npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+        nix shell nixpkgs#nodejs nixpkgs#file nixpkgs#unzip --command \
+          ./package-targets "$RUNNER_TEMP/bins" "$RUNNER_TEMP/vsix"
     - name: Publish to the VS Code Marketplace
       run: |
         nix shell nixpkgs#nodejs --command npx vsce publish --oidc --skip-duplicate \
-          --packagePath "$RUNNER_TEMP/agent-memos-${GITHUB_REF_NAME#v}.vsix"
+          --packagePath "$RUNNER_TEMP"/vsix/*.vsix
     - name: Publish to Open VSX
       if: ${{ !cancelled() }}
       run: |
         nix shell nixpkgs#nodejs --command npx ovsx publish --trusted-publishing --skip-duplicate \
-          "$RUNNER_TEMP/agent-memos-${GITHUB_REF_NAME#v}.vsix"
+          --packagePath "$RUNNER_TEMP"/vsix/*.vsix

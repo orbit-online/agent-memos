@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://goreleaser.com/static/schema.json
-# Run by release.yaml, which builds the VS Code extension into dist-extra/
-# first. The universal macOS binary's hook packs memo.mcpb there too.
+# Run by release.yaml. The universal macOS binary's hook packs memo.mcpb into
+# dist-extra/.
 version: 2
 
 # The version of gemini/gemini-extension.json is a placeholder here.
@@ -59,14 +59,12 @@ checksum:
   name_template: checksums.txt
   extra_files:
   - glob: internal/transport/config.schema.json
-  - glob: dist-extra/*.vsix
   - glob: dist-extra/memo.mcpb
 
 release:
   extra_files:
   # The schema's $id names this asset.
   - glob: internal/transport/config.schema.json
-  - glob: dist-extra/*.vsix
   - glob: dist-extra/memo.mcpb
 
 changelog:
