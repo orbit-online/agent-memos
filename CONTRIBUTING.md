@@ -133,7 +133,10 @@ Marketplace (`vsce publish --oidc`) and to Open VSX (`ovsx publish
 --trusted-publishing`). They store no token: each marketplace trusts the workflow file `release.yaml` of
 `orbit-online/agent-memos` through a trusted publisher, set up under the
 publisher `orbit-online` on the Marketplace and under the namespace
-`orbit-online` on Open VSX. Neither names a branch or tag; the jobs run only
+`orbit-online` on Open VSX. Both name the GitHub environment `marketplace`
+besides the workflow file, and only the job `extension-publish` declares it:
+a token from another job of the workflow carries no environment, and both
+marketplaces refuse it. Neither names a branch or tag; the jobs run only
 after the release job has checked the tag. The job `extension` takes `memo`
 from the archives of the release, each checked against `checksums.txt`, and
 `editors/vscode/package-targets` packages the extension once for each of the

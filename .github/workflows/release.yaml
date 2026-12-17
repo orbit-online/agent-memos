@@ -170,8 +170,8 @@ jobs:
   # of extension takes the packages that the release has already, so the
   # release and the marketplaces keep the same bytes, and a rerun of
   # extension-publish skips each package that a marketplace has already. Both
-  # trusted publishers name this workflow file and no ref, so the checks of the
-  # tag in the job release guard them.
+  # trusted publishers name this workflow file and the environment marketplace
+  # and no ref, so the checks of the tag in the job release guard them.
   extension:
     needs: release
     permissions:
@@ -282,6 +282,7 @@ jobs:
 
   extension-publish:
     needs: extension-assets
+    environment: marketplace
     permissions:
       contents: read
       id-token: write
