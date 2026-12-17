@@ -29,6 +29,20 @@ updates:
     npm:
       patterns:
       - '*'
+# react and react-native are the versions the Paseo app brings, so they move
+# with @getpaseo/plugin and by hand.
+- package-ecosystem: npm
+  directory: /paseo
+  target-branch: main
+  schedule:
+    interval: weekly
+  ignore:
+  - dependency-name: react
+  - dependency-name: react-native
+  groups:
+    npm:
+      patterns:
+      - '*'
 - package-ecosystem: nix
   directory: /
   target-branch: main
