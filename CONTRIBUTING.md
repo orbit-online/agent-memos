@@ -23,7 +23,7 @@ $ go generate ./...           # the generated files, see above
 $ models/check                # Alloy models of the spec
 $ editors/test "$(which memo)" # Neovim, Helix and Zed setups
 $ (cd editors/vscode && npm ci && MEMO_BIN="$(which memo)" node test/run.js) # VS Code
-$ plugin/test                 # the front of the plugin and the manifests
+$ plugin/test                 # the front of the plugin, the manifests and the opencode plugin (node)
 $ (cd paseo && npm ci && npm run typecheck && npm test) # the Paseo plugin
 $ launcher/build.sh TARGET OUT # a launcher as the release builds it
 $ launcher/test LAUNCHER      # a launcher built for this system
@@ -122,7 +122,8 @@ with name that release. The marketplace files install the plugin from
 carries no launcher and no pin, and the tests of the Paseo plugin serve it a
 fake release from a local server. `plugin/test` checks that every
 marketplace file and manifest parses and that each path one of them names
-exists. GoReleaser packs `memo.mcpb` with `mcpb/pack.py`, which names the
+exists, and that the opencode plugin registers `bin/memo` by its absolute
+path. GoReleaser packs `memo.mcpb` with `mcpb/pack.py`, which names the
 files and the command of each operating system. The tests pack it from a
 snapshot build, check it with `mcpb/test` and start it on Linux, macOS and
 Windows on amd64 and arm64 with `mcpb/start.js`.

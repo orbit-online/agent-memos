@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Usage: plugin/test. Checks the manifests, and the front bin/memo as main
-# carries it, without a launcher. stable has the launchers, which the jobs
-# launcher-start cover.
+# Usage: plugin/test. Checks the manifests, the opencode plugin, and the front
+# bin/memo as main carries it, without a launcher. stable has the launchers,
+# which the jobs launcher-start cover.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 fail() { echo "FAIL: $*"; exit 1; }
@@ -55,6 +55,19 @@ plugin/plugin.json plugin
 plugin/mcp.json plugin
 plugin/.mcp.json plugin
 plugin/.claude-plugin/plugin.json plugin
+plugin/package.json plugin
 gemini/gemini-extension.json -
 LIST
 echo "parse and name paths that exist"
+
+echo "== the opencode plugin"
+# opencode imports the package by the exports of package.json and calls setup.
+servers=$(cd "$here" && node --input-type=module -e '
+  const { default: plugin } = await import("memo")
+  const servers = {}
+  await plugin.setup({ mcp: { transform: async (edit) => edit({ get: () => undefined, set: (name, config) => { servers[name] = config } }) } })
+  console.log(JSON.stringify({ id: plugin.id, servers }))
+')
+want=$(jq -cn --arg memo "$here/bin/memo" '{id: "memo", servers: {memo: {type: "local", command: [$memo, "mcp"]}}}')
+[[ $servers == "$want" ]] || fail "the plugin registers $servers"
+echo "registers bin/memo by its absolute path"

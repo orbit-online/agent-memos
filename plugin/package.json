@@ -1,0 +1,7 @@
+{
+  "name": "memo",
+  "type": "module",
+  "exports": {
+    ".": "./opencode.js"
+  }
+}
