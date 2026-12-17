@@ -97,17 +97,78 @@ work does, under the `SCOPE:` line that says why.
 
 1. Install `memo` for your agent:
 
-   | Agent | Install |
-   |---|---|
-   | Antigravity CLI | `agy plugin install https://github.com/orbit-online/agent-memos` |
-   | Claude Code | `/plugin install memo --marketplace orbit-online/agent-memos`, in a session |
-   | Claude Desktop | Download [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb) and drag it onto **Settings → Extensions** |
-   | Codex | `codex plugin marketplace add orbit-online/agent-memos`, then `codex plugin add memo@agent-memos` |
-   | Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
-   | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` |
-   | Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
-   | OpenClaw | `git clone https://github.com/orbit-online/agent-memos`, then `openclaw plugins install --link ./agent-memos --force --accept-capabilities` |
-   | Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo`, on the machine that runs the daemon |
+   <table>
+   <tr><th>Agent</th><th>Install</th></tr>
+   <tr><td>Antigravity CLI</td><td>
+
+   ```sh
+   agy plugin install https://github.com/orbit-online/agent-memos
+   ```
+
+   </td></tr>
+   <tr><td>Claude Code</td><td>
+
+   In a session:
+
+   ```
+   /plugin install memo --marketplace orbit-online/agent-memos
+   ```
+
+   </td></tr>
+   <tr><td>Claude Desktop</td><td>
+
+   Download [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb) and drag it onto **Settings → Extensions**
+
+   </td></tr>
+   <tr><td>Codex</td><td>
+
+   ```sh
+   codex plugin marketplace add orbit-online/agent-memos
+   codex plugin add memo@agent-memos
+   ```
+
+   </td></tr>
+   <tr><td>Copilot CLI</td><td>
+
+   ```sh
+   copilot plugin marketplace add orbit-online/agent-memos
+   copilot plugin install memo@agent-memos
+   ```
+
+   </td></tr>
+   <tr><td>Gemini CLI</td><td>
+
+   ```sh
+   gemini extensions install https://github.com/orbit-online/agent-memos
+   ```
+
+   </td></tr>
+   <tr><td>Grok Build</td><td>
+
+   ```sh
+   grok plugin marketplace add orbit-online/agent-memos
+   grok plugin install memo --trust
+   ```
+
+   </td></tr>
+   <tr><td>OpenClaw</td><td>
+
+   ```sh
+   git clone https://github.com/orbit-online/agent-memos
+   openclaw plugins install --link ./agent-memos --force --accept-capabilities
+   ```
+
+   </td></tr>
+   <tr><td>Paseo</td><td>
+
+   On the machine that runs the daemon:
+
+   ```sh
+   paseo plugin install github:orbit-online/agent-memos:paseo
+   ```
+
+   </td></tr>
+   </table>
 
    Each connects `memo` to the agent as an MCP server, on Linux, macOS and
    Windows. Paseo gets `memo` once you allow the download in the settings of
