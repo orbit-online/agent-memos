@@ -109,10 +109,9 @@ work does, under the `SCOPE:` line that says why.
    | OpenClaw | `git clone https://github.com/orbit-online/agent-memos`, then `openclaw plugins install --link ./agent-memos --force --accept-capabilities` |
    | Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo`, on the machine that runs the daemon |
 
-   Each connects `memo` to the agent as an MCP server. The Claude Desktop
-   extension is for macOS and Windows, Paseo gets `memo` once you allow the
-   download in the settings of the plugin, and the others are for Linux,
-   macOS and Windows.
+   Each connects `memo` to the agent as an MCP server, on Linux, macOS and
+   Windows. Paseo gets `memo` once you allow the download in the settings of
+   the plugin.
 
    For an agent that is not in the table, install the `memo` command:
 

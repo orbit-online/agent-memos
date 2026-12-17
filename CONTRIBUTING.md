@@ -112,7 +112,10 @@ with name that release. The marketplace files install the plugin from
 carries no launcher and no pin, and the tests of the Paseo plugin serve it a
 fake release from a local server. `plugin/test` checks that every
 marketplace file and manifest parses and that each path one of them names
-exists.
+exists. GoReleaser packs `memo.mcpb` with `mcpb/pack.py`, which names the
+files and the command of each operating system. The tests pack it from a
+snapshot build, check it with `mcpb/test` and start it on Linux, macOS and
+Windows on amd64 and arm64 with `mcpb/start.js`.
 
 Beside the job that moves `stable`, a job publishes the extension of the
 release, `orbit-online.agent-memos`, to the VS Code Marketplace (`vsce publish

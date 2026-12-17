@@ -122,8 +122,6 @@ Update it with `paseo plugin update memo`.
 
 ### Claude Desktop
 
-On macOS and Windows:
-
 1. Download
    [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb)
    from the latest release.
@@ -135,8 +133,10 @@ On macOS and Windows:
 3. Ask Claude in a new chat to set `memo` up with you. The server
    instructions of `memo` take it to [Setting up `memo`](setup.md).
 
-`memo.mcpb` is an [MCP Bundle](https://github.com/anthropics/mcpb): `memo` for
-macOS (Apple silicon and Intel) and for Windows on x64.
+`memo.mcpb` is an [MCP Bundle](https://github.com/modelcontextprotocol/mcpb)
+with `memo` for macOS, Linux and Windows, each on x64 and arm64, and needs no
+network. On Linux and Windows a small script in the bundle starts the binary
+for the processor of the machine.
 
 Without the bundle, Claude Desktop runs `memo` by its full path:
 
