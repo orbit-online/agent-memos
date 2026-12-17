@@ -62,7 +62,7 @@ the plugin deletes the downloaded `memo` too.
 
 ### Gemini CLI
 
-The extension carries `memo` itself, for Linux and macOS:
+The extension carries `memo` itself, for Linux, macOS and Windows:
 
 ```console
 $ gemini extensions install https://github.com/orbit-online/agent-memos

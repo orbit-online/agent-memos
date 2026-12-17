@@ -25,17 +25,6 @@ builds:
   goos: [linux, darwin, windows]
   goarch: [amd64, arm64]
 
-# The same binaries again, for the gemini archives, which skip windows: an
-# archive holds every build of its ids.
-- id: memo-gemini
-  main: ./cmd/memo
-  binary: memo
-  env: [CGO_ENABLED=0]
-  flags: [-trimpath]
-  ldflags: ["-s -w -X main.version={{.Tag}}"]
-  goos: [linux, darwin]
-  goarch: [amd64, arm64]
-
 # Only for memo.mcpb, whose manifest picks a binary by platform but not by
 # processor; the archives keep the single-architecture binaries.
 universal_binaries:
@@ -54,12 +43,14 @@ archives:
 
 # For `gemini extensions install`, which picks the asset by the prefix
 # PLATFORM.ARCH. with the names of Node.js and wants the manifest at the root.
-# No win32 archive: it would need a manifest that names memo.exe.
 - id: gemini
-  ids: [memo-gemini]
+  ids: [memo]
   formats: [tar.gz]
+  format_overrides:
+  - goos: windows
+    formats: [zip]
   name_template: >-
-    {{ .Os }}.{{ if eq .Arch "amd64" }}x64{{ else }}{{ .Arch }}{{ end }}.memo
+    {{ if eq .Os "windows" }}win32{{ else }}{{ .Os }}{{ end }}.{{ if eq .Arch "amd64" }}x64{{ else }}{{ .Arch }}{{ end }}.memo
   files:
   - src: dist-extra/gemini-extension.json
     strip_parent: true
