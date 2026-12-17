@@ -1063,10 +1063,21 @@ the daemon:
 $ paseo plugin install github:orbit-online/agent-memos:paseo
 ```
 
-It carries the script of [the plugin](https://github.com/orbit-online/agent-memos/blob/main/docs/install.md#the-plugin), so `memo` is downloaded,
-checked and kept the same way, on Linux and macOS. On Windows the plugin runs
-`memo` from the `PATH` of the Paseo daemon, from one of the installs on this
-page.
+It can download `memo` once you allow it: open Settings, Plugins, the cog of
+the memo plugin, and switch on **Download memo automatically**. The plugin then
+fetches the release of `memo` that it pins from GitHub, checks it against the
+SHA-256 that it pins and keeps it in `~/.cache/agent-memos` (under
+`XDG_CACHE_HOME` of the daemon when that is an absolute path, in
+`%LOCALAPPDATA%\agent-memos` on Windows), and the screen shows whether it is
+downloaded or the error. Later agents run that copy and need no network; a copy
+of another version that no agent has used for 30 days is removed when an agent
+starts. Agents get only that copy, with the switch on or off, never a `memo`
+from the `PATH`; the switch decides only whether a missing copy gets
+downloaded, and switching it off deletes nothing. After an update of the
+plugin, the first agent that starts waits up to 10 seconds for the download of
+the new release; when the download takes longer or fails, that agent starts
+without `memo` until it starts again, and the plugin notifies you. Without the
+copy and with the switch off, agents start without `memo`.
 
 Update it with `paseo plugin update memo`.
 -- install-claude-desktop/pragmas --
