@@ -520,6 +520,39 @@ jobs:
         npx -y @anthropic-ai/mcpb@2.1.2 unpack "$RUNNER_TEMP/memo.mcpb" "$RUNNER_TEMP/bundle"
         NODE_PATH=$RUNNER_TEMP/nm/node_modules node mcpb/start.js "$RUNNER_TEMP/bundle" "$VERSION"
 
+  # The server.json of the MCP Registry for the bundle, with a made-up tag.
+  # The registry validates it; only a publish checks the URL.
+  registry:
+    needs: mcpb
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Download the bundle
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: memo-mcpb
+        path: ${{ runner.temp }}/release
+    - name: Install cosign
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+    - name: Install mcp-publisher
+      run: .github/mcp-publisher/install .github/mcp-publisher/go.mod "$RUNNER_TEMP/bin"
+    - name: Write and check server.json
+      working-directory: ${{ runner.temp }}/release
+      run: |
+        sha256sum memo.mcpb > checksums.txt
+        echo "$(printf '0%.0s' {1..64})  memo.mcpb.sig" >> checksums.txt
+        "$GITHUB_WORKSPACE/mcpb/server-json" v0.0.0 checksums.txt > server.json
+        cat server.json
+        unzip -p memo.mcpb manifest.json > bundle.json
+        jq -e --slurpfile m bundle.json --arg sha "$(sha256sum memo.mcpb | cut -d' ' -f1)" '
+          .title == $m[0].display_name and .description == $m[0].description and
+          .version == "0.0.0" and .packages[0].fileSha256 == $sha and
+          .packages[0].identifier == "https://github.com/orbit-online/agent-memos/releases/download/v0.0.0/memo.mcpb"' server.json ||
+          { echo "::error::server.json differs from the bundle"; exit 1; }
+        "$RUNNER_TEMP/bin/mcp-publisher" validate server.json
+
   # Node 22.16.0 is the oldest that Paseo runs plugins on.
   paseo:
     strategy:

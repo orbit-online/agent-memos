@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Usage: mcpb/server-json TAG CHECKSUMS. Prints the server.json of the MCP
+# Registry for the memo.mcpb of the release TAG, with its hash from the
+# checksums.txt CHECKSUMS and the title and description of manifest.json.
+# Needs jq.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+tag=$1 checksums=$2
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$tag is no tag vMAJOR.MINOR.PATCH" >&2; exit 1; }
+lines=$(grep -E '^[0-9a-f]{64}  memo\.mcpb$' "$checksums" || true)
+[[ $lines =~ ^[0-9a-f]{64}\ \ memo\.mcpb$ ]] || { echo "$checksums lists memo.mcpb not exactly once" >&2; exit 1; }
+jq --arg tag "$tag" --arg sha256 "${lines%% *}" '{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  name: "io.github.orbit-online/agent-memos",
+  title: .display_name,
+  description: .description,
+  repository: {url: .repository.url, source: "github"},
+  version: ($tag | ltrimstr("v")),
+  packages: [{
+    registryType: "mcpb",
+    identifier: "\(.repository.url)/releases/download/\($tag)/memo.mcpb",
+    fileSha256: $sha256,
+    version: ($tag | ltrimstr("v")),
+    transport: {type: "stdio"}
+  }]
+}' "$here/manifest.json"
