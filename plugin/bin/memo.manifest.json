@@ -1,0 +1,47 @@
+{
+  "launcher-manifest": 1,
+  "name": "agent-memos",
+  "version": "0.4.9",
+  "mirror": {
+    "env": "MEMO_PLUGIN_RELEASES",
+    "prefix": "https://github.com/orbit-online/agent-memos/releases/download"
+  },
+  "payloads": {
+    "linux-x86_64": {
+      "format": "tar.gz",
+      "sha256": "aff66b1ff13b6e134b8771baba6a6f90dcccf6978ea3e6f06c95a58d75cbfa8c",
+      "file": "memo",
+      "url": "https://github.com/orbit-online/agent-memos/releases/download/v0.4.9/agent-memos_0.4.9_linux_amd64.tar.gz"
+    },
+    "linux-aarch64": {
+      "format": "tar.gz",
+      "sha256": "a4826e82799cdae0467eb1d2e04a14d4aed2c9dfa21974af80f48cfe8ea005de",
+      "file": "memo",
+      "url": "https://github.com/orbit-online/agent-memos/releases/download/v0.4.9/agent-memos_0.4.9_linux_arm64.tar.gz"
+    },
+    "macos-x86_64": {
+      "format": "tar.gz",
+      "sha256": "3f00c348dc19983b0ac8d1ce3cd75980e5511d90d2a8475990d257afc9fe9929",
+      "file": "memo",
+      "url": "https://github.com/orbit-online/agent-memos/releases/download/v0.4.9/agent-memos_0.4.9_darwin_amd64.tar.gz"
+    },
+    "macos-aarch64": {
+      "format": "tar.gz",
+      "sha256": "446d3f2d5fca727b12178281197fa19a353ba771bc6ce01778400ec5268fa037",
+      "file": "memo",
+      "url": "https://github.com/orbit-online/agent-memos/releases/download/v0.4.9/agent-memos_0.4.9_darwin_arm64.tar.gz"
+    },
+    "windows-x86_64": {
+      "format": "zip",
+      "sha256": "d29391c52a47536d2fff9cebea0e6a46a642674253eddc7d9bd6f80b5ad0d150",
+      "file": "memo.exe",
+      "url": "https://github.com/orbit-online/agent-memos/releases/download/v0.4.9/agent-memos_0.4.9_windows_amd64.zip"
+    },
+    "windows-aarch64": {
+      "format": "zip",
+      "sha256": "c2a8584e0b1a0af80d17da8161127dd62ca169ec2f5d7a48e11a93a8d14f3dee",
+      "file": "memo.exe",
+      "url": "https://github.com/orbit-online/agent-memos/releases/download/v0.4.9/agent-memos_0.4.9_windows_arm64.zip"
+    }
+  }
+}
