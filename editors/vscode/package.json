@@ -44,9 +44,9 @@
       "properties": {
         "agent-memos.path": {
           "type": "string",
-          "default": "memo",
+          "default": "",
           "scope": "machine",
-          "description": "The memo binary, by name on PATH or as a path."
+          "description": "The memo binary, by name on PATH or as a path. Empty: the memo that the extension brings, or `memo` from PATH where the extension brings none."
         },
         "agent-memos.config": {
           "type": "string",
