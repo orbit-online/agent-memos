@@ -20,7 +20,7 @@ os=windows # Windows
 os=unix    # Every operating system but Windows
 -- store/values/dynamic --
 unix=base
-windows=powershell -NoProfile -NonInteractive -Command 'date='+(Get-Date -Format yyyy-MM-dd); 'time='+(Get-Date -Format 'HH\:mm\:ss'); 'datetime='+(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH\:mm\:ssZ'); 'os=windows'; if ($env:MEMO_TRANSPORT -ne 'mcp') {'path='+(Get-Location).ProviderPath}; 'UNSCOPED: os'
+windows=powershell -NoProfile -NonInteractive -Command 'date='+[DateTime]::Now.ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture); 'time='+[DateTime]::Now.ToString('HH\:mm\:ss',[Globalization.CultureInfo]::InvariantCulture); 'datetime='+[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH\:mm\:ssZ',[Globalization.CultureInfo]::InvariantCulture); 'os=windows'; if ($env:MEMO_TRANSPORT -ne 'mcp') {'path='+[Environment]::CurrentDirectory}; 'UNSCOPED: os'
 -- store/bin/base --
 #!/bin/sh
 date '+date=%Y-%m-%d%ntime=%H:%M:%S'
