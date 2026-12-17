@@ -150,3 +150,21 @@ attaches only the packages that the release lacks and fails on one that the
 release has with other bytes; `extension-publish` skips each package that a
 marketplace has already. A failure there leaves the archives of the release
 and `stable` as they are.
+
+Two more jobs list `memo.mcpb` of the release in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.orbit-online/agent-memos`. The job `registry` checks the bundle
+against `checksums.txt`, and `mcpb/server-json` writes `server.json` with the
+version of the tag, the download URL and SHA-256 of the bundle, and the title
+and description of `mcpb/manifest.json`. The job also gets `mcp-publisher`,
+at the version that `.github/mcp-publisher/go.mod` on `main` requires, and
+checks it with `cosign` against the release workflow of
+`modelcontextprotocol/registry`. Dependabot bumps that version, since the
+registry stops accepting old versions of `mcp-publisher`. The job
+`registry-publish` logs in with the OIDC token of GitHub Actions, which the
+registry trusts for the namespace `io.github.orbit-online`, and publishes
+with `--skip-existing`. A rerun then skips a version that the registry has
+with the same `server.json` and fails on one with another, since the registry
+never changes a published version. The test job `registry` writes
+`server.json` for a snapshot bundle and a made-up tag, compares it with the
+manifest in the bundle, and has the registry validate it.
