@@ -42,7 +42,11 @@ jobs:
   # The injectors of the embedded stores run in PowerShell here. No -race:
   # it needs cgo.
   windows:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
     # Go embeds the stores byte for byte; CRLF would change them.
