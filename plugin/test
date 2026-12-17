@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Usage: plugin/test. Checks the front bin/memo as main carries it, without a
-# launcher, and the manifests.
+# Usage: plugin/test. Checks the manifests, and the front bin/memo as main
+# carries it, without a launcher. stable has the launchers, which the jobs
+# launcher-start cover.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 fail() { echo "FAIL: $*"; exit 1; }
 
 echo "== the front without launchers"
 [[ -x $here/bin/memo ]] || fail "bin/memo is not executable, and the MCP files start it without sh"
-status=0
-err=$("$here/bin/memo" get x 2>&1) || status=$?
-[[ $status == 1 && $err == *"install the plugin from the branch stable of orbit-online/agent-memos"* ]] || fail "$status: $err"
-echo "points to the branch stable"
+if [[ -e $here/bin/memo.manifest.json ]]; then
+  echo "skipped: the launchers are here, as on the branch stable"
+else
+  status=0
+  err=$("$here/bin/memo" get x 2>&1) || status=$?
+  [[ $status == 1 && $err == *"install the plugin from the branch stable of orbit-online/agent-memos"* ]] || fail "$status: $err"
+  echo "points to the branch stable"
+fi
 
 echo "== the MCP files of the repository root"
 # Antigravity CLI reads mcp.json, and mcp_config.json in its older mode.
