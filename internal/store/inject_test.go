@@ -328,6 +328,68 @@ func TestAgentMCPMeta(t *testing.T) {
 	}
 }
 
+// A fork sets markers of its parent, so a marker of its own wins over them.
+func TestAgentMarkers(t *testing.T) {
+	for _, c := range []struct {
+		env  []string
+		want string
+	}{
+		{[]string{"ANTIGRAVITY_AGENT=1", "ANTIGRAVITY_CONVERSATION_ID=c"}, "antigravity-cli"},
+		{[]string{"PI_CODING_AGENT=true", "AI_AGENT=pi", "PI_SESSION_ID=s"}, "pi"},
+		{[]string{"OMP_BASH_SESSION=t", "PI_SESSION_ID=s", "PI_TOOL_CALL_ID=c"}, "oh-my-pi"},
+		{[]string{"OMP_BASH_SESSION=t", "PI_CODING_AGENT=true"}, "oh-my-pi"},
+		{[]string{"PI_CODING_AGENT_DIR=/agent"}, ""},
+		{[]string{"HERMES_AGENT=true", "AI_AGENT=hermes-agent"}, "hermes"},
+		{[]string{"KILO_PID=4242", "KILO=1", "OPENCODE=1", "AGENT=1"}, "kilo-code"},
+		{[]string{"KILO_PID=4242", "OPENCODE_SESSION_ID=ses_1"}, "kilo-code"},
+		{[]string{"OPENCODE_SESSION_ID=ses_1", "OPENCODE=1", "AGENT=1"}, "opencode"},
+		{[]string{"GROK_SESSION_ID=0190", "GROK_AGENT=1"}, "grok-build"},
+		{[]string{"GROK_SESSION_ID=0190", "CURSOR_AGENT=1"}, "grok-build"},
+		{[]string{"CURSOR_AGENT=1", "CURSOR_CONVERSATION_ID=c"}, "cursor"},
+		{[]string{"COPILOT_AGENT_SESSION_ID=0190", "COPILOT_CLI=1"}, "copilot-cli"},
+		{[]string{"OPENCLAW_SHELL=exec", "OPENCLAW_CLI=1"}, "openclaw"},
+		{[]string{"OPENCLAW_SHELL=acp-client", "OPENCLAW_CLI=1"}, ""},
+	} {
+		set := agentStore(t)
+		for _, kv := range c.env {
+			k, v, _ := strings.Cut(kv, "=")
+			t.Setenv(k, v)
+		}
+		want := "memo/agent capability.shell=true,memo/agent transport=cli"
+		if c.want != "" {
+			want = "memo/agent agent=" + c.want + "," + want
+		}
+		got := agentAttrs(set, store.Caller{Transport: "cli"}, "model")
+		if got != want || len(set.Problems) > 0 {
+			t.Errorf("%q: injected %q, want %q; problems %q", c.env, got, want, details(set.Problems))
+		}
+	}
+}
+
+func TestAgentClientInfo(t *testing.T) {
+	set := agentStore(t)
+	for _, c := range []struct{ name, want string }{
+		{"antigravity-client", "antigravity-cli"},
+		{"pi", "pi"},
+		{"omp-coding-agent", "oh-my-pi"},
+		{"hermes-agent", "hermes"},
+		{"kilo", "kilo-code"},
+		{"opencode", "opencode"},
+		{"grok-shell-memo", "grok-build"},
+		{"cursor-vscode", "cursor"},
+		{"Cursor", "cursor"},
+		{"copilot-cli", "copilot-cli"},
+		{"openclaw-bundle-mcp", "openclaw"},
+	} {
+		meta := `{"io.modelcontextprotocol/clientInfo":{"name":"` + c.name + `","version":"1.0.0"}}`
+		want := "memo/agent agent=" + c.want + ",memo/agent transport=mcp"
+		got := agentAttrs(set, store.Caller{Transport: "mcp", MCPMeta: meta}, "model")
+		if got != want || len(set.Problems) > 0 {
+			t.Errorf("%s: injected %q, want %q; problems %q", c.name, got, want, details(set.Problems))
+		}
+	}
+}
+
 // Claude Desktop serves Code and Cowork sessions from one MCP client
 // pool: its client info gives a shell and no agent.
 func TestAgentDesktopPool(t *testing.T) {
@@ -345,7 +407,7 @@ func TestAgentDesktopPool(t *testing.T) {
 
 func agentStore(t *testing.T) *store.Set {
 	t.Helper()
-	for _, v := range []string{"CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE", "CLAUDE_PID", "CODEX_THREAD_ID", "GEMINI_CLI", "OPENCODE_SESSION_ID", "CRUSH", "CLINE_ACTIVE", "ROO_ACTIVE"} {
+	for _, v := range []string{"CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE", "CLAUDE_PID", "CODEX_THREAD_ID", "GEMINI_CLI", "OPENCODE_SESSION_ID", "CRUSH", "CLINE_ACTIVE", "ROO_ACTIVE", "ANTIGRAVITY_AGENT", "KILO_PID", "OMP_BASH_SESSION", "PI_CODING_AGENT", "HERMES_AGENT", "GROK_SESSION_ID", "CURSOR_AGENT", "COPILOT_AGENT_SESSION_ID", "OPENCLAW_SHELL"} {
 		t.Setenv(v, "")
 	}
 	src, _ := agentmemos.Store("agent")

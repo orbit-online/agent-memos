@@ -17,11 +17,20 @@ agent=claude-desktop   # Every call through the MCP servers of Claude Desktop it
 agent=claude-ai        # The claude.ai web and mobile apps
 agent=codex            # Codex CLI, by OpenAI
 agent=gemini-cli       # Gemini CLI, by Google
+agent=antigravity-cli  # Antigravity CLI, by Google
 agent=opencode         # opencode
 agent=crush            # Crush, by Charm
 agent=cline            # Cline
 agent=roo-code         # Roo Code
 agent=goose            # Goose, by Block
+agent=pi               # Pi
+agent=oh-my-pi         # oh-my-pi, a fork of Pi
+agent=hermes           # Hermes Agent, by Nous Research
+agent=kilo-code        # Kilo Code, a fork of opencode, in a terminal or its editor extensions
+agent=grok-build       # Grok Build CLI, by xAI
+agent=cursor           # The Grok Build desktop app, formerly Cursor, and the Cursor CLI
+agent=copilot-cli      # Copilot CLI, by GitHub
+agent=openclaw         # OpenClaw
 model                  # The model answering, by its API id
 model.vendor           # Who makes the model, whichever agent runs it
 model.vendor=anthropic # Anthropic
@@ -41,12 +50,6 @@ windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &
 echo "transport=$MEMO_TRANSPORT"
 [ "$MEMO_TRANSPORT" = cli ] && echo capability.shell=true
 json() { printf '%s\n' "$MEMO_MCP_META" | sed -n "s#.*\"$1\":{[^}]*\"$2\":\"\\([^\"]*\\)\".*#\\1#p"; }
-# Claude Desktop serves Code and Cowork sessions from one MCP client pool,
-# named local-agent-mode-SERVER. Both kinds of session have a shell, but
-# the name doesn't say which kind calls, so it gives no agent.
-case $(json io.modelcontextprotocol/clientInfo name) in
-local-agent-mode-*) echo capability.shell=true ;;
-esac
 # The markers the agents set for their shell commands and MCP servers. Claude
 # Code's IDE extensions also set CLAUDECODE in terminals.
 agent=''
@@ -56,6 +59,10 @@ elif [ -n "$CODEX_THREAD_ID" ]; then
   agent=codex
 elif [ -n "$GEMINI_CLI" ]; then
   agent=gemini-cli
+elif [ -n "$ANTIGRAVITY_AGENT" ]; then
+  agent=antigravity-cli
+elif [ -n "$KILO_PID" ]; then
+  agent=kilo-code
 elif [ -n "$OPENCODE_SESSION_ID" ]; then
   agent=opencode
 elif [ -n "$CRUSH" ]; then
@@ -64,14 +71,37 @@ elif [ -n "$CLINE_ACTIVE" ]; then
   agent=cline
 elif [ -n "$ROO_ACTIVE" ]; then
   agent=roo-code
+elif [ -n "$OMP_BASH_SESSION" ]; then
+  agent=oh-my-pi
+elif [ -n "$PI_CODING_AGENT" ]; then
+  agent=pi
+elif [ -n "$HERMES_AGENT" ]; then
+  agent=hermes
+elif [ -n "$GROK_SESSION_ID" ]; then
+  agent=grok-build
+elif [ -n "$CURSOR_AGENT" ]; then
+  agent=cursor
+elif [ -n "$COPILOT_AGENT_SESSION_ID" ]; then
+  agent=copilot-cli
+elif [ "$OPENCLAW_SHELL" = exec ]; then
+  agent=openclaw
 else
   case $(json io.modelcontextprotocol/clientInfo name) in
   claude-code) agent=claude-code ;;
   codex-mcp-client) agent=codex ;;
+  antigravity-client) agent=antigravity-cli ;;
   opencode) agent=opencode ;;
   crush) agent=crush ;;
   Cline | @cline/core) agent=cline ;;
   'Roo Code') agent=roo-code ;;
+  kilo) agent=kilo-code ;;
+  pi) agent=pi ;;
+  omp-coding-agent) agent=oh-my-pi ;;
+  hermes-agent) agent=hermes ;;
+  grok-shell-*) agent=grok-build ;;
+  cursor-vscode | Cursor) agent=cursor ;;
+  copilot-cli) agent=copilot-cli ;;
+  openclaw-bundle-mcp | openclaw-node-host) agent=openclaw ;;
   esac
 fi
 # memo's ancestors up to the agent: the agent when nothing above names it
@@ -86,10 +116,18 @@ EOF
   case ${comm##*/} in
   claude) found=claude-code ;;
   codex) found=codex ;;
+  agy) found=antigravity-cli ;;
   opencode) found=opencode ;;
   crush) found=crush ;;
   goose | goosed) found=goose ;;
   claude-desktop | Claude) found=claude-desktop ;;
+  kilo) found=kilo-code ;;
+  pi | pi-rpc) found=pi ;;
+  omp | 'omp daemon') found=oh-my-pi ;;
+  hermes) found=hermes ;;
+  grok) found=grok-build ;;
+  cursor | Cursor) found=cursor ;;
+  openclaw) found=openclaw ;;
   *) found='' ;;
   esac
   [ -n "$model" ] || model=$(ps -o args= -p "$pid" 2>/dev/null | tr ' ' '\n' |
@@ -101,6 +139,10 @@ EOF
   pid=$ppid n=$((n + 1))
 done
 [ -z "$agent" ] || echo "agent=$agent"
+# The client of Claude Desktop, for Code and Cowork sessions alike: no agent.
+case $(json io.modelcontextprotocol/clientInfo name) in
+local-agent-mode-*) echo capability.shell=true ;;
+esac
 echo 'UNSCOPED: agent model model.vendor model.name model.version'
 # Codex sends the model of the turn with every tool call.
 meta=$(json x-codex-turn-metadata model)
@@ -117,28 +159,42 @@ function Get-Proc($id) {
   foreach ($o in ([wmisearcher]"SELECT * FROM Win32_Process WHERE ProcessId=$id").Get()) { return $o }
 }
 $meta = if ($env:MEMO_MCP_META) { try { $env:MEMO_MCP_META | Microsoft.PowerShell.Utility\ConvertFrom-Json } catch { $null } }
-# Claude Desktop serves Code and Cowork sessions from one MCP client pool,
-# named local-agent-mode-SERVER. Both kinds of session have a shell, but
-# the name doesn't say which kind calls, so it gives no agent.
-if ($meta -and $meta.'io.modelcontextprotocol/clientInfo'.name -clike 'local-agent-mode-*') { 'capability.shell=true' }
 # The markers the agents set for their shell commands and MCP servers. Claude
 # Code's IDE extensions also set CLAUDECODE in terminals.
 $agent = ''
 if ($env:CLAUDE_CODE_CHILD_SESSION -or ($env:CLAUDECODE -and $env:MEMO_TRANSPORT -eq 'mcp')) { $agent = 'claude-code' }
 elseif ($env:CODEX_THREAD_ID) { $agent = 'codex' }
 elseif ($env:GEMINI_CLI) { $agent = 'gemini-cli' }
+elseif ($env:ANTIGRAVITY_AGENT) { $agent = 'antigravity-cli' }
+elseif ($env:KILO_PID) { $agent = 'kilo-code' }
 elseif ($env:OPENCODE_SESSION_ID) { $agent = 'opencode' }
 elseif ($env:CRUSH) { $agent = 'crush' }
 elseif ($env:CLINE_ACTIVE) { $agent = 'cline' }
 elseif ($env:ROO_ACTIVE) { $agent = 'roo-code' }
+elseif ($env:OMP_BASH_SESSION) { $agent = 'oh-my-pi' }
+elseif ($env:PI_CODING_AGENT) { $agent = 'pi' }
+elseif ($env:HERMES_AGENT) { $agent = 'hermes' }
+elseif ($env:GROK_SESSION_ID) { $agent = 'grok-build' }
+elseif ($env:CURSOR_AGENT) { $agent = 'cursor' }
+elseif ($env:COPILOT_AGENT_SESSION_ID) { $agent = 'copilot-cli' }
+elseif ($env:OPENCLAW_SHELL -eq 'exec') { $agent = 'openclaw' }
 elseif ($meta) {
   $agent = switch -CaseSensitive ($meta.'io.modelcontextprotocol/clientInfo'.name) {
     'claude-code' { 'claude-code' }
     'codex-mcp-client' { 'codex' }
+    'antigravity-client' { 'antigravity-cli' }
     'opencode' { 'opencode' }
     'crush' { 'crush' }
     { $_ -in 'Cline', '@cline/core' } { 'cline' }
     'Roo Code' { 'roo-code' }
+    'kilo' { 'kilo-code' }
+    'pi' { 'pi' }
+    'omp-coding-agent' { 'oh-my-pi' }
+    'hermes-agent' { 'hermes' }
+    { $_ -clike 'grok-shell-*' } { 'grok-build' }
+    { $_ -cin 'cursor-vscode', 'Cursor' } { 'cursor' }
+    'copilot-cli' { 'copilot-cli' }
+    { $_ -cin 'openclaw-bundle-mcp', 'openclaw-node-host' } { 'openclaw' }
   }
 }
 # memo's ancestors up to the agent: the agent when nothing above names it
@@ -152,10 +208,18 @@ for ($n = 0; $p -and $n -lt 8; $n++) {
   $found = switch -CaseSensitive ($p.Name -replace '\.exe$', '') {
     'claude' { 'claude-code' }
     'codex' { 'codex' }
+    'agy' { 'antigravity-cli' }
     'opencode' { 'opencode' }
     'crush' { 'crush' }
     { $_ -in 'goose', 'goosed' } { 'goose' }
     'Claude' { 'claude-desktop' }
+    'kilo' { 'kilo-code' }
+    { $_ -in 'pi', 'pi-rpc' } { 'pi' }
+    'omp' { 'oh-my-pi' }
+    'hermes' { 'hermes' }
+    'grok' { 'grok-build' }
+    { $_ -in 'cursor', 'Cursor' } { 'cursor' }
+    'openclaw' { 'openclaw' }
   }
   if (-not $model -and $p.CommandLine -match '(?:^|\s)--model[=\s]+"?([^\s"]+)') { $model = $Matches[1] }
   if ($found -or "$($p.ProcessId)" -eq $env:CLAUDE_PID) {
@@ -164,6 +228,8 @@ for ($n = 0; $p -and $n -lt 8; $n++) {
   }
 }
 if ($agent) { "agent=$agent" }
+# The client of Claude Desktop, for Code and Cowork sessions alike: no agent.
+if ($meta -and $meta.'io.modelcontextprotocol/clientInfo'.name -clike 'local-agent-mode-*') { 'capability.shell=true' }
 'UNSCOPED: agent model model.vendor model.name model.version'
 # Codex sends the model of the turn with every tool call.
 if ($meta.'x-codex-turn-metadata'.model) { $model = $meta.'x-codex-turn-metadata'.model }
