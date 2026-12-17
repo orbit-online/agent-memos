@@ -1,7 +1,8 @@
 # Editors
 
 Every editor integration runs [`memo lsp`](cli.md#memo-lsp): the VS Code
-extension with the `memo` it brings, the others as `memo` on `PATH`. The language server loads the stores of the config file, so memo
+and Zed extensions with the `memo` they bring, the others as `memo` on
+`PATH`. The language server loads the stores of the config file, so memo
 references and imports resolve across stores. For open store files, it
 provides:
 
@@ -148,9 +149,18 @@ inotify-tools) on `PATH` it watches faster.
 
 ## Zed
 
-In Zed, open **Extensions**, choose **Install Dev Extension** and pick
-`editors/zed`. For semantic tokens on top of the grammar, add this to the
-settings:
+The extension is not in the extension registry of Zed yet. Install it as a
+dev extension: check out the branch `stable`, then in Zed open
+**Extensions**, choose **Install Dev Extension** and pick `editors/zed`. On
+`main` the extension pins no release and starts no language server.
+
+The extension brings `memo` on Windows, macOS and Linux on x64 and arm64: it
+downloads the archive of the `memo` release whose version matches the
+extension, checks it against the SHA-256 that the extension holds for it, and
+keeps `memo` in the work directory that Zed gives the extension. It never
+runs `memo` from `PATH`; on other platforms it starts no language server.
+
+For semantic tokens on top of the grammar, add this to the settings:
 
 ```json
 "languages": { "memo": { "semantic_tokens": "combined" } }

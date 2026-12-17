@@ -1,8 +1,8 @@
 # Editor support
 
-Every editor here runs `memo lsp`. The VS Code extension brings `memo`
-on Windows, macOS and Linux on x64 and arm64; for the other editors and
-platforms, `memo` has to be on PATH. The server loads the stores of memo's config file, so references and
+Every editor here runs `memo lsp`. The VS Code and Zed extensions bring
+`memo` on Windows, macOS and Linux on x64 and arm64; for the other editors,
+and for VS Code on other platforms, `memo` has to be on PATH. The server loads the stores of memo's config file, so references and
 definitions resolve across stores, and checks open files as you type.
 Pass `--config=PATH` or `--store=PATH` after `lsp` to pick other stores.
 
@@ -22,8 +22,11 @@ Pass `--config=PATH` or `--store=PATH` after `lsp` to pick other stores.
   `~/.config/helix/languages.toml`, copy `helix/runtime/` to
   `~/.config/helix/runtime/`, then `hx --grammar fetch` and
   `hx --grammar build`.
-- **Zed**: Extensions, Install Dev Extension, pick `zed/`. For semantic
-  tokens on top of the grammar's highlighting, in settings:
+- **Zed**: check out the branch `stable`, then Extensions, Install Dev
+  Extension, pick `zed/`. The extension downloads the archive of the `memo`
+  release it pins and checks the SHA-256 of the archive; on `main` it pins
+  no release and starts no language server. For semantic tokens on top of
+  the highlighting of the grammar, in settings:
 
   ```json
   "languages": { "memo": { "semantic_tokens": "combined" } }

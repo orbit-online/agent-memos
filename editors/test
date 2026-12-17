@@ -115,5 +115,3 @@ injected=$(cd "$tmp/txtar" && timeout 300 nix shell nixpkgs#tree-sitter --comman
   tree-sitter query "$here/zed/languages/memo/injections.scm" "$tmp/sample.memo" 2>/dev/null | grep -o 'injection.content, start: ([0-9]*, [0-9]*)')
 [[ $injected == "injection.content, start: (7, 0)" ]] || { echo "injections: $injected"; exit 1; }
 echo "the injection query captures the instructions"
-(cd "$here/zed" && timeout 600 nix shell nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc --command cargo check --quiet)
-echo "the extension compiles"

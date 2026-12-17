@@ -144,6 +144,20 @@ jobs:
         checksums_ts=$(jq -Rs . "$checksums")
         printf '%s\nexport const VERSION = %s;\nexport const CHECKSUMS = %s;\n' \
           "$header" "$version_ts" "$checksums_ts" > paseo/server/pin.ts
+        # The pin and the version of the Zed extension. The checksums go
+        # verbatim into a raw string of Rust, which a "# in them would end.
+        zed_pin=editors/zed/src/pin.rs
+        ! grep -qF '"#' "$checksums" || { echo "::error::checksums.txt holds \"#"; exit 1; }
+        header=$(grep '^//' "$zed_pin")
+        {
+          printf '%s\npub const VERSION: &str = "%s";\npub const CHECKSUMS: &str = r#"' "$header" "$version"
+          cat "$checksums"
+          printf '"#;\n'
+        } > "$zed_pin.new"
+        mv "$zed_pin.new" "$zed_pin"
+        zed_toml=editors/zed/extension.toml
+        [[ $(grep -c '^version = ' "$zed_toml") == 1 ]] || { echo "::error::$zed_toml has not one version line"; exit 1; }
+        sed -i "s/^version = .*/version = \"$version\"/" "$zed_toml"
         # Agents show this version, and some list no plugin without one.
         manifests=(plugin.json plugin/plugin.json plugin/.claude-plugin/plugin.json)
         for manifest in "${manifests[@]}"; do
@@ -157,7 +171,7 @@ jobs:
             { echo "::error::$doc has no uses line orbit-online/agent-memos@main"; exit 1; }
           sed -i "s|^- uses: orbit-online/agent-memos@main\$|- uses: orbit-online/agent-memos@$GITHUB_REF_NAME|" "$doc"
         done
-        git add nix/version "${launchers[@]}" plugin/bin/memo.manifest.json paseo/server/pin.ts "${manifests[@]}" "${docs[@]}"
+        git add nix/version "${launchers[@]}" plugin/bin/memo.manifest.json paseo/server/pin.ts "$zed_pin" "$zed_toml" "${manifests[@]}" "${docs[@]}"
         git config user.name 'github-actions[bot]'
         git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
         stable=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "release: $GITHUB_REF_NAME")

@@ -105,6 +105,23 @@ jobs:
     - name: Test the editor setups
       run: editors/test "$RUNNER_TEMP/memo"
 
+  # wasm32-wasip2 is the target that Zed builds extensions for.
+  zed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: editors/zed
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install Rust
+      run: rustup target add wasm32-wasip2
+    - name: Test
+      run: cargo test --locked
+    - name: Build the extension
+      run: cargo build --locked --release --target wasm32-wasip2
+
   action:
     strategy:
       fail-fast: false
