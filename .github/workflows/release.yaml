@@ -313,3 +313,61 @@ jobs:
       run: |
         nix shell nixpkgs#nodejs --command npx ovsx publish --trusted-publishing --skip-duplicate \
           --packagePath "$RUNNER_TEMP"/vsix/*.vsix
+
+  # The listing of memo.mcpb in the MCP Registry. registry checks the bundle
+  # against checksums.txt, writes server.json and gets mcp-publisher, and
+  # registry-publish alone holds the token for the login. mcp-publisher comes
+  # at the version that main pins, so that a rerun after a bump on main uses a
+  # version that the registry still accepts.
+  registry:
+    needs: release
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+    - name: Install cosign
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+    - name: Install mcp-publisher
+      run: |
+        git show origin/main:.github/mcp-publisher/go.mod > "$RUNNER_TEMP/go.mod"
+        .github/mcp-publisher/install "$RUNNER_TEMP/go.mod" "$RUNNER_TEMP/registry"
+    - name: Write server.json
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        release=$RUNNER_TEMP/release
+        gh release download "$GITHUB_REF_NAME" --dir "$release" --pattern checksums.txt --pattern memo.mcpb
+        grep -E '^[0-9a-f]{64}  memo\.mcpb$' "$release/checksums.txt" | (cd "$release" && sha256sum -c -)
+        mcpb/server-json "$GITHUB_REF_NAME" "$release/checksums.txt" > "$RUNNER_TEMP/registry/server.json"
+        cat "$RUNNER_TEMP/registry/server.json"
+        "$RUNNER_TEMP/registry/mcp-publisher" validate "$RUNNER_TEMP/registry/server.json"
+    - name: Upload server.json and mcp-publisher
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: registry
+        path: ${{ runner.temp }}/registry
+        if-no-files-found: error
+
+  registry-publish:
+    needs: registry
+    permissions:
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Download server.json and mcp-publisher
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: registry
+        path: ${{ runner.temp }}/registry
+    - name: Publish to the MCP Registry
+      working-directory: ${{ runner.temp }}/registry
+      run: |
+        chmod 755 mcp-publisher
+        ./mcp-publisher login github-oidc
+        ./mcp-publisher publish --skip-existing server.json
