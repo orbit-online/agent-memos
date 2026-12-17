@@ -1,9 +1,11 @@
-import { randomUUID } from "node:crypto";
-import { chmod, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { constants } from "node:fs";
+import { access, lstat, readdir, rm, stat, utimes } from "node:fs/promises";
+import { posix, win32 } from "node:path";
 import type { PluginHookPayload, PluginHookResult } from "@getpaseo/plugin/server";
 
 export const MCP_SERVER = "memo";
+export const RELEASES = "https://github.com/orbit-online/agent-memos/releases/download";
+export const MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 
 export interface Pin {
   version: string;
@@ -13,14 +15,25 @@ export interface Pin {
 export interface Host {
   env: Record<string, string | undefined>;
   platform: string;
+  arch: string;
+}
+
+export const WAIT_MS = 10_000;
+
+export interface Memo {
+  automatic(): Promise<boolean>;
+  missing(): void;
+  fetch(): Promise<boolean>;
+  unready(failed: boolean): void;
 }
 
 type Hook = (payload: PluginHookPayload<"agent.open.before">) => Promise<PluginHookResult<"agent.open.before">>;
 
-export function addMemoServer(pin: Pin, wrapper: string, host: Host): Hook {
+export function addMemoServer(pin: Pin, host: Host, memo: Memo, wait = WAIT_MS): Hook {
   return async ({ request }) => {
     if (request.purpose !== "interactive" || MCP_SERVER in request.mcpServers) return;
-    const command = await memoCommand(pin, wrapper, host);
+    const command = await memoCommand(pin, host, memo, wait);
+    if (!command) return;
     return {
       ...request,
       mcpServers: { ...request.mcpServers, [MCP_SERVER]: { type: "stdio", command, args: ["mcp"] } },
@@ -28,41 +41,97 @@ export function addMemoServer(pin: Pin, wrapper: string, host: Host): Hook {
   };
 }
 
-export async function memoCommand(pin: Pin, wrapper: string, host: Host): Promise<string> {
-  if (!pin.version || host.platform === "win32") return "memo";
+const OS: Record<string, string> = { linux: "linux", darwin: "darwin", win32: "windows" };
+const ARCH: Record<string, string> = { x64: "amd64", arm64: "arm64" };
+
+export function supported(host: Host): boolean {
+  return host.platform in OS && host.arch in ARCH;
+}
+
+export function downloads(pin: Pin, host: Host): boolean {
+  return pin.version !== "" && supported(host);
+}
+
+export function asset(pin: Pin, host: Host) {
+  const windows = host.platform === "win32";
+  return {
+    archive: `agent-memos_${pin.version}_${OS[host.platform]}_${ARCH[host.arch]}.${windows ? "zip" : "tar.gz"}`,
+    format: windows ? ("zip" as const) : ("tar.gz" as const),
+    entry: windows ? "memo.exe" : "memo",
+  };
+}
+
+export async function memoCommand(pin: Pin, host: Host, memo: Memo, wait = WAIT_MS): Promise<string | undefined> {
+  if (!downloads(pin, host)) return undefined;
+  let binary: string;
   try {
-    // A directory per release: the files of one never change, so a wrapper
-    // that is running across an update of the plugin reads one pin.
-    const dir = join(cacheDir(host.env), "agent-memos", "paseo", pin.version);
-    const bin = join(dir, "bin", "memo");
-    await ensure(join(dir, "version"), pin.version, 0o600);
-    await ensure(join(dir, "checksums.txt"), pin.checksums, 0o600);
-    await ensure(bin, wrapper, 0o700);
-    return bin;
+    binary = binaryPath(pin, host);
   } catch (err) {
-    console.error(`memo plugin: registering memo from the PATH, as writing the wrapper failed: ${err}`);
-    return "memo";
+    console.error(`memo plugin: ${err instanceof Error ? err.message : err}`);
+    memo.unready(true);
+    return undefined;
   }
+  if (!(await isCopy(binary))) {
+    if (!(await memo.automatic())) {
+      memo.missing();
+      return undefined;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const failed = await Promise.race([
+      memo.fetch().then((ok) => !ok),
+      new Promise<false>((resolve) => {
+        timer = setTimeout(() => resolve(false), wait);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (!(await isCopy(binary))) {
+      memo.unready(failed);
+      return undefined;
+    }
+  }
+  await utimes(binary, new Date(), new Date()).catch(() => {});
+  await sweep(host, binary);
+  return binary;
+}
+
+function absoluteWindows(path: string): boolean {
+  return /^[a-zA-Z]:[\\/]|^\\\\/.test(path);
+}
+
+export async function isCopy(file: string): Promise<boolean> {
+  try {
+    await access(file, constants.X_OK);
+    return (await stat(file)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+export function binaryPath(pin: Pin, host: Host): string {
+  if (host.platform === "win32") {
+    const local = host.env.LOCALAPPDATA ?? "";
+    if (!absoluteWindows(local)) throw new Error("LOCALAPPDATA of the Paseo daemon is no absolute path.");
+    return win32.join(local, "agent-memos", `memo-${pin.version}.exe`);
+  }
+  return posix.join(cacheDir(host.env), "agent-memos", `memo-${pin.version}`);
 }
 
 function cacheDir(env: Host["env"]): string {
   if (env.XDG_CACHE_HOME?.startsWith("/")) return env.XDG_CACHE_HOME;
-  if (env.HOME?.startsWith("/")) return join(env.HOME, ".cache");
-  throw new Error("neither XDG_CACHE_HOME nor HOME is an absolute path");
+  if (env.HOME?.startsWith("/")) return posix.join(env.HOME, ".cache");
+  throw new Error("Neither XDG_CACHE_HOME nor HOME of the Paseo daemon is an absolute path.");
 }
 
-// A rename, so that opens at once and a wrapper that is running never see
-// half a file.
-async function ensure(path: string, text: string, mode: number) {
-  const have = await readFile(path, "utf8").catch(() => undefined);
-  if (have === text && ((await stat(path)).mode & 0o777) === mode) return;
-  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-  const tmp = join(dirname(path), `.write.${randomUUID()}`);
-  try {
-    await writeFile(tmp, text, { flag: "wx", mode });
-    await chmod(tmp, mode);
-    await rename(tmp, path);
-  } finally {
-    await rm(tmp, { force: true });
+export async function sweep(host: Host, keep: string, now = Date.now()): Promise<void> {
+  const path = host.platform === "win32" ? win32 : posix;
+  const dir = path.dirname(keep);
+  const names = await readdir(dir).catch(() => [] as string[]);
+  for (const name of names) {
+    if (!name.startsWith("memo-") || name === path.basename(keep)) continue;
+    const file = path.join(dir, name);
+    try {
+      const info = await lstat(file);
+      if (info.isFile() && now - info.mtimeMs > MAX_AGE_MS) await rm(file);
+    } catch {}
   }
 }

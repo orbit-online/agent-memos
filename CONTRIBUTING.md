@@ -5,9 +5,8 @@ default branch, `stable`, holds the latest release and only a release moves it.
 
 - The specification in `spec/` changes only on purpose. A fix to it, or a
   place where the implementation departs from it, starts as an issue.
-- After changing `docs/`, `spec/` or `plugin/bin/memo`, run
-  `go generate ./...`: CI fails when `stores/docs.memo`,
-  `internal/lsp/docs_gen.go` or `paseo/server/wrapper.ts` is out of date.
+- After changing `docs/` or `spec/`, run `go generate ./...`: CI fails when
+  `stores/docs.memo` or `internal/lsp/docs_gen.go` is out of date.
 - A commit subject starts with the area it changes, usually a package or a
   top-level directory (`spec:`, `docs:`, `store:`, `stores:`, `transport:`,
   `lsp:`, `ci:`), then a sentence: `lint: Skip the references of a memo that
@@ -23,6 +22,7 @@ $ go tool staticcheck ./...
 $ go generate ./...           # the generated files, see above
 $ models/check                # Alloy models of the spec
 $ editors/test "$(which memo)" # Neovim, Helix and Zed setups
+$ (cd paseo && npm ci && npm run typecheck && npm test) # the Paseo plugin
 $ actionlint                  # the workflows
 $ nix flake check             # the package and the docs site
 ```
@@ -38,7 +38,7 @@ $ nix flake check             # the package and the docs site
 | `internal/output` | Answers of `memo get` and `memo list` |
 | `internal/transport` | The service behind the CLI, MCP server and language server: config, store editing, MCP tools |
 | `internal/lsp` | The language server |
-| `internal` | Syntax trees and parsers, shared test helpers, `docgen` and `paseogen` |
+| `internal` | Syntax trees and parsers, shared test helpers, `docgen` |
 | `conformance` | Test cases for the spec, in YAML |
 | `models` | Alloy models of the spec |
 
@@ -79,16 +79,17 @@ at the release, in a commit that adds `nix/version` and the pin of the plugin:
 `plugin/version` and the `checksums.txt` of the release. The same commit
 writes the version into the manifests of the plugin (`plugin.json`,
 `plugin/plugin.json` and `plugin/.claude-plugin/plugin.json`), and the version
-and `checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, which
-writes them out beside its copy of the wrapper, and the tag into the `uses:`
-line of the GitHub action in `docs/action.md` and `stores/docs.memo`, which
-show `@main` on `main`. The release build writes the same tag into its copy
-of `stores/docs.memo` before it compiles, so the docs a released `memo`
-answers with name that release. The marketplace files install
+and `checksums.txt` into `paseo/server/pin.ts` for the Paseo plugin, and the
+tag into the `uses:` line of the GitHub action in `docs/action.md` and
+`stores/docs.memo`, which show `@main` on `main`. The release build writes the
+same tag into the copy of `stores/docs.memo` that it compiles, so the docs a
+released `memo` answers with name that release. The marketplace files install
 the plugin from `stable`, and Paseo installs the default branch, which is
-`stable`. So `main` carries no pin, and `plugin/test` tests the wrapper with a
-fake release from a directory. It also checks that every marketplace file and
-manifest parses and that each path one of them names exists.
+`stable`. So `main` carries no pin, `plugin/test` tests the wrapper with a
+fake release from a directory, and the tests of the Paseo plugin serve it a
+fake release from a local server. `plugin/test` also checks that every
+marketplace file and manifest parses and that each path one of them names
+exists.
 
 Beside the job that moves `stable`, a job publishes the extension of the
 release, `orbit-online.agent-memos`, to the VS Code Marketplace (`vsce publish

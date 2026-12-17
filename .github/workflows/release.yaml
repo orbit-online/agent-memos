@@ -122,8 +122,7 @@ jobs:
         fi
         version=${GITHUB_REF_NAME#v}
         echo "$version" > nix/version
-        # The pin of plugin/bin/memo, and the same pin for the copy of
-        # it that the Paseo plugin writes out.
+        # The pin of plugin/bin/memo, and the same pin for the Paseo plugin.
         echo "$version" > plugin/version
         gh release download "$GITHUB_REF_NAME" --pattern checksums.txt --dir plugin
         for platform in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64; do
