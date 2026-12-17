@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Usage: mcpb/test BUNDLE. Checks a memo.mcpb that pack.py made: the files
+# and architectures of each platform, their modes, the manifest, and the entry
+# point of this system as the mcpb CLI unpacks it. Needs python3, jq and npx.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+bundle=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+fail() { echo "FAIL: $*"; exit 1; }
+mcpb() { npx -y @anthropic-ai/mcpb@2.1.2 "$@"; }
+
+echo "== the entries, their modes and architectures"
+entries=$(python3 -I - "$bundle" <<'PY'
+import struct, sys, zipfile
+
+def arch(data):
+    if data[:4] == b"\xca\xfe\xba\xbe":
+        n = struct.unpack(">I", data[4:8])[0]
+        cpus = {0x01000007: "x86_64", 0x0100000C: "arm64"}
+        return "mach-o " + "+".join(sorted(cpus.get(struct.unpack(">I", data[8 + 20 * i : 12 + 20 * i])[0], "?") for i in range(n)))
+    if data[:4] == b"\x7fELF":
+        return "elf " + {62: "x86_64", 183: "aarch64"}.get(struct.unpack("<H", data[18:20])[0], "?")
+    if data[:2] == b"MZ":
+        pe = struct.unpack("<I", data[0x3C:0x40])[0]
+        return "pe " + {0x8664: "x86_64", 0xAA64: "aarch64"}.get(struct.unpack("<H", data[pe + 4 : pe + 6])[0], "?")
+    return "text"
+
+z = zipfile.ZipFile(sys.argv[1])
+for i in z.infolist():
+    print(oct(i.external_attr >> 16), i.filename, arch(z.read(i)))
+PY
+)
+want='0o100644 manifest.json text
+0o100755 server/memo mach-o arm64+x86_64
+0o100755 server/memo.linux text
+0o100755 server/memo.linux-x86_64 elf x86_64
+0o100755 server/memo.linux-aarch64 elf aarch64
+0o100755 server/memo.cmd text
+0o100755 server/memo.windows-x86_64.exe pe x86_64
+0o100755 server/memo.windows-aarch64.exe pe aarch64'
+[[ $entries == "$want" ]] || fail "the bundle holds:"$'\n'"$entries"
+echo "$entries"
+! grep -qE 'server/(memo\.macos-|memo\.exe |.*\.manifest\.json)' <<<"$entries" || fail "the bundle holds a launcher or its manifest"
+
+echo "== the fronts"
+mcpb unpack "$bundle" "$tmp/unpacked" >/dev/null
+for front in memo.linux memo.cmd; do
+  cmp "$here/$front" "$tmp/unpacked/server/$front" || fail "server/$front differs from mcpb/$front"
+done
+echo "server/memo.linux and server/memo.cmd are those of mcpb/"
+
+echo "== the manifest"
+manifest=$tmp/unpacked/manifest.json
+mcpb validate "$manifest"
+platforms=$(jq -c .compatibility.platforms "$manifest")
+[[ $platforms == '["darwin","linux","win32"]' ]] || fail "platforms $platforms"
+# PLATFORM: the command and arguments that a client on PLATFORM starts.
+entry() {
+  jq -c --arg p "$1" '.server.mcp_config | . + (.platform_overrides[$p] // {}) | [.command] + .args' "$manifest"
+}
+for p in darwin:memo linux:memo.linux win32:memo.cmd; do
+  e=$(entry "${p%%:*}")
+  [[ $e == "[\"\${__dirname}/server/${p#*:}\",\"mcp\"]" ]] || fail "${p%%:*} starts $e"
+  echo "${p%%:*} starts $e"
+done
+
+echo "== the entry point of this system"
+case $(uname -s) in
+  Linux) platform=linux ;;
+  Darwin) platform=darwin ;;
+  *) echo "no start on $(uname -s)"; exit 0 ;;
+esac
+command=$(entry "$platform" | jq -r --arg d "$tmp/unpacked" '.[0] | sub("\\$\\{__dirname\\}"; $d)')
+[[ -x $command ]] || fail "$command is not executable"
+out=$("$command" --version) || fail "$command --version failed"
+[[ $out == v* ]] || fail "$command --version printed $out"
+echo "$platform runs memo $out"

@@ -451,6 +451,75 @@ jobs:
         [[ ${#left[@]} == 1 && ${left[0]} == "$CLAUDE_PLUGIN_DATA/memo_${TAG#v}_"????????.exe ]] ||
           { echo "::error::the cache holds ${left[*]}"; exit 1; }
 
+  # memo.mcpb as the release packs it, from a snapshot build of GoReleaser.
+  mcpb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.test.outputs.version }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+    - name: Build
+      uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+      with:
+        version: v2.19.0
+        args: build --snapshot --clean
+    - name: Test the bundle
+      id: test
+      run: |
+        mcpb/test dist-extra/memo.mcpb
+        ls -l dist-extra/memo.mcpb
+        echo "version=$(dist/memo_linux_amd64_v1/memo --version)" >>"$GITHUB_OUTPUT"
+    - name: Upload the bundle
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: memo-mcpb
+        path: dist-extra/memo.mcpb
+        if-no-files-found: error
+
+  # Starts memo through the entry point of the bundle as an MCP client does.
+  # On Windows the front has to run the binary of the machine.
+  mcpb-start:
+    needs: mcpb
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {os: ubuntu-latest}
+        - {os: ubuntu-24.04-arm}
+        - {os: macos-latest}
+        - {os: macos-15-intel}
+        - {os: windows-latest, want: memo.windows-x86_64.exe}
+        - {os: windows-11-arm, want: memo.windows-aarch64.exe}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Download the bundle
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: memo-mcpb
+        path: ${{ runner.temp }}
+    - name: Start memo
+      env:
+        VERSION: ${{ needs.mcpb.outputs.version }}
+        WANT: ${{ matrix.want }}
+      run: |
+        npm install --silent --prefix "$RUNNER_TEMP/nm" cross-spawn@7.0.6
+        npx -y @anthropic-ai/mcpb@2.1.2 unpack "$RUNNER_TEMP/memo.mcpb" "$RUNNER_TEMP/bundle"
+        NODE_PATH=$RUNNER_TEMP/nm/node_modules node mcpb/start.js "$RUNNER_TEMP/bundle" "$VERSION"
+
   # Node 22.16.0 is the oldest that Paseo runs plugins on.
   paseo:
     strategy:
@@ -612,9 +681,6 @@ jobs:
         version=$(nix shell nixpkgs#nodejs --command node -p 'require("./package.json").version')
         CODE=$vscode/lib/vscode/code VSIX=$RUNNER_TEMP/vsix/agent-memos-linux-x64-$version.vsix \
           nix shell nixpkgs#xvfb-run nixpkgs#nodejs --command xvfb-run -a node test/run.js
-    - name: Validate the MCP Bundle manifest
-      working-directory: mcpb
-      run: nix shell nixpkgs#nodejs --command npx -y @anthropic-ai/mcpb@2.1.2 validate manifest.json
     - name: Upload the packages
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

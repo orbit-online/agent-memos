@@ -25,14 +25,17 @@ builds:
   goos: [linux, darwin, windows]
   goarch: [amd64, arm64]
 
-# Only for memo.mcpb, whose manifest picks a binary by platform but not by
-# processor; the archives keep the single-architecture binaries.
+# Only for memo.mcpb, whose manifest picks a binary by operating system but
+# not by processor; the archives keep the single-architecture binaries.
 universal_binaries:
 - id: memo-universal
   ids: [memo]
   replace: false
   hooks:
-    post: python3 mcpb/pack.py {{ .Path }} dist/memo_windows_amd64_v1/memo.exe {{ .Version }} dist-extra/memo.mcpb
+    post: >-
+      python3 mcpb/pack.py {{ .Version }} dist-extra/memo.mcpb memo={{ .Path }}
+      memo.linux-x86_64=dist/memo_linux_amd64_v1/memo memo.linux-aarch64=dist/memo_linux_arm64_v8.0/memo
+      memo.windows-x86_64.exe=dist/memo_windows_amd64_v1/memo.exe memo.windows-aarch64.exe=dist/memo_windows_arm64_v8.0/memo.exe
 
 archives:
 - ids: [memo]
