@@ -29,11 +29,11 @@ type Caller struct {
 // InjectTimeout is the time limit of an injector (Injectors 6).
 var InjectTimeout = injectTimeoutFor(runtime.GOOS)
 
-// PowerShell, which runs the Windows injectors of the embedded stores, can
-// take more than 5 s to start the first time after boot.
+// The first start of PowerShell, which runs the Windows injectors of the
+// embedded stores, can take tens of seconds on a slow disk.
 func injectTimeoutFor(goos string) time.Duration {
 	if goos == "windows" {
-		return 30 * time.Second
+		return 60 * time.Second
 	}
 	return 5 * time.Second
 }

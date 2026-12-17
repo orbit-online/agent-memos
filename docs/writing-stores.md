@@ -171,11 +171,11 @@ system but Windows. `store/bin/go-module` is the program the injector runs.
 passes that path as `MEMO_BIN`. The directory lies under `XDG_RUNTIME_DIR` when
 that variable holds an absolute path where `memo` can create it, and under the
 temporary directory (`TMPDIR`, `TMP` on Windows) otherwise. `memo` gives an
-injector 5 seconds (30 on Windows, where PowerShell can be slow to start the
-first time after boot) and 1 MiB of output per stream. An injector that exceeds
-either fails with the problem [`injector`](problems.md#injector). `memo` leaves
-running what an injector starts in the background, and removes the directory of
-`MEMO_BIN` when the injector ends. A program started in the background has to
+injector 5 seconds (60 on Windows, where PowerShell can be slow to start the
+first time on a slow disk) and 1 MiB of output per stream. An injector that
+exceeds either fails with the problem [`injector`](problems.md#injector). `memo`
+leaves running what an injector starts in the background, and removes the
+directory of `MEMO_BIN` when the injector ends. A program started in the background has to
 redirect its output: `memo` waits one second for the output of the injector to
 close.
 
