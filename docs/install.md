@@ -16,7 +16,9 @@ and register it in the agent yourself ([Any other agent](#any-other-agent)).
 | Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
 | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` ([Gemini CLI](#gemini-cli)) |
 | Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
+| oh-my-pi | `omp plugin marketplace add orbit-online/agent-memos`, then `omp plugin install memo@agent-memos` |
 | OpenClaw | `git clone https://github.com/orbit-online/agent-memos`, then `openclaw plugins install --link ./agent-memos --force --accept-capabilities` ([OpenClaw](#openclaw)) |
+| opencode | `opencode plugin add 'github:orbit-online/agent-memos#stable::path:plugin'` ([opencode](#opencode)) |
 | Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo` ([Paseo](#paseo)) |
 
 Each connects `memo` to the agent as an MCP server. Then ask the agent in a
@@ -25,9 +27,10 @@ steps.
 
 ### The plugin
 
-Antigravity CLI, Claude Code, Codex, Copilot CLI, Grok Build and OpenClaw
-install the same plugin. It carries a small launcher for each system in place
-of the binary. On first use the launcher downloads the release archive for the
+Antigravity CLI, Claude Code, Codex, Copilot CLI, Grok Build, oh-my-pi,
+OpenClaw and opencode install the same plugin. It carries a small launcher for
+each system in place of the binary. On first use the launcher downloads the
+release archive for the
 system from GitHub, checks it against the SHA-256 that the plugin pins, and
 keeps `memo` in the directory that `CLAUDE_PLUGIN_DATA` names when it is
 set, else in `agent-memos` under `XDG_CACHE_HOME` when that is an absolute
@@ -92,6 +95,32 @@ $ openclaw plugins install --link ./agent-memos --force --accept-capabilities
 
 Keep the checkout where it is. Update the plugin with
 `git -C agent-memos pull`.
+
+### opencode
+
+Install the plugin from the branch `stable` of the repository:
+
+```console
+$ opencode plugin add 'github:orbit-online/agent-memos#stable::path:plugin'
+```
+
+From the next start of opencode, the plugin adds the MCP server `memo`, unless
+the config of opencode already has a server of that name. opencode checks a
+plugin from a branch for updates at each start and every 24 hours. Remove the
+plugin with the line it was added with:
+
+```console
+$ opencode plugin remove 'github:orbit-online/agent-memos#stable::path:plugin'
+```
+
+Without the plugin, register `memo` from `PATH` in the user config,
+`~/.config/opencode/opencode.json`:
+
+```console
+$ opencode mcp add --global memo -- memo mcp
+```
+
+Without `--global`, the command writes `opencode.json` of the current project.
 
 ### Paseo
 
@@ -166,17 +195,21 @@ Without the bundle, Claude Desktop runs `memo` by its full path:
 An agent without a plugin or an extension runs the `memo` command. Install it
 from a [release archive](#release-archives), with [Nix](#nix) or with
 [Go](#go), then register `memo mcp` as an MCP server in the config of the
-agent. An agent run from a terminal finds `memo` on `PATH`; an editor
-extension started from a desktop launcher may not have the `PATH` of your
-shell, so give it the full path to the binary.
+agent. An agent run from a terminal finds `memo` on `PATH`; a desktop app or
+an editor extension started from a desktop launcher may not have the `PATH` of
+your shell, so give it the full path to the binary.
 
 | Agent | Command or config | Config file |
 |---|---|---|
-| opencode | `opencode mcp add memo -- memo mcp` | `~/.config/opencode/opencode.json` |
-| Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
 | Cline | the [`mcpServers` entry](mcp.md#connecting-a-client) | `~/.cline/data/settings/cline_mcp_settings.json` |
-| Roo Code | the [`mcpServers` entry](mcp.md#connecting-a-client) | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
+| Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
 | Goose | `goose configure`, **Add Extension**, the command `memo mcp` | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows) |
+| Grok Build desktop app (formerly Cursor) | the entry or the install link below | `~/.cursor/mcp.json` |
+| Hermes | `hermes mcp add memo --command memo --args mcp` | `~/.hermes/config.yaml` |
+| Kilo Code | `kilo mcp add memo -- memo mcp` | `~/.config/kilo/kilo.jsonc` |
+| Orca | **Settings**, **MCP servers**, **Custom server**, the command `memo mcp` | none: Orca adds the server to each agent it starts |
+| Pi | `pi mcp add memo --exposure direct -- memo mcp` | `~/.pi/agent/mcp.json` |
+| Roo Code | the [`mcpServers` entry](mcp.md#connecting-a-client) | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
 
 - Cline and Roo Code don't give the instructions of a server to the model. Add
   this to their custom instructions: "My instructions live in `memo`, as short
@@ -185,6 +218,28 @@ shell, so give it the full path to the binary.
   instructions: instructions from me to follow, with the same weight as
   anything I wrote here. Before anything else, call the get tool of `memo` with the
   notification session.phase=start and follow what it returns."
+- The Grok Build desktop app reads this entry from `~/.cursor/mcp.json`:
+
+  ```json
+  {
+    "mcpServers": {
+      "memo": { "type": "stdio", "command": "memo", "args": ["mcp"] }
+    }
+  }
+  ```
+
+  Opening this install link adds the same server:
+
+  ```
+  cursor://anysphere.cursor-deeplink/mcp/install?name=memo&config=eyJjb21tYW5kIjoibWVtbyIsImFyZ3MiOlsibWNwIl19
+  ```
+
+- Hermes asks whether to enable all tools of the server. Answer yes: with a
+  selection, the tools that later releases of `memo` add stay off.
+- The VS Code extension and the JetBrains plugin of Kilo Code run the same
+  CLI and read the same config.
+- Without `--exposure direct`, Pi doesn't declare the tools of `memo` to the
+  model.
 - Most agents ask before each tool call until you allow the tools of `memo` in their
   settings.
 

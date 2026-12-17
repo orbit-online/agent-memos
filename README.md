@@ -118,13 +118,6 @@ work does, under the `SCOPE:` line that says why.
    </details>
 
    <details>
-   <summary>Claude Desktop</summary>
-
-   Download [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb) and drag it onto **Settings → Extensions**
-
-   </details>
-
-   <details>
    <summary>Codex</summary>
 
    ```sh
@@ -164,34 +157,24 @@ work does, under the `SCOPE:` line that says why.
    </details>
 
    <details>
-   <summary>OpenClaw</summary>
+   <summary>opencode</summary>
 
    ```sh
-   git clone https://github.com/orbit-online/agent-memos
-   openclaw plugins install --link ./agent-memos --force --accept-capabilities
-   ```
-
-   </details>
-
-   <details>
-   <summary>Paseo</summary>
-
-   On the machine that runs the daemon:
-
-   ```sh
-   paseo plugin install github:orbit-online/agent-memos:paseo
+   opencode plugin add 'github:orbit-online/agent-memos#stable::path:plugin'
    ```
 
    </details>
 
    Each connects `memo` to the agent as an MCP server, on Linux, macOS and
-   Windows. Paseo gets `memo` once you allow the download in the settings of
-   the plugin.
+   Windows.
 
-   [Any other agent](docs/install.md#any-other-agent) has the steps for
-   opencode, Crush, Cline, Roo Code and Goose. An agent that is not listed
-   needs `memo mcp` registered as an MCP server by hand. To install the
-   command, follow the guide below that matches your OS:
+   [Installing](docs/install.md#agents) has the steps for Claude Desktop,
+   oh-my-pi, OpenClaw and Paseo. Cline, Crush, Goose, the Grok Build desktop
+   app (formerly Cursor), Hermes, Kilo Code, Orca, Pi and Roo Code need the
+   `memo` command installed first: [Any other
+   agent](docs/install.md#any-other-agent) has the steps for each. An agent
+   that is not listed needs `memo mcp` registered as an MCP server by hand. To
+   install the command, follow the guide below that matches your OS:
 
    <details>
    <summary>Linux</summary>
@@ -493,7 +476,7 @@ agent-memos is the project, `memo` is the command it ships.
 | Component | What it does | Install |
 |---|---|---|
 | `memo` | Lookups, checks, MCP server, language server | [Installing](docs/install.md): plugins and extensions for agents, release archives, Nix and Home Manager, Go |
-| MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): Claude Code, Claude Desktop, Codex, Gemini CLI, opencode, Crush, Cline, Roo Code, Goose |
+| MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): the agents that [Installing](docs/install.md#agents) lists, and any other MCP client |
 | Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
 | GitHub action | `memo check` and `memo lint` with annotations on PRs | [GitHub action](docs/action.md) |
 
