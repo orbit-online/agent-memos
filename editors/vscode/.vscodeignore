@@ -3,3 +3,4 @@ node_modules/@vscode/vsce/**
 *.vsix
 test/**
 package-targets
+.vscode-test/**
