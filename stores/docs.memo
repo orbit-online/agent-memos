@@ -353,7 +353,7 @@ Windows runners, x64 and arm64.
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: orbit-online/agent-memos@main
+- uses: orbit-online/agent-memos@v0.4.7
   with:
     stores: |
       embed:base
