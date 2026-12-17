@@ -2,7 +2,8 @@
 
 The action `memo check` checks memo stores for problems, and lints them,
 with an annotation on the file and line of each finding. It builds `memo`
-from the repository at the ref you use.
+from the repository at the ref you use, and runs on Linux, macOS and
+Windows runners, x64 and arm64.
 
 ```yaml
 - uses: actions/checkout@v7

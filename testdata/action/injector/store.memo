@@ -2,7 +2,8 @@
 version=1.0
 name=injector/store.memo
 -- store/values/dynamic --
-default=mark
+unix=mark
+windows=cmd /c >>%GITHUB_ENV% echo MEMO_INJECTOR_RAN=1& exit 3
 -- store/bin/mark --
 #!/bin/sh
 echo MEMO_INJECTOR_RAN=1 >>"$GITHUB_ENV"
