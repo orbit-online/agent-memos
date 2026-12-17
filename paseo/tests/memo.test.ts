@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import contribute from "../index.server";
 import { download, notDownloaded, notReady } from "../server/download";
-import { addMemoServer, asset, binaryPath, type Host, type Memo, memoCommand, type Pin, sweep } from "../server/memo";
+import { addMemoServer, asset, binaryPath, type Host, type Memo, memoCommand, missingText, type Pin, sweep } from "../server/memo";
 import { SETTINGS_SCREEN } from "../shared/download";
 import { github, MEMO, native, open, release, type Route, send, serve, VERSION } from "./helpers";
 
@@ -26,6 +26,7 @@ afterEach(async () => {
   await rm(tmp, { recursive: true, force: true });
 });
 
+const withText = (text: string) => ({ ...open().request, appendSystemPrompt: [text] });
 const memo = (automatic: boolean, fetch: () => Promise<boolean> = async () => false) =>
   ({ automatic: async () => automatic, missing: vi.fn(), fetch: vi.fn(fetch), unready: vi.fn() }) satisfies Memo;
 const host = (env: Record<string, string> = {}) =>
@@ -85,6 +86,49 @@ describe("agent.open.before", () => {
   });
 });
 
+describe("instructions when memo is missing", () => {
+  it("appends to the instructions of the launch and adds no server", async () => {
+    const before = open({ appendSystemPrompt: ["earlier"], mcpServers: { other: { type: "http", url: "https://example.test/mcp" } } });
+    const result = await addMemoServer(pin, host(), memo(false))(before);
+    expect(result).toEqual({ ...before.request, appendSystemPrompt: ["earlier", missingText(VERSION, { reason: "off" })] });
+  });
+
+  it("names the missing place", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const m = memo(true);
+    const result = await addMemoServer(pin, host({ XDG_CACHE_HOME: "relative", HOME: "relative", LOCALAPPDATA: "relative" }), m)(open());
+    expect(result?.mcpServers).toEqual({});
+    expect(result?.appendSystemPrompt?.[0]).toMatch(/^The memo MCP server is missing in this session: the plugin has no place to keep memo 9\.9\.9\. .* absolute path\. /);
+    expect(m.unready).toHaveBeenCalledWith(true);
+  });
+
+  it("appends nothing for a history open or a launch that has a server named memo", async () => {
+    const hook = addMemoServer(pin, host(), memo(false));
+    expect(await hook(open({ purpose: "history" }))).toBeUndefined();
+    const own = { type: "stdio" as const, command: "/x/memo", args: ["mcp"] };
+    expect(await hook(open({ mcpServers: { memo: own } }))).toBeUndefined();
+  });
+
+  it("tells the agent the case, the version, the fix and to tell the user once", () => {
+    const reasons = [{ reason: "off" }, { reason: "downloading" }, { reason: "failed" }, { reason: "place", problem: "P." }] as const;
+    for (const missing of reasons) {
+      const text = missingText(VERSION, missing);
+      expect(text).toMatch(/^The memo MCP server is missing in this session: /);
+      expect(text).toContain("memo 9.9.9");
+      expect(text).toContain("An agent gets memo only when it starts");
+      expect(text).toMatch(/Tell the user this in your first reply, briefly and once\.$/);
+      expect(text).not.toMatch(/'s\b|\bits\b|\bsays?\b/);
+      if (missing.reason !== "place") {
+        expect(text).toContain('"Download memo automatically"');
+        expect(text).toMatch(/the settings of the memo plugin \(Settings, Plugins\)/i);
+      }
+    }
+    expect(missingText(VERSION, { reason: "off" })).toContain("is off. Switching it on downloads memo.");
+    expect(missingText(VERSION, { reason: "downloading" })).toContain("was still running");
+    expect(missingText(VERSION, { reason: "failed" })).toContain("failed.");
+  });
+});
+
 describe("memoCommand", () => {
   it("adds no server without a pin, writing nothing", async () => {
     const m = memo(true);
@@ -106,7 +150,7 @@ describe("memoCommand", () => {
   describe("with the switch off", () => {
     it("adds no server and notifies when the copy is missing, ignoring the PATH", async () => {
       const m = memo(false);
-      expect(await addMemoServer(pin, host({ PATH: await pathWithMemo() }), m)(open())).toBeUndefined();
+      expect(await addMemoServer(pin, host({ PATH: await pathWithMemo() }), m)(open())).toEqual(withText(missingText(VERSION, { reason: "off" })));
       expect(m.missing).toHaveBeenCalledOnce();
       expect(m.fetch).not.toHaveBeenCalled();
       expect(await readdir(tmp)).toEqual(["path"]);
@@ -132,7 +176,7 @@ describe("memoCommand", () => {
       await mkdir(dirname(other), { recursive: true });
       await writeFile(other, MEMO, { mode: 0o755 });
       const m = memo(false);
-      expect(await memoCommand(pin, h, m)).toBeUndefined();
+      expect(await memoCommand(pin, h, m)).toEqual({ reason: "off" });
       expect(m.missing).toHaveBeenCalledOnce();
     });
   });
@@ -166,7 +210,7 @@ describe("memoCommand", () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       try {
         const m = memo(true, async () => false);
-        expect(await addMemoServer(pin, host({ PATH: await pathWithMemo() }), m)(open())).toBeUndefined();
+        expect(await addMemoServer(pin, host({ PATH: await pathWithMemo() }), m)(open())).toEqual(withText(missingText(VERSION, { reason: "failed" })));
         expect(m.unready).toHaveBeenCalledWith(true);
         expect(m.missing).not.toHaveBeenCalled();
         expect(vi.getTimerCount()).toBe(0);
@@ -188,7 +232,7 @@ describe("memoCommand", () => {
         await vi.advanceTimersByTimeAsync(9_999);
         expect(settled).toBe(false);
         await vi.advanceTimersByTimeAsync(1);
-        expect(await result).toBeUndefined();
+        expect(await result).toEqual(withText(missingText(VERSION, { reason: "downloading" })));
         expect(m.unready).toHaveBeenCalledWith(false);
         expect(m.fetch).toHaveBeenCalledOnce();
       } finally {
@@ -199,10 +243,10 @@ describe("memoCommand", () => {
     it("never registers memo from the PATH", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       const PATH = await pathWithMemo();
-      expect(await memoCommand(pin, host({ PATH }), memo(true), 10)).toBeUndefined();
+      expect(await memoCommand(pin, host({ PATH }), memo(true), 10)).toEqual({ reason: "failed" });
       const nowhere = { XDG_CACHE_HOME: "relative", HOME: "relative", LOCALAPPDATA: "relative" };
       const m = memo(true);
-      expect(await memoCommand(pin, host({ ...nowhere, PATH }), m)).toBeUndefined();
+      expect(await memoCommand(pin, host({ ...nowhere, PATH }), m)).toMatchObject({ reason: "place" });
       expect(m.fetch).not.toHaveBeenCalled();
       expect(m.unready).toHaveBeenCalledWith(true);
     });
@@ -212,7 +256,7 @@ describe("memoCommand", () => {
       const other = join(dirname(binaryPath(pin, h)), `memo-1.0.0${exe}`);
       await mkdir(dirname(other), { recursive: true });
       await writeFile(other, MEMO, { mode: 0o755 });
-      expect(await memoCommand(pin, h, memo(true), 10)).toBeUndefined();
+      expect(await memoCommand(pin, h, memo(true), 10)).toEqual({ reason: "failed" });
     });
   });
 });
@@ -423,7 +467,7 @@ describe("download", () => {
       },
     });
     const hook = addMemoServer(pin, h, memo.memo, 50);
-    expect(await hook(open())).toBeUndefined();
+    expect(await hook(open())).toEqual(withText(missingText(VERSION, { reason: "downloading" })));
     expect(notify).toHaveBeenCalledOnce();
     expect(notify).toHaveBeenCalledWith(notReady(VERSION, false));
     expect(await memo.state()).toMatchObject({ downloading: true });
@@ -438,8 +482,8 @@ describe("download", () => {
     const { memo, host: h, notify } = await setup(true, { [github(archive)]: send(Buffer.from("other")) });
     const hook = addMemoServer(pin, h, memo.memo);
     const started = Date.now();
-    expect(await hook(open())).toBeUndefined();
-    expect(await hook(open())).toBeUndefined();
+    expect(await hook(open())).toEqual(withText(missingText(VERSION, { reason: "failed" })));
+    expect(await hook(open())).toEqual(withText(missingText(VERSION, { reason: "failed" })));
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(notify).toHaveBeenCalledOnce();
     expect(notify).toHaveBeenCalledWith(notReady(VERSION, true));

@@ -29,16 +29,31 @@ export interface Memo {
 
 type Hook = (payload: PluginHookPayload<"agent.open.before">) => Promise<PluginHookResult<"agent.open.before">>;
 
+export type Missing = { reason: "off" | "downloading" | "failed" } | { reason: "place"; problem: string };
+
 export function addMemoServer(pin: Pin, host: Host, memo: Memo, wait = WAIT_MS): Hook {
   return async ({ request }) => {
     if (request.purpose !== "interactive" || MCP_SERVER in request.mcpServers) return;
     const command = await memoCommand(pin, host, memo, wait);
     if (!command) return;
+    if (typeof command !== "string") {
+      return { ...request, appendSystemPrompt: [...(request.appendSystemPrompt ?? []), missingText(pin.version, command)] };
+    }
     return {
       ...request,
       mcpServers: { ...request.mcpServers, [MCP_SERVER]: { type: "stdio", command, args: ["mcp"] } },
     };
   };
+}
+
+export function missingText(version: string, missing: Missing): string {
+  const why = {
+    off: `memo ${version} is not downloaded, and the switch "Download memo automatically" in the settings of the memo plugin (Settings, Plugins) is off. Switching it on downloads memo.`,
+    downloading: `the download of memo ${version} was still running when this session started. The settings of the memo plugin (Settings, Plugins) show the download, under the switch "Download memo automatically".`,
+    failed: `the download of memo ${version} failed. The settings of the memo plugin (Settings, Plugins) show the error and a button that downloads memo again, under the switch "Download memo automatically".`,
+    place: `the plugin has no place to keep memo ${version}. ${missing.reason === "place" ? missing.problem : ""}`,
+  }[missing.reason];
+  return `The memo MCP server is missing in this session: ${why} An agent gets memo only when it starts, so this session has none until it starts again. Tell the user this in your first reply, briefly and once.`;
 }
 
 const OS: Record<string, string> = { linux: "linux", darwin: "darwin", win32: "windows" };
@@ -61,20 +76,21 @@ export function asset(pin: Pin, host: Host) {
   };
 }
 
-export async function memoCommand(pin: Pin, host: Host, memo: Memo, wait = WAIT_MS): Promise<string | undefined> {
+export async function memoCommand(pin: Pin, host: Host, memo: Memo, wait = WAIT_MS): Promise<string | Missing | undefined> {
   if (!downloads(pin, host)) return undefined;
   let binary: string;
   try {
     binary = binaryPath(pin, host);
   } catch (err) {
-    console.error(`memo plugin: ${err instanceof Error ? err.message : err}`);
+    const problem = err instanceof Error ? err.message : String(err);
+    console.error(`memo plugin: ${problem}`);
     memo.unready(true);
-    return undefined;
+    return { reason: "place", problem };
   }
   if (!(await isCopy(binary))) {
     if (!(await memo.automatic())) {
       memo.missing();
-      return undefined;
+      return { reason: "off" };
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const failed = await Promise.race([
@@ -86,7 +102,7 @@ export async function memoCommand(pin: Pin, host: Host, memo: Memo, wait = WAIT_
     clearTimeout(timer);
     if (!(await isCopy(binary))) {
       memo.unready(failed);
-      return undefined;
+      return { reason: failed ? "failed" : "downloading" };
     }
   }
   await utimes(binary, new Date(), new Date()).catch(() => {});

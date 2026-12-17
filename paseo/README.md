@@ -1,6 +1,6 @@
 # memo plugin for Paseo
 
-Registers the MCP server `memo mcp` for the agents Paseo runs. Beside it the plugin has one settings screen and adds no system prompt text and no tools. The memos reach an agent through the instruction file of the user, see [docs/setup.md](../docs/setup.md).
+Registers the MCP server `memo mcp` for the agents Paseo runs. Beside it the plugin has one settings screen and adds no tools, and no system prompt text unless an agent starts without `memo`. The memos reach an agent through the instruction file of the user, see [docs/setup.md](../docs/setup.md).
 
 The plugin can bring `memo` along on Linux, macOS and Windows once the user allows it: the switch **Download memo automatically** in the settings of the plugin (Settings, Plugins, the cog of the plugin). It then downloads the pinned release itself. Updating the plugin updates `memo` while the switch stays on. Agents get only the copy that the plugin downloaded for the pinned release. A plugin installed from `main` or from a checkout pins no release and gives agents no `memo`.
 
@@ -28,6 +28,8 @@ The switch is the field `automatic` of the host settings document `download` (`s
 - Switch on and the copy missing: the hook starts the download, or joins the one that runs, and waits for it at most 10 seconds (`WAIT_MS`). When the copy is there by then, it registers the copy. When the download failed, it goes on at once; when it failed or is still running, the hook adds no server and sends one notification per start of the plugin that the agent started without memo. The download goes on after the 10 seconds, so that the next open finds the copy.
 
 The hook registers only the copy that the plugin downloaded for the pinned release: never `memo` from the PATH and never a copy of another release.
+
+In each case above where an interactive agent starts without `memo` (switch off, download failed or still running, no place for the copy), the hook appends one paragraph to `request.appendSystemPrompt` (`missingText` in `server/memo.ts`). It names the case and the version, points at the switch, and asks the agent to tell the user in the first reply. Without a pin, on a system without a release archive, for a history open and when the launch has a server named `memo`, it appends nothing.
 
 The download (`server/release.ts`) fetches `agent-memos_<version>_<os>_<arch>` from the GitHub release over HTTPS only, follows redirects to HTTPS only, and gives up past 128 MiB or 120 seconds. It checks the SHA-256 against the pin before it reads the archive, takes `memo` from the `.tar.gz` or `memo.exe` from the Windows `.zip` (`server/archive.ts`), writes it to a temporary file beside the copy, named after the copy so that the 30 day rule covers it, and renames it into place. A rename that fails while the copy is there counts as done. One download runs at a time.
 

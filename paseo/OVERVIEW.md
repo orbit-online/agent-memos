@@ -1,6 +1,6 @@
 Gives every agent Paseo runs the `memo` MCP server, so the agent can read the memos that apply to its work.
 
-The plugin adds one MCP server named `memo`, started as `memo mcp`, each time an interactive agent opens. It adds no instructions to the system prompt and no tools of its own. The server reads the memo stores of the user from the config file of `memo`, and when there is none it tells the agent to offer the user a setup. The setup ends in the instruction file of the user, which is where the session start belongs.
+The plugin adds one MCP server named `memo`, started as `memo mcp`, each time an interactive agent opens. It adds no tools, and adds instructions to the system prompt only when an agent starts without `memo`: they tell the agent why and ask it to tell you in the first reply. The server reads the memo stores of the user from the config file of `memo`, and when there is none it tells the agent to offer the user a setup. The setup ends in the instruction file of the user, which is where the session start belongs.
 
 ## Setup
 
