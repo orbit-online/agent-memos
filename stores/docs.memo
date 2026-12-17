@@ -2930,6 +2930,17 @@ directory of `MEMO_BIN` when the injector ends. A program started in the backgro
 redirect its output: `memo` waits one second for the output of the injector to
 close.
 
+On Windows, write an injector so that PowerShell has no command to look up.
+A cmdlet that PowerShell has to find first, such as `Get-Date`, `Join-Path` or
+`Get-CimInstance`, can cost more than ten seconds on each start on a machine
+where Windows PowerShell has no complete module cache, and an injector ends too
+soon to write one. Call .NET types (`[DateTime]::Now`, `[wmisearcher]`), or put
+the module in front of the cmdlet
+(`Microsoft.PowerShell.Utility\ConvertFrom-Json`). A module that PowerShell has
+to load for the call, such as `CimCmdlets`, costs as much with its name in
+front. Pass `[Globalization.CultureInfo]::InvariantCulture` when formatting a
+date: without it the date follows the calendar of the Windows locale.
+
 In a checkout of the module, the `api` memo loads without the agent naming the
 module:
 
