@@ -1,0 +1,557 @@
+#!/usr/bin/env bash
+# Usage: launcher/test LAUNCHER. Tests a Linux or macOS build of the launcher
+# with payloads served from a directory, without the network.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+launcher=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+fail() { echo "FAIL: $*"; exit 1; }
+mode() { if stat -c %a "$1" 2>/dev/null; then :; else stat -f %Lp "$1"; fi; }
+sha() { if command -v sha256sum >/dev/null; then sha256sum <"$1"; else shasum -a 256 <"$1"; fi | cut -d' ' -f1; }
+case $(uname -s)-$(uname -m) in
+  Linux-x86_64) platform=linux-x86_64 ;;
+  Linux-aarch64) platform=linux-aarch64 ;;
+  Darwin-x86_64) platform=macos-x86_64 ;;
+  Darwin-arm64) platform=macos-aarch64 ;;
+esac
+
+mkdir -p fake srv
+printf '#!/bin/sh\necho "fake $*"\n' >fake/tool
+chmod +x fake/tool
+tar -czf srv/tool.tar.gz -C fake tool
+gzip -9c fake/tool >srv/tool.gz
+cp fake/tool srv/tool
+python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED).write(sys.argv[2], "tool")' srv/tool.zip fake/tool
+
+# A local HTTP server, also a proxy that logs to proxy.log: /real-ASSET serves
+# srv/ASSET, /file-* redirects to file://, /loop-* redirects to itself,
+# /rel-ASSET, /up-ASSET and /dot-ASSET redirect to /real-ASSET by REL-ASSET,
+# ../real-ASSET and ./real-ASSET, /empty-ASSET redirects by an empty Location
+# once and serves srv/ASSET after that, /stall-* sends part of a body and then
+# nothing.
+cat >server.py <<'PY'
+import http.server, os, sys, time
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def go(self, code, headers, body=b""):
+        self.send_response(code)
+        for k, v in headers: self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+    def do_CONNECT(self):
+        open("proxy.log", "a").write("CONNECT " + self.path + "\n")
+        self.go(403, [("Content-Length", "0")])
+    def do_GET(self):
+        if self.path.startswith("http://"):
+            open("proxy.log", "a").write("GET " + self.path + "\n")
+            self.path = "/" + self.path.split("/", 3)[3]
+        kind, _, asset = self.path.lstrip("/").partition("-")
+        if kind == "real": data = open("srv/" + asset, "rb").read(); self.go(200, [("Content-Length", str(len(data)))], data)
+        elif kind == "file": self.go(302, [("Location", "file://" + os.getcwd() + "/srv/tool"), ("Content-Length", "0")])
+        elif kind == "loop": self.go(302, [("Location", self.path), ("Content-Length", "0")])
+        elif kind == "rel": self.go(302, [("Location", "real-" + asset), ("Content-Length", "0")])
+        elif kind == "up": self.go(302, [("Location", "../real-" + asset), ("Content-Length", "0")])
+        elif kind == "dot": self.go(302, [("Location", "./real-" + asset), ("Content-Length", "0")])
+        elif kind == "empty" and not os.path.exists("empty.seen"): open("empty.seen", "w"); self.go(302, [("Location", ""), ("Content-Length", "0")])
+        elif kind == "empty": data = open("srv/" + asset, "rb").read(); self.go(200, [("Content-Length", str(len(data)))], data)
+        elif kind == "stall": self.go(200, [("Content-Length", "100000")], b"x" * 10); self.wfile.flush(); time.sleep(3600)
+        else: self.go(404, [("Content-Length", "0")])
+s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+s.daemon_threads = True
+open("port", "w").write(str(s.server_address[1]))
+s.serve_forever()
+PY
+python3 -I server.py &
+server=$!
+trap 'kill $server 2>/dev/null; rm -rf "$tmp"' EXIT
+for _ in $(seq 50); do [ -s port ] && break; sleep 0.1; done
+web=http://127.0.0.1:$(cat port)
+
+# plugin DIR FORMAT ASSET [SHA256]: the launcher as bin/tool.PLATFORM in DIR,
+# with a manifest for ASSET; sets $bin.
+plugin() {
+  mkdir -p "$1/bin"
+  bin=$1/bin/tool.$platform
+  cp "$launcher" "$bin"
+  manifest "$2" "${4:-$(sha "srv/$3")}" "$3" >"$1/bin/tool.manifest.json"
+}
+# manifest FORMAT SHA256 ASSET: the same payload for every platform, of the
+# version $version
+version=1.0.0
+manifest() {
+  printf '{\n  "launcher-manifest": 1,\n  "name": "tool-test",\n  "version": "%s",\n' "$version"
+  printf '  "mirror": {"env": "TOOL_MIRROR", "prefix": "https://releases.invalid"},\n  "payloads": {\n'
+  sep=,
+  for p in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64 windows-aarch64; do
+    [ $p = windows-aarch64 ] && sep=
+    printf '    "%s": {"format": "%s", "sha256": "%s", "file": "tool", "url": "https://releases.invalid/%s"}%s\n' \
+      $p "$1" "$2" "$3" $sep
+  done
+  printf '  }\n}\n'
+}
+# copy ASSET: the name of the copy of srv/ASSET at $version
+copy() { echo "tool_${version}_$(sha "srv/$1" | cut -c1-8)"; }
+# age DAYS FILE...: sets the modification time of each FILE DAYS days back
+age() { python3 -I -c 'import os, sys, time; [os.utime(f, (time.time() - 86400 * float(sys.argv[1]),) * 2) for f in sys.argv[2:]]' "$@"; }
+# run [ENV...]: $bin a 'b c', with its output in $out, its errors in $err and
+# its exit code in $status.
+run() {
+  status=0
+  out=$(env -i HOME="$tmp/home" TOOL_MIRROR="file://$tmp/srv" "$@" "$bin" a 'b c' 2>"$tmp/err") || status=$?
+  err=$(cat "$tmp/err")
+}
+
+for format in tar.gz zip gz raw; do
+  rm -rf home
+  asset=tool.$format
+  [ $format = raw ] && asset=tool
+  plugin "p-$format" $format "$asset"
+  run
+  [ $status = 0 ] && [ "$out" = "fake a b c" ] || fail "$format: status $status, out $out, err $err"
+  [ -x "home/.cache/tool-test/$(copy "$asset")" ] || fail "$format: nothing in the cache"
+done
+echo "ok: tar.gz, zip, gz and raw payloads"
+
+run TOOL_MIRROR="file://$tmp/nowhere"
+[ $status = 0 ] && [ -z "$err" ] || fail "a cached start fetched again: $err"
+echo "ok: a cached start reads nothing"
+
+# A script payload runs by its path in the cache.
+rm -rf home
+printf '#!/bin/sh\necho "$0"\n' >srv/self
+chmod +x srv/self
+plugin p-self raw self
+run
+[ $status = 0 ] && [ "$out" = "$tmp/home/.cache/tool-test/$(copy self)" ] || fail "a script payload ran as: $out $err"
+echo "ok: a script payload sees its path in the cache as \$0"
+
+rm -rf home
+plugin p-bad raw tool "$(printf '%064d' 0)"
+run
+[ $status = 1 ] && [[ $err == *"refusing to run it"* ]] || fail "wrong hash: status $status, err $err"
+[ -z "$(find home -type f)" ] || fail "wrong hash left $(find home -type f)"
+echo "ok: a wrong hash is refused and leaves nothing"
+
+plugin p-race tar.gz tool.tar.gz
+for round in 1 2 3 4 5; do
+  rm -rf home
+  pids=()
+  for i in 1 2 3 4 5 6; do
+    (env -i HOME="$tmp/home" TOOL_MIRROR="file://$tmp/srv" "$bin" race >"race$i" 2>&1) &
+    pids+=($!)
+  done
+  for p in "${pids[@]}"; do wait "$p" || fail "a concurrent first start failed, round $round: $(cat race*)"; done
+  for i in 1 2 3 4 5 6; do grep -qx 'fake race' "race$i" || fail "concurrent start $i: $(cat "race$i")"; done
+done
+echo "ok: six concurrent first starts, five times"
+
+rm -rf home
+plugin claude/cache/market/tool/0123456789ab raw tool
+echo '{}' >claude/known_marketplaces.json
+run CLAUDE_PLUGIN_DATA="$tmp/elsewhere"
+[ -x "claude/data/tool-market/$(copy tool)" ] || fail "Claude Code layout: $(find claude/data elsewhere 2>&1)"
+plugin p-env raw tool
+run CLAUDE_PLUGIN_DATA="$tmp/pdata"
+[ -x "pdata/$(copy tool)" ] || fail "CLAUDE_PLUGIN_DATA"
+run XDG_CACHE_HOME="$tmp/xdg"
+[ -x "xdg/tool-test/$(copy tool)" ] || fail "XDG_CACHE_HOME"
+echo "ok: the cache directory rules of plugin/bin/memo"
+
+m=p-other/bin/tool.manifest.json
+# expect TEXT: the run failed with TEXT in its message
+expect() { run; [ $status = 1 ] && [[ $err == *"$1"* ]] || fail "expected \"$1\": status $status, err $err"; }
+plugin p-other raw tool
+sed -i.bak "/\"$platform\"/d" $m
+expect "$tmp/p-other/bin/tool.manifest.json has no payload for $platform"
+other=linux-aarch64
+[ $platform = $other ] && other=linux-x86_64
+plugin p-other raw tool
+sed -i.bak "/\"$other\"/d" $m
+run
+[ $status = 0 ] && [ "$out" = "fake a b c" ] || fail "a missing $other stopped $platform: $err"
+printf '{"launcher-manifest": 1, "name": "tool-test", "version": "1", "payloads": {}}' >$m
+expect 'payloads: names no platform'
+printf '{"launcher-manifest": 1, "name": "tool-test", "version": "1", "payloads": {"%s": null}}' $platform >$m
+expect "payloads.$platform: invalid type: null"
+printf '{"name": "x"}' >$m
+expect 'missing field `launcher-manifest`'
+plugin p-other raw tool
+sed -i.bak 's/"launcher-manifest": 1/"launcher-manifest": 2/' $m
+expect 'launcher-manifest: this launcher reads version 1, not 2'
+plugin p-other raw tool
+sed -i.bak 's/"name": "tool-test"/"name": "tool-test", "nmae": "x"/' $m
+expect 'unknown field `nmae`'
+plugin p-other raw tool
+sed -i.bak "s/\"$platform\": {\"format\": \"raw\"/\"$platform\": {\"format\": \"rar\"/" $m
+expect "payloads.$platform.format: unknown variant \`rar\`"
+plugin p-other raw tool
+sed -i.bak "s/\"$platform\": {\"format\": \"raw\", \"sha256\": \"[0-9a-f]*\"/\"$platform\": {\"format\": \"raw\", \"sha256\": 7/" $m
+expect "payloads.$platform.sha256: invalid type: integer \`7\`, expected a string"
+plugin p-other raw tool
+sed -i.bak "s/\"$platform\": {\"format\": \"raw\", \"sha256\": \"[0-9a-f]*\"/\"$platform\": {\"format\": \"raw\", \"sha256\": \"abc\"/" $m
+expect "payloads.$platform.sha256: \"abc\" is no SHA-256"
+plugin p-other raw tool
+sed -i.bak 's/"file": "tool"/"file": "..\/tool"/' $m
+expect 'file: "../tool" is no file name'
+plugin p-other raw tool
+printf 'x' >>$m
+expect 'trailing characters'
+# name NAME: sets the name in $m
+name() { python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); m["name"] = sys.argv[2]; json.dump(m, open(sys.argv[1], "w"))' $m "$1"; }
+for bad in .tool 'to ol' 'tool/x' 'tool\x' 'töol' '' tool. CON con.x Nul.tar.gz aux prn com1 COM9.x LPT1 lpt9 COM0 lpt0.x; do
+  plugin p-other raw tool
+  name "$bad"
+  expect "name: \"$bad\" may hold only"
+done
+for good in Tool_1.2-x console com10 nul_x lpt; do
+  plugin p-other raw tool
+  name $good
+  run
+  [ $status = 0 ] || fail "the name $good was refused: $err"
+done
+# version VERSION: sets the version in $m
+version() { python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); m["version"] = sys.argv[2]; json.dump(m, open(sys.argv[1], "w"))' $m "$1"; }
+for bad in '' .1 1_2 '1 2' 1/2 '1\2' ../1 1ä "$(printf '%033d' 1)"; do
+  plugin p-other raw tool
+  version "$bad"
+  expect "version: \"$bad\" may hold only 1 to 32 letters"
+done
+for good in 1.2.3-rc.1+b7 v1 "$(printf '%032d' 1)"; do
+  plugin p-other raw tool
+  version "$good"
+  run
+  [ $status = 0 ] || fail "the version $good was refused: $err"
+done
+plugin p-other raw tool
+sed -i.bak '/"version"/d' $m
+expect 'missing field `version`'
+plugin p-other raw tool
+sed -i.bak 's/"mirror": {"env": "TOOL_MIRROR", "prefix": "https:\/\/releases.invalid"}/"mirror": ["TOOL_MIRROR", "https:\/\/releases.invalid"]/' $m
+expect 'mirror: an array, where the manifest has no arrays'
+plugin p-other raw tool
+sed -i.bak "s/\"$platform\": {\"format\": \"\([a-z.]*\)\", \"sha256\": \"\([0-9a-f]*\)\", \"file\": \"tool\", \"url\": \"\([^\"]*\)\"}/\"$platform\": [\"\1\", \"\2\", \"tool\", \"\3\"]/" $m
+grep -q "\"$platform\": \[" $m || fail "the test did not make an array"
+expect "payloads.$platform: an array"
+printf '[1, "tool-test", null, {}]' >$m
+expect 'the manifest: an array'
+echo "ok: manifest errors name the key; other platforms may be missing"
+
+rm -rf home
+plugin p-web raw rel-tool "$(sha srv/tool)"
+run TOOL_MIRROR=$web
+[ $status = 0 ] && [ "$out" = "fake a b c" ] || fail "a relative redirect: $err"
+for kind in up dot empty; do
+  rm -rf home
+  plugin p-web raw $kind-tool "$(sha srv/tool)"
+  run TOOL_MIRROR=$web
+  [ $status = 0 ] && [ "$out" = "fake a b c" ] || fail "a redirect of the kind $kind: $err"
+done
+rm -rf home
+plugin p-web raw file-tool "$(sha srv/tool)"
+run TOOL_MIRROR=$web
+[ $status = 1 ] && [[ $err == *"redirected to file://"*"/srv/tool, which is no http or https URL; refusing to follow"* ]] || fail "a redirect to file://: $err"
+plugin p-web raw loop-tool "$(sha srv/tool)"
+run TOOL_MIRROR=$web
+[ $status = 1 ] && [[ $err == *"more than 10 redirects"* ]] || fail "a redirect loop: $err"
+echo "ok: redirects are followed over http(s) only, at most 10, with dot segments removed"
+rm -rf home
+plugin p-web raw real-tool "$(sha srv/tool)"
+run TOOL_MIRROR="http://user:secret@${web#http://}"
+[ $status = 0 ] && [[ $err == "tool-test: fetching http://${web#http://}/real-tool" ]] || fail "a mirror with a password: $err"
+rm -rf home
+plugin p-web raw missing-tool "$(sha srv/tool)"
+run TOOL_MIRROR="http://user:secret@${web#http://}"
+[ $status = 1 ] && [[ $err == *"could not fetch http://${web#http://}/missing-tool: "* && $err != *secret* ]] || fail "a failed fetch with a password: $err"
+for pw in se/cret 'se#cret' 'se?cret' 'se cret' 'se\cret'; do
+  rm -rf home
+  run TOOL_MIRROR="http://user:$pw@${web#http://}"
+  [ $status = 1 ] && [[ $err == *"fetching http:${web#http://}/missing-tool"* && $err != *cret* ]] || fail "a URL whose password holds a raw ${pw:2:1}: $err"
+done
+for mirror in "http:user:secret@${web#http://}" "http:///user:secret@${web#http://}" "http:\\\\user:secret@${web#http://}"; do
+  rm -rf home
+  run TOOL_MIRROR="$mirror"
+  [ $status = 1 ] && [[ $err == *"fetching http:${web#http://}/missing-tool"* && $err != *secret* ]] || fail "$mirror: $err"
+done
+echo "ok: messages leave out the user name and password of a URL, also of one that does not parse"
+
+# via [ENV...]: runs $bin with ENV and tells whether it went through the proxy
+via() { rm -rf proxy.log home; run TOOL_MIRROR= "$@"; [ -s proxy.log ]; }
+# direct [ENV...]: runs $bin with ENV and tells whether it went to
+# https://releases.invalid directly: no request reached the proxy, and the
+# launcher looked the name up itself, which it leaves to a CONNECT proxy.
+direct() {
+  rm -rf proxy.log home
+  run TOOL_MIRROR= "$@"
+  [ ! -s proxy.log ] && [ $status = 1 ] && [[ $err == *"could not fetch https://releases.invalid/real-tool: failed to lookup address information"* ]]
+}
+plugin p-proxy raw real-tool "$(sha srv/tool)"
+p=$web
+via HTTPS_PROXY=$p ALL_PROXY=http://127.0.0.1:9 && [[ $(cat proxy.log) == "CONNECT releases.invalid:443" ]] || fail "HTTPS_PROXY before ALL_PROXY: $err"
+via all_proxy=$p || fail "all_proxy for https: $err"
+direct HTTP_PROXY=$p || fail "HTTP_PROXY was used for https: $err"
+via https_proxy= HTTPS_PROXY=$p || fail "an empty https_proxy hid HTTPS_PROXY"
+direct HTTPS_PROXY=$p no_proxy='foo, releases.invalid' || fail "no_proxy with a blank after the comma: $err"
+via HTTPS_PROXY=$p no_proxy='foo releases.invalid' || fail "no_proxy entries separated by a blank only"
+direct HTTPS_PROXY=$p no_proxy=invalid || fail "a no_proxy domain did not cover its subdomains: $err"
+direct HTTPS_PROXY=$p no_proxy=.releases.invalid. || fail "no_proxy with leading and trailing dots: $err"
+via HTTPS_PROXY=$p no_proxy=leases.invalid || fail "no_proxy matched in the middle of a label"
+via HTTPS_PROXY=$p no_proxy=releases.invalid:443 || fail "no_proxy with a port"
+direct HTTPS_PROXY=$p no_proxy= NO_PROXY=releases.invalid || fail "an empty no_proxy hid NO_PROXY: $err"
+direct HTTPS_PROXY=$p NO_PROXY='*' || fail "NO_PROXY=*: $err"
+via HTTPS_PROXY='http://[::1' || true
+[ $status = 1 ] && [[ $err == *"HTTPS_PROXY holds no proxy URL"* ]] || fail "a proxy that does not parse: $err"
+via TOOL_MIRROR=$web http_proxy=$p || fail "http_proxy for http: $err"
+! via TOOL_MIRROR=$web HTTP_PROXY=$p && [ $status = 0 ] || fail "HTTP_PROXY was used for http: $err"
+via TOOL_MIRROR=$web ALL_PROXY=$p || fail "ALL_PROXY for http: $err"
+! via TOOL_MIRROR=$web http_proxy=$p no_proxy=10.0.0.0/8,127.0.0.0/8 && [ $status = 0 ] || fail "no_proxy with CIDR: $err"
+via TOOL_MIRROR=$web http_proxy=$p no_proxy=127.0.0.2,128.0.0.0/1 || fail "no_proxy CIDR that does not cover the host: $err"
+! via TOOL_MIRROR=$web http_proxy=$p no_proxy=127.0.0.1 && [ $status = 0 ] || fail "no_proxy with an IP address: $err"
+echo "ok: proxy variables are read by curl's rules"
+via TOOL_MIRROR=$web http_proxy=$p && grep -q "^CONNECT 127.0.0.1:" proxy.log || fail "http through an http proxy: $err"
+echo "ok: ureq asks an http proxy for CONNECT for an http URL too, where curl sends a GET with the whole URL"
+
+# A SOCKS server that logs to socks.log what each client asks for, SOCKS4 or
+# SOCKS5 and the target as the client sends it, and connects every request to
+# the local HTTP server.
+cat >socks.py <<'PY'
+import socket, socketserver, struct, sys, threading
+web = int(sys.argv[1])
+class H(socketserver.BaseRequestHandler):
+    def recv(self, n):
+        b = b""
+        while len(b) < n:
+            d = self.request.recv(n - len(b))
+            if not d: raise EOFError
+            b += d
+        return b
+    def until0(self):
+        b = b""
+        while not b.endswith(b"\0"): b += self.recv(1)
+        return b[:-1]
+    def handle(self):
+        c = self.request
+        v = self.recv(1)[0]
+        if v == 4:
+            _, port = struct.unpack(">BH", self.recv(3))
+            ip = socket.inet_ntoa(self.recv(4))
+            self.until0()
+            target = self.until0().decode() if ip.startswith("0.0.0.") else ip
+            ok = b"\0\x5a" + b"\0" * 6
+        elif v == 5:
+            self.recv(self.recv(1)[0])
+            c.sendall(b"\5\0")
+            atyp = self.recv(4)[3]
+            if atyp == 1: target = socket.inet_ntoa(self.recv(4))
+            elif atyp == 3: target = self.recv(self.recv(1)[0]).decode()
+            else: target = "[" + socket.inet_ntop(socket.AF_INET6, self.recv(16)) + "]"
+            port, = struct.unpack(">H", self.recv(2))
+            ok = b"\5\0\0\1" + b"\0" * 6
+        else:
+            return
+        open("socks.log", "a").write("SOCKS%d %s:%d\n" % (v, target, port))
+        u = socket.create_connection(("127.0.0.1", web))
+        c.sendall(ok)
+        def pump(a, b):
+            try:
+                while d := a.recv(65536): b.sendall(d)
+            except OSError: pass
+            for s in (a, b):
+                try: s.shutdown(socket.SHUT_RDWR)
+                except OSError: pass
+        t = threading.Thread(target=pump, args=(u, c)); t.start()
+        pump(c, u); t.join()
+s = socketserver.ThreadingTCPServer(("127.0.0.1", 0), H)
+s.daemon_threads = True
+open("socks-port", "w").write(str(s.server_address[1]))
+s.serve_forever()
+PY
+python3 -I socks.py "${web##*:}" &
+socks=$!
+trap 'kill $server $socks 2>/dev/null; rm -rf "$tmp"' EXIT
+for _ in $(seq 50); do [ -s socks-port ] && break; sleep 0.1; done
+s=127.0.0.1:$(cat socks-port)
+# socks ENV...: runs $bin with ENV and the proxy log in $socks_log
+socks() { rm -rf socks.log home; run "$@"; socks_log=$(cat socks.log 2>/dev/null || true); }
+socks TOOL_MIRROR=http://localhost:${web##*:} http_proxy=socks5h://$s
+[ $status = 0 ] && [ "$out" = "fake a b c" ] && [ "$socks_log" = "SOCKS5 localhost:${web##*:}" ] || fail "socks5h: $status $socks_log $err"
+socks TOOL_MIRROR=http://localhost:${web##*:} ALL_PROXY=socks5://$s
+[ $status = 0 ] && [[ $socks_log == "SOCKS5 127.0.0.1:${web##*:}" || $socks_log == "SOCKS5 [::1]:${web##*:}" ]] || fail "socks5 resolves the name itself: $status $socks_log $err"
+socks TOOL_MIRROR=$web all_proxy=socks4://$s
+[ $status = 0 ] && [ "$socks_log" = "SOCKS4 127.0.0.1:${web##*:}" ] || fail "socks4: $status $socks_log $err"
+socks TOOL_MIRROR=$web http_proxy=socks://$s
+[ $status = 0 ] && [ "$socks_log" = "SOCKS4 127.0.0.1:${web##*:}" ] || fail "socks:// as SOCKS4: $status $socks_log $err"
+socks TOOL_MIRROR=http://localhost:${web##*:} http_proxy=socks4a://$s
+[ $status = 0 ] && [ "$socks_log" = "SOCKS4 localhost:${web##*:}" ] || fail "socks4a: $status $socks_log $err"
+socks TOOL_MIRROR= https_proxy=socks5h://$s
+[ $status = 1 ] && [ "$socks_log" = "SOCKS5 releases.invalid:443" ] && [[ $err == *"could not fetch https://releases.invalid/"* ]] || fail "https through socks5h: $status $socks_log $err"
+[ -z "$(find home -name '.tmp-*')" ] || fail "a failed download through SOCKS left $(find home -name '.tmp-*')"
+socks TOOL_MIRROR= https_proxy=socks5://$s
+[ $status = 1 ] && [ -z "$socks_log" ] && [[ $err == *"could not fetch https://releases.invalid/"* ]] || fail "socks5 for a name that does not resolve: $status $socks_log $err"
+echo "ok: SOCKS4, SOCKS4a, SOCKS5 and SOCKS5h proxies; socks:// is SOCKS4, as in curl"
+
+if command -v jq >/dev/null; then
+  mkdir -p rel/v0.0.1 rel/src
+  cp fake/tool rel/src/memo
+  for a in linux_amd64.tar.gz linux_arm64.tar.gz darwin_amd64.tar.gz darwin_arm64.tar.gz windows_amd64.zip windows_arm64.zip; do
+    f=agent-memos_0.0.1_$a
+    case $a in *.zip) cp srv/tool.zip rel/v0.0.1/$f ;; *) tar -czf rel/v0.0.1/$f -C rel/src memo ;; esac
+    echo "$(sha rel/v0.0.1/$f)  $f" >>rel/checksums.txt
+  done
+  grep -v darwin_arm64 rel/checksums.txt >rel/short.txt
+  status=0
+  err=$("$here/manifest.sh" 0.0.1 rel/short.txt 2>&1 >/dev/null) || status=$?
+  [ $status != 0 ] && [[ $err == *"agent-memos_0.0.1_darwin_arm64.tar.gz"* ]] || fail "manifest.sh without darwin_arm64: $err"
+  mkdir -p rel/bin
+  "$here/manifest.sh" 0.0.1 rel/checksums.txt >rel/bin/memo.manifest.json
+  cp "$launcher" rel/bin/memo
+  out=$(env -i HOME="$tmp/home" MEMO_PLUGIN_RELEASES="file://$tmp/rel" rel/bin/memo y 2>/dev/null)
+  [ "$out" = "fake y" ] || fail "the manifest of manifest.sh: $out"
+  echo "ok: manifest.sh writes a manifest the launcher reads, and needs all six archives"
+else
+  echo "skipped: manifest.sh (no jq)"
+fi
+
+mkdir -p sh/bin
+cp "$here/../plugin/bin/memo" sh/bin/memo
+cp "$launcher" "sh/bin/memo.$platform"
+sed 's/"name": "tool-test"/"name": "memo-test"/' p-race/bin/tool.manifest.json >sh/bin/memo.manifest.json
+out=$(env -i HOME="$tmp/home" TOOL_MIRROR="file://$tmp/srv" PATH="$(dirname "$(command -v uname)")" "$(command -v sh)" sh/bin/memo x 2>/dev/null)
+[ "$out" = "fake x" ] || fail "the front: $out"
+echo "ok: the front picks the launcher"
+
+# Each version keeps its copy; a start renews its own and removes the copies
+# and partial downloads that no start has renewed for 30 days.
+printf '#!/bin/sh\necho v1\n' >srv/tool-v1
+printf '#!/bin/sh\necho v2\n' >srv/tool-v2
+version=1.0.0 plugin p-v1 raw tool-v1
+version=2.0.0-rc.1+b7 plugin p-v2 raw tool-v2
+v1=$(version=1.0.0 copy tool-v1)
+v2=$(version=2.0.0-rc.1+b7 copy tool-v2)
+[[ $v1 == tool_1.0.0_[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] ]] || fail "the name $v1"
+mkdir cache
+v() { bin=p-v$1/bin/tool.$platform; run CLAUDE_PLUGIN_DATA="$tmp/cache" "${@:2}"; }
+v 1
+[ $status = 0 ] && [ "$out" = v1 ] && [ -x "cache/$v1" ] || fail "v1: $out $err $(ls -A cache)"
+v 2
+[ $status = 0 ] && [ "$out" = v2 ] && [ "$(LC_ALL=C ls -A cache | tr '\n' ' ')" = "$v1 $v2 " ] || fail "v2 next to v1: $out $err $(ls -A cache)"
+v 1 TOOL_MIRROR="file://$tmp/nowhere"
+[ $status = 0 ] && [ "$out" = v1 ] && [ -z "$err" ] || fail "v1 after v2: $out $err"
+v 2 TOOL_MIRROR="file://$tmp/nowhere"
+[ $status = 0 ] && [ "$out" = v2 ] && [ -z "$err" ] || fail "v2 after v1: $out $err"
+echo "ok: an update keeps the old copy next to the new one, named by version and hash, and each manifest starts its own"
+age 31 "cache/$v2"
+v 2 TOOL_MIRROR="file://$tmp/nowhere"
+[ $status = 0 ] && [ "$out" = v2 ] && [ -n "$(find "cache/$v2" -mmin -5)" ] || fail "a 31 days old own copy: $out $err $(ls -A cache)"
+echo "ok: a start renews its own copy, also one 31 days old"
+: >"cache/$v1.part-1-2"
+: >cache/tool_0.9.0_01234567
+: >cache/tool_0.9.1_01234567
+: >cache/foreign
+mkdir cache/tool_dir
+age 31 "cache/$v1" "cache/$v1.part-1-2" cache/tool_0.9.0_01234567 cache/foreign cache/tool_dir
+v 2 TOOL_MIRROR="file://$tmp/nowhere"
+[ $status = 0 ] && [ "$(LC_ALL=C ls -A cache | tr '\n' ' ')" = "foreign tool_0.9.1_01234567 $v2 tool_dir " ] ||
+  fail "after the sweep: $(ls -A cache)"
+echo "ok: a start removes the copies and partials of its name that are 31 days old, and nothing else"
+
+rm -rf home
+plugin p-kill raw stall-tool "$(sha srv/tool)"
+(env -i HOME="$tmp/home" TOOL_MIRROR="$web" "$bin" x >/dev/null 2>&1 & echo $! >pid; wait) 2>/dev/null &
+killed=$!
+for _ in $(seq 50); do ls home/.cache/tool-test/tool_*.part-* >/dev/null 2>&1 && break; sleep 0.1; done
+kill -9 "$(cat pid)"
+wait $killed || true
+left=(home/.cache/tool-test/tool_*.part-*)
+[ -e "${left[0]}" ] || fail "no download in progress to kill"
+age 31 "${left[@]}"
+plugin p-kill raw tool
+run
+[ $status = 0 ] && ! ls home/.cache/tool-test/tool_*.part-* >/dev/null 2>&1 || fail "a killed download stayed: $(ls -a home/.cache/tool-test)"
+echo "ok: what a killed download leaves is removed after 30 days"
+
+rm -rf home
+mkfifo srv/fifo
+plugin p-file raw fifo "$(sha srv/tool)"
+expect "$tmp/srv/fifo is no regular file"
+mkdir srv/dir
+plugin p-file raw dir "$(sha srv/tool)"
+expect "$tmp/srv/dir is no regular file"
+python3 -c 'open("srv/huge", "wb").truncate((1 << 30) + 1)'
+plugin p-file raw huge "$(sha srv/tool)"
+expect "$tmp/srv/huge is larger than 1073741824 bytes"
+rm srv/huge
+rm -rf home
+plugin p-file raw tool
+run TOOL_MIRROR="file://localhost$tmp/srv"
+[ $status = 0 ] && [ "$out" = "fake a b c" ] || fail "file://localhost: $err"
+rm -rf home
+run TOOL_MIRROR="file://LocalHost$tmp/srv"
+[ $status = 0 ] && [ "$out" = "fake a b c" ] || fail "file://LocalHost: $err"
+expect_mirror() { run TOOL_MIRROR="$1"; [ $status = 1 ] && [[ $err == *"$2"* ]] || fail "expected \"$2\" for $1: status $status, err $err"; }
+rm -rf home
+expect_mirror "file://elsewhere$tmp/srv" "could not fetch file://elsewhere$tmp/srv/tool: a file:// URL may name no host but localhost"
+echo "ok: file:// reads only regular files up to 1 GiB, with no host or localhost"
+
+m=p-dup/bin/tool.manifest.json
+plugin p-dup raw tool
+sed -i.bak "/\"$platform\"/{p;}" $m
+expect "payloads: duplicate field \`$platform\`"
+plugin p-dup raw tool
+sed -i.bak 's/"name": "tool-test"/"name": "tool-test", "name": "other"/' $m
+expect 'duplicate field `name`'
+plugin p-dup raw tool
+sed -i.bak 's/"env": "TOOL_MIRROR"/"env": "TOOL_MIRROR", "env": "OTHER"/' $m
+expect 'mirror: duplicate field `env`'
+echo "ok: duplicate keys are refused"
+
+python3 -c 'import sys, tarfile
+with tarfile.open(sys.argv[1], "w:gz") as t:
+    t.add(sys.argv[2], "..tool")
+    t.add(sys.argv[2], "x/tool")' srv/dots.tar.gz fake/tool
+rm -rf home
+plugin p-dots tar.gz dots.tar.gz
+run
+[ $status = 1 ] && [[ $err == *"no file tool"* ]] || fail "\"..tool\" or \"x/tool\" passed for tool: $out $err"
+echo "ok: the archive member has to match exactly"
+
+rm -rf home
+plugin p-owner raw tool
+umask_was=$(umask)
+umask 0277
+run XDG_CACHE_HOME="$tmp/fresh/cache"
+umask "$umask_was"
+[ $status = 0 ] && [ "$out" = "fake a b c" ] || fail "a start under umask 0277: $err"
+for d in fresh fresh/cache fresh/cache/tool-test; do
+  [ "$(mode $d)" = 700 ] || fail "$d, which the launcher made, has mode $(mode $d)"
+done
+mkdir shared
+chmod 2775 shared
+shared_was=$(mode shared)
+run CLAUDE_PLUGIN_DATA="$tmp/shared"
+[ $status = 0 ] && [ "$(mode shared)" = "$shared_was" ] && [ -x "shared/$(copy tool)" ] || fail "the data directory changed to $(mode shared): $err"
+run CLAUDE_PLUGIN_DATA="$tmp/shared"
+[ $status = 0 ] && [ "$(mode shared)" = "$shared_was" ] || fail "a cached start changed the data directory to $(mode shared): $err"
+echo "ok: the launcher makes its own directories private and changes no mode of one that exists"
+
+mkdir -p sh2/bin
+cp "$here/../plugin/bin/memo" sh2/bin/memo
+cp "$launcher" "sh2/bin/memo.$platform"
+cp sh/bin/memo.manifest.json sh2/bin/
+if [ -r /proc/sys/kernel/ostype ]; then
+  out=$(env -i HOME="$tmp/home" TOOL_MIRROR="file://$tmp/srv" PATH="$tmp/nowhere" "$(command -v sh)" sh2/bin/memo x 2>/dev/null)
+  [ "$out" = "fake x" ] || fail "the front without uname: $out"
+  echo "ok: the front reads /proc without uname"
+fi
+rm "sh2/bin/memo.$platform"
+status=0
+err=$("$(command -v sh)" sh2/bin/memo x 2>&1) || status=$?
+[ $status = 1 ] && [[ $err == *"install the plugin from the branch stable"* ]] || fail "the front without the launcher of its platform: $err"
+mkdir -p uname
+printf '#!/bin/sh\nif [ "$1" = -s ]; then echo FreeBSD; else echo amd64; fi\n' >uname/uname
+chmod +x uname/uname
+status=0
+err=$(PATH="$tmp/uname:$PATH" "$(command -v sh)" sh2/bin/memo x 2>&1) || status=$?
+[ $status = 1 ] && [[ $err == *"memo runs on Linux and macOS"* ]] || fail "the front on a platform without launcher: $err"
+echo "ok: the front points a plugin from main to stable and names the platforms it supports"
