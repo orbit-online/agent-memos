@@ -217,10 +217,41 @@ jobs:
     - name: Test the manifests
       run: plugin/test
 
+  # Whether this run builds and starts the launchers; .github/launchers.sh
+  # explains the rules.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+      start: ${{ steps.decide.outputs.start }}
+      from: ${{ steps.decide.outputs.from }}
+      stable: ${{ steps.decide.outputs.stable }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Decide
+      id: decide
+      env:
+        EVENT: ${{ github.event_name }}
+        BEFORE: ${{ github.event.before }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        if [[ $EVENT == push ]]; then
+          .github/launchers.sh changed "$BEFORE" "$DEFAULT_BRANCH"
+        elif [[ $EVENT == pull_request ]]; then
+          .github/launchers.sh changed "$PR_BASE"
+        else
+          .github/launchers.sh changed 0
+        fi >>"$GITHUB_OUTPUT"
+
   # The launchers of the plugin, built on the system each is for where a
   # cross build would need more than zig. release.yaml puts these artifacts
   # in plugin/bin on the branch stable.
   launcher:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -274,7 +305,10 @@ jobs:
   # Starts memo of the latest release the way plugin/mcp.json does, through
   # the launchers of this run. memo.exe serves Windows on Arm too.
   launcher-start:
-    needs: launcher
+    needs: [changes, launcher]
+    if: >-
+      !cancelled() && needs.changes.outputs.start == 'true' &&
+      (needs.launcher.result == 'success' || needs.launcher.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:
