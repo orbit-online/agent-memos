@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Usage: editors/vscode/package-targets BINS OUT
+# Packages the extension once per target, with BINS/GOOS_GOARCH/memo (memo.exe
+# on Windows) inside, and once without a target and without memo. Writes the
+# packages to OUT and checks the binary in each. Needs npm ci, file and unzip.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+bins=$(realpath "${1:?usage: package-targets BINS OUT}")
+mkdir -p "${2:?usage: package-targets BINS OUT}"
+out=$(realpath "$2")
+cd "$here"
+version=$(node -p 'require("./package.json").version')
+
+declare -A goos=([win32-x64]=windows_amd64 [win32-arm64]=windows_arm64
+  [linux-x64]=linux_amd64 [linux-arm64]=linux_arm64
+  [darwin-x64]=darwin_amd64 [darwin-arm64]=darwin_arm64)
+declare -A kind=([win32-x64]='PE32\+ executable .*x86-64' [win32-arm64]='PE32\+ executable .*(ARM64|Aarch64)'
+  [linux-x64]='ELF 64-bit LSB executable, x86-64,.* statically linked'
+  [linux-arm64]='ELF 64-bit LSB executable, ARM aarch64,.* statically linked'
+  [darwin-x64]='Mach-O 64-bit x86_64 executable' [darwin-arm64]='Mach-O 64-bit arm64 executable')
+
+check() {
+  local vsix=$1 want=$2 got
+  got=$(unzip -Z1 "$vsix" | grep '^extension/bin/' || true)
+  [[ $got == "$want" ]] || { echo "$vsix has [${got//$'\n'/ }] in bin/, wants [$want]"; return 1; }
+}
+
+trap 'rm -rf "$here/bin"' EXIT
+for target in "${!goos[@]}"; do
+  exe=memo
+  [[ $target == win32-* ]] && exe=memo.exe
+  rm -rf bin && mkdir bin
+  cp "$bins/${goos[$target]}/$exe" bin/
+  chmod 755 "bin/$exe"
+  npx vsce package --target "$target" --out "$out/agent-memos-$target-$version.vsix"
+  vsix=$out/agent-memos-$target-$version.vsix
+  check "$vsix" "extension/bin/$exe"
+  if [[ $target != win32-* ]] && [[ $(unzip -Z "$vsix" "extension/bin/$exe" | cut -c1-10) != -rwxr-xr-x ]]; then
+    echo "$vsix has no executable bit on bin/$exe"
+    exit 1
+  fi
+  unzip -p "$vsix" "extension/bin/$exe" > "$out/.check"
+  file -b "$out/.check" | grep -qE "${kind[$target]}" ||
+    { echo "$vsix has bin/$exe of the wrong kind: $(file -b "$out/.check")"; exit 1; }
+  rm "$out/.check"
+done
+rm -rf bin
+npx vsce package --out "$out/agent-memos-$version.vsix"
+check "$out/agent-memos-$version.vsix" ''
