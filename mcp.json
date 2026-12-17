@@ -3,8 +3,8 @@
   "mcpServers": {
     "memo": {
       "type": "stdio",
-      "command": "sh",
-      "args": ["${PLUGIN_ROOT}/plugin/bin/memo", "mcp"]
+      "command": "./plugin/bin/memo",
+      "args": ["mcp"]
     }
   }
 }

@@ -1,103 +1,35 @@
 #!/bin/sh
-# The stable job of .github/workflows/release.yaml writes ../version and
-# ../checksums.txt on the stable branch, which the marketplace follows.
-# The Paseo plugin writes out a copy that go generate puts in
-# paseo/server/wrapper.ts, with the pin of paseo/server/pin.ts beside it.
-set -eu
-
-die() {
-  printf 'memo plugin: %s\n' "$1" >&2
-  exit 1
-}
-
-root=$(cd "$(dirname "$0")/.." && pwd -P)
-[ -f "$root/version" ] && [ -f "$root/checksums.txt" ] ||
-  die "no release is pinned in $root; install the plugin from the branch stable of orbit-online/agent-memos"
-version=$(cat "$root/version")
-case $version in
-  '' | *[!0-9.]* | .* | *. | *..*) die "the pinned version \"$version\" is no version" ;;
-esac
-
-# The Bash tool of Claude Code runs this without CLAUDE_PLUGIN_DATA. Claude
-# Code keeps the plugin in <plugins>/cache/<marketplace>/<plugin>/<version>,
-# its data in <plugins>/data/<id>, with <id> made of <plugin>@<marketplace>,
-# and the marketplaces in <plugins>/known_marketplaces.json. Codex caches
-# plugins in the same shape, without that file.
-plugin_dir=$(dirname "$root")
-marketplace_dir=$(dirname "$plugin_dir")
-cache=$(dirname "$marketplace_dir")
-if [ "$(basename "$cache")" = cache ] && [ -f "$(dirname "$cache")/known_marketplaces.json" ]; then
-  id=$(printf '%s@%s' "$(basename "$plugin_dir")" "$(basename "$marketplace_dir")" | tr -c 'A-Za-z0-9_-' -)
-  data=$(dirname "$cache")/data/$id
+if command -v uname >/dev/null 2>&1; then
+  os=$(uname -s) arch=$(uname -m)
+elif [ -r /proc/sys/kernel/ostype ] && [ -r /proc/sys/kernel/arch ]; then
+  read -r os </proc/sys/kernel/ostype
+  read -r arch </proc/sys/kernel/arch
 else
-  case ${CLAUDE_PLUGIN_DATA:-} in
-    /*) data=$CLAUDE_PLUGIN_DATA ;;
+  os=unknown arch=unknown
+fi
+case $0 in
+  */*) dir=${0%/*} ;;
+  *) dir=. ;;
+esac
+case $os in
+  Linux) os=linux ;;
+  Darwin) os=macos ;;
+  *_NT-*) exec "$dir/memo.exe" "$@" ;;
+esac
+case $arch in
+  x86_64 | amd64) arch=x86_64 ;;
+  aarch64 | arm64) arch=aarch64 ;;
+esac
+launcher=$dir/memo.$os-$arch
+if [ ! -f "$launcher" ]; then
+  case $os-$arch in
+    linux-x86_64 | linux-aarch64 | macos-x86_64 | macos-aarch64)
+      printf 'memo plugin: %s is missing, as in a plugin installed from main; install the plugin from the branch stable of orbit-online/agent-memos\n' "$launcher" >&2
+      ;;
     *)
-      case ${XDG_CACHE_HOME:-} in
-        /*) data=$XDG_CACHE_HOME/agent-memos ;;
-        *)
-          case ${HOME:-} in
-            /*) data=$HOME/.cache/agent-memos ;;
-            *) die "HOME is not an absolute path, so there is no place for the binary" ;;
-          esac
-          ;;
-      esac
+      printf 'memo plugin: no launcher for %s on %s; memo runs on Linux and macOS on x86_64 and aarch64, and on Windows\n' "$os" "$arch" >&2
       ;;
   esac
+  exit 1
 fi
-bin=$data/memo-$version
-[ -x "$bin" ] && exec "$bin" "$@"
-
-case $(uname -s) in
-  Linux) os=linux ;;
-  Darwin) os=darwin ;;
-  *) os= ;;
-esac
-case $(uname -m) in
-  x86_64 | amd64) arch=amd64 ;;
-  aarch64 | arm64) arch=arm64 ;;
-  *) arch= ;;
-esac
-[ -n "$os" ] && [ -n "$arch" ] ||
-  die "there is no memo for $(uname -s) on $(uname -m) here; the plugin runs on Linux and macOS, on amd64 and arm64"
-archive=agent-memos_${version}_${os}_${arch}.tar.gz
-want=$(awk -v f="$archive" '$2 == f { print $1 }' "$root/checksums.txt")
-[ -n "$want" ] || die "checksums.txt has no SHA-256 for $archive"
-
-if command -v curl >/dev/null; then
-  fetch() { curl -fsSL -o "$2" "$1"; }
-elif command -v wget >/dev/null; then
-  fetch() { wget -q -O "$2" "$1"; }
-else
-  die "fetching memo needs curl or wget, and neither is on PATH"
-fi
-if command -v sha256sum >/dev/null; then
-  sha256() { sha256sum <"$1"; }
-elif command -v shasum >/dev/null; then
-  sha256() { shasum -a 256 <"$1"; }
-else
-  die "checking the download needs sha256sum or shasum, and neither is on PATH"
-fi
-
-# MEMO_PLUGIN_RELEASES only moves where the bytes come from: what runs has
-# to match checksums.txt all the same.
-url=${MEMO_PLUGIN_RELEASES:-https://github.com/orbit-online/agent-memos/releases/download}/v$version/$archive
-(
-  umask 077
-  mkdir -p "$data"
-  tmp=$(mktemp -d "$data/.fetch.XXXXXX")
-  trap 'rm -rf "$tmp"' EXIT
-  trap 'exit 1' HUP INT TERM
-  printf 'memo plugin: fetching memo %s for %s %s\n' "$version" "$os" "$arch" >&2
-  fetch "$url" "$tmp/archive" || die "could not fetch $url"
-  got=$(sha256 "$tmp/archive")
-  got=${got%% *}
-  [ "$got" = "$want" ] ||
-    die "the SHA-256 of $archive is $got, but the plugin pins $want; refusing to run it"
-  tar -xzf "$tmp/archive" -C "$tmp" memo
-  chmod 700 "$tmp/memo"
-  # A rename within the data directory, so a shell call and the MCP server
-  # that start at once both find a whole binary.
-  mv -f "$tmp/memo" "$bin"
-)
-exec "$bin" "$@"
+exec "$launcher" "$@"

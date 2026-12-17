@@ -111,8 +111,8 @@ work does, under the `SCOPE:` line that says why.
 
    Each connects `memo` to the agent as an MCP server. The Claude Desktop
    extension is for macOS and Windows, Paseo gets `memo` once you allow the
-   download in the settings of the plugin, and the others are for Linux and
-   macOS.
+   download in the settings of the plugin, and the others are for Linux,
+   macOS and Windows.
 
    For an agent that is not in the table, install the `memo` command:
 

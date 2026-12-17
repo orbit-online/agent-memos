@@ -44,7 +44,9 @@ $ nix flake check             # the package and the docs site
 
 `spec/base.memo` is `embed:base`, and `stores/` holds the other embedded
 stores. `editors/`, `mcpb/` and `nix/` hold the editor setups, the Claude
-Desktop bundle and the Nix package. `action.yml` is the GitHub action, and
+Desktop bundle and the Nix package. `plugin/` is the plugin for the agents,
+`launcher/` the launcher it starts `memo` with, and `paseo/` the plugin for
+Paseo. `action.yml` is the GitHub action, and
 `testdata/action` holds the fixtures of the test job of the action.
 
 ## Forks
@@ -85,9 +87,8 @@ tag into the `uses:` line of the GitHub action in `docs/action.md` and
 same tag into the copy of `stores/docs.memo` that it compiles, so the docs a
 released `memo` answers with name that release. The marketplace files install
 the plugin from `stable`, and Paseo installs the default branch, which is
-`stable`. So `main` carries no pin, `plugin/test` tests the wrapper with a
-fake release from a directory, and the tests of the Paseo plugin serve it a
-fake release from a local server. `plugin/test` also checks that every
+`stable`. So `main` carries no pin, and the tests of the Paseo plugin serve it
+a fake release from a local server. `plugin/test` checks that every
 marketplace file and manifest parses and that each path one of them names
 exists.
 

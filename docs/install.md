@@ -26,12 +26,21 @@ steps.
 ### The plugin
 
 Antigravity CLI, Claude Code, Codex, Copilot CLI, Grok Build and OpenClaw
-install the same plugin. It carries a short script in place of the binary. On
-first use the script downloads the release archive for the system from
-GitHub, checks it against the SHA-256 that the plugin pins, and keeps `memo`
-in `~/.cache/agent-memos`. Later starts run that copy and need no network.
-The download needs `curl` or `wget`, and `sha256sum` or `shasum`. The plugin
-runs on Linux and macOS, on amd64 and arm64.
+install the same plugin. It carries a small launcher for each system in place
+of the binary. On first use the launcher downloads the release archive for the
+system from GitHub, checks it against the SHA-256 that the plugin pins, and
+keeps `memo` in the directory that `CLAUDE_PLUGIN_DATA` names when it is
+set, else in `agent-memos` under `XDG_CACHE_HOME` when that is an absolute
+path, else in `~/.cache/agent-memos` (`%LOCALAPPDATA%\agent-memos` on
+Windows). Later starts run that copy and need no network; a copy that no
+start has used for 30 days is removed when a launcher of another version
+starts. The launcher
+trusts that directory and the directory of the plugin as any tool trusts its
+cache, so they should be writable by you alone. The launcher reads
+an HTTP, HTTPS or SOCKS proxy from `https_proxy`, `HTTPS_PROXY`, `all_proxy` or
+`ALL_PROXY`, and skips it for the hosts in `no_proxy` or `NO_PROXY`, which it
+matches as `curl` does. The plugin
+runs on Linux and macOS, on amd64 and arm64, and on Windows.
 
 Each release moves the pin, so updating the plugin updates `memo`.
 
