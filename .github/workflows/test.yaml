@@ -217,6 +217,180 @@ jobs:
     - name: Test the manifests
       run: plugin/test
 
+  # The launchers of the plugin, built on the system each is for where a
+  # cross build would need more than zig. release.yaml puts these artifacts
+  # in plugin/bin on the branch stable.
+  launcher:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {os: ubuntu-latest, target: x86_64-unknown-linux-musl, file: memo.linux-x86_64}
+        - {os: ubuntu-latest, target: aarch64-unknown-linux-musl, file: memo.linux-aarch64}
+        - {os: macos-latest, target: x86_64-apple-darwin, file: memo.macos-x86_64}
+        - {os: macos-latest, target: aarch64-apple-darwin, file: memo.macos-aarch64}
+        - {os: windows-latest, target: x86_64-pc-windows-gnu, file: memo.exe}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: launcher
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install Nix
+      if: runner.os == 'Linux'
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      with:
+        extra_nix_config: experimental-features = nix-command flakes
+    # The toolchain of rust-toolchain.toml, with its profile minimal: rust-src
+    # would change the bytes of the build.
+    - name: Install Rust
+      run: rustup toolchain install
+    # zig and cargo-zigbuild from the nixpkgs of flake.lock.
+    - name: Build
+      run: |
+        mkdir -p "$RUNNER_TEMP/out"
+        out=$RUNNER_TEMP/out/${{ matrix.file }}
+        if [[ $RUNNER_OS == Linux ]]; then
+          nix shell --inputs-from .. nixpkgs#zig nixpkgs#cargo-zigbuild --command \
+            ./build.sh ${{ matrix.target }} "$out"
+        else
+          ./build.sh ${{ matrix.target }} "$out"
+        fi
+        cd "$RUNNER_TEMP/out"
+        if command -v sha256sum >/dev/null; then sha256sum ${{ matrix.file }}; else shasum -a 256 ${{ matrix.file }}; fi
+    - name: Test
+      if: matrix.target == 'x86_64-unknown-linux-musl' || matrix.target == 'aarch64-apple-darwin'
+      run: ./test "$RUNNER_TEMP/out/${{ matrix.file }}"
+    - name: Upload the launcher
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: launcher-${{ matrix.file }}
+        path: ${{ runner.temp }}/out/${{ matrix.file }}
+        if-no-files-found: error
+
+  # Starts memo of the latest release the way plugin/mcp.json does, through
+  # the launchers of this run. memo.exe serves Windows on Arm too.
+  launcher-start:
+    needs: launcher
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Download the launchers
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: launcher-*
+        merge-multiple: true
+        path: plugin/bin
+    - name: Pin the latest release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        chmod +x plugin/bin/memo.*
+        tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+        gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt --dir "$RUNNER_TEMP"
+        launcher/manifest.sh "${tag#v}" "$RUNNER_TEMP/checksums.txt" >plugin/bin/memo.manifest.json
+        echo "TAG=$tag" >>"$GITHUB_ENV"
+    - name: Start memo, then the cached memo
+      working-directory: plugin
+      run: |
+        for start in first cached; do
+          out=$(node -e '
+            const { command } = require("./mcp.json").mcpServers.memo;
+            const r = require("node:child_process").spawnSync(command, ["--version"], { encoding: "utf8" });
+            if (r.error) throw r.error;
+            process.stderr.write(r.stderr);
+            process.stdout.write(r.stdout);
+            process.exit(r.status ?? 1);
+          ')
+          [[ $out == "$TAG" ]] || { echo "::error::the $start start printed $out"; exit 1; }
+          echo "the $start start ran memo $out"
+        done
+        data=${XDG_CACHE_HOME:-$HOME/.cache}/agent-memos
+        [[ $RUNNER_OS == Windows ]] && data=$LOCALAPPDATA/agent-memos
+        find "$data" -mindepth 1 -maxdepth 1
+    - name: Start memo from Git Bash
+      if: runner.os == 'Windows'
+      run: |
+        uname -s
+        uname -m
+        export PATH="$PWD/plugin/bin:$PATH"
+        type -a memo
+        [[ $(type -p memo) == */plugin/bin/memo ]] || { echo "::error::bash does not take the script for memo"; exit 1; }
+        out=$(memo --version)
+        [[ $out == "$TAG" ]] || { echo "::error::memo from Git Bash printed $out"; exit 1; }
+        echo "memo from Git Bash ran memo $out"
+    - name: Hand on the arguments and the exit code
+      if: runner.os == 'Windows'
+      run: |
+        dir=$RUNNER_TEMP/args
+        mkdir -p "$dir/srv"
+        cp plugin/bin/memo.exe "$dir/tool.exe"
+        cp "$(node -p process.execPath)" "$dir/srv/node.exe"
+        sha=$(sha256sum <"$dir/srv/node.exe" | cut -d' ' -f1)
+        payload=$(printf '{"format": "raw", "sha256": "%s", "file": "node.exe", "url": "file:///%s"}' "$sha" "$(cygpath -m "$dir/srv/node.exe")")
+        printf '{"launcher-manifest": 1, "name": "tool-test", "version": "1", "payloads": {"windows-x86_64": %s, "windows-aarch64": %s}}\n' \
+          "$payload" "$payload" >"$dir/tool.manifest.json"
+        # shellcheck disable=SC2016 # JavaScript, not the shell, expands these
+        CLAUDE_PLUGIN_DATA=$RUNNER_TEMP/args-data node -e '
+          const { spawnSync } = require("node:child_process");
+          const tool = process.argv[1];
+          const want = ["a=b c", "say \"hi\"", "back\\\"slash", "", "trailing\\", "two  spaces"];
+          let r = spawnSync(tool, ["-e", "process.stdout.write(JSON.stringify(process.argv.slice(1)))", ...want], { encoding: "utf8" });
+          process.stderr.write(r.stderr);
+          if (r.status !== 0) throw new Error(`the start ended with ${r.status}`);
+          if (r.stdout !== JSON.stringify(want)) throw new Error(`the payload got ${r.stdout} for ${JSON.stringify(want)}`);
+          r = spawnSync(tool, ["-e", "process.exit(7)"]);
+          if (r.status !== 7) throw new Error(`a payload that ended with 7 left the launcher with ${r.status}`);
+          console.log(`the payload got ${JSON.stringify(want)} and the launcher its exit code 7`);
+        ' "$(cygpath -w "$dir/tool.exe")"
+    - name: Keep a running copy and remove it once it has ended
+      if: runner.os == 'Windows'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        CLAUDE_PLUGIN_DATA: ${{ runner.temp }}/cache
+      run: |
+        prev=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --json tagName --jq '.[1].tagName')
+        gh release download "$prev" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt --output "$RUNNER_TEMP/prev.txt"
+        mkdir "$RUNNER_TEMP/old"
+        cp plugin/bin/memo.exe "$RUNNER_TEMP/old/"
+        launcher/manifest.sh "${prev#v}" "$RUNNER_TEMP/prev.txt" >"$RUNNER_TEMP/old/memo.manifest.json"
+        out=$("$RUNNER_TEMP/old/memo.exe" --version)
+        [[ $out == "$prev" ]] || { echo "::error::the old pin ran $out"; exit 1; }
+        shopt -s nullglob
+        old=("$CLAUDE_PLUGIN_DATA/memo_${prev#v}_"????????.exe)
+        [[ ${#old[@]} == 1 ]] || { echo "::error::no copy of $prev in $(ls -A "$CLAUDE_PLUGIN_DATA")"; exit 1; }
+        exec 3> >("$RUNNER_TEMP/old/memo.exe" mcp >/dev/null)
+        running=$!
+        sleep 2
+        touch -d '31 days ago' "${old[0]}"
+        "$RUNNER_TEMP/old/memo.exe" --version
+        [[ -n $(find "${old[0]}" -mmin -5) ]] || { echo "::error::a start did not renew its running copy"; exit 1; }
+        touch -d '31 days ago' "${old[0]}"
+        out=$(plugin/bin/memo.exe --version)
+        [[ $out == "$TAG" ]] || { echo "::error::the update ran $out"; exit 1; }
+        find "$CLAUDE_PLUGIN_DATA" -mindepth 1 -maxdepth 1
+        [[ -e ${old[0]} ]] || { echo "::error::the running copy was removed"; exit 1; }
+        kill -0 "$running" || { echo "::error::the old memo ended during the update"; exit 1; }
+        exec 3>&-
+        wait "$running"
+        out=$(plugin/bin/memo.exe --version)
+        [[ $out == "$TAG" ]] || { echo "::error::the second start of the update ran $out"; exit 1; }
+        left=("$CLAUDE_PLUGIN_DATA"/*)
+        [[ ${#left[@]} == 1 && ${left[0]} == "$CLAUDE_PLUGIN_DATA/memo_${TAG#v}_"????????.exe ]] ||
+          { echo "::error::the cache holds ${left[*]}"; exit 1; }
+
   # Node 22.16.0 is the oldest that Paseo runs plugins on.
   paseo:
     strategy:

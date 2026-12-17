@@ -22,7 +22,9 @@ $ go tool staticcheck ./...
 $ go generate ./...           # the generated files, see above
 $ models/check                # Alloy models of the spec
 $ editors/test "$(which memo)" # Neovim, Helix and Zed setups
+$ plugin/test                 # the front of the plugin and the manifests
 $ (cd paseo && npm ci && npm run typecheck && npm test) # the Paseo plugin
+$ launcher/test LAUNCHER      # a launcher built for this system
 $ actionlint                  # the workflows
 $ nix flake check             # the package and the docs site
 ```
