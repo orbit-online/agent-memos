@@ -123,6 +123,7 @@ func main() {
 	def, _ := transport.DefaultConfig()
 	bi, _ := debug.ReadBuildInfo()
 	ver := buildVersion(version, bi)
+	setTitle(ver)
 	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", cmp.Or(def, "none")), nil, ver)
 	if err != nil {
 		panic(err) // the usage text is broken
