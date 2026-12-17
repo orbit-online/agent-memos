@@ -43,6 +43,15 @@ updates:
     npm:
       patterns:
       - '*'
+- package-ecosystem: cargo
+  directory: /editors/zed
+  target-branch: main
+  schedule:
+    interval: weekly
+  groups:
+    cargo:
+      patterns:
+      - '*'
 - package-ecosystem: nix
   directory: /
   target-branch: main
