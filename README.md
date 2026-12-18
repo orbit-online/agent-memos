@@ -112,7 +112,7 @@ work does, under the `SCOPE:` line that says why.
    In a session:
 
    ```
-   /plugin install memo --marketplace orbit-online/agent-memos
+   /plugin install agent-memos --marketplace orbit-online/agent-memos
    ```
 
    </details>
@@ -122,7 +122,7 @@ work does, under the `SCOPE:` line that says why.
 
    ```sh
    codex plugin marketplace add orbit-online/agent-memos
-   codex plugin add memo@agent-memos
+   codex plugin add agent-memos@agent-memos
    ```
 
    </details>
@@ -132,7 +132,7 @@ work does, under the `SCOPE:` line that says why.
 
    ```sh
    copilot plugin marketplace add orbit-online/agent-memos
-   copilot plugin install memo@agent-memos
+   copilot plugin install agent-memos@agent-memos
    ```
 
    </details>
@@ -151,7 +151,7 @@ work does, under the `SCOPE:` line that says why.
 
    ```sh
    grok plugin marketplace add orbit-online/agent-memos
-   grok plugin install memo --trust
+   grok plugin install agent-memos --trust
    ```
 
    </details>

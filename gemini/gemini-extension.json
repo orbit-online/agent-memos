@@ -1,5 +1,5 @@
 {
-  "name": "memo",
+  "name": "agent-memos",
   "version": "0.0.0",
   "description": "Conditional, composable, maintainable agent instructions.",
   "mcpServers": {

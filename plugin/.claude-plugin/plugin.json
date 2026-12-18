@@ -1,5 +1,5 @@
 {
-  "name": "memo",
+  "name": "agent-memos",
   "description": "Conditional, composable, maintainable agent instructions: the memo MCP server, and memo on the PATH of the shell tool",
   "author": {
     "name": "Anders Ingemann and Orbit Online A/S"

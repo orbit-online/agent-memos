@@ -63,11 +63,11 @@ echo "parse and name paths that exist"
 echo "== the opencode plugin"
 # opencode imports the package by the exports of package.json and calls setup.
 servers=$(cd "$here" && node --input-type=module -e '
-  const { default: plugin } = await import("memo")
+  const { default: plugin } = await import("agent-memos")
   const servers = {}
   await plugin.setup({ mcp: { transform: async (edit) => edit({ get: () => undefined, set: (name, config) => { servers[name] = config } }) } })
   console.log(JSON.stringify({ id: plugin.id, servers }))
 ')
-want=$(jq -cn --arg memo "$here/bin/memo" '{id: "memo", servers: {memo: {type: "local", command: [$memo, "mcp"]}}}')
+want=$(jq -cn --arg memo "$here/bin/memo" '{id: "agent-memos", servers: {memo: {type: "local", command: [$memo, "mcp"]}}}')
 [[ $servers == "$want" ]] || fail "the plugin registers $servers"
 echo "registers bin/memo by its absolute path"

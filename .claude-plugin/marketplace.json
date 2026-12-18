@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "memo",
+      "name": "agent-memos",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/orbit-online/agent-memos",

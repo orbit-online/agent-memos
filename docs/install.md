@@ -10,13 +10,13 @@ and register it in the agent yourself ([Any other agent](#any-other-agent)).
 | Agent | Install |
 |---|---|
 | Antigravity CLI | `agy plugin install https://github.com/orbit-online/agent-memos` |
-| Claude Code | `/plugin install memo --marketplace orbit-online/agent-memos`, in a session ([Claude Code](#claude-code)) |
+| Claude Code | `/plugin install agent-memos --marketplace orbit-online/agent-memos`, in a session ([Claude Code](#claude-code)) |
 | Claude Desktop | The extension `memo.mcpb` ([Claude Desktop](#claude-desktop)) |
-| Codex | `codex plugin marketplace add orbit-online/agent-memos`, then `codex plugin add memo@agent-memos` |
-| Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install memo@agent-memos` |
+| Codex | `codex plugin marketplace add orbit-online/agent-memos`, then `codex plugin add agent-memos@agent-memos` |
+| Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install agent-memos@agent-memos` |
 | Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` ([Gemini CLI](#gemini-cli)) |
-| Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install memo --trust` |
-| oh-my-pi | `omp plugin marketplace add orbit-online/agent-memos`, then `omp plugin install memo@agent-memos` |
+| Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install agent-memos --trust` |
+| oh-my-pi | `omp plugin marketplace add orbit-online/agent-memos`, then `omp plugin install agent-memos@agent-memos` |
 | OpenClaw | `git clone https://github.com/orbit-online/agent-memos`, then `openclaw plugins install --link ./agent-memos --force --accept-capabilities` ([OpenClaw](#openclaw)) |
 | opencode | `opencode plugin add 'github:orbit-online/agent-memos#stable::path:plugin'` ([opencode](#opencode)) |
 | Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo` ([Paseo](#paseo)) |
@@ -52,19 +52,20 @@ Each release moves the pin, so updating the plugin updates `memo`.
 Install the plugin in a session (Claude Code v2.1.275 or later):
 
 ```
-/plugin install memo --marketplace orbit-online/agent-memos
+/plugin install agent-memos --marketplace orbit-online/agent-memos
 ```
 
-This adds the marketplace `agent-memos` and installs the plugin `memo` from
-it. From a shell, `claude plugin install memo --marketplace orbit-online/agent-memos`
+This adds the marketplace `agent-memos` and installs the plugin `agent-memos`
+from it. From a shell,
+`claude plugin install agent-memos --marketplace orbit-online/agent-memos`
 does the same (v2.1.292 or later). Besides the MCP server, the plugin puts
 `memo` on the `PATH` of the shell tool. It keeps the downloaded `memo` in
-`~/.claude/plugins/data/memo-agent-memos/`.
+`~/.claude/plugins/data/agent-memos-agent-memos/`.
 
 Update the plugin with:
 
 ```console
-$ claude plugin update memo@agent-memos
+$ claude plugin update agent-memos@agent-memos
 ```
 
 The next session, or `/reload-plugins` in a running one, downloads the new
@@ -80,7 +81,7 @@ The extension carries `memo` itself, for Linux, macOS and Windows:
 $ gemini extensions install https://github.com/orbit-online/agent-memos
 ```
 
-Update it with `gemini extensions update memo`, or install it with
+Update it with `gemini extensions update agent-memos`, or install it with
 `--auto-update`.
 
 ### OpenClaw

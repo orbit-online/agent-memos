@@ -1,5 +1,5 @@
 {
-  "name": "memo",
+  "name": "agent-memos",
   "type": "module",
   "exports": {
     ".": "./opencode.js"

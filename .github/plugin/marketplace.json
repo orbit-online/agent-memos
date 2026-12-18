@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "memo",
+      "name": "agent-memos",
       "description": "Conditional, composable, maintainable agent instructions: the memo MCP server",
       "source": {
         "source": "github",
