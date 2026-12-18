@@ -500,3 +500,5 @@ commits.
   [problems](docs/problems.md)
 - Specification: [memo](spec/memo.md) and the
   [txtar encoding](spec/encodings/txtar.md)
+
+[![orbit-online/agent-memos MCP server](https://glama.ai/mcp/servers/orbit-online/agent-memos/badges/score.svg)](https://glama.ai/mcp/servers/orbit-online/agent-memos)
