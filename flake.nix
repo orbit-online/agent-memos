@@ -55,8 +55,8 @@
             );
           };
           checks = {
-            # The package's build runs the Go tests.
-            default = self'.packages.default;
+            # The package with the Go tests on; its build leaves them off.
+            default = self'.packages.default.overrideAttrs { doCheck = true; };
             inherit (self'.packages) docs;
             home-module =
               (inputs.home-manager.lib.homeManagerConfiguration {

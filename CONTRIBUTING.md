@@ -28,7 +28,7 @@ $ (cd paseo && npm ci && npm run typecheck && npm test) # the Paseo plugin
 $ launcher/build.sh TARGET OUT # a launcher as the release builds it
 $ launcher/test LAUNCHER      # a launcher built for this system
 $ actionlint                  # the workflows
-$ nix flake check             # the package and the docs site
+$ nix flake check             # the package with its Go tests, and the docs site
 ```
 
 `launcher/build.sh` holds the recipe of a launcher, flags included; on
