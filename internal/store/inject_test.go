@@ -471,14 +471,15 @@ func TestSessionOrigin(t *testing.T) {
 	src, _ := agentmemos.Store("session")
 	s, problems := txtar.Decode(src, "session")
 	set := store.Load([]*store.Store{s}, problems)
-	origin := func() string {
+	originOf := func(c store.Caller) string {
 		t.Helper()
-		got := strings.Join(attrs(set.Inject(t.Context(), store.Caller{Transport: "cli"})), ",")
+		got := strings.Join(attrs(set.Inject(t.Context(), c)), ",")
 		if len(set.Problems) > 0 {
 			t.Errorf("problems %q", details(set.Problems))
 		}
 		return strings.TrimPrefix(got, "memo/session session.origin=")
 	}
+	origin := func() string { t.Helper(); return originOf(store.Caller{Transport: "cli"}) }
 	// CLAUDE_PID=1 keeps the injector from reading the environment of an
 	// agent the test runs under.
 	t.Setenv("PASEO_AGENT_ID", "")
@@ -508,6 +509,41 @@ func TestSessionOrigin(t *testing.T) {
 		t.Setenv("CLAUDE_PID", fmt.Sprint(claude.Process.Pid))
 		if got := origin(); got != "agent" {
 			t.Errorf("launched by a8f0 in the environment of claude: %s, want agent", got)
+		}
+	}
+	// Codex: a thread that another thread started has a thread ID of its
+	// own under the session ID of the root thread. The markers of Claude
+	// Code come first.
+	codexMeta := `{"io.modelcontextprotocol/clientInfo":{"name":"%s"},"sessionId":"t-1","threadId":"%s"}`
+	t.Setenv("CLAUDE_PID", "1")
+	for _, c := range []struct {
+		env  []string
+		meta string
+		want string
+	}{
+		{[]string{"CODEX_THREAD_ID=t-1", "CODEX_SESSION_ID=t-1"}, "", "manual"},
+		{[]string{"CODEX_THREAD_ID=t-2", "CODEX_SESSION_ID=t-1"}, "", "agent"},
+		{[]string{"CODEX_THREAD_ID=t-2"}, "", "manual"},
+		{[]string{"CODEX_THREAD_ID=t-2", "CODEX_SESSION_ID=t-1", "CLAUDECODE=1"}, "", "manual"},
+		{[]string{"CODEX_THREAD_ID=t-2", "CODEX_SESSION_ID=t-1", "CLAUDE_CODE_CHILD_SESSION=1", "CLAUDE_CODE_ENTRYPOINT=sdk-cli"}, "", "program"},
+		{nil, fmt.Sprintf(codexMeta, "codex-mcp-client", "t-2"), "agent"},
+		{nil, fmt.Sprintf(codexMeta, "codex-mcp-client", "t-1"), "manual"},
+		{nil, fmt.Sprintf(codexMeta, "other", "t-2"), "manual"},
+		{[]string{"CODEX_THREAD_ID=t-2", "CODEX_SESSION_ID=t-1"}, fmt.Sprintf(codexMeta, "codex-mcp-client", "t-1"), "manual"},
+	} {
+		for _, v := range []string{"CODEX_THREAD_ID", "CODEX_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_ENTRYPOINT"} {
+			t.Setenv(v, "")
+		}
+		for _, kv := range c.env {
+			k, v, _ := strings.Cut(kv, "=")
+			t.Setenv(k, v)
+		}
+		caller := store.Caller{Transport: "cli"}
+		if c.meta != "" {
+			caller = store.Caller{Transport: "mcp", MCPMeta: c.meta}
+		}
+		if got := originOf(caller); got != c.want {
+			t.Errorf("%q, meta %s: %s, want %s", c.env, c.meta, got, c.want)
 		}
 	}
 	if runtime.GOOS == "windows" {

@@ -24,8 +24,8 @@ windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &
 -- store/bin/session --
 #!/bin/sh
 # session.origin: in Paseo from the labels of the agent, read once per agent
-# since this runs on every lookup, and elsewhere from how Claude Code was
-# started.
+# since this runs on every lookup, and elsewhere from how Claude Code or
+# Codex was started.
 
 # The label keys of the Paseo agent $1, one per line after a line {, from
 # `paseo ls --json` without jq: an object per agent, labels a flat object
@@ -106,8 +106,33 @@ EOF
   [ -z "$(printf %s "$launched" | tr -d ', ')" ] || origin=agent
 }
 
+# Codex, as of rust-v0.180.0: a thread that another thread started, a
+# subagent or a review, keeps the session ID of the root thread beside a
+# thread ID of its own. codex exec and the programs that drive codex
+# app-server leave no mark that a command can see, so their sessions count
+# as started by hand.
+meta() { printf '%s\n' "$MEMO_MCP_META" | sed -n "s#.*\"$1\":\"\\([^\"]*\\)\".*#\\1#p"; }
+codex_origin() {
+  origin=manual
+  if [ "$MEMO_TRANSPORT" = mcp ]; then
+    session=$(meta sessionId) thread=$(meta threadId)
+  else
+    session=${CODEX_SESSION_ID:-} thread=${CODEX_THREAD_ID:-}
+  fi
+  [ -z "$session" ] || [ "$session" = "$thread" ] || origin=agent
+}
+
+# Either agent passes its environment on to the other when one runs inside
+# the other. The markers of Claude Code come first, as in memo/agent.
+in_codex() {
+  [ -z "${CLAUDECODE:-}${CLAUDE_CODE_CHILD_SESSION:-}" ] && {
+    [ -n "${CODEX_THREAD_ID:-}" ] ||
+      printf '%s\n' "$MEMO_MCP_META" | grep -q '"io.modelcontextprotocol/clientInfo":{[^}]*"name":"codex-mcp-client"'
+  }
+}
+
 case ${PASEO_AGENT_ID:-} in
-'') claude_origin ;;
+'') if in_codex; then codex_origin; else claude_origin; fi ;;
 *[!A-Za-z0-9-]*) origin=unknown ;; # not an ID, nor a safe file name
 *) paseo_origin ;;
 esac
@@ -143,6 +168,10 @@ if ($id -cmatch '[^A-Za-z0-9-]') {
     $origin = Get-PaseoOrigin $id
     if ($origin -cne 'unknown') { try { Microsoft.PowerShell.Management\Set-Content -LiteralPath $cache -Value $origin -ErrorAction Stop } catch {} }
   }
+} elseif (-not "$env:CLAUDECODE$env:CLAUDE_CODE_CHILD_SESSION" -and ($env:CODEX_THREAD_ID -or "$env:MEMO_MCP_META" -cmatch '"io\.modelcontextprotocol/clientInfo":\{[^}]*"name":"codex-mcp-client"')) {
+  $meta = if ($env:MEMO_TRANSPORT -eq 'mcp') { try { $env:MEMO_MCP_META | Microsoft.PowerShell.Utility\ConvertFrom-Json } catch { $null } }
+  $session, $thread = if ($env:MEMO_TRANSPORT -eq 'mcp') { "$($meta.sessionId)", "$($meta.threadId)" } else { "$env:CODEX_SESSION_ID", "$env:CODEX_THREAD_ID" }
+  $origin = if ($session -and $session -cne $thread) { 'agent' } else { 'manual' }
 } else {
   $origin = if ("$env:CLAUDE_CODE_ENTRYPOINT" -cin '', 'cli', 'claude-desktop', 'claude-vscode') { 'manual' } else { 'program' }
   # CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS is undocumented, and Claude Code
