@@ -110,7 +110,17 @@ the `CLAUDE_CODE_ENTRYPOINT` of Claude Code distinguishes a session the user
 started from one a program started. Claude Code keeps the variable that marks a
 session another session started (`agent`) from its subprocesses, so on Linux the
 injector reads it from the environment of the `claude` process; on macOS and
-Windows such a session counts as `manual`. Scope lines never show
+Windows such a session counts as `manual`.
+
+In Codex, as of `rust-v0.180.0`, a thread that another thread started, such as
+a subagent or a review, has a thread ID of its own under the session ID of the
+root thread: `CODEX_THREAD_ID` and `CODEX_SESSION_ID` from a command line,
+`threadId` and `sessionId` in the metadata of an MCP call. Such a thread counts
+as `agent`. A session that `codex exec` or a program through `codex app-server`
+started shows the commands it runs nothing that tells it from one the user
+started, and counts as `manual`, as does a session of any other agent. When a
+command has the markers of both Claude Code and Codex, one agent runs inside
+the other, and those of Claude Code decide. Scope lines never show
 `session.origin`.
 
 ## `embed:facets`
