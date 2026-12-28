@@ -359,9 +359,56 @@ func TestAgentMarkers(t *testing.T) {
 		if c.want != "" {
 			want = "memo/agent agent=" + c.want + "," + want
 		}
-		got := agentAttrs(set, store.Caller{Transport: "cli"}, "model")
+		got := agentAttrs(set, store.Caller{Transport: "cli"}, "model", "session.")
 		if got != want || len(set.Problems) > 0 {
 			t.Errorf("%q: injected %q, want %q; problems %q", c.env, got, want, details(set.Problems))
+		}
+	}
+}
+
+// Over MCP an ID counts only when it comes with the call, since the
+// environment of a server can be that of an earlier session.
+func TestAgentSession(t *testing.T) {
+	codexMeta := `{"io.modelcontextprotocol/clientInfo":{"name":"codex-mcp-client"},"sessionId":"r-1","threadId":"t-1","x-codex-turn-metadata":{"thread_id":"t-1"}}`
+	for _, c := range []struct {
+		env       []string
+		transport string
+		meta      string
+		want      string
+	}{
+		{[]string{"CLAUDE_CODE_CHILD_SESSION=1", "CLAUDE_CODE_SESSION_ID=c-1"}, "cli", "", "c-1"},
+		{[]string{"CLAUDECODE=1", "CLAUDE_CODE_SESSION_ID=c-1"}, "mcp", "", ""},
+		{[]string{"CLAUDE_CODE_CHILD_SESSION=1", "CLAUDE_CODE_SESSION_ID=../c-1"}, "cli", "", ""},
+		{[]string{"CODEX_THREAD_ID=t-1"}, "cli", "", "t-1"},
+		{nil, "mcp", codexMeta, "t-1"},
+		{[]string{"OPENCODE_SESSION_ID=ses_1"}, "cli", "", "ses_1"},
+		{[]string{"OPENCODE_SESSION_ID=ses_1"}, "mcp", "", ""},
+		{nil, "mcp", `{"ai.opencode/sessionID":"ses_2","io.modelcontextprotocol/clientInfo":{"name":"opencode"}}`, "ses_2"},
+		{[]string{"PI_CODING_AGENT=true", "PI_SESSION_ID=s-1"}, "cli", "", "s-1"},
+		{[]string{"OMP_BASH_SESSION=s-1@4242", "PI_SESSION_ID=s-1"}, "cli", "", "s-1"},
+		{[]string{"HERMES_AGENT=true", "HERMES_SESSION_ID=20261228_120000_ab12"}, "cli", "", "20261228_120000_ab12"},
+		{[]string{"GROK_SESSION_ID=g-1"}, "cli", "", "g-1"},
+		{[]string{"GROK_SESSION_ID=g-1"}, "mcp", "", ""},
+		{[]string{"COPILOT_AGENT_SESSION_ID=p-1"}, "cli", "", "p-1"},
+		{[]string{"CURSOR_AGENT=1", "CURSOR_CONVERSATION_ID=x-1"}, "cli", "", ""},
+	} {
+		set := agentStore(t)
+		for _, kv := range c.env {
+			k, v, _ := strings.Cut(kv, "=")
+			t.Setenv(k, v)
+		}
+		var got []string
+		for _, a := range set.Inject(t.Context(), store.Caller{Transport: c.transport, MCPMeta: c.meta}) {
+			if strings.HasPrefix(a.Name, "session.") {
+				got = append(got, a.Name+"="+a.Value)
+			}
+		}
+		want := []string(nil)
+		if c.want != "" {
+			want = []string{"session.id=" + c.want}
+		}
+		if !slices.Equal(got, want) || len(set.Problems) > 0 {
+			t.Errorf("%q over %s, meta %s: %q, want %q; problems %q", c.env, c.transport, c.meta, got, want, details(set.Problems))
 		}
 	}
 }
@@ -407,7 +454,8 @@ func TestAgentDesktopPool(t *testing.T) {
 
 func agentStore(t *testing.T) *store.Set {
 	t.Helper()
-	for _, v := range []string{"CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE", "CLAUDE_PID", "CODEX_THREAD_ID", "GEMINI_CLI", "OPENCODE_SESSION_ID", "CRUSH", "CLINE_ACTIVE", "ROO_ACTIVE", "ANTIGRAVITY_AGENT", "KILO_PID", "OMP_BASH_SESSION", "PI_CODING_AGENT", "HERMES_AGENT", "GROK_SESSION_ID", "CURSOR_AGENT", "COPILOT_AGENT_SESSION_ID", "OPENCLAW_SHELL"} {
+	for _, v := range []string{"CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE", "CLAUDE_PID", "CODEX_THREAD_ID", "GEMINI_CLI", "OPENCODE_SESSION_ID", "CRUSH", "CLINE_ACTIVE", "ROO_ACTIVE", "ANTIGRAVITY_AGENT", "KILO_PID", "OMP_BASH_SESSION", "PI_CODING_AGENT", "HERMES_AGENT", "GROK_SESSION_ID", "CURSOR_AGENT", "COPILOT_AGENT_SESSION_ID", "OPENCLAW_SHELL",
+		"CLAUDE_CODE_SESSION_ID", "PI_SESSION_ID", "HERMES_SESSION_ID", "AGENT_SESSION_ID"} {
 		t.Setenv(v, "")
 	}
 	src, _ := agentmemos.Store("agent")
@@ -416,10 +464,10 @@ func agentStore(t *testing.T) *store.Set {
 }
 
 // An ancestor of the test may be an agent that names a model, hence drop.
-func agentAttrs(set *store.Set, c store.Caller, drop string) string {
+func agentAttrs(set *store.Set, c store.Caller, drop ...string) string {
 	var got []string
 	for _, a := range attrs(set.Inject(context.Background(), c)) {
-		if drop == "" || !strings.HasPrefix(strings.TrimPrefix(a, "memo/agent "), drop) {
+		if !slices.ContainsFunc(drop, func(d string) bool { return d != "" && strings.HasPrefix(strings.TrimPrefix(a, "memo/agent "), d) }) {
 			got = append(got, a)
 		}
 	}

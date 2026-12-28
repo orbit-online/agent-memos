@@ -2619,6 +2619,7 @@ names:
 | `model.version` | `version` | `model.version=5.5`, `3.1-preview`, `4+20250514` |
 | `transport` | `string` | `transport=cli` or `transport=mcp` |
 | `capability.shell` | `boolean` | `capability.shell=true` for a call from a command line or from the Code and Cowork sessions of Claude Desktop through MCP, otherwise none |
+| `session.id` | `string` | `session.id=0b9f2c1e-5d7a-4c3b-9e8f-1a2b3c4d5e6f`, the ID the agent gives the session |
 
 `agent` is the program the model runs in. It also documents `agent=claude-ai`,
 which a caller on claude.ai passes, since nothing runs there to inject it.
@@ -2635,12 +2636,37 @@ name, and `model.version` its version, with a preview in the pre-release and a
 snapshot date in the build metadata. A memo for Opus 5 and later has the filter
 `model.name=opus model.version>=5`.
 
+`session.id` comes from what the agent hands to the commands it runs. Scope
+lines never show it; a script reads it from [`memo show injected`](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-show),
+and an agent from the MCP tool `injected` too. Over MCP, a server can outlive
+the session it was started in, so only an ID that comes with each call counts:
+Codex and opencode send one. The injector knows these agents, at the version in
+brackets:
+
+| Agent | `session.id` |
+|---|---|
+| Claude Code (2.1.351) | `CLAUDE_CODE_SESSION_ID`, from a command line |
+| Codex (rust-v0.180.0) | `CODEX_THREAD_ID`, or `threadId` in the metadata of an MCP call |
+| opencode (v2.5.1) | `OPENCODE_SESSION_ID`, or `ai.opencode/sessionID` in the metadata of an MCP call |
+| Pi (v1.12.0), oh-my-pi (v19.8.15) | `PI_SESSION_ID`, from a command line |
+| Hermes (v1.1.2) | `HERMES_SESSION_ID`, from a command line |
+| Goose (v1.64.0) | `AGENT_SESSION_ID`, from a command line |
+| Grok Build CLI (commit 2bdd1d6) | `GROK_SESSION_ID`, from a command line |
+| Copilot CLI (1.0.29) | `COPILOT_AGENT_SESSION_ID`, from a command line |
+
+The other agents hand no session ID to the commands they run, or none that
+their source or docs show, and get none. An ID with a byte other than a letter,
+digit, `-` or `_` is left out. In a subagent of Claude Code, the ID is that of
+the session that started it.
+
 On Windows, the injector runs in PowerShell.
 -- stores-embedsession/pragmas --
 filter=doc=stores/embedsession
 -- stores-embedsession/instructions --
 The store `memo/session` types and documents attribute names about the session
-an agent makes a call in, and injects `session.origin`. It holds no memos:
+an agent makes a call in, and injects `session.origin`. The ID of the session
+comes from [`embed:agent`](https://github.com/orbit-online/agent-memos/blob/main/docs/stores.md#embedagent), which knows the agent. It holds no
+memos:
 
 | Name | Type | Example |
 |---|---|---|

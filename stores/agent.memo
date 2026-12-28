@@ -10,6 +10,7 @@ model.name=string
 model.version=version
 transport=string
 capability.shell=boolean
+session.id=string
 -- store/docs --
 agent                  # The program the model runs in and that calls `memo`, whichever model it runs
 agent=claude-code      # Claude Code, in a terminal, an IDE or the Code tab of Claude Desktop, except for calls through the MCP servers of Claude Desktop itself
@@ -42,6 +43,7 @@ transport              # How the call reaches `memo`
 transport=cli          # From a command line
 transport=mcp          # Through the Model Context Protocol
 capability.shell       # Whether the agent can run shell commands
+session.id             # The ID the agent gives the session of the call
 -- store/values/dynamic --
 unix=agent
 windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &($env:MEMO_BIN+'\agent.ps1')
@@ -139,11 +141,33 @@ EOF
   pid=$ppid n=$((n + 1))
 done
 [ -z "$agent" ] || echo "agent=$agent"
+# The session ID, where the agent hands it to what it starts, checked at the
+# version noted after each source. An MCP server can outlive its session, so
+# over MCP only an ID that comes with the call counts.
+meta() { printf '%s\n' "$MEMO_MCP_META" | sed -n "s#.*\"$1\":\"\\([^\"]*\\)\".*#\\1#p"; }
+id=''
+case $MEMO_TRANSPORT:$agent in
+mcp:codex) id=$(meta threadId) ;;                # rust-v0.180.0
+mcp:opencode) id=$(meta ai.opencode/sessionID) ;; # v2.5.1
+mcp:*) ;;
+*:claude-code) id=${CLAUDE_CODE_SESSION_ID:-} ;; # 2.1.351
+*:codex) id=${CODEX_THREAD_ID:-} ;;              # rust-v0.180.0
+*:opencode) id=${OPENCODE_SESSION_ID:-} ;;       # v2.5.1
+*:pi | *:oh-my-pi) id=${PI_SESSION_ID:-} ;;      # v1.12.0, v19.8.15
+*:hermes) id=${HERMES_SESSION_ID:-} ;;           # v1.1.2
+*:goose) id=${AGENT_SESSION_ID:-} ;;             # v1.64.0
+*:grok-build) id=${GROK_SESSION_ID:-} ;;         # 2bdd1d6
+*:copilot-cli) id=${COPILOT_AGENT_SESSION_ID:-} ;; # 1.0.29
+esac
+case $id in
+'' | *[!A-Za-z0-9_-]*) ;;
+*) echo "session.id=$id" ;;
+esac
 # The client of Claude Desktop, for Code and Cowork sessions alike: no agent.
 case $(json io.modelcontextprotocol/clientInfo name) in
 local-agent-mode-*) echo capability.shell=true ;;
 esac
-echo 'UNSCOPED: agent model model.vendor model.name model.version'
+echo 'UNSCOPED: agent model model.vendor model.name model.version session.id'
 # Codex sends the model of the turn with every tool call.
 meta=$(json x-codex-turn-metadata model)
 [ -z "$meta" ] || model=$meta
@@ -228,9 +252,28 @@ for ($n = 0; $p -and $n -lt 8; $n++) {
   }
 }
 if ($agent) { "agent=$agent" }
+# The session ID, as the sh program agent finds it.
+$id = if ($env:MEMO_TRANSPORT -eq 'mcp') {
+  switch -CaseSensitive ($agent) {
+    'codex' { $meta.threadId }
+    'opencode' { $meta.'ai.opencode/sessionID' }
+  }
+} else {
+  switch -CaseSensitive ($agent) {
+    'claude-code' { $env:CLAUDE_CODE_SESSION_ID }
+    'codex' { $env:CODEX_THREAD_ID }
+    'opencode' { $env:OPENCODE_SESSION_ID }
+    { $_ -cin 'pi', 'oh-my-pi' } { $env:PI_SESSION_ID }
+    'hermes' { $env:HERMES_SESSION_ID }
+    'goose' { $env:AGENT_SESSION_ID }
+    'grok-build' { $env:GROK_SESSION_ID }
+    'copilot-cli' { $env:COPILOT_AGENT_SESSION_ID }
+  }
+}
+if ("$id" -cmatch '^[A-Za-z0-9_-]+$') { "session.id=$id" }
 # The client of Claude Desktop, for Code and Cowork sessions alike: no agent.
 if ($meta -and $meta.'io.modelcontextprotocol/clientInfo'.name -clike 'local-agent-mode-*') { 'capability.shell=true' }
-'UNSCOPED: agent model model.vendor model.name model.version'
+'UNSCOPED: agent model model.vendor model.name model.version session.id'
 # Codex sends the model of the turn with every tool call.
 if ($meta.'x-codex-turn-metadata'.model) { $model = $meta.'x-codex-turn-metadata'.model }
 if ($agent -eq 'gemini-cli' -and $model -match '^(auto.*|pro|flash.*)$') { $model = '' } # aliases
