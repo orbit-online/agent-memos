@@ -31,6 +31,7 @@ Usage:
   memo show injected [options] [--store=PATH]...
   memo show excluded [options]
   memo dump STORE
+  memo hook claude-code
   memo -h | --help
   memo --version
 
@@ -45,6 +46,7 @@ Commands:
            injected  the attributes a get injects here, one NAME=VALUE a line
            excluded  the memos the config excludes, one STORE SLUG a line
   dump   Print the embedded store STORE, written embed:NAME
+  hook   Handle Claude Code PreToolUse events on stdin
 
 Options:
   --store=PATH     A store to load in place of the config's, in store order
@@ -127,6 +129,13 @@ func main() {
 	opts, err := parser.ParseArgs(strings.ReplaceAll(usage, "$CONFIG", cmp.Or(def, "none")), nil, ver)
 	if err != nil {
 		panic(err) // the usage text is broken
+	}
+	if opts["hook"] == true {
+		if err := claudeHook(os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(exIOErr)
+		}
+		return
 	}
 	if opts["dump"] == true {
 		arg := opts["STORE"].(string)

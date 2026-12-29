@@ -351,6 +351,8 @@ func TestAgentMarkers(t *testing.T) {
 		{[]string{"OPENCLAW_SHELL=acp-client", "OPENCLAW_CLI=1"}, ""},
 	} {
 		set := agentStore(t)
+		// Stop the ancestor search at the test, before it finds the real agent.
+		t.Setenv("CLAUDE_PID", strconv.Itoa(os.Getpid()))
 		for _, kv := range c.env {
 			k, v, _ := strings.Cut(kv, "=")
 			t.Setenv(k, v)
@@ -483,6 +485,9 @@ func TestSessionOrigin(t *testing.T) {
 	// CLAUDE_PID=1 keeps the injector from reading the environment of an
 	// agent the test runs under.
 	t.Setenv("PASEO_AGENT_ID", "")
+	t.Setenv("CODEX_THREAD_ID", "")
+	t.Setenv("CODEX_SESSION_ID", "")
+	t.Setenv("MEMO_CLAUDE_SUBAGENT", "")
 	t.Setenv("CLAUDE_PID", "1")
 	for _, c := range []struct{ entry, launched, want string }{
 		{"", "", "manual"},
@@ -546,14 +551,42 @@ func TestSessionOrigin(t *testing.T) {
 			t.Errorf("%q, meta %s: %s, want %s", c.env, c.meta, got, c.want)
 		}
 	}
+	t.Setenv("CODEX_THREAD_ID", "")
+	t.Setenv("CODEX_SESSION_ID", "")
+	dir := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", dir)
+	t.Setenv("PASEO_AGENT_ID", "b-1")
+	if err := os.WriteFile(filepath.Join(dir, "memo-session-origin-b-1"), []byte("schedule\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ thread, want string }{
+		{"t-1", "schedule"}, {"t-2", "agent"}, {"", "schedule"},
+	} {
+		t.Setenv("CODEX_SESSION_ID", "t-1")
+		t.Setenv("CODEX_THREAD_ID", c.thread)
+		if got := origin(); got != c.want {
+			t.Errorf("Paseo CLI thread %q: %s, want %s", c.thread, got, c.want)
+		}
+		meta := fmt.Sprintf(codexMeta, "codex-mcp-client", c.thread)
+		if got := originOf(store.Caller{Transport: "mcp", MCPMeta: meta}); got != c.want {
+			t.Errorf("Paseo MCP thread %q: %s, want %s", c.thread, got, c.want)
+		}
+	}
+	t.Setenv("CODEX_THREAD_ID", "")
+	t.Setenv("CODEX_SESSION_ID", "")
+	t.Setenv("MEMO_CLAUDE_SUBAGENT", "1")
+	if got := origin(); got != "agent" {
+		t.Errorf("Claude subagent in Paseo: %s, want agent", got)
+	}
+	t.Setenv("MEMO_CLAUDE_SUBAGENT", "")
+	if got := origin(); got != "schedule" {
+		t.Errorf("Paseo parent after subagent: %s, want schedule", got)
+	}
 	if runtime.GOOS == "windows" {
 		return
 	}
-	dir := t.TempDir()
 	paseo := filepath.Join(dir, "paseo")
 	t.Setenv("PASEO_CLI", paseo)
-	t.Setenv("XDG_RUNTIME_DIR", dir)
-	t.Setenv("PASEO_AGENT_ID", "b-1")
 	for _, c := range []struct{ labels, want string }{
 		{`{"paseo.parent-agent-id": "a-1", "paseo.open-agent-tab.c1": "true"}`, "agent"},
 		{`{"paseo.schedule-run": "1"}`, "schedule"},

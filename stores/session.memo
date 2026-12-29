@@ -23,9 +23,8 @@ unix=session
 windows=powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &($env:MEMO_BIN+'\session.ps1')
 -- store/bin/session --
 #!/bin/sh
-# session.origin: in Paseo from the labels of the agent, read once per agent
-# since this runs on every lookup, and elsewhere from how Claude Code or
-# Codex was started.
+# A subagent shares the Paseo ID of its parent. Only the parent origin
+# belongs in the cache.
 
 # The label keys of the Paseo agent $1, one per line after a line {, from
 # `paseo ls --json` without jq: an object per agent, labels a flat object
@@ -112,14 +111,13 @@ EOF
 # app-server leave no mark that a command can see, so their sessions count
 # as started by hand.
 meta() { printf '%s\n' "$MEMO_MCP_META" | sed -n "s#.*\"$1\":\"\\([^\"]*\\)\".*#\\1#p"; }
-codex_origin() {
-  origin=manual
+codex_subagent() {
   if [ "$MEMO_TRANSPORT" = mcp ]; then
     session=$(meta sessionId) thread=$(meta threadId)
   else
     session=${CODEX_SESSION_ID:-} thread=${CODEX_THREAD_ID:-}
   fi
-  [ -z "$session" ] || [ "$session" = "$thread" ] || origin=agent
+  [ -n "$session" ] && [ -n "$thread" ] && [ "$session" != "$thread" ]
 }
 
 # Either agent passes its environment on to the other when one runs inside
@@ -131,11 +129,15 @@ in_codex() {
   }
 }
 
-case ${PASEO_AGENT_ID:-} in
-'') if in_codex; then codex_origin; else claude_origin; fi ;;
-*[!A-Za-z0-9-]*) origin=unknown ;; # not an ID, nor a safe file name
-*) paseo_origin ;;
-esac
+if [ "${MEMO_CLAUDE_SUBAGENT:-}" = 1 ] || { in_codex && codex_subagent; }; then
+  origin=agent
+else
+  case ${PASEO_AGENT_ID:-} in
+  '') if in_codex; then origin=manual; else claude_origin; fi ;;
+  *[!A-Za-z0-9-]*) origin=unknown ;; # not an ID, nor a safe file name
+  *) paseo_origin ;;
+  esac
+fi
 echo "session.origin=$origin"
 echo 'UNSCOPED: session.origin'
 exit 0
@@ -158,7 +160,16 @@ function Get-PaseoOrigin($id) {
   else { 'manual' }
 }
 $id = "$env:PASEO_AGENT_ID"
-if ($id -cmatch '[^A-Za-z0-9-]') {
+$codex = (-not "$env:CLAUDECODE$env:CLAUDE_CODE_CHILD_SESSION" -and ($env:CODEX_THREAD_ID -or "$env:MEMO_MCP_META" -cmatch '"io\.modelcontextprotocol/clientInfo":\{[^}]*"name":"codex-mcp-client"'))
+$child = $false
+if ($codex) {
+  $meta = if ($env:MEMO_TRANSPORT -eq 'mcp') { try { $env:MEMO_MCP_META | Microsoft.PowerShell.Utility\ConvertFrom-Json } catch { $null } }
+  $session, $thread = if ($env:MEMO_TRANSPORT -eq 'mcp') { "$($meta.sessionId)", "$($meta.threadId)" } else { "$env:CODEX_SESSION_ID", "$env:CODEX_THREAD_ID" }
+  $child = $session -and $thread -and $session -cne $thread
+}
+if ($env:MEMO_CLAUDE_SUBAGENT -ceq '1' -or $child) {
+  $origin = 'agent'
+} elseif ($id -cmatch '[^A-Za-z0-9-]') {
   $origin = 'unknown'
 } elseif ($id) {
   $dir = if ($env:XDG_RUNTIME_DIR) { $env:XDG_RUNTIME_DIR } else { [IO.Path]::GetTempPath() }
@@ -168,10 +179,8 @@ if ($id -cmatch '[^A-Za-z0-9-]') {
     $origin = Get-PaseoOrigin $id
     if ($origin -cne 'unknown') { try { Microsoft.PowerShell.Management\Set-Content -LiteralPath $cache -Value $origin -ErrorAction Stop } catch {} }
   }
-} elseif (-not "$env:CLAUDECODE$env:CLAUDE_CODE_CHILD_SESSION" -and ($env:CODEX_THREAD_ID -or "$env:MEMO_MCP_META" -cmatch '"io\.modelcontextprotocol/clientInfo":\{[^}]*"name":"codex-mcp-client"')) {
-  $meta = if ($env:MEMO_TRANSPORT -eq 'mcp') { try { $env:MEMO_MCP_META | Microsoft.PowerShell.Utility\ConvertFrom-Json } catch { $null } }
-  $session, $thread = if ($env:MEMO_TRANSPORT -eq 'mcp') { "$($meta.sessionId)", "$($meta.threadId)" } else { "$env:CODEX_SESSION_ID", "$env:CODEX_THREAD_ID" }
-  $origin = if ($session -and $session -cne $thread) { 'agent' } else { 'manual' }
+} elseif ($codex) {
+  $origin = 'manual'
 } else {
   $origin = if ("$env:CLAUDE_CODE_ENTRYPOINT" -cin '', 'cli', 'claude-desktop', 'claude-vscode') { 'manual' } else { 'program' }
   # CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS is undocumented, and Claude Code

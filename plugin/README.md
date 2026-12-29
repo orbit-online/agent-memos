@@ -11,6 +11,10 @@ checker, a linter and a language server behind them.
 The plugin connects the `memo` MCP server to the agent. Ask the agent to set
 memo up with you to create your first store.
 
+In Claude Code the plugin also runs `memo hook claude-code` before its MCP
+`get` calls to mark subagent lookups. Bash support is opt-in. See
+[the hook settings](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-hook-claude-code).
+
 ## What the plugin runs and fetches
 
 The plugin carries a small launcher for each system in place of the memo

@@ -103,7 +103,12 @@ An agent passes `session.phase=start` as its first lookup
 `session.phase=start session.phase=long` after a compaction. A memo that every
 session needs from its start filters on `session.phase=start`.
 
-In an agent that Paseo runs, the injector reads the labels of the agent from
+A Codex subagent or a Claude Code subagent identified by the
+[PreToolUse hook](cli.md#memo-hook-claude-code) has `session.origin=agent`
+even when it shares its parent's Paseo ID. The parent's cached origin stays
+the same.
+
+For the parent in Paseo, the injector reads the labels of the agent from
 `paseo ls --json` (`PASEO_CLI`, or `paseo` on `PATH`), and keeps any answer but
 `unknown` per agent in `XDG_RUNTIME_DIR` or the temporary directory. Elsewhere
 the `CLAUDE_CODE_ENTRYPOINT` of Claude Code distinguishes a session the user
@@ -120,8 +125,8 @@ as `agent`. A session that `codex exec` or a program through `codex app-server`
 started shows the commands it runs nothing that tells it from one the user
 started, and counts as `manual`, as does a session of any other agent. When a
 command has the markers of both Claude Code and Codex, one agent runs inside
-the other, and those of Claude Code decide. Scope lines never show
-`session.origin`.
+the other, and those of Claude Code decide. Scope lines omit an injected
+`session.origin`. An explicit origin in the notification can appear in them.
 
 ## `embed:facets`
 

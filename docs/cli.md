@@ -14,6 +14,7 @@ memo lsp [options] [--store=PATH]...
 memo show injected [options] [--store=PATH]...
 memo show excluded [options]
 memo dump STORE
+memo hook claude-code
 memo -h | --help
 memo --version
 ```
@@ -22,7 +23,7 @@ memo --version
 commit for `go build` in a git checkout, `0-unstable-` with the date and
 commit of the source for the Nix package, and `(devel)` for a build without
 version data. The MCP and language servers report the same version in
-`serverInfo`. Every command but `dump` loads the stores of the config file.
+`serverInfo`. Every command except `dump` and `hook` loads the configured stores.
 The options [`--store`](config.md#--store) and `--config` select other
 stores ([Config](config.md)).
 
@@ -221,6 +222,40 @@ a store file that replaces an embedded store:
 $ memo dump embed:facets > ~/.config/agent-memos/facets.memo
 ```
 
+## `memo hook claude-code`
+
+Reads one Claude Code [PreToolUse](https://code.claude.com/docs/en/hooks#pretooluse)
+event on standard input. For a subagent it writes a hook response with
+`updatedInput` on standard output. It leaves permission decisions to Claude
+Code. For the main session and tools it doesn't handle it writes nothing.
+
+The Claude Code plugin registers this hook for its MCP `get` tool. For a
+standalone MCP server named `memo`, merge the following into
+`~/.claude/settings.json` with `memo` on the hook's PATH.
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "^mcp__memo__get$",
+      "hooks": [{"type": "command", "command": "memo hook claude-code"}]
+    }]
+  }
+}
+```
+
+For Bash as well, use `^(Bash|mcp__memo__get)$`. With the plugin, add just
+`^Bash$` in the settings above to cover shell calls. The hook prefixes every
+subagent Bash command with `export MEMO_CLAUDE_SUBAGENT=1; ` so that scripts
+and pipelines inherit the marker. Claude Code checks the rewritten command
+against permission rules, so even a command that used to run automatically
+can prompt for approval.
+
+For MCP the hook adds `session.origin=agent` to the notification unless it
+already specifies an origin. Only `get` takes a notification. Other MCP tools,
+including `injected`, still report the server's view of the session.
+See [the session store](stores.md#embedsession).
+
 ## `--format`
 
 `--format=FMT` sets the report format of `check` and `lint`. `text`, the
@@ -243,7 +278,7 @@ $ memo check --format=github
 | 1 | `check`, `show injected` or `show excluded` found a problem, or `lint` a warning. `lsp` ended without a `shutdown` request. |
 | 2 | The Go runtime ended `memo`: a crash, SIGQUIT or a signal while it ran as PID 1. |
 | 64 | A usage error (`EX_USAGE`): unknown command, option or format, a `list` NAME with a character that attribute names don't allow, or a `dump` of a store `memo` doesn't ship. |
-| 74 | An input or output error (`EX_IOERR`): a write to standard output failed, or `mcp` failed to serve. A failed write exits 74 also when the command found a problem. |
+| 74 | An input or output error (`EX_IOERR`): a write to standard output failed, `hook` failed to read or write an event, or `mcp` failed to serve. A failed write exits 74 also when the command found a problem. |
 | 130 | On Windows, Ctrl+C, Ctrl+Break or the end of its console session ended `memo`. |
 
 `get` and `list` exit 0 also when their answer has report lines.

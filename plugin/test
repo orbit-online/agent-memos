@@ -60,6 +60,15 @@ gemini/gemini-extension.json -
 LIST
 echo "parse and name paths that exist"
 
+echo "== the Claude Code hook"
+name=$(jq -r .name "$here/.claude-plugin/plugin.json")
+tool="mcp__plugin_${name}_memo__get"
+jq -e --arg tool "$tool" '
+  .hooks.PreToolUse[] | .matcher as $matcher |
+  ($tool | test($matcher)) and ("Bash" | test($matcher) | not) and
+  (.hooks[] | .type == "command" and .command == "\"${CLAUDE_PLUGIN_ROOT}/bin/memo\" hook claude-code")
+' "$here/hooks/hooks.json" >/dev/null || fail "expected an MCP hook for $tool"
+
 echo "== the opencode plugin"
 # opencode imports the package by the exports of package.json and calls setup.
 servers=$(cd "$here" && node --input-type=module -e '
