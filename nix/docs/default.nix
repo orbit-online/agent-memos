@@ -49,7 +49,7 @@ writeText "mkdocs.yml" (
     };
     plugins = [ "search" ];
     nav = [
-      { "Overview" = "index.md"; }
+      { Introduction = "index.md"; }
       {
         "Getting started" = [
           { "Install memo" = "install.md"; }

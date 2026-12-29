@@ -21,6 +21,7 @@ declare -A kind=([win32-x64]='PE32\+ executable .*x86-64' [win32-arm64]='PE32\+ 
 
 check() {
   local vsix=$1 want=$2 got
+  unzip -p "$vsix" extension/icon.png | cmp - icon.png
   got=$(unzip -Z1 "$vsix" | grep '^extension/bin/' || true)
   [[ $got == "$want" ]] || { echo "$vsix has [${got//$'\n'/ }] in bin/, wants [$want]"; return 1; }
 }

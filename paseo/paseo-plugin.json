@@ -1,6 +1,7 @@
 {
   "id": "memo",
   "name": "memo",
+  "icon": "assets/icon.png",
   "description": "Gives the agents Paseo runs the memo MCP server.",
   "requirements": {
     "paseo": ">=0.19.2"

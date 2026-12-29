@@ -3,6 +3,8 @@ package transport
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
+	"image/png"
 	"io"
 	"os"
 	"path/filepath"
@@ -196,6 +198,25 @@ func TestMCPVersion(t *testing.T) {
 	svc.Version = "v1.2.3"
 	if got := mcpSession(t, svc).InitializeResult().ServerInfo.Version; got != svc.Version {
 		t.Errorf("serverInfo.version %q, want %q", got, svc.Version)
+	}
+}
+
+func TestMCPIcon(t *testing.T) {
+	icons := mcpSession(t, New(Setup{})).InitializeResult().ServerInfo.Icons
+	if len(icons) != 1 || icons[0].MIMEType != "image/png" {
+		t.Fatal("want one PNG in serverInfo.icons")
+	}
+	data, ok := strings.CutPrefix(icons[0].Source, "data:image/png;base64,")
+	if !ok {
+		t.Fatal("want an inline icon")
+	}
+	cfg, err := png.DecodeConfig(base64.NewDecoder(base64.StdEncoding, strings.NewReader(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	size := strconv.Itoa(cfg.Width) + "x" + strconv.Itoa(cfg.Height)
+	if !slices.Equal(icons[0].Sizes, []string{size}) {
+		t.Errorf("icon sizes %v, want %s", icons[0].Sizes, size)
 	}
 }
 

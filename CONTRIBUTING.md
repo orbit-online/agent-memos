@@ -71,6 +71,9 @@ Desktop bundle and the Nix package. `plugin/` is the plugin for the agents,
 Paseo. `action.yml` is the GitHub action, and
 `testdata/action` holds the fixtures of the test job of the action.
 
+After editing `nix/docs/theme/mark.svg`, run `bash nix/docs/icons.sh`
+with `rsvg-convert` on your path to refresh the package and MCP server icons.
+
 ## Forks
 
 To rename a fork, replace `orbit-online/agent-memos` in every file with the fork's
@@ -180,8 +183,8 @@ edits so Nix regenerates the sources and theme. `nix build .#docs`
 builds the site with strict link checks.
 
 The Pages workflow publishes one site. The root follows `stable` and
-`/main/` follows development. Both use the theme from `main` and each
-has its own content, navigation and search index. A release calls the
+`/main/` follows development. Both use the theme and homepage label from `main`.
+Each has its own content, navigation and search index. A release calls the
 workflow after updating `stable` because a push made with `GITHUB_TOKEN`
 doesn't trigger another push workflow.
 

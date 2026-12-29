@@ -16,6 +16,11 @@ jq --arg tag "$tag" --arg sha256 "${lines%% *}" '{
   description: .description,
   repository: {url: .repository.url, source: "github"},
   version: ($tag | ltrimstr("v")),
+  icons: [{
+    src: "https://raw.githubusercontent.com/orbit-online/agent-memos/\($tag)/plugin/assets/icon.png",
+    mimeType: "image/png",
+    sizes: ["512x512"]
+  }],
   packages: [{
     registryType: "mcpb",
     identifier: "\(.repository.url)/releases/download/\($tag)/memo.mcpb",

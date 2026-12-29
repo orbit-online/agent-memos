@@ -1,6 +1,7 @@
 {
   "name": "agent-memos",
   "displayName": "agent-memos",
+  "icon": "icon.png",
   "description": "Language support for memo stores in the txtar encoding: diagnostics, highlighting, completion, hover, go-to-definition, references and an outline, from `memo lsp`.",
   "version": "0.1.0",
   "publisher": "orbit-online",
@@ -22,6 +23,7 @@
         "id": "memo",
         "aliases": ["memo"],
         "extensions": [".memo"],
+        "icon": { "light": "./icon.png", "dark": "./icon.png" },
         "configuration": "./language-configuration.json"
       }
     ],

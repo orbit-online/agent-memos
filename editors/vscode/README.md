@@ -1,4 +1,4 @@
-# agent-memos for VS Code
+# <img src="https://raw.githubusercontent.com/orbit-online/agent-memos/main/editors/vscode/icon.png" width="40" height="40" align="absmiddle" alt=""> agent-memos for VS Code
 
 Language support for memo stores in the txtar encoding (`*.memo`), from
 `memo lsp`: diagnostics for every problem and likely mistake, semantic

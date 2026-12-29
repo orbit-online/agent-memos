@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -168,6 +170,9 @@ const (
 		"and on their go carry out `memo:get:doc=setup/setting-up-memo` and follow what it returns."
 )
 
+//go:embed icon.png
+var mcpIcon []byte
+
 func NewMCP(base Service, setup func() Setup) *mcp.Server {
 	passOnly := "What `memo` can find out about you is added to every call, so pass only what the lookup names."
 	getDescription := "Carries out the lookup `memo:get:N`: the instructions that cover the notification N. " + passOnly
@@ -176,7 +181,14 @@ func NewMCP(base Service, setup func() Setup) *mcp.Server {
 		getDescription += " " + getNoConfig
 		instructions = mcpInstructionsNoConfig
 	}
-	s := mcp.NewServer(&mcp.Implementation{Name: "memo", Title: "Agent memos", Version: base.Version}, &mcp.ServerOptions{Instructions: instructions})
+	s := mcp.NewServer(&mcp.Implementation{
+		Name: "memo", Title: "Agent memos", Version: base.Version,
+		Icons: []mcp.Icon{{
+			Source:   "data:image/png;base64," + base64.StdEncoding.EncodeToString(mcpIcon),
+			MIMEType: "image/png",
+			Sizes:    []string{"64x64"},
+		}},
+	}, &mcp.ServerOptions{Instructions: instructions})
 	addTool(s, base, setup, &mcp.Tool{
 		Name:        "get",
 		Description: getDescription,

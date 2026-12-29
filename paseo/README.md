@@ -1,4 +1,4 @@
-# memo plugin for Paseo
+# <img src="assets/icon.png" width="40" height="40" align="absmiddle" alt=""> memo plugin for Paseo
 
 Registers the MCP server `memo mcp` for the agents Paseo runs. Beside it the plugin has one settings screen and adds no tools, and no system prompt text unless an agent starts without `memo`. The memos reach an agent through the instruction file of the user, see [docs/start.md](../docs/start.md).
 

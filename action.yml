@@ -1,7 +1,7 @@
 name: memo check
 description: Check memo stores for problems, and lint them, with annotations on the files.
 branding:
-  icon: filter
+  icon: layers
   color: blue
 inputs:
   stores:

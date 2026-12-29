@@ -9,6 +9,7 @@ build() {
   jq --slurpfile style "$main" --slurpfile other "$other" \
     --arg branch "$branch" --arg version "$(cat stable/nix/version)" '
       .theme = $style[0].theme |
+      .nav[0] = $style[0].nav[0] |
       .plugins = $style[0].plugins |
       .extra = {branch: $branch, version: $version, alternate: [$other[0].nav | .. | strings]}
     ' "$config" > "$branch.json"

@@ -1,4 +1,4 @@
-# agent-memos
+# <img src="assets/icon.png" width="40" height="40" align="absmiddle" alt=""> agent-memos
 
 Conditional, composable, maintainable agent instructions.
 

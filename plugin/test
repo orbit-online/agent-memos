@@ -60,6 +60,10 @@ gemini/gemini-extension.json -
 LIST
 echo "parse and name paths that exist"
 
+echo "== the packaged icons"
+cmp "$here/assets/icon.png" "$repo/paseo/$(jq -r .icon "$repo/paseo/paseo-plugin.json")"
+cmp "$here/assets/icon.png" "$repo/editors/vscode/$(jq -r .icon "$repo/editors/vscode/package.json")"
+
 echo "== the Claude Code hook"
 name=$(jq -r .name "$here/.claude-plugin/plugin.json")
 tool="mcp__plugin_${name}_memo__get"

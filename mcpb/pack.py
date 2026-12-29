@@ -52,5 +52,6 @@ def add(z, name, data, mode):
 Path(out).parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(out, "w") as z:
     add(z, "manifest.json", json.dumps(manifest, indent=2) + "\n", 0o644)
+    add(z, manifest["icon"], (here.parent / "plugin/assets/icon.png").read_bytes(), 0o644)
     for name, path in sources.items():
         add(z, f"server/{name}", path.read_bytes(), 0o755)
