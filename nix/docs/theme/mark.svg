@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="528" viewBox="-67 -207 264 264">
+  <title>agent-memos — five index cards</title>
+  <defs>
+    <rect id="card" x="-10" y="-60" width="200" height="100" rx="18"/>
+    <mask id="fan" maskUnits="userSpaceOnUse" x="-67" y="-207" width="264" height="264">
+      <g fill="white" stroke="black" stroke-width="5">
+        <use href="#card" transform="rotate(-90)"/>
+        <use href="#card" transform="rotate(-67.5)"/>
+        <use href="#card" transform="rotate(-45)"/>
+        <use href="#card" transform="rotate(-22.5)"/>
+        <use href="#card"/>
+      </g>
+      <path d="M14-23h144M14 3h86" stroke="black" stroke-width="13"/>
+    </mask>
+  </defs>
+  <g mask="url(#fan)">
+    <rect x="-67" y="-207" width="264" height="264" fill="#0087D9"/>
+    <use href="#card" fill="#059669"/>
+  </g>
+</svg>

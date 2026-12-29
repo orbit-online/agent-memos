@@ -177,6 +177,15 @@ jobs:
         stable=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "release: $GITHUB_REF_NAME")
         git push origin "$stable:refs/heads/stable"
 
+  # The push with GITHUB_TOKEN does not start another push workflow.
+  pages:
+    needs: stable
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yaml
+
   # The extension jobs run apart from stable, so that a marketplace that
   # refuses the upload holds up no other part of the release. extension builds
   # and attests the packages, extension-assets alone may write to the release

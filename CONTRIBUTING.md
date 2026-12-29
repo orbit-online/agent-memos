@@ -172,3 +172,28 @@ with the same `server.json` and fails on one with another, since the registry
 never changes a published version. The test job `registry` writes
 `server.json` for a snapshot bundle and a made-up tag, compares it with the
 manifest in the bundle, and has the registry validate it.
+
+## Documentation site
+
+Run `nix run .#mkdocs -- serve` to preview one checkout. Restart after
+edits so Nix regenerates the sources and theme. `nix build .#docs`
+builds the site with strict link checks.
+
+The Pages workflow publishes one site. The root follows `stable` and
+`/main/` follows development. Both use the theme from `main` and each
+has its own content, navigation and search index. A release calls the
+workflow after updating `stable` because a push made with `GITHUB_TOKEN`
+doesn't trigger another push workflow.
+
+In the repository's Pages settings, select **GitHub Actions** as the
+source. Deployment rules for the `github-pages` environment need to
+allow the `main` and `stable` branches and release tags matching `v*`.
+The first push to `main` with this workflow can publish both editions.
+The **Run workflow** button becomes available under **Documentation**
+in Actions once the workflow reaches the default branch, `stable`.
+
+To test the combined build locally, use a scratch directory with
+checkouts named `stable` and `main` side by side. From their parent,
+run `bash main/nix/docs/pages.sh` with Nix and jq available. The build
+replaces `site/` and writes temporary MkDocs configs in that directory's
+parent. Serve the result with `python3 -m http.server --directory site`.

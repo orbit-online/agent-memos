@@ -1,11 +1,21 @@
 # mkdocs.yml, written as JSON, which YAML reads.
 {
   lib,
+  ibm-plex,
+  runCommand,
   stdenvNoCC,
   python3,
   writeText,
 }:
 let
+  theme = runCommand "memo-theme" { } ''
+    cp -r ${./theme} "$out"
+    chmod u+w "$out"
+    cp "${ibm-plex.sans-variable.src}/fonts/complete/woff2/IBM Plex Sans Var-Roman.woff2" "$out/sans.woff2"
+    cp "${ibm-plex.serif-variable.src}/plex-serif-variable/complete/woff2/IBM Plex Serif Var-Roman.woff2" "$out/serif.woff2"
+    cp "${ibm-plex.mono.src}/fonts/complete/woff2/IBMPlexMono-Regular.woff2" "$out/mono.woff2"
+    cp ${ibm-plex.sans-variable.src}/LICENSE.txt "$out/plex-license.txt"
+  '';
   docsDir = stdenvNoCC.mkDerivation {
     name = "agent-memos-docs";
     src = lib.fileset.toSource {
@@ -32,6 +42,12 @@ writeText "mkdocs.yml" (
   builtins.toJSON {
     site_name = "agent-memos";
     docs_dir = docsDir;
+    theme = {
+      name = null;
+      custom_dir = theme;
+      search_index_only = true;
+    };
+    plugins = [ "search" ];
     nav = [
       { "Overview" = "index.md"; }
       {

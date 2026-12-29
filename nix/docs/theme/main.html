@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title|e }} · {{ config.site_name }}</title>
+  {% if config.extra.branch == 'main' %}<meta name="robots" content="noindex">{% endif %}
+  <link rel="icon" href="{{ 'mark.svg'|url }}">
+  <link rel="stylesheet" href="{{ 'manual.css'|url }}">
+  <script>
+    try { document.documentElement.dataset.mode = localStorage.getItem('memo-mode') || '' } catch {}
+  </script>
+  <script defer src="{{ 'manual.js'|url }}"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+  <div class="bar">
+    <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="chapters">
+      <svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+    </button>
+    <a class="brand" href="{{ nav.homepage.url|url }}"><img src="{{ 'mark.svg'|url }}" width="36" height="36" alt="">agent-memos</a>
+    {% if config.extra.branch %}
+      {% set main = config.extra.branch == 'main' %}
+      {% set other = base_url ~ ('/../' if main else '/main/') ~ (page.url if page.file.src_uri in config.extra.alternate else '') %}
+      <nav class="versions" aria-label="Documentation version">
+        <a {% if main %}href="{{ other }}"{% else %}aria-current="true"{% endif %} title="Stable release">v{{ config.extra.version|e }}</a>
+        <a {% if main %}aria-current="true"{% else %}href="{{ other }}"{% endif %}>main</a>
+      </nav>
+    {% endif %}
+    <button id="find" aria-label="Search documentation" aria-keyshortcuts="/" data-index="{{ 'search/search_index.json'|url }}">
+      <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <span>Search documentation</span><kbd>/</kbd>
+    </button>
+    <button id="mode" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg>
+    </button>
+    <a class="repo" href="https://github.com/orbit-online/agent-memos" aria-label="GitHub repository">
+      <svg viewBox="0 0 24 24"><path d="M8 21v-3c-3 1-4-1-5-3m13 6v-3.5q0-1.6-1-2.5c4-.6 6-2 6-6q0-2-2-4c.3-1 .4-2 0-3l-4 2a14 14 0 0 0-6 0L5 2q-.6 1.5 0 3-2 2-2 4c0 4 2 5.4 6 6q-1 .9-1 2.5"/></svg>
+      <span>GitHub</span>
+    </a>
+  </div>
+</header>
+<div class="layout">
+  <nav id="chapters" aria-label="Documentation">
+    {% for item in nav %}
+      {% if item.is_section %}
+        <h2>{{ item.title|e }}</h2>
+        {% for child in item.children %}
+          <a href="{{ child.url|url }}" {% if child.active %}aria-current="page"{% endif %}>{{ child.title|e }}</a>
+        {% endfor %}
+      {% else %}
+        <a href="{{ item.url|url }}" {% if item.active %}aria-current="page"{% endif %}>{{ item.title|e }}</a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+  <main id="content">
+    <div class="crumb">{{ page.parent.title|e if page.parent else 'Documentation' }} <span>/</span> {{ page.title|e }}</div>
+    <article {% if page.is_homepage %}class="intro"{% endif %}>
+      {% if page.is_homepage %}
+        <svg class="intro-mark" viewBox="0 0 242 202" aria-hidden="true">
+          <image href="{{ 'mark.svg'|url }}" x="30" y="5" width="183" height="183"/>
+        </svg>
+      {% endif %}
+      {{ page.content }}
+    </article>
+    <footer>
+      {% for link in [page.previous_page, page.next_page] %}
+        {% if link %}
+          <a rel="{{ 'prev' if loop.first else 'next' }}" href="{{ link.url|url }}">
+            <small>{{ '← Previous' if loop.first else 'Next →' }}</small>{{ link.title|e }}
+          </a>
+        {% endif %}
+      {% endfor %}
+    </footer>
+  </main>
+  <aside>
+    {% if page.toc %}
+    <nav aria-label="On this page">
+      <h2>On this page</h2>
+      {% for item in ((page.toc|first).children if page.toc|length == 1 else page.toc) %}
+        <a href="{{ item.url }}">{{ item.title|striptags|e }}</a>
+        {% for child in item.children %}
+          <a class="sub" href="{{ child.url }}">{{ child.title|striptags|e }}</a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    {% endif %}
+    <a class="source" href="https://github.com/orbit-online/agent-memos/blob/{{ config.extra.branch or 'main' }}/{% if not page.file.src_uri.startswith('spec/') %}docs/{% endif %}{{ page.file.src_uri }}">View source ↗</a>
+  </aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog">
+    <input type="search" placeholder="Search documentation" aria-label="Search documentation" autofocus autocomplete="off">
+    <button>Esc</button>
+  </form>
+  <div id="results" aria-live="polite"></div>
+</dialog>
+</body>
+</html>
