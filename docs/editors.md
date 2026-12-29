@@ -1,167 +1,241 @@
-# Editors
+# Edit memo stores
 
-Every editor integration runs [`memo lsp`](cli.md#memo-lsp): the VS Code
-and Zed extensions with the `memo` they bring, the others as `memo` on
-`PATH`. The language server loads the stores of the config file, so memo
-references and imports resolve across stores. For open store files, it
-provides:
+Open a `.memo` file to get feedback as you type. The language server,
+`memo lsp`, reads your configured stores alongside the files you have
+open. That lets it offer a term from the team store while you're editing
+a personal memo.
 
-- a diagnostic for every [problem](problems.md) and warning, updated while the
-  file is edited. Of the [problems of a call](problems.md#problems-of-a-call),
-  it shows those of filters and static values: the language server runs no
-  injector;
-- quick fixes that ignore a warning on its line, in its memo or in the file
-  ([`memo lint`](cli.md#memo-lint));
-- completion of sections, keys, attribute names, values and memo references;
-- an outline of the store's sections and its memos, with their entries;
-- hover with the merged documentation of attribute names and values, and
-  the answers of lookups;
-- go to definition from a memo reference (`before`, `after`, `ALIAS/SLUG`)
-  to its memo, from an import to its store, from an attribute name to where
-  the stores type it, from a value to where they document it, and from a
-  `memo:get:` lookup to the memos that cover its notification;
-- references of an attribute name: every filter in the loaded stores that
-  constrains it.
+| Editor | How it gets the server |
+| --- | --- |
+| [VS Code or VSCodium](#vs-code-and-vscodium) | Bundled with platform-specific builds of the extension |
+| [Zed](#zed) | Downloaded by the development extension |
+| [Neovim](#neovim) or [Helix](#helix) | Your [installed command](install.md#install-the-command) on `PATH` |
+| [Other LSP clients](#other-lsp-clients) | A local process running `memo lsp` |
 
-The language server asks the editor to watch the config file and the
-directories of the stores it loads, and checks the open files again when one
-of them changes on disk. VS Code and Zed do this as they are, and so does
-Neovim on macOS and Windows. Helix and Neovim on Linux report no changes made
-outside them: there, the stores are checked again at the next edit of an open
-store file. Neovim on Linux can be set to report them ([Neovim](#neovim)).
+## Check that the server is working
 
-To load other stores, pass `--config=PATH` or `--store=PATH` after `lsp`.
+Open [migrations.memo](first-memo.md#give-the-reminder-a-filter).
+In the filter, type an extra `=` so it reads
+`filter=topic=migrations activity==reviewing`. Expect a `pragmas`
+diagnostic on the operator. Undo the edit. The error should disappear
+before you save.
 
-The integrations are in `editors/` in the repository.
+Try completing a value after `topic=`. Hover over a documented term to
+see its description. In a store that refers to another memo, try
+Go to Definition on the reference or Find References on the memo.
+The document outline helps you find a memo by slug. Which features
+you see depends on the client.
 
-| Editor | Highlighting |
-|---|---|
-| VS Code | semantic tokens, with a TextMate grammar as fallback |
-| Neovim 0.11 or later | semantic tokens |
-| Helix | the txtar tree-sitter grammar |
-| Zed | the txtar tree-sitter grammar, with semantic tokens when enabled |
+A quick fix labelled **Ignore** adds a lint directive to the file.
+Use it when you've decided to keep the warning's cause. It won't
+repair an invalid filter.
 
-Every editor highlights the content of `…/instructions` entries as
-Markdown: VS Code through its TextMate grammar, the others through the
-`injections.scm` of their tree-sitter setup. In `…/instructions` entries, the
-semantic tokens of the language server cover only the lookups.
+## VS Code and VSCodium
 
-## VS Code
+Install `orbit-online.agent-memos` from the
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=orbit-online.agent-memos)
+or [Open VSX](https://open-vsx.org/extension/orbit-online/agent-memos).
+The extension targets VS Code 1.91 or later. Open a `.memo` file and
+check the language mode is `memo`.
 
-The extension `orbit-online.agent-memos` in `editors/vscode` adds the
-language `memo` for `*.memo` files. It brings `memo` on Windows, macOS and
-Linux on x64 and arm64, and runs that one, whose version matches the
-extension. On other platforms, such as Alpine Linux or 32-bit Arm, it runs
-`memo` from `PATH`, so [install](install.md) `memo` there first.
+The Linux, macOS and Windows packages for x64 and ARM64 include the
+executable. The generic VSIX looks for `memo` on `PATH`. If the editor
+can't find it, set `agent-memos.path` to the full executable path.
 
-VS Code installs the extension from the
-[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=orbit-online.agent-memos):
-search for `orbit-online.agent-memos` in the Extensions view, or run
-
-```console
-$ code --install-extension orbit-online.agent-memos
-```
-
-VSCodium and other editors built on VS Code install it from
-[Open VSX](https://open-vsx.org/extension/orbit-online/agent-memos) the same
-way. Each [release](https://github.com/orbit-online/agent-memos/releases)
-also has the packages, for **Extensions: Install from VSIX...**:
-`agent-memos-TARGET-VERSION.vsix` with `memo` inside, for the targets
-`win32-x64`, `win32-arm64`, `darwin-x64`, `darwin-arm64`, `linux-x64` and
-`linux-arm64`, and `agent-memos-VERSION.vsix` without `memo`, for every other
-platform. Each has an attestation of the workflow run that built it, which
-`gh attestation verify FILE --owner orbit-online` checks. To
-build it yourself, see the
-[README of the extension](https://github.com/orbit-online/agent-memos/blob/main/editors/vscode/README.md).
-
-With the YAML extension (`redhat.vscode-yaml`), VS Code also checks
-`agent-memos/config.yaml` against the [config schema](config.md#schema).
-
-A change to `agent-memos.path`, `agent-memos.config` or `agent-memos.args` restarts the language server.
-
-### `agent-memos.path`
-
-`agent-memos.path` sets the `memo` binary that the VS Code extension runs, by
-name on `PATH` or as a path. Empty, the default, selects the `memo` of the
-extension, or `memo` on `PATH` where the extension brings none.
+To work against the [team review config](sharing.md#review-a-team-change),
+add this setting to the workspace.
 
 ```json
-"agent-memos.path": "/home/u/.local/bin/memo"
+{
+  "agent-memos.config": "team-check.yaml"
+}
 ```
 
-### `agent-memos.config`
+Relative config paths start at the first workspace folder. A leading
+`~/` refers to your home directory. Clear the setting to return to
+the default config. The extension restarts the server when you change
+its settings.
 
-`agent-memos.config` sets the config file that the language server loads in
-VS Code. An empty value, the default, selects the default config of `memo`. A
-leading element `~` (`~` or `~/...`) is the home directory. A relative path is
-relative to the first workspace folder.
-
-```json
-"agent-memos.config": "~/.config/agent-memos/config.yaml"
-```
-
-### `agent-memos.args`
-
-`agent-memos.args` adds arguments after `memo lsp` in VS Code. It defaults to
-none.
-
-```json
-"agent-memos.args": ["--store=/home/u/.config/agent-memos/go.memo"]
-```
-
-## Neovim
-
-Copy `editors/neovim/memo.lua` into your config as `plugin/memo.lua`. It adds
-the file type `memo` for `*.memo` files and enables `memo lsp` for it, with
-`.git` as the root marker. For Markdown in instructions, also copy
-`editors/neovim/queries/` into your config. Then build a txtar parser with
-`tree-sitter build -o txtar.so` in a checkout of
-[tree-sitter-txtar](https://github.com/FollowTheProcess/tree-sitter-txtar), and
-put it on `runtimepath` as `parser/txtar.so`. To select stores, add arguments to
-`cmd` in `plugin/memo.lua`:
-
-```lua
-cmd = { 'memo', 'lsp', '--config=/home/u/.config/agent-memos/config.yaml' },
-```
-
-On Linux, Neovim reports changes on disk to `memo lsp` only with this line in
-the table of `plugin/memo.lua`:
-
-```lua
-capabilities = { workspace = { didChangeWatchedFiles = { dynamicRegistration = true } } },
-```
-
-Neovim then watches the directory of each store together with everything
-below it, which stalls the editor for a store in a large directory, such as
-`/nix/store` or the root of a big repository. With `inotifywait` (from
-inotify-tools) on `PATH` it watches faster.
-
-## Helix
-
-1. Merge `editors/helix/languages.toml` into `~/.config/helix/languages.toml`.
-2. Copy `editors/helix/runtime/` to `~/.config/helix/runtime/`.
-3. Fetch and build the grammar:
-
-   ```console
-   $ hx --grammar fetch
-   $ hx --grammar build
-   ```
+`agent-memos.path` and `agent-memos.args` are machine settings.
+The latter takes an array of extra arguments after `lsp` and any
+`--config` argument. A `--store` argument replaces the configured list.
+The extension also supplies a schema for YAML clients that validate
+`agent-memos/config.yaml`.
 
 ## Zed
 
-The extension is not in the extension registry of Zed yet. Install it as a
-dev extension: check out the branch `stable`, then in Zed open
-**Extensions**, choose **Install Dev Extension** and pick `editors/zed`. On
-`main` the extension pins no release and starts no language server.
+Install the development extension from a local copy of
+[`editors/zed` on the stable branch](https://github.com/orbit-online/agent-memos/tree/stable/editors/zed).
+For example, from a directory where you want to keep the checkout, run
 
-The extension brings `memo` on Windows, macOS and Linux on x64 and arm64: it
-downloads the archive of the `memo` release whose version matches the
-extension, checks it against the SHA-256 that the extension holds for it, and
-keeps `memo` in the work directory that Zed gives the extension. It never
-runs `memo` from `PATH`; on other platforms it starts no language server.
-
-For semantic tokens on top of the grammar, add this to the settings:
-
-```json
-"languages": { "memo": { "semantic_tokens": "combined" } }
+```sh
+git clone --branch stable https://github.com/orbit-online/agent-memos.git
 ```
+
+In Zed, choose **Install Dev Extension** and select
+`agent-memos/editors/zed`. Open a `.memo` file. On first use the
+extension downloads its pinned release from GitHub, checks the archive's
+SHA-256 and starts the language server. If it reports that no release
+is pinned, check the branch. The copy on `main` has no pin.
+
+The extension selects a release for Linux, macOS or Windows on x86-64
+or ARM64. There is no 32-bit x86 build. It uses its own copy even if
+you already have a command on `PATH`.
+
+## Neovim
+
+For Neovim 0.11 or later, [install the command](install.md#install-the-command)
+where Neovim can run it. Save
+[`memo.lua`](https://github.com/orbit-online/agent-memos/blob/main/editors/neovim/memo.lua)
+as `lua/memo.lua` under your Neovim config directory. Add this to
+`init.lua`.
+
+```lua
+require('memo')
+```
+
+Open a `.memo` file and check that `:set filetype?` reports `memo`.
+Try the [operator edit](#check-that-the-server-is-working) to check
+diagnostics. The setup uses `.git` to find the workspace root.
+
+For Markdown highlighting inside instructions, put a compiled
+`txtar` Tree-sitter parser under `parser/` on the runtime path and
+copy [the injection query](https://github.com/orbit-online/agent-memos/blob/main/editors/neovim/queries/memo/injections.scm)
+to `queries/memo/injections.scm` there. You'll also need a Markdown
+parser. The language server works without the parsers.
+
+For example, to build the parser on Linux with Git, Node.js, the
+Tree-sitter CLI and a C compiler, use the same grammar revision as
+the Helix and Zed integrations. Run this in a fresh directory.
+
+```sh
+git clone https://github.com/FollowTheProcess/tree-sitter-txtar.git
+cd tree-sitter-txtar
+git checkout fe42e8d49bcfe523222ecdfb615cb9e545fa9aa6
+tree-sitter generate
+tree-sitter build -o txtar.so
+```
+
+Copy `txtar.so` to `parser/txtar.so` under your Neovim config directory.
+
+### Enable file watching in Neovim
+
+If a change in a closed team file leaves stale diagnostics in an open
+file, you can opt into watch registration for the `memo` client.
+Add this after `require('memo')` and before opening a store.
+
+```lua
+vim.lsp.config('memo', {
+  capabilities = {
+    workspace = {
+      didChangeWatchedFiles = { dynamicRegistration = true },
+    },
+  },
+})
+```
+
+Neovim needs a workspace folder for this. Try it in a Git checkout.
+Check the [cost of watching directories](#when-another-store-changes)
+before enabling it for a large tree.
+
+## Helix
+
+[Install the command](install.md#install-the-command) on `PATH`.
+Merge [the language and grammar definitions](https://github.com/orbit-online/agent-memos/blob/main/editors/helix/languages.toml)
+into `languages.toml` in your Helix config directory. Copy
+[the two query files](https://github.com/orbit-online/agent-memos/tree/main/editors/helix/runtime/queries/memo)
+to `runtime/queries/memo/` there.
+
+With Git and a C compiler available, fetch and build the parser.
+
+```sh
+hx --grammar fetch
+hx --grammar build
+hx --health memo
+```
+
+Helix can fetch grammars for all the languages it knows. To limit this
+build to `txtar`, put `use-grammars = { only = ["txtar"] }` at the
+top of `languages.toml`, before any table, for the duration of the
+build. Restore your previous selection afterwards.
+
+In the health output, look for the path to `memo`, a Tree-sitter parser
+and highlight queries. Open a `.memo` file and try the
+[diagnostic check](#check-that-the-server-is-working).
+
+## Other LSP clients
+
+Associate `.memo` files with language ID `memo`. Start `memo` with
+argument `lsp` over standard input and output. For a separate config,
+pass `--config=PATH` as a second argument. Use an absolute path if the
+client chooses the server's working directory.
+
+The server accepts full-document changes. It chooses UTF-8 positions
+when the client offers them and otherwise uses UTF-16. Enable semantic
+tokens for highlighting within filters and lookups.
+
+## Why a preview differs from a lookup
+
+With the [migration rule](first-memo.md#give-the-reminder-a-filter)
+loaded, open a new `preview.memo` file in the same editor workspace.
+Try this without saving. If you copied the example from an offline
+lookup, `memo` removed the backticks to keep the example from running.
+Put one backtick at each end of the final line before you try the hover.
+
+```text
+-- store/properties --
+version=1.0
+name=example/preview
+-- store/docs --
+activity=planning # Deciding how to carry out a change
+-- preview-review/pragmas --
+filter=activity=planning
+-- preview-review/instructions --
+`memo:get:topic=migrations activity=reviewing`
+```
+
+Hover over the lookup. The answer should include the rollback reminder.
+Discard the scratch buffer when you're done.
+
+The preview uses static values and open buffers, including unsaved
+edits. The language server never runs injector programs. It also
+analyses open stores outside your config, so a reference can resolve
+while its target is open and break when you close it.
+
+For a live comparison, check that the config loads the migration store.
+Once you trust the configured stores, try the same lookup through the
+agent's usual interface. Compare the result with
+[the facts supplied at runtime](customise.md).
+
+## When another store changes
+
+If your editor supports dynamic watch registration and relative
+patterns, the server asks it to watch the config and the directories
+containing loaded store files. For `.memo` files it requests one
+`*.memo` pattern per directory. Changing a neighbour can trigger a
+fresh analysis and diagnostics for every open store.
+
+An editor may watch a whole directory tree to service a pattern.
+Keep stores in dedicated directories if the editor starts consuming
+too many file watches or spending time on unrelated changes. A glob
+that matches no files yet may leave the server without a watch on that
+directory. Missing directories are skipped.
+
+To check updates, use a disposable copy of the
+[team setup](sharing.md#review-a-team-change). Point the language
+server at `team-check.yaml`. Open a new `watch.memo` with these contents.
+
+```text
+-- store/properties --
+version=1.0
+name=example/watch
+-- store/imports --
+import=example/migrations
+```
+
+Keep `watch.memo` open and `team/migrations.memo` closed in the editor.
+In another program, change `name=example/migrations` in the latter to
+`name=example/renamed` and save. Expect an `import` diagnostic in
+`watch.memo`. Restore the name and look for the diagnostic to clear.
+If the editor doesn't send file events, reopen the store or restart
+the language server.

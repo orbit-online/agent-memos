@@ -1,7 +1,33 @@
-# Config
+# Configuration
 
-The config file lists the stores that every `memo` call loads, in store order.
-It is YAML.
+`memo --help` shows the default config path. Use `--config=PATH` to
+select another file. The user controls which stores load. Review a
+store before adding it, including any programs it can run. A glob
+also trusts future matches.
+
+| System | Default file |
+| --- | --- |
+| Linux and macOS | `$XDG_CONFIG_HOME/agent-memos/config.yaml`, normally `~/.config/agent-memos/config.yaml` |
+| Windows | `%AppData%\agent-memos\config.yaml` |
+
+Use an absolute `XDG_CONFIG_HOME`. If the default file is missing or
+there's no default config directory, `memo` uses the [built-in stores](stores.md)
+plus `embed:setup`. A missing file named by `--config` is an error.
+An **existing empty file loads no stores**.
+
+The MCP server reads the config again on each tool call. Its offer of
+setup is chosen at launch. For a generated config, change the
+[Home Manager settings](install.md#home-manager).
+
+## Keys
+
+Put the settings in the first YAML document. The only top-level keys
+are `$schema` and `stores`. Write each at most once. Use strings for
+paths and quote patterns, especially ones starting with `*`.
+
+This example keeps the usual built-ins and adds
+[the migration store](first-memo.md#give-the-reminder-a-filter)
+from the same directory.
 
 ```yaml
 $schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
@@ -14,147 +40,83 @@ stores:
   - embed:memos
   - embed:conventions
   - embed:docs
-  - go.memo
+  - migrations.memo
 ```
 
-## Location
-
-`memo` reads `config.yaml` in the `agent-memos` directory of the user config
-directory:
-
-| OS | Path |
-|---|---|
-| Linux, macOS | `$XDG_CONFIG_HOME/agent-memos/config.yaml`, by default `~/.config/agent-memos/config.yaml` |
-| Windows | `%AppData%\agent-memos\config.yaml` |
-
-`memo --help` prints the path on the current machine. The option
-`--config=PATH` names another config file, which has to exist.
-
-```console
-$ memo check --config=/home/u/src/team/config.yaml
-```
-
-## Built-in default
-
-Without a file at the default path, `memo` loads the eight
-[embedded stores](stores.md) in this order: `embed:base`, `embed:agent`,
-`embed:session`, `embed:facets`, `embed:usage`, `embed:memos`,
-`embed:conventions`, `embed:docs`, and then
-[`embed:setup`](stores.md#embedsetup), which informs the agent that there is no
-config yet. A config file replaces this list, so list the embedded stores you
-want to keep.
-
-## Keys
-
-### `$schema`
+## `$schema`
 
 <!-- generated: schema /properties/$schema -->
 
-VS Code with the YAML extension checks the file against this schema
-([VS Code](editors.md#vs-code)).
+This optional string lets an editor validate the YAML. Use the
+[release schema](https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json)
+or a local copy. `memo` doesn't fetch it.
 
-```yaml
-$schema: https://github.com/orbit-online/agent-memos/releases/latest/download/config.schema.json
-```
-
-### `stores`
+## `stores`
 
 <!-- generated: schema /properties/stores -->
 
-Each entry is an embedded store or a store file:
+Give the complete list. Omitting `stores` or writing `stores: []`
+selects nothing. The reader also treats YAML null as empty. A single
+CLI `--store` bypasses the list and its exclusions. Repeat that flag
+in the order you want.
 
-```yaml
-stores:
-  - embed:base
-  - go.memo
-```
+Order matters when two stores type the same name. The last supplies
+its type and **all** its automatic values, even if it supplies none.
+For example, load a store that sets `project=roster` after one that
+only declares `project=string`. Writing a description alone doesn't
+claim a name.
 
-#### Embedded stores
+The last description wins separately for each name and value.
+Changing a type discards earlier descriptions for that name and its
+values. Conflicting types or descriptions are reported. Two stores
+with the same internal name also cause a report, and the later store
+replaces the earlier one. Identical memo slugs in different stores
+are independent.
+
+## Built-in entries
 
 <!-- generated: schema /properties/stores/items/anyOf/0 -->
 
-```yaml
-stores:
-  - embed:facets
-```
+Use an identifier such as `embed:facets` directly in the list. Keep
+the [built-ins](stores.md) together unless you've checked their
+imports. For an editable copy, [replace the original entry](customise.md#change-a-built-in-instruction).
 
-#### Store files
+## File entries
 
 <!-- generated: schema /properties/stores/items/anyOf/1 -->
 
-```yaml
-stores:
-  - go.memo              # next to config.yaml
-  - ~/src/team/team.memo # in the home directory
-  - stores/*.memo        # every match, in file name order
-```
+Use an absolute path, a path relative to the config directory or
+`~/` for the user's home directory. For example, `- 'team/*.memo'`
+expands in place to the matching files in filename order under
+`team` beside the config. A relative `--store` argument instead
+starts in the working directory and names a single file.
 
-A glob that matches nothing adds no store. A file that doesn't exist is the
-problem [`read`](problems.md#read).
+File patterns support `*`, `?` and bracket classes within a path
+component. `**` doesn't search recursively. On Windows use `/` in
+patterns to avoid ambiguity with path separators. A valid glob with
+no matches contributes nothing. A missing literal file is reported.
+Avoid listing a file both directly and through a glob.
 
-#### Excluding memos
+## Exclusions
 
 <!-- generated: schema /properties/stores/items/anyOf/2 -->
 
+Replace a plain list item with a mapping. `store` is required and
+accepts an embedded identifier, a file or a glob. Optional `exclude`
+lists exact slugs or slug patterns for each selected store.
+
 ```yaml
 stores:
-  - embed:base
-  - store: embed:memos
-    exclude:
-      - writing-general  # one memo, by its slug
-      - writing-filter-* # every memo whose slug matches
-  - store: stores/*.memo # in every store the glob matches
-    exclude: [drafts]
+  - store: 'team/*.memo'
+    exclude: [review-rollback, 'draft-*']
+  - personal.memo
 ```
 
-No answer and no [`memo list`](cli.md#memo-list) has an excluded memo, and a
-`before` or `after` pragma that refers to it resolves to nothing, as if the
-store didn't have the memo. [`memo check`](cli.md#memo-check) and
-[`memo lint`](cli.md#memo-lint) judge the store with the memo and report
-nothing that lies in it. Documentation and attribute names that only the memo
-uses count as used, and `memo lint` doesn't report a `before` or `after` pragma
-that refers to the memo as the case `dangling-reference`. The problem
-[`cycle`](problems.md#cycle) is judged without the memo, as an answer orders
-memos. A filter of the memo that doesn't parse uses no attribute name. A slug
-that matches no memo excludes nothing. A file that isn't valid UTF-8 is still
-omitted as a whole, with its problem, when the invalid bytes are in an excluded
-memo.
+This example loads just the team files and `personal.memo`. It hides
+matching team memos from lookups and suppresses findings inside them
+in `check` and `lint`. Unmatched patterns are harmless. Inspect the
+actual matches with [`memo show excluded`](cli.md#memo-show-excluded).
 
-Of the tools of [`memo mcp`](mcp.md), `show` reports the problems of an
-excluded memo, and `write_memo`, `delete_memo` and `set_store` refuse an edit
-that adds one, as for any memo. The language server ([Editors](editors.md))
-gives no diagnostics in an excluded memo.
-[`memo show excluded`](cli.md#memo-show) prints the memos the config excludes.
-
-Exclude a memo from a store you load but don't maintain, when you don't want
-the memo or its problems aren't yours to fix.
-
-## Store order
-
-Store order is the order of the `stores` list. An answer prints memos in store
-order where scopes and pragmas leave them unordered ([Order](../spec/memo.md#order)).
-When several stores type an attribute name, the last of them in store order sets
-its type and its injected attributes. When several stores document a name or a value,
-the last of them sets its documentation, unless a later store types the name
-differently ([Merging stores](../spec/memo.md#merging-stores)). A store that types a
-name differently from the previous store that types it is the problem
-[`retyped`](problems.md#retyped), and documentation that differs from the
-documentation it replaces is the problem [`redocumented`](problems.md#redocumented).
-
-## `--store`
-
-The option `--store=PATH`, given once or more, replaces the whole `stores` list
-for one call. It takes a store file or `embed:NAME`. A relative path is relative
-to the working directory. `memo` expands neither `~` nor globs in it, and
-excludes no memo ([Excluding memos](#excluding-memos)):
-
-```console
-$ memo check --store=embed:facets --store="$HOME/.config/agent-memos/go.memo"
-```
-
-## Problems with the config
-
-A config file that `memo` can't read or parse, that has an unknown key, an
-entry without a store or a malformed glob, of stores or of slugs, or that has an entry `~` or one starting with `~/` while there
-is no home directory, is the problem [`config`](problems.md#config). `memo` then
-loads no store.
+Even `exclude: ['*']` leaves the store's types, documentation and
+injectors active. Exclusion doesn't prevent edits through MCP. Remove
+the store from the selection to stop loading it.

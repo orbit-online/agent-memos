@@ -169,11 +169,11 @@ work does, under the `SCOPE:` line that says why.
    Each connects `memo` to the agent as an MCP server, on Linux, macOS and
    Windows.
 
-   [Installing](docs/install.md#agents) has the steps for Claude Desktop,
+   [Installing](docs/install.md#connect-your-agent) has the steps for Claude Desktop,
    oh-my-pi, OpenClaw and Paseo. Cline, Crush, Goose, the Grok Build desktop
    app (formerly Cursor), Hermes, Kilo Code, Orca, Pi and Roo Code need the
    `memo` command installed first: [Any other
-   agent](docs/install.md#any-other-agent) has the steps for each. An agent
+   agent](docs/install.md#register-a-local-mcp-server) has the steps for each. An agent
    that is not listed needs `memo mcp` registered as an MCP server by hand. To
    install the command, follow the guide below that matches your OS:
 
@@ -429,10 +429,11 @@ stores:
 - Where two stores define the same attribute name differently, the later one
   wins and `memo check` reports it.
 - A store can carry programs that `memo` runs on every lookup
-  ([Injectors](docs/writing-stores.md#inject-an-attribute)). Add only stores
+  ([Injectors](docs/customise.md#detect-the-project-in-a-directory)). Add only stores
   you trust.
 
-[Config](docs/config.md) has every key and the problems `memo check` reports.
+See [Configuration](docs/config.md) for the keys and [Problems and warnings](docs/problems.md)
+for help with reports from `memo check`.
 
 ## Editor support
 
@@ -598,7 +599,7 @@ agent-memos is the project, `memo` is the command it ships.
 | Component | What it does | Install |
 |---|---|---|
 | `memo` | Lookups, checks, MCP server, language server | [Installing](docs/install.md): plugins and extensions for agents, release archives, Nix and Home Manager, Go |
-| MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): the agents that [Installing](docs/install.md#agents) lists, and any other MCP client |
+| MCP server (`memo mcp`) | Lookups and store editing for agent apps | [MCP](docs/mcp.md): the agents that [Installing](docs/install.md#connect-your-agent) lists, and any other MCP client |
 | Editor support (`memo lsp`) | Diagnostics, completion, hover, definitions | [Editors](docs/editors.md): VS Code, Neovim, Helix, Zed |
 | GitHub action | `memo check` and `memo lint` with annotations on PRs | [GitHub action](docs/action.md) |
 
@@ -614,10 +615,12 @@ commits.
 ## Documentation
 
 - [What agent-memos is](docs/index.md)
-- [Installing](docs/install.md) and [setting up with an agent](docs/setup.md)
+- [Installing](docs/install.md) and [setting up with an agent](docs/start.md)
 - [Config](docs/config.md), [command line](docs/cli.md), [MCP](docs/mcp.md)
-- [Writing a store](docs/writing-stores.md) and the
-  [embedded stores](docs/stores.md)
+- [Change a rule](docs/rules.md), [share a store](docs/sharing.md) and
+  [troubleshoot a lookup](docs/troubleshooting.md)
+- [Store file format](docs/format.md), [filters](docs/filters.md),
+  [built-in stores](docs/stores.md) and [injectors](docs/injectors.md)
 - [Editors](docs/editors.md), the [GitHub action](docs/action.md),
   [problems](docs/problems.md)
 - Specification: [memo](spec/memo.md) and the

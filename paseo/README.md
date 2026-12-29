@@ -1,6 +1,6 @@
 # memo plugin for Paseo
 
-Registers the MCP server `memo mcp` for the agents Paseo runs. Beside it the plugin has one settings screen and adds no tools, and no system prompt text unless an agent starts without `memo`. The memos reach an agent through the instruction file of the user, see [docs/setup.md](../docs/setup.md).
+Registers the MCP server `memo mcp` for the agents Paseo runs. Beside it the plugin has one settings screen and adds no tools, and no system prompt text unless an agent starts without `memo`. The memos reach an agent through the instruction file of the user, see [docs/start.md](../docs/start.md).
 
 The plugin can bring `memo` along on Linux, macOS and Windows once the user allows it: the switch **Download memo automatically** in the settings of the plugin (Settings, Plugins, the cog of the plugin). It then downloads the pinned release itself. Updating the plugin updates `memo` while the switch stays on. Agents get only the copy that the plugin downloaded for the pinned release. A plugin installed from `main` or from a checkout pins no release and gives agents no `memo`.
 

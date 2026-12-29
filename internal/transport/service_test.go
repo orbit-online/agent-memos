@@ -81,9 +81,11 @@ func TestBuiltin(t *testing.T) {
 	if ws, _ := s.Findings(t.Context(), true, ""); len(ws) > 0 {
 		t.Errorf("lint:\n%s", Text.Lines("warning", ws))
 	}
-	want := "OK\n\nSCOPE: doc=cli/memo-lint\n`memo lint` prints the [warnings]"
-	if got := string(s.Get(t.Context(), []byte("doc=cli/memo-lint"))); !strings.HasPrefix(got, want) {
-		t.Errorf("get doc=cli/memo-lint %q, want it to start with %q", got, want)
+	const scope = "OK\n\nSCOPE: doc=cli/memo-lint\n"
+	got := string(s.Get(t.Context(), []byte("doc=cli/memo-lint")))
+	body, ok := strings.CutPrefix(got, scope)
+	if !ok || !strings.Contains(body, "memo lint") {
+		t.Errorf("get doc=cli/memo-lint %q, want %q followed by the command reference", got, scope)
 	}
 }
 

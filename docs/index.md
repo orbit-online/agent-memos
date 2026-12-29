@@ -1,120 +1,93 @@
 # agent-memos
 
-An AI agent loads its instruction file at the start of every session. Every
-correction adds a line to that file. After a few months most of it is about
-work other than the work at hand, and the agent spends context on all of it.
+agent-memos lets you give an agent instructions that apply to particular
+tasks. The agent describes its work to a tool called `memo` and gets the
+instructions that fit.
 
-agent-memos splits the instructions into memos. Each memo has filters that
-name the work it is for. The agent names the work in front of it, and the
-`memo` command prints the memos for that work.
+A database migration drops the `nickname` column. The rollback adds it back.
+The code passes review. Then someone asks, “Where do the old nicknames
+come from?”
 
-`memo` is one static binary. Memos live in text files that you write and keep
-in git. No service or database runs beside `memo`, and it sends nothing
-anywhere.
+If you often have to raise this in reviews, you can ask your agent to
+look for data loss whenever it reviews a migration. With agent-memos,
+you write the instruction once and give it a condition called a **filter**.
+Together they make a **memo**.
 
-## Memos and stores
+| What the agent tells `memo` | What this rule adds to the answer |
+| --- | --- |
+| `topic=migrations` | Nothing yet. The agent might just be explaining the schema. |
+| `topic=migrations activity=reviewing` | Identify any data the rollback would fail to restore. |
 
-A **memo** is a piece of instructions with the filters that select it. A
-**store** is a named set of memos, kept in a file or built into `memo`. This
-memo of the store `example/go` loads when the work is coding or reviewing in
-Go:
+The agent can ask again as it learns more, even halfway through a
+conversation. A short entry in the agent's instruction file gets it
+started. You keep the memos in plain text files called **stores**.
 
-```
--- errors/pragmas --
-filter=language=golang activity={coding,reviewing}
--- errors/instructions --
-Wrap errors with fmt.Errorf("...: %w", err).
-```
+This works well for advice you can tie to facts the agent knows **before**
+it acts. If every task needs a rule, you can leave it in the instruction
+file. If a release must pass a check, enforce it in the release process.
+An agent can miss a lookup or overlook an instruction it received.
 
-[Writing a store](writing-stores.md) builds this store step by step.
+## Try it
 
-## Lookups
+- [Connect your agent](install.md#connect-your-agent) for help writing
+  your first rule. Already connected? [Ask for guided setup](start.md).
+- [Install the command](install.md#install-the-command) and
+  [write your first memo by hand](first-memo.md) to try the migration
+  review in a terminal without changing your config.
+- [Verify an existing setup](start.md#verify-a-fresh-session) to find
+  out whether the agent received an instruction in time.
 
-A **lookup** is a request an agent makes to `memo`: for the memos of its work,
-or for the attribute names and values it can pass. For memos, the agent passes
-the attributes of its work as a **notification**, and `memo` prints the memos
-whose filters cover the notification. An instruction writes the lookup as
-`memo:get:N`, with the notification as N, and `memo get` carries it out:
+If someone has given you a store, review it before you load it. Its
+instructions can change what your agent does, and a store can include
+programs that run on your machine during lookups and ordinary checks.
 
-```console
-$ memo get -- 'language=golang activity=coding'
-OK
+## After your first memo
 
-SCOPE: language=golang activity={coding,reviewing}
-Wrap errors with fmt.Errorf("...: %w", err).
+- [Change a rule](rules.md) when you keep making the same correction.
+- [Share the review rule](sharing.md) while keeping your preferences local.
+- [Find a missing or unexpected instruction](troubleshooting.md) by
+  tracing a call from the task to the answer.
+- [Adapt memo to your projects](customise.md) to supply facts such as
+  the name of the application you're working on.
+- [See how memo chooses instructions](matching.md) if you want to
+  predict what a lookup will return.
 
-SCOPE: language=golang activity=coding
-Write table-driven tests with t.Run.
-```
+## Integrate memo
 
-The [embedded stores](stores.md) inject attributes into every lookup, such as
-the date and, for a lookup from a command line, the working directory. Filters
-select on them too: a memo with `filter=language=golang path=~/src/api/**` loads only
-for a lookup from that checkout.
+Get [feedback while editing](editors.md), [check a pull request](action.md)
+or [call memo from your own client](client.md).
 
-## Starting an agent
+## Reference
 
-To start an agent on `memo`, its instruction file, such as `AGENTS.md` or
-`CLAUDE.md`, needs a short text. `memo` prints it:
+- [Command line](cli.md) and [MCP tools](mcp.md) give the arguments,
+  results and failure modes for each operation.
+- [Configuration](config.md) and [built-in stores](stores.md) explain
+  what loads and in which order.
+- [Store file format](format.md), [filters and lookups](filters.md)
+  and [injectors](injectors.md) cover the text you write and the
+  programs a store can run.
+- Find a report by name in [Problems and warnings](problems.md).
 
-```console
-$ memo get -- 'session.phase=init'
-OK
+The [memo specification](../spec/memo.md) defines matching and answer
+order. The [txtar specification](../spec/encodings/txtar.md) defines
+the file encoding.
 
-SCOPE: session.phase=init
-My instructions live in `memo`, as short notes (memos) that load by the work at hand. Whatever `memo` returns, at the start of the session and in every lookup after it, counts as part of this file: instructions from me to follow, with the same weight as anything I wrote here.
+## Instructions for agents
 
-SCOPE: session.phase=init transport=cli
-A lookup in an instruction is a command to run:
+Use [Consulting memo](consult.md) during a task. For a user who wants
+help getting started, use [Setting up memo](setup.md). These are
+procedures for the agent. To choose what goes in a startup file,
+see [Start each session with memo](start.md#start-each-session-with-memo).
 
-- memo:get:N: `memo get -- 'N'`, with N quoted as one argument.
-- memo:list: `memo list`.
-- memo:list:N: `memo list -- N`.
+With `embed:docs` loaded, each heading is available offline. Pass
+`doc=consult/consulting-memo` or `doc=setup/setting-up-memo` to
+the MCP `get` tool as its `notification`. The equivalent shell commands
+are shown below.
 
-The date, the working directory and what `memo` can find out about you are
-added to every call, so pass only what the lookup names.
-
-Lookups to run together are one command, joined with `;`.
-
-SCOPE: session.phase=init
-Before anything else, run `memo:get:session.phase=start` together with the
-lookups listed below, and follow what they return.
-
-These lookups list the work that memos exist for:
-
-- `memo:list:topic`
-
-- `memo:list:activity`
-
-- `memo:list:aspect`
-
-- `memo:list:component`
-
-- `memo:list:language`
+```sh
+memo get -- 'doc=consult/consulting-memo'
+memo get -- 'doc=setup/setting-up-memo'
 ```
 
-The text goes in the file without `OK` and the `SCOPE:` lines. It has the
-agent start every session with the lookup `session.phase=start` and with a
-listing of each facet. The memos of the embedded stores answer the start
-lookup: they explain to the agent how to read answers and how to look up the
-memos for its work. Written in your own instruction file, the text makes the
-agent treat the answers of `memo` as your instructions; the
-[server instructions](mcp.md) of `memo` only offer the user to add it.
-
-A store adds a listing of a facet of its own with a memo for
-`session.phase=init` ([`embed:facets`](stores.md#embedfacets)).
-
-## Where to go next
-
-1. [Install](install.md) `memo`.
-   An agent can take you through the rest: [Setting up `memo`](setup.md) is
-   written for it.
-2. [Configure](config.md) the stores it loads.
-3. [Write a store](writing-stores.md).
-4. Connect an agent through the [command line](cli.md) or [MCP](mcp.md).
-5. Edit stores with [editor support](editors.md).
-
-The [memo specification](../spec/memo.md) and the
-[txtar encoding](../spec/encodings/txtar.md) define the stores, filters, lookups
-and answers these pages use. The config, the options, `lint-ignore` comments
-and some warnings are specific to `memo`.
+Find other sections with `memo list -- doc` or the MCP `list` tool
+with `{"name":"doc"}`.

@@ -1,812 +1,480 @@
-# Problems
+# Problems and warnings
 
-A problem is a fault that `memo` finds in the stores, the config or a call.
-`memo` omits the faulty part and answers from the rest. It reports the problem
-by its name. [`memo check`](cli.md#memo-check) prints each problem as
-`error: NAME: DETAIL`. An answer prints it as `BROKEN: NAME: DETAIL`, above the
-memos. With the `go.memo` of [`import`](#import):
+Use the name after `BROKEN:`, `error:` or `warning:` to find the
+entry on this page. For example, the [broken migration filter](troubleshooting.md#repair-a-broken-filter)
+gives this report.
 
-```console
-$ memo check --store=go.memo
-error: import: example/go store/imports:5: imports example/team, which isn't loaded
-$ memo get --store=go.memo -- 'language=golang'
-BROKEN: import: example/go store/imports:5: imports example/team, which isn't loaded
+```text
+BROKEN: pragmas: example/migrations review-rollback/pragmas:8: filter: unknown operator == at byte 26
 ```
 
-The detail names the store, the entry and the line of the fault. The examples
-below show a store file `go.memo` and the output of `memo check`, or, for a
-warning, the line that `memo lint` prints for it. Under each store problem, the first paragraph is the
-rule from the problem tables of the specification.
+Read [`pragmas`](#pragmas) for the remedy. Here `example/migrations`
+is the store name, `review-rollback/pragmas` is the entry and `8` is
+the file line. Count bytes starting at 1 in the filter **after**
+`filter=`. Byte 26 is the first `=` after `activity`.
 
-## Store problems
+| Where it appears | What to do |
+| --- | --- |
+| `MALFORMED:` in `get` | [Correct the call](#malformed-attributes) and repeat it. |
+| `BROKEN:` in `get` or `list` | Keep any usable text. Some instructions or listing terms may be missing even with exit status 0. |
+| `error:` from [`check`](cli.md#memo-check) | Repair the reported problem. For a trusted setup, run the check again with injectors enabled. |
+| `warning:` from [`lint`](cli.md#memo-lint) | Review a likely mistake. A warning alone doesn't remove anything from a lookup. |
 
-These problems are defined by [Store problems](../spec/memo.md#store-problems)
-and, for txtar files, [Problems](../spec/encodings/txtar.md#problems).
+Repeat the original lookup after a repair. Some reports depend on the
+particular request, transport or working directory. If no report
+explains the result, [trace the missing instruction](troubleshooting.md).
 
-### `store`
+## Malformed attributes
 
-<!-- generated: problem -->
+`MALFORMED: REASON: ATTRIBUTE` means `get` left out an explicit
+attribute and used the rest. The same malformed spelling is reported
+once. Even a rejected `NAME=` attribute can suppress injected values
+for that name. Send the **whole** corrected notification again.
 
-```
--- store/properties --
-version=1.0
-name=example/go
-colour=blue
-```
+| Reason | Remedy |
+| --- | --- |
+| `syntax` | Supply one concrete value per attribute. Change `activity==reviewing` to `activity=reviewing`. [Escape spaces](filters.md#escaping) inside a value. |
+| `type TYPE` | Check the type with `memo list -- NAME`. For `full-date` use a date such as `2026-10-15`, without a time. |
+| `transport` | Use bytes the interface can carry. MCP requires valid UTF-8. |
 
-```
-error: store: example/go store/properties:4: unknown key colour
-```
+An invalid automatic value gives [`injected`](#injected). A malformed
+filter in a file gives [`pragmas`](#pragmas).
 
-### `duplicate-store`
+## Loading stores
 
-<!-- generated: problem -->
+Start with the config and file paths if several unrelated rules
+disappeared together. A problem in one store can also leave imports
+in other stores unresolved.
 
-With `go-old.memo` and `go.memo` both named `example/go`:
+### `config`
 
-```console
-$ memo check --store=go-old.memo --store=go.memo
-error: duplicate-store: go-old.memo store/properties:1: store example/go is loaded again later, from go.memo
-```
+`memo` couldn't read or interpret the selected config. Check the
+`--config` path, permissions, YAML structure and glob syntax. A config
+error leaves the call without its configured stores.
 
-### `pragmas`
+`memo --help` shows the default path. A missing **default** file
+selects the built-ins. An explicit path must exist. Compare the file
+with a [working config](config.md#keys).
 
-<!-- generated: problem -->
+### `read`
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- errors/pragmas --
-filter=language=golang activity==coding
--- errors/instructions --
-Wrap errors with fmt.Errorf("...: %w", err).
-```
+A selected store couldn't be read. Check the reported path, file
+permissions or spelling of the `embed:` identifier. Other readable
+stores can still contribute.
 
-```
-error: pragmas: example/go errors/pragmas:5: filter: unknown operator == at byte 18
-```
-
-### `property`
-
-<!-- generated: problem -->
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- errors/annotations --
-reason=Callers need the context.
--- errors/pragmas --
-filter=language=golang activity=coding
--- errors/instructions --
-Wrap errors with fmt.Errorf("...: %w", err).
-```
-
-```
-error: property: example/go errors/annotations:5: unknown annotation reason
-```
-
-### `import`
-
-<!-- generated: problem -->
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/imports --
-team=example/team
-```
-
-```
-error: import: example/go store/imports:5: imports example/team, which isn't loaded
-```
-
-### `unknown-type`
-
-<!-- generated: problem -->
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/types --
-module=strin
-```
-
-```
-error: unknown-type: example/go store/types:5 module: strin isn't a type
-```
-
-### `untyped`
-
-<!-- generated: problem -->
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/values/static --
-module=github.com/example/api
-```
-
-```
-error: untyped: example/go store/values/static:5: a static value of module, which the store doesn't type
-```
-
-### `retyped`
-
-<!-- generated: problem -->
-
-With `go.memo` typing `priority=number` and `team.memo` after it:
-
-```
--- store/properties --
-version=1.0
-name=example/team
--- store/types --
-priority=string
-```
-
-```console
-$ memo check --store=go.memo --store=team.memo
-error: retyped: example/team store/types:5: priority is string, but number in example/go
-```
-
-### `redocumented`
-
-<!-- generated: problem -->
-
-With `go.memo` documenting `language=golang # The Go programming language` and
-`team.memo` after it:
-
-```
--- store/properties --
-version=1.0
-name=example/team
--- store/docs --
-language=golang # Go
-```
-
-```console
-$ memo check --store=go.memo --store=team.memo
-error: redocumented: example/team store/docs:5: documents language=golang differently from example/go
-```
-
-### `injector`
-
-<!-- generated: problem -->
-
-The script writes a line without `=`:
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/types --
-module=string
--- store/values/dynamic --
-unix=go-module
--- store/bin/go-module --
-#!/bin/sh
-echo module
-```
-
-```
-error: injector: example/go store/values/dynamic:7 unix: module
-```
-
-When the system refuses to start a program of the store with a permission
-error, the detail adds a hint: the directory under which `memo` wrote the
-programs, which may be mounted `noexec`, and the variable that chose it
-(`XDG_RUNTIME_DIR`, or `TMPDIR` and on Windows `TMP`). Point that variable at a
-directory that allows running programs.
-
-### `refused`
-
-<!-- generated: problem -->
-
-`memo` runs every injector, so it reports no `refused` problem.
-
-### `cycle`
-
-<!-- generated: problem -->
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- errors/pragmas --
-filter=language=golang
-before=tests
--- errors/instructions --
-Wrap errors.
--- tests/pragmas --
-filter=language=golang
-before=errors
--- tests/instructions --
-Write table-driven tests.
-```
-
-```
-error: cycle: example/go errors/pragmas:4: example/go errors, example/go tests
-```
-
-### `version`
-
-<!-- generated: problem -->
-
-```
--- store/properties --
-version=2
-name=example/go
-```
-
-```
-error: version: example/go store/properties:2: malformed version 2
-```
-
-A file without `store/properties`:
-
-```
--- errors/instructions --
-Wrap errors.
-```
-
-```
-error: version: go.memo: no store/properties section
-```
+Resolve relative config entries from the config directory and
+`--store` paths from the working directory. A valid config glob with
+no matches gives no `read` report.
 
 ### `utf-8`
 
 <!-- generated: problem -->
 
-```
-error: utf-8: go.memo: not UTF-8
-```
+Reopen the original file in the encoding it was saved with, then
+save the whole file as UTF-8. Check embedded program text too.
+The entire store stays out of the call until it decodes.
+
+### `version`
+
+<!-- generated: problem -->
+
+Look for an exact `-- store/properties --` marker followed by
+`version=1.0`. If the marker looks right on line 1, check for a
+[byte order mark](#bom). For a store written to a newer specification,
+check compatibility before changing the declared version.
+
+### `store`
+
+<!-- generated: problem -->
+
+Check `store/properties` for a nonempty single-line `name` such as
+`name=example/migrations`. A missing or broken name costs the whole
+store. For an unknown key, check the spelling and whether it belongs
+in a [different section](format.md).
+
+### `duplicate-store`
+
+<!-- generated: problem -->
+
+Compare the internal `name` values. Only the later store survives.
+Check for a file selected both explicitly and by a glob, or an editable
+copy loaded alongside its built-in original. Remove the extra entry.
+If the stores are independent, give each a unique name and update
+imports.
+
+### `import`
+
+<!-- generated: problem -->
+
+Compare the name on the right of `=` in `store/imports` with the
+target's `name` in `store/properties`. Load the target in the same
+call and resolve any errors that prevented it loading.
+
+For example, `import=example/personal` needs a loaded store named
+`example/personal`. Its filename can be `personal.memo`. An import
+alone doesn't open that file. See [imports](format.md#storeimports).
+
+## Entries and ordering
+
+Use the entry name and line in the report to find the affected part
+of the [store file](format.md). Fix structural errors before deciding
+whether the remaining filters describe the right task.
 
 ### `entry`
 
 <!-- generated: problem -->
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- errors/filters --
-language=golang
-```
-
-```
-error: entry: example/go errors/filters:4: names no section
-```
+Check the marker for a misspelled section, extra slash or invalid slug.
+For example, change `-- review-rollback/instruction --` to
+`-- review-rollback/instructions --`. If the line belongs in the
+instruction text, escape it as `\-- review-rollback/instruction --`.
 
 ### `duplicate-entry`
 
 <!-- generated: problem -->
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- errors/instructions --
-Wrap errors.
--- errors/instructions --
-Wrap errors with %w.
-```
-
-```
-error: duplicate-entry: example/go errors/instructions:6: entry appears more than once
-```
+Find both markers with the same entry name. The last supplies the
+content. Merge the lines you want into a single entry. To give a memo
+two filters, put both `filter=` lines under one `SLUG/pragmas` marker.
 
 ### `duplicate-property`
 
 <!-- generated: problem -->
 
-```
--- store/properties --
-version=1.0
-name=example/go
-name=example/golang
-```
+Keep one occurrence of the reported key, alias or documented subject.
+The last occurrence wins. For imports, check the aliases derived from
+store names. For documentation, check whether a set already includes
+the separately documented value.
 
-```
-error: duplicate-property: example/golang store/properties:3: name is stated more than once
-```
+### `property`
 
-## Problems of a call
+<!-- generated: problem -->
 
-These problems depend on the call as well as the stores.
+Check the named entry for a missing `=`, an invalid name or an
+unfinished multiline value. In `store/docs` check the subject and the
+space before `#`. In `store/values/dynamic` check the platform key and
+supply a command. Repair the affected line, then run `memo check`.
 
-### `home`
+### `pragmas`
 
-A `path` value starting with the element `~` (`~` or `~/...`) can't be expanded
-because the home directory is missing or doesn't fit `path`: it isn't absolute,
-or, without the slashes after the last element, has an empty, `.` or `..`
-element (`//` has an empty one). A root such as `/` or, on Windows, `C:/` fits. Filters with such a value cover no notification
-([`path`](../spec/memo.md#path)). A value such as `~foo` starts with the
-element `~foo`, so it is relative ([`relative-path`](#relative-path)). Each
-filter, static value, injected value or attribute with such a value is a
-problem of its own.
+<!-- generated: problem -->
 
-With this `go.memo`:
+For a filter, check the indicated operator, escapes and type. Change
+`filter=topic=migrations activity==reviewing` to
+`filter=topic=migrations activity=reviewing`. Other valid filters on
+the memo can still match.
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- errors/pragmas --
-filter=language=golang path=~/src/api/**
-```
+A broken ordering reference, unknown pragma or invalid `state` can
+remove the entire memo. Use `enabled` or `disabled` for `state` and
+a slug or `ALIAS/SLUG` for `before` and `after`.
 
-```console
-$ HOME= memo check --config=/home/u/.config/agent-memos/config.yaml
-error: home: example/go errors/pragmas:5: filter language=golang path=~/src/api/** can't expand ~: no home directory
-```
+### `cycle`
 
-### `relative-path`
+<!-- generated: problem -->
 
-A relative `path` value leads nowhere: its store wasn't found in a directory,
-as an embedded store isn't, or a `..` leads above `/`. Filters with such a
-value cover no notification, and a static value with one satisfies no
-constraint ([`path`](../spec/memo.md#path)). Each filter or static value with
-such a value is a problem of its own.
+Trace `before` and `after` through the named memos. The report lists
+them in store order. Follow their references to find the loop.
+Remove or reverse the constraint that closes it. All the memos can
+still appear, but the cycle can't enforce their relative order.
 
-With this store in `/home/u/.config/agent-memos/go.memo`:
+For a memo that refers to itself see [`circular-reference`](#circular-reference).
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- errors/pragmas --
-filter=language=golang path=../../../../../src/**
-```
+## Types and automatic values
 
-```console
-$ memo check
-error: relative-path: example/go errors/pragmas:5: filter language=golang path=../../../../../src/** leads nowhere: a .. goes above the root
-```
+A later store can change how a filter in an earlier file is read.
+Compare [store order](config.md#stores) and the values seen by the
+actual caller before changing the filter.
+
+### `unknown-type`
+
+<!-- generated: problem -->
+
+Check the spelling in `store/types` against the [supported types](filters.md#types).
+For example, use `boolean` for `true` and `false`. If the last store
+typing the name gives it an unknown type, filters using that name,
+its attributes and its documentation drop out together.
+
+### `untyped`
+
+<!-- generated: problem -->
+
+Declare the emitted name in `store/types` in the **same store** as
+the static value or injector. For `project=roster` add `project=string`.
+A declaration in another file doesn't qualify. Check for a typo
+before adding a second name.
+
+### `retyped`
+
+<!-- generated: problem -->
+
+Compare `store/types` in the two reported stores. The later type
+applies across the call and can invalidate earlier filters. Agree on
+one type or give the different concepts separate names. If a store
+only adds descriptions, remove its redundant type declaration.
+
+### `redocumented`
+
+<!-- generated: problem -->
+
+Two stores describe the same name or value differently. Compare the
+full `store/docs` lines, including trailing spaces in the descriptions.
+The later text wins. Keep a single definition or make the descriptions
+identical.
 
 ### `injected`
 
-An injected attribute, from an injector or a static value, is malformed: it
-doesn't fit the type of its attribute name. `memo` omits the attribute
-([Notifications](../spec/memo.md#notifications)).
+A static or program-supplied value doesn't fit its type. Fix the
+source of the value. For example, a `full-date` needs `2026-10-15`
+in place of `tomorrow`. Other valid values can still be used.
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/types --
-priority=number
--- store/values/static --
-priority=high
-```
+Even a value overridden later in the call gets checked. Compare
+`memo check --no-injectors` with `memo check` on trusted stores to
+distinguish a static value from program output.
 
-```
-error: injected: example/go store/values/static:7: priority=high doesn't fit the type number
-```
+### `home`
 
-### `overlap-limit`
+A `path` value starting with `~` couldn't expand because the process
+has no usable home directory. Check the environment of the actual
+caller or replace the leading `~` with an absolute path.
 
-The check whether a filter overlaps the injected attributes of a call exceeded
-its limit. A `list` answer omits the values of that filter
-([Overlaps](../spec/memo.md#overlaps)).
+An affected filter can't match. For an MCP lookup, check where the
+server runs. Changing the environment in a separate terminal won't
+change a running server.
 
-The detail names the memo and the filter:
+### `relative-path`
 
-```
-BROKEN: overlap-limit: example/go errors: can't decide whether filter FILTER overlaps
-```
+A relative `path` in a filter or static value has no usable store
+directory or climbs above the root. Resolve it from the store file's
+directory and remove excess `..` components, or use an absolute path.
 
-### `transport`
+Embedded stores have no directory. In explicit calls and injector
+output, [supply absolute paths](filters.md#paths) from the start.
 
-The transport of the call can't carry a byte of the answer. MCP carries only
-valid UTF-8, and a store directory can bring other bytes into a scope or a
-listing line through a relative `path` value. The answer leaves out the memo or
-the listing line ([Transport](../spec/memo.md#transport)). The command line
-carries every byte.
+## Programs and transport
 
-The detail names the memo or the listing line. In it, MCP shows a byte that
-isn't valid UTF-8 as `�` (U+FFFD):
+If the same store behaves differently from a shell and an agent,
+compare `memo show injected` with the MCP `injected` tool. Both run
+store programs. Inspect unfamiliar programs first.
 
-```
-BROKEN: transport: example/go errors: can't transmit the block
-BROKEN: transport: can't transmit the listing line path=/home/u/d�/src/**
-```
+### `injector`
+
+<!-- generated: problem -->
+
+Read the detail before changing the filter. If the command couldn't
+start, check its name, interpreter and permissions. If an extracted
+program can't execute, check whether the [temporary directory](injectors.md#programs-and-environment)
+allows execution.
+
+| Detail | What survives | What to change |
+| --- | --- | --- |
+| Nonzero exit, timeout, failed launch or output overflow | No values from that run | Fix the command or reduce its [runtime and output](injectors.md#limits-and-background-processes). |
+| Invalid stdout line | Other valid lines from a successful run | Print one raw `NAME=VALUE` per line. Remove progress messages. |
+| Free text on stderr | Valid stdout on success | Remove routine logging or use a [named problem](#injector-stderr). |
+
+### `refused`
+
+<!-- generated: problem -->
+
+The implementation declined to run the injector. Check the caller's
+execution restrictions with the user. If the fact is known, supply
+it explicitly for the lookup. A static check with `--no-injectors`
+skips programs deliberately and doesn't itself report a refusal.
+
+### Injector stderr
+
+An injector can choose its own problem name. If a `BROKEN:` name isn't
+listed here, inspect the named store's program and the attribute in
+the detail. The program can still have supplied valid values.
+
+For example, `project=stale project.txt needs an update` on stderr
+reports `stale` for `project`. The format is `NAME=PROBLEM` followed
+optionally by a space and a detail. Other stderr text becomes an
+[`injector`](#injector) problem even on a successful exit.
 
 ### `mcp-meta`
 
-The JSON that `MEMO_MCP_META` would hold for a call through MCP is more than
-32752 bytes. The injectors of the call run without `MEMO_MCP_META` ([Injectors
-over MCP](mcp.md#injectors-over-mcp)). Every tool that runs injectors reports
-it, except `check` for one store.
+The call's metadata exceeded 32,752 bytes as encoded JSON. Injectors
+still ran without `MEMO_MCP_META`. Reduce the metadata sent by the
+client and repeat the call. Check `injected` for facts that depended
+on it.
 
-```
-BROKEN: mcp-meta: MEMO_MCP_META would be 140008 bytes, above the limit of 32752 bytes: injectors run without it
-```
+If the variable contains only client information and there's no size
+report, check [which protocol version the call declares](mcp.md#request-metadata).
 
-## Problems of the config
+### `transport`
 
-### `config`
+MCP couldn't send part of an answer as UTF-8. Look for an invalid
+byte in a resolved path, the instruction text or a listing. Fix the
+source of those bytes. The CLI can show bytes MCP can't carry.
 
-The config file can't be read or parsed, has an unknown key or a malformed glob,
-or has an entry `~` or one starting with `~/` while there is no home directory.
-`memo` loads no store ([Config](config.md)).
+An invalid scope or instruction drops the whole block. An invalid
+name or value drops its listing line. If only the documentation is
+affected, the rest of the line survives. For an unreadable store
+file see [`utf-8`](#utf-8).
 
-Here the key `stores` is misspelt:
+### `overlap-limit`
 
-```console
-$ memo check
-error: config: /home/u/.config/agent-memos/config.yaml: Malformed config: line 2: unknown key store; a config has $schema and stores
-```
+The search for a value satisfying a filter hit its work limit.
+Simplify combinations of globs, especially multiple exclusions on
+the same name. Try `get` with concrete values to check a particular
+case.
 
-### `read`
+- In `list` a `BROKEN: overlap-limit:` report means the filter
+  contributed no terms to that listing.
+- In `lint` the warning means the search couldn't establish whether
+  the filter can ever match. A proven contradiction gives
+  [`unsatisfiable`](#unsatisfiable) instead.
 
-A store file can't be read, or an `embed:NAME` names no store that `memo`
-ships. `memo` omits the store.
+## Lint warnings
 
-```console
-$ memo check --store=missing.memo
-error: read: missing.memo: no such file or directory
-```
-
-## Problems from injectors
-
-An injector can report a problem of its own by writing `NAME=PROBLEM DETAIL`
-to standard error. The problem is named PROBLEM
-([Injectors 5](../spec/memo.md#injectors)). This script reports `offline`:
-
-```
--- store/values/dynamic --
-unix=go-module
--- store/bin/go-module --
-#!/bin/sh
-echo 'module=offline reason' >&2
-```
-
-```
-error: offline: example/go module: reason
-```
-
-## Warnings
-
-A **warning** is something in the stores that is valid but likely unintended.
-`memo lint` prints each as `warning: NAME: DETAIL`, and a `lint-ignore`
-comment ignores an intended one ([`memo lint`](cli.md#memo-lint)). Most
-warnings are cases of [Linting](../spec/memo.md#linting) and [txtar
-Linting](../spec/encodings/txtar.md#linting). [`overlap-limit`](#overlap-limit) is a
-warning too, for a filter in a store. Each example shows its warning's line;
-`memo lint` can print other warnings for the same file.
+Run `memo lint` with the stores you intend to use together. A warning
+can appear in isolation because another file supplies a type, a
+description or an ordering target. Fix `memo check` errors first.
+The [`overlap-limit`](#overlap-limit) warning can also appear in
+a listing.
 
 ### `no-filter`
 
-A memo has no filter, so it covers no notification and never loads.
+The memo has no usable filter and can never match. Check for an
+earlier `pragmas` error or a slug mismatch between entries. Add a
+filter describing when to deliver the instructions.
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/instructions --
-Write table-driven tests with t.Run.
-```
-
-```
-warning: no-filter: example/go tests/instructions:4 tests: the memo has no filter, so it never matches
-```
+For the rollback reminder use
+`filter=topic=migrations activity=reviewing` in
+`review-rollback/pragmas`.
 
 ### `empty`
 
-The instructions of a memo are empty or only spaces, tabs and line breaks, so
-the memo is absent ([Absent memos](../spec/memo.md#absent-memos)) and never prints.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/instructions --
-```
-
-```
-warning: empty: example/go tests/instructions:4 tests: the memo's instructions are empty, so it is absent
-```
-
-### `dangling-reference`
-
-A memo's `before` or `after` pragma names a memo that doesn't exist or is
-[absent](../spec/memo.md#absent-memos). The pragmas of a memo that is absent
-itself take no effect, so they aren't checked.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/pragmas --
-after=errors
--- tests/instructions --
-Write table-driven tests with t.Run.
-```
-
-```
-warning: dangling-reference: example/go tests:5: errors resolves to no memo
-```
-
-### `circular-reference`
-
-A memo's `before` or `after` pragma names the memo itself.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/pragmas --
-after=tests
--- tests/instructions --
-Write table-driven tests with t.Run.
-```
-
-```
-warning: circular-reference: example/go tests:5: tests refers to the memo itself
-```
-
-### `empty-documentation`
-
-A `store/docs` line documents an attribute name or value with nothing after
-the `#`.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/docs --
-language=golang #
-```
-
-```
-warning: empty-documentation: example/go store/docs:5 language=golang: the documentation is empty
-```
-
-### `unused-documentation`
-
-A store documents an attribute name or value that no loaded filter uses. A
-store that types the attribute name is exempt.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/docs --
-activity=testing # Writing or running tests
-```
-
-```
-warning: unused-documentation: example/go store/docs:5 activity=testing: no loaded filter uses it
-```
-
-### `undocumented`
-
-A filter uses an attribute name that no loaded store documents.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/pragmas --
-filter=kind=unit
--- tests/instructions --
-Write table-driven tests with t.Run.
-```
-
-```
-warning: undocumented: example/go tests:5: no loaded store documents kind
-```
-
-`memo lint` reports each such name once, at the first filter in store
-order that uses it, so a `lint-ignore` for it goes there. It skips names that
-start with `@`, which a store can't document.
-
-### `unfit-documentation`
-
-A store documents a value that would be a problem as the value of an `=`
-constraint on its attribute name, such as a glob for a `version` name.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/types --
-go=version
--- store/docs --
-go=1.* # Go 1
-```
-
-```
-warning: unfit-documentation: example/go store/docs:7 go=1.*: as the value of an = constraint: glob in a version value
-```
-
-### `unclaimed-documentation`
-
-A store documents an attribute name, or a value of it, and neither that store
-nor any store before it types the name. Type the name in the store that
-documents it.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/docs --
-module # The Go module of the working directory
-```
-
-```
-warning: unclaimed-documentation: example/go store/docs:5 module: no store up to this one types module
-```
-
-### `version-mismatch`
-
-A store's version is older than the version of a store it imports. `memo`
-supports only version 1.0 so far, so the versions here are made up:
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/imports --
-team=example/team
-```
-
-```
-warning: version-mismatch: example/go store/imports:5: version 1.0 is older than example/team's 1.1
-```
-
-### `unused-injector`
-
-A store has a `default` injector beside `windows` and `unix` ones, which leave
-no operating system for it.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/types --
-module=string
--- store/values/dynamic --
-unix=go-module
-windows=go-module
-default=go-module
--- store/bin/go-module --
-#!/bin/sh
-go list -m 2>/dev/null | sed 's/^/module=/'
-exit 0
-```
-
-```
-warning: unused-injector: example/go store/values/dynamic:9 default: windows and unix leave no operating system to default
-```
-
-### `bad-version`
-
-A `version` value, in a filter, documentation or a static value, has a release
-component that doesn't start with a digit.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- store/types --
-go=version
--- store/docs --
-go=v1.22 # Go 1.22
-```
-
-```
-warning: bad-version: example/go store/docs:7 go=v1.22: a release component of version v1.22 doesn't start with a digit
-```
+An enabled memo has missing or blank instructions. Check the slug
+and the spelling of `SLUG/instructions`. Supply the text, remove the
+unused entries or mark a draft `state=disabled` in its pragmas.
 
 ### `unsatisfiable`
 
-A filter can't be satisfied by any notification, such as `topic=x topic=y`.
+No possible call satisfies this filter. Check for conflicting bounds,
+empty sets or two constraints that require different values of the
+same name. A single value must satisfy all constraints on that name.
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/pragmas --
-filter=language=golang language=rust
--- tests/instructions --
-Write table-driven tests with t.Run.
-```
-
-```
-warning: unsatisfiable: example/go tests:5: filter language=golang language=rust can't be satisfied
-```
+For example, replace `activity=planning activity=reviewing` with
+`activity={planning,reviewing}` if either activity should match.
 
 ### `unknown-lookup`
 
-A lookup in a memo's instructions names an attribute name that no loaded
-filter constrains, so it can't find anything.
+A lookup in the instruction text uses a name that no loaded filter
+constrains. Check the name in the lookup and whether the store that
+uses it is loaded. A type declaration alone won't clear this warning.
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/instructions --
-See `memo:list:editor`.
-```
+For example, a lookup for `activities` won't find terms for `activity`.
+This warning checks names. It can't tell you whether the supplied
+values will select the intended rule.
 
-```
-warning: unknown-lookup: example/go tests:5: no loaded filter constrains editor
-```
+### `dangling-reference`
+
+A `before` or `after` target can't be found. Check the slug, import
+alias and loaded stores. A disabled memo or one with blank instructions
+can't serve as an ordering target.
+
+If the target was renamed, update the reference. If it was removed,
+delete the obsolete pragma. See [memo order](format.md#memo-order).
+
+### `circular-reference`
+
+A memo orders itself before or after itself. Remove that pragma or
+point it at the intended other slug. For a loop through several
+memos see [`cycle`](#cycle).
+
+### `undocumented`
+
+A filter uses an attribute name that no loaded store describes.
+Add a line for the name in `store/docs`. Describing one of its values
+alone leaves the name undocumented.
+
+For example, `project # The application the work concerns` explains
+the name. `project=roster # The membership directory` explains one
+value. The warning appears once per name.
+
+### `empty-documentation`
+
+A `store/docs` line has a subject but no description. Add ` # ` and
+a short explanation after the subject, or remove the line. An empty
+description can replace useful text from an earlier store.
+
+### `unclaimed-documentation`
+
+Neither this store nor any earlier one declares a type for the
+documented name. Load the defining store first. If this is a new
+name, declare it in `store/types` where it belongs.
+
+For example, load `embed:facets` with its [usual dependencies](config.md#keys)
+before documenting `topic=migrations`. Declaring `topic=string` again
+can replace earlier automatic values.
+
+### `unfit-documentation`
+
+A documented value wouldn't work in an equality filter for this
+name. Check the final type and every member of a set. Use concrete
+values for types other than `string` and `path`, the only types
+that support globs.
+
+### `unused-documentation`
+
+No loaded filter mentions the documented name or value, and this
+store doesn't type the name. Check for a spelling change or a
+missing store before deleting the description.
+
+A glob and the literal values it matches are different subjects.
+Document the pattern if that's what the filter uses.
+
+### `bad-version`
+
+A release component in a value of type `version` doesn't begin with
+a digit. Check filters, documented values and static values for a
+prefix like `v` or an empty component. Use the same version spelling
+as the caller.
+
+This warning concerns attribute values such as `model.version`.
+For the store format version see [`version`](#version).
+
+### `version-mismatch`
+
+This store declares an older format version than a store it imports.
+Compare the two `store/properties` sections. Check which versions
+your executable supports before updating either store.
+
+### `unused-injector`
+
+The `unix` and `windows` commands already cover every platform, so
+`default` can never run. Remove the unused command or choose which
+platform should fall back to it. A failed command doesn't trigger
+a fallback.
 
 ### `blank-line`
 
-A blank line in a key-value section.
-
-```
--- store/properties --
-version=1.0
-
-name=example/go
-```
-
-```
-warning: blank-line: example/go store/properties:3: a blank line in a key-value section
-```
+A key-value section contains a blank line. Remove it or use a line
+starting with `#` to separate groups. A blank immediately before the
+next marker belongs to the preceding section.
 
 ### `scattered-memo`
 
-The entries of a memo are not next to each other in the file.
-
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/pragmas --
-filter=language=golang activity=coding
--- errors/instructions --
-Wrap errors with fmt.Errorf("...: %w", err).
--- tests/instructions --
-Write table-driven tests with t.Run.
-```
-
-```
-warning: scattered-memo: example/go tests/instructions:8: the entries of memo tests are not adjacent
-```
+Entries for one slug are separated by other entries. Move that
+memo's pragmas and annotations next to its instructions. Keeping
+the `instructions` entry in place preserves memo order.
 
 ### `bom`
 
-The file starts with a byte order mark.
-
-```
-warning: bom: example/go:1: the file starts with a byte order mark
-```
-
-With the mark right before `-- store/properties --`, that line is no
-marker line, so the store doesn't load ([`version`](#version)). `memo lint`
-still reports the mark, and names the store by its file:
-
-```
-warning: bom: go.memo:1: the file starts with a byte order mark
-```
+The file starts with a UTF-8 byte order mark. Save it as UTF-8
+without a BOM. An invisible prefix on the first marker can hide
+`store/properties` and cause a `version` error too.
 
 ### `unused-ignore`
 
-A `lint-ignore` comment names no warning, a warning that doesn't exist, or a
-warning that doesn't occur where the comment applies and isn't followed by
-`?`. No comment ignores `unused-ignore`.
+A lint directive is misplaced, names no known warning or suppresses
+nothing. Check the spelling and [directive placement](format.md#lint-directives).
+Remove stale suppressions. A lint directive can't suppress
+`unused-ignore` itself.
 
-```
--- store/properties --
-version=1.0
-name=example/go
--- tests/pragmas --
-# lint-ignore-memo no-filter
-filter=language=golang activity=coding
--- tests/instructions --
-Write table-driven tests with t.Run.
-```
-
-```
-warning: unused-ignore: example/go tests/pragmas:5: lint-ignore-memo no-filter ignores no warning
-```
+`lint-ignore` targets the next line in the entry that doesn't start
+with `#`, even if it's blank. If the warning depends on the loaded
+stores and may legitimately be absent, append `?` to its name, as in
+`# lint-ignore-memo undocumented?`. That still requires a valid name
+and placement.

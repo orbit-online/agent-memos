@@ -1,352 +1,416 @@
-# Installing
+# Install memo
 
-`memo` is a single binary with the embedded stores built in. A plugin or an
-extension brings it to an agent and registers it there as an MCP server.
-Without one, put `memo` on `PATH`, since agents and editors run it by name,
-and register it in the agent yourself ([Any other agent](#any-other-agent)).
+Choose the route that gives you access where you'll use it.
 
-## Agents
+- [Connect your agent](#connect-your-agent) for guided setup and editing
+  through the Model Context Protocol (MCP).
+- [Install the command](#install-the-command) to try a memo in a terminal,
+  use an agent's shell or [register a server yourself](#register-a-local-mcp-server).
+- [Use Home Manager](#home-manager) to manage the command and config together.
 
-| Agent | Install |
-|---|---|
-| Antigravity CLI | `agy plugin install https://github.com/orbit-online/agent-memos` |
-| Claude Code | `/plugin install agent-memos --marketplace orbit-online/agent-memos`, in a session ([Claude Code](#claude-code)) |
-| Claude Desktop | The extension `memo.mcpb` ([Claude Desktop](#claude-desktop)) |
-| Codex | `codex plugin marketplace add orbit-online/agent-memos`, then `codex plugin add agent-memos@agent-memos` |
-| Copilot CLI | `copilot plugin marketplace add orbit-online/agent-memos`, then `copilot plugin install agent-memos@agent-memos` |
-| Gemini CLI | `gemini extensions install https://github.com/orbit-online/agent-memos` ([Gemini CLI](#gemini-cli)) |
-| Grok Build | `grok plugin marketplace add orbit-online/agent-memos`, then `grok plugin install agent-memos --trust` |
-| oh-my-pi | `omp plugin marketplace add orbit-online/agent-memos`, then `omp plugin install agent-memos@agent-memos` |
-| OpenClaw | `git clone https://github.com/orbit-online/agent-memos`, then `openclaw plugins install --link ./agent-memos --force --accept-capabilities` ([OpenClaw](#openclaw)) |
-| opencode | `opencode plugin add 'github:orbit-online/agent-memos#stable::path:plugin'` ([opencode](#opencode)) |
-| Paseo | `paseo plugin install github:orbit-online/agent-memos:paseo` ([Paseo](#paseo)) |
+A plugin can give an agent tools even when your terminal has no `memo`
+command. Once the agent can call the tools, you'll still need to tell it
+[when to ask for instructions](start.md).
 
-Each connects `memo` to the agent as an MCP server. Then ask the agent in a
-new session to set `memo` up with you. [Setting up `memo`](setup.md) has the
-steps.
+If the server won't start or you're seeing an older version, see
+[Installation problems](#installation-problems).
 
-### The plugin
+## Connect your agent
 
-Antigravity CLI, Claude Code, Codex, Copilot CLI, Grok Build, oh-my-pi,
-OpenClaw and opencode install the same plugin. It carries a small launcher for
-each system in place of the binary. On first use the launcher downloads the
-release archive for the
-system from GitHub, checks it against the SHA-256 that the plugin pins, and
-keeps `memo` in the directory that `CLAUDE_PLUGIN_DATA` names when it is
-set, else in `agent-memos` under `XDG_CACHE_HOME` when that is an absolute
-path, else in `~/.cache/agent-memos` (`%LOCALAPPDATA%\agent-memos` on
-Windows). Later starts run that copy and need no network; a copy that no
-start has used for 30 days is removed when a launcher of another version
-starts. The launcher
-trusts that directory and the directory of the plugin as any tool trusts its
-cache, so they should be writable by you alone. The launcher reads
-an HTTP, HTTPS or SOCKS proxy from `https_proxy`, `HTTPS_PROXY`, `all_proxy` or
-`ALL_PROXY`, and skips it for the hosts in `no_proxy` or `NO_PROXY`, which it
-matches as `curl` does. The plugin
-runs on Linux and macOS, on amd64 and arm64, and on Windows.
+Pick one client below. For a client without a plugin, go to
+[Register a local MCP server](#register-a-local-mcp-server).
+After connecting, [check access from a new session](start.md#check-tool-access).
 
-Each release moves the pin, so updating the plugin updates `memo`.
+Some plugins start a launcher that downloads the release it needs from
+GitHub on first use and checks the archive against the SHA-256 in the
+plugin. If you're choosing a branch for one of these plugins, use
+[`stable`](https://github.com/orbit-online/agent-memos/tree/stable).
+It contains the launchers and their release manifest.
+
+### Antigravity CLI
+
+```sh
+agy plugin install https://github.com/orbit-online/agent-memos
+```
 
 ### Claude Code
 
-Install the plugin in a session (Claude Code v2.1.275 or later):
+In a Claude Code session, enter this command.
 
-```
+```text
 /plugin install agent-memos --marketplace orbit-online/agent-memos
 ```
 
-This adds the marketplace `agent-memos` and installs the plugin `agent-memos`
-from it. From a shell,
-`claude plugin install agent-memos --marketplace orbit-online/agent-memos`
-does the same (v2.1.292 or later). Besides the MCP server, the plugin puts
-`memo` on the `PATH` of the shell tool. It keeps the downloaded `memo` in
-`~/.claude/plugins/data/agent-memos-agent-memos/`.
-
-The plugin marks subagent lookups through its MCP server automatically.
-If Claude Code runs `memo` through Bash, the
-[setup guide](setup.md#setting-up-memo) offers a
-[Bash hook](cli.md#memo-hook-claude-code) for those lookups. It can cause
-extra permission prompts for subagent commands.
-
-Update the plugin with:
-
-```console
-$ claude plugin update agent-memos@agent-memos
-```
-
-The next session, or `/reload-plugins` in a running one, downloads the new
-release. Claude Code updates plugins of this marketplace by itself only when
-auto-update is on for it in `/plugin`, under **Marketplaces**. Uninstalling
-the plugin deletes the downloaded `memo` too.
-
-### Gemini CLI
-
-The extension carries `memo` itself, for Linux, macOS and Windows:
-
-```console
-$ gemini extensions install https://github.com/orbit-online/agent-memos
-```
-
-Update it with `gemini extensions update agent-memos`, or install it with
-`--auto-update`.
-
-### OpenClaw
-
-OpenClaw installs the plugin from a checkout of the repository and links to
-it:
-
-```console
-$ git clone https://github.com/orbit-online/agent-memos
-$ openclaw plugins install --link ./agent-memos --force --accept-capabilities
-```
-
-Keep the checkout where it is. Update the plugin with
-`git -C agent-memos pull`.
-
-### opencode
-
-Install the plugin from the branch `stable` of the repository:
-
-```console
-$ opencode plugin add 'github:orbit-online/agent-memos#stable::path:plugin'
-```
-
-From the next start of opencode, the plugin adds the MCP server `memo`, unless
-the config of opencode already has a server of that name. opencode checks a
-plugin from a branch for updates at each start and every 24 hours. Remove the
-plugin with the line it was added with:
-
-```console
-$ opencode plugin remove 'github:orbit-online/agent-memos#stable::path:plugin'
-```
-
-Without the plugin, register `memo` from `PATH` in the user config,
-`~/.config/opencode/opencode.json`:
-
-```console
-$ opencode mcp add --global memo -- memo mcp
-```
-
-Without `--global`, the command writes `opencode.json` of the current project.
-
-### Paseo
-
-The plugin gives `memo` to the agents Paseo runs. On the machine that runs
-the daemon:
-
-```console
-$ paseo plugin install github:orbit-online/agent-memos:paseo
-```
-
-It can download `memo` once you allow it: open Settings, Plugins, the cog of
-the memo plugin, and switch on **Download memo automatically**. The plugin then
-fetches the release of `memo` that it pins from GitHub, checks it against the
-SHA-256 that it pins and keeps it in `~/.cache/agent-memos` (under
-`XDG_CACHE_HOME` of the daemon when that is an absolute path, in
-`%LOCALAPPDATA%\agent-memos` on Windows), and the screen shows whether it is
-downloaded or the error. Later agents run that copy and need no network; a copy
-of another version that no agent has used for 30 days is removed when an agent
-starts. Agents get only that copy, with the switch on or off, never a `memo`
-from the `PATH`; the switch decides only whether a missing copy gets
-downloaded, and switching it off deletes nothing. After an update of the
-plugin, the first agent that starts waits up to 10 seconds for the download of
-the new release; when the download takes longer or fails, that agent starts
-without `memo` until it starts again, and the plugin notifies you. Without the
-copy and with the switch off, agents start without `memo`.
-
-Update it with `paseo plugin update memo`.
+The plugin includes a [subagent hook](#claude-code-subagents) for its
+MCP lookups.
 
 ### Claude Desktop
 
-1. Download
-   [`memo.mcpb`](https://github.com/orbit-online/agent-memos/releases/latest/download/memo.mcpb)
-   from the latest release.
-2. In Claude Desktop, open **Settings → Extensions** and drag `memo.mcpb` onto
-   the page, or choose **Advanced settings → Install extension** and pick the
-   file. Confirm the installation. This adds `memo` as an MCP server, with
-   nothing to edit. On Windows, opening the file from Explorer doesn't work:
-   Claude Desktop doesn't register `.mcpb` files there.
-3. Ask Claude in a new chat to set `memo` up with you. The server
-   instructions of `memo` take it to [Setting up `memo`](setup.md).
+Download `memo.mcpb` from the
+[latest release](https://github.com/orbit-online/agent-memos/releases/latest).
+On Windows, install the bundle from **Settings → Extensions** in Claude
+Desktop. Opening the file in Explorer won't install it. On macOS, open
+the bundle in Claude Desktop.
 
-`memo.mcpb` is an [MCP Bundle](https://github.com/modelcontextprotocol/mcpb)
-with `memo` for macOS, Linux and Windows, each on x64 and arm64, and needs no
-network. On Linux and Windows a small script in the bundle starts the binary
-for the processor of the machine.
+### Codex
 
-Without the bundle, Claude Desktop runs `memo` by its full path:
+```sh
+codex plugin marketplace add orbit-online/agent-memos
+codex plugin add agent-memos@agent-memos
+```
 
-1. Unpack `memo` from a [release archive](#release-archives) to a directory
-   of your own: `~/.local/bin/` on macOS, `%LOCALAPPDATA%\Programs\memo\` on
-   Windows.
-2. In Claude Desktop, open **Settings → Developer → Edit Config**. This opens
-   `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on
-   macOS, `%APPDATA%\Claude\` on Windows). Add `memo` to `mcpServers`, with the
-   full path to the binary:
+### Copilot CLI
 
-   ```json
-   {
-     "mcpServers": {
-       "memo": { "command": "/Users/u/.local/bin/memo", "args": ["mcp"] }
-     }
-   }
-   ```
+```sh
+copilot plugin marketplace add orbit-online/agent-memos
+copilot plugin install agent-memos@agent-memos
+```
 
-   On Windows, the command is the path to `memo.exe`, with each `\` doubled:
-   `"C:\\Users\\u\\AppData\\Local\\Programs\\memo\\memo.exe"`.
-3. Restart Claude Desktop, and ask it in a new chat to set `memo` up with you.
-   The server instructions of `memo` take it to [Setting up `memo`](setup.md).
+### Gemini CLI
 
-### Any other agent
+```sh
+gemini extensions install https://github.com/orbit-online/agent-memos
+```
 
-An agent without a plugin or an extension runs the `memo` command. Install it
-from a [release archive](#release-archives), with [Nix](#nix) or with
-[Go](#go), then register `memo mcp` as an MCP server in the config of the
-agent. An agent run from a terminal finds `memo` on `PATH`; a desktop app or
-an editor extension started from a desktop launcher may not have the `PATH` of
-your shell, so give it the full path to the binary.
+### Grok Build
 
-| Agent | Command or config | Config file |
-|---|---|---|
-| Cline | the [`mcpServers` entry](mcp.md#connecting-a-client) | `~/.cline/data/settings/cline_mcp_settings.json` |
-| Crush | `mcp add memo --command memo --args mcp` in `crushrc` | `~/.config/crush/crushrc` |
-| Goose | `goose configure`, **Add Extension**, the command `memo mcp` | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows) |
-| Grok Build desktop app (formerly Cursor) | the entry or the install link below | `~/.cursor/mcp.json` |
-| Hermes | `hermes mcp add memo --command memo --args mcp` | `~/.hermes/config.yaml` |
-| Kilo Code | `kilo mcp add memo -- memo mcp` | `~/.config/kilo/kilo.jsonc` |
-| Orca | **Settings**, **MCP servers**, **Custom server**, the command `memo mcp` | none: Orca adds the server to each agent it starts |
-| Pi | `pi mcp add memo --exposure direct -- memo mcp` | `~/.pi/agent/mcp.json` |
-| Roo Code | the [`mcpServers` entry](mcp.md#connecting-a-client) | `mcp_settings.json` in its VS Code global storage, or `.roo/mcp.json` in a project |
+For the CLI, review the plugin before granting trust.
 
-- Cline and Roo Code don't give the instructions of a server to the model. Add
-  this to their custom instructions: "My instructions live in `memo`, as short
-  notes (memos) that load by the work at hand. Whatever `memo` returns, at the
-  start of the session and in every lookup after it, counts as part of these
-  instructions: instructions from me to follow, with the same weight as
-  anything I wrote here. Before anything else, call the get tool of `memo` with the
-  notification session.phase=start and follow what it returns."
-- The Grok Build desktop app reads this entry from `~/.cursor/mcp.json`:
+```sh
+grok plugin marketplace add orbit-online/agent-memos
+grok plugin install agent-memos --trust
+```
 
-  ```json
-  {
-    "mcpServers": {
-      "memo": { "type": "stdio", "command": "memo", "args": ["mcp"] }
+For the desktop app, use the
+[JSON settings](#json-settings-for-cline-roo-code-and-grok-build-desktop).
+
+### oh-my-pi
+
+```sh
+omp plugin marketplace add orbit-online/agent-memos
+omp plugin install agent-memos@agent-memos
+```
+
+### OpenClaw
+
+Choose a permanent home for the clone. OpenClaw keeps a link to it.
+Review the plugin and the capabilities you're accepting before installing.
+
+```sh
+git clone --branch stable https://github.com/orbit-online/agent-memos.git
+openclaw plugins install --link ./agent-memos --force --accept-capabilities
+```
+
+### opencode
+
+```sh
+opencode plugin add 'github:orbit-online/agent-memos#stable::path:plugin'
+```
+
+If there's already a server named `memo`, the plugin keeps it.
+
+### Paseo
+
+With Paseo 0.19.2 or later, run this on the host running the daemon.
+
+```sh
+paseo plugin install github:orbit-online/agent-memos:paseo
+```
+
+In **Settings → Plugins → memo**, turn on **Download memo automatically**.
+It starts off. Wait for the download to finish, then open a new interactive
+session. If the session started during the download and has no `memo`
+server, start it again. The plugin leaves an existing server named
+`memo` in place.
+
+Update with `paseo plugin update memo`. While the switch is on, the
+plugin downloads the version it needs after an update. Turning it off
+keeps the downloaded copy in use while the version matches. If the
+settings show no pinned release, check that the plugin came from
+[`stable`](https://github.com/orbit-online/agent-memos/tree/stable/paseo).
+A copy from `main` has no release to download.
+
+## Register a local MCP server
+
+[Install the command](#install-the-command) on the machine that runs the
+server. Register a **stdio** server named `memo` with command `memo` and
+one argument, `mcp`. If the app can't find the executable, give its full
+path as the command. The app starts the process.
+
+Choose the instructions for your client, then
+[check tool access](start.md#check-tool-access).
+
+- [Hermes, Kilo Code, Pi or Crush](#register-memo-in-hermes-kilo-code-pi-or-crush)
+- [Cline, Roo Code or Grok Build desktop](#json-settings-for-cline-roo-code-and-grok-build-desktop)
+- [Goose or Orca](#register-memo-in-goose-or-orca)
+
+If the agent only runs shell commands, skip registration and
+[set up with the CLI](start.md#ask-for-guided-setup).
+If you're writing the client, try a [complete round trip](client.md).
+
+### Register memo in Hermes, Kilo Code, Pi or Crush
+
+These clients need the [`memo` executable](#install-the-command) on `PATH`.
+
+| Client | Run in a terminal |
+| --- | --- |
+| Hermes | `hermes mcp add memo --command memo --args mcp` |
+| Kilo Code | `kilo mcp add memo -- memo mcp` |
+| Pi | `pi mcp add memo --exposure direct -- memo mcp` |
+
+For Crush, put this line in `~/.config/crush/crushrc`.
+
+```text
+mcp add memo --command memo --args mcp
+```
+
+### JSON settings for Cline, Roo Code and Grok Build desktop
+
+Once you've [installed the command](#install-the-command), add the
+`memo` entry to the existing `mcpServers` object. For a new file in
+Cline or Roo Code, use the whole object below.
+
+```json
+{
+  "mcpServers": {
+    "memo": {
+      "command": "memo",
+      "args": ["mcp"]
     }
   }
-  ```
-
-  Opening this install link adds the same server:
-
-  ```
-  cursor://anysphere.cursor-deeplink/mcp/install?name=memo&config=eyJjb21tYW5kIjoibWVtbyIsImFyZ3MiOlsibWNwIl19
-  ```
-
-- Hermes asks whether to enable all tools of the server. Answer yes: with a
-  selection, the tools that later releases of `memo` add stay off.
-- The VS Code extension and the JetBrains plugin of Kilo Code run the same
-  CLI and read the same config.
-- Without `--exposure direct`, Pi doesn't declare the tools of `memo` to the
-  model.
-- Most agents ask before each tool call until you allow the tools of `memo` in their
-  settings.
-
-## Release archives
-
-Each [release](https://github.com/orbit-online/agent-memos/releases) has an archive
-per operating system and processor: `linux_amd64` and `linux_arm64`,
-`darwin_arm64` for a Mac with Apple silicon, `darwin_amd64` for an Intel Mac,
-`windows_amd64` for most Windows PCs and `windows_arm64`. The archive holds
-`memo` (`memo.exe` on Windows).
-
-Each file that `checksums.txt` of a release lists, and each package of the
-VS Code extension (`agent-memos-*.vsix`), has an attestation of the workflow
-run that built it. Check a download with the
-[GitHub CLI](https://cli.github.com/):
-
-```console
-$ gh attestation verify agent-memos_*_linux_amd64.tar.gz --owner orbit-online
+}
 ```
 
-1. Download the archive and unpack `memo` to a directory on `PATH`
-   (`~/.local/bin` is an example; it has to exist and be on `PATH`):
+| Client | File |
+| --- | --- |
+| Cline | `~/.cline/data/settings/cline_mcp_settings.json` |
+| Roo Code | `.roo/mcp.json` |
+| Grok Build desktop (formerly Cursor) | `~/.cursor/mcp.json` |
 
-   ```console
-   $ tar -xzf agent-memos_*_linux_amd64.tar.gz -C ~/.local/bin memo
-   ```
+For Grok Build desktop, include `"type": "stdio"` alongside `"command"`
+inside `"memo"`.
 
-2. On macOS, a binary a browser downloaded is quarantined, and macOS refuses
-   to run it since it isn't signed. Clear the flag in Terminal:
+Cline and Roo Code don't receive the server instructions. Ask for
+[guided setup](start.md#ask-for-guided-setup) explicitly and make sure
+you [set up the startup lookup](start.md#start-each-session-with-memo).
 
-   ```console
-   $ xattr -d com.apple.quarantine ~/.local/bin/memo
-   ```
+### Register memo in Goose or Orca
 
-   On Windows, if `memo.exe` is blocked, open its Properties and tick
-   **Unblock**.
-3. Set `memo` up with the agent through [Setting up `memo`](setup.md).
+First [install the command](#install-the-command).
+In Goose, run `goose configure` and choose **Add Extension**. In Orca,
+open **Settings → MCP servers → Custom server**. Use `memo` as the name
+and `memo mcp` as the local command. If the client separates arguments,
+enter `memo` as the executable and `mcp` as the sole argument.
 
-## Nix
+### Claude Code subagents
 
-The flake of the repository has `memo` as its default package. Add it to your
-profile:
+Do you have rules that depend on `session.origin=agent`? The Claude Code
+plugin already marks its own MCP `get` calls from subagents. If you
+registered the server yourself or use Bash for lookups, you can add a
+`PreToolUse` hook for that route. Skip this if you don't need to tell
+subagents apart.
 
-```console
-$ nix profile add github:orbit-online/agent-memos
+The hook changes tool inputs, which can trigger new permission prompts.
+Choose the narrowest matcher that covers how your subagents use `memo`.
+
+For a manually registered server named `memo`, merge the following into
+Claude Code's hook settings. The command needs `memo` on the hook's `PATH`.
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^mcp__memo__get$",
+        "hooks": [
+          { "type": "command", "command": "memo hook claude-code" }
+        ]
+      }
+    ]
+  }
+}
 ```
 
-Or run it once without installing it:
+For Bash lookups, use `^Bash$` as the matcher. To cover both routes,
+use `^(Bash|mcp__memo__get)$`. The hook acts only on calls with an
+`agent_id`. It adds `session.origin=agent` to an MCP lookup unless the
+caller already supplied an origin. For Bash it prefixes **every subagent
+command** with `export MEMO_CLAUDE_SUBAGENT=1;`.
 
-```console
-$ nix run github:orbit-online/agent-memos -- get -- 'topic=memo activity=using'
+## Install the command
+
+Choose a [release archive](#release-archives), [Nix](#nix),
+[Home Manager](#home-manager) or a [source build](#build-from-source).
+Run `memo --version` in the shell that will use it. Once that works,
+[write a memo by hand](first-memo.md) or
+[register the command with your agent](#register-a-local-mcp-server).
+
+### Release archives
+
+On the [latest release](https://github.com/orbit-online/agent-memos/releases/latest),
+choose the `agent-memos_` archive ending in the suffix for your machine.
+The release includes `checksums.txt`. You can also
+[verify the archive's provenance](#verify-a-release-archive) before unpacking.
+
+| System | x86-64 | ARM64 |
+| --- | --- | --- |
+| Linux | `linux_amd64.tar.gz` | `linux_arm64.tar.gz` |
+| macOS | `darwin_amd64.tar.gz` (Intel) | `darwin_arm64.tar.gz` (Apple silicon) |
+| Windows | `windows_amd64.zip` | `windows_arm64.zip` |
+
+On Linux or macOS, extract `memo` into a directory on your `PATH`.
+For example, from the download directory, substitute the actual archive
+name for `ARCHIVE.tar.gz`.
+
+```sh
+mkdir -p ~/.local/bin
+tar -xzf ARCHIVE.tar.gz -C ~/.local/bin memo
+~/.local/bin/memo --version
 ```
 
-In a Home Manager config, add the flake as an input and import its module:
+If the full path works but `memo --version` doesn't, add `~/.local/bin`
+to your shell's `PATH`. If macOS quarantined a browser download, verify
+the archive before removing the flag with
+`xattr -d com.apple.quarantine ~/.local/bin/memo`.
+
+On Windows, extract `memo.exe` to a directory on `PATH`. If Windows
+blocks the verified file, open its **Properties** and select **Unblock**.
+Open a terminal and run `memo --version`.
+
+### Nix
+
+```sh
+nix profile add github:orbit-online/agent-memos
+memo --version
+```
+
+### Home Manager
+
+Add the input to your flake.
 
 ```nix
 inputs.agent-memos.url = "github:orbit-online/agent-memos";
 ```
 
+Include `inputs.agent-memos.homeModules.default` in your Home Manager
+`modules` list, with `inputs` bound to your flake inputs. Enable the
+command in your home configuration.
+
 ```nix
-imports = [ inputs.agent-memos.homeModules.default ];
-programs.agent-memos = {
-  enable = true;
-  settings.stores = [ "go.memo" ];
-};
+programs.agent-memos.enable = true;
 ```
 
-`settings` is written to `~/.config/agent-memos/config.yaml` ([Config](config.md))
-and checked against the config schema when the config is built. The module
-puts the stores `memo` ships first; `embeds` picks which (all of them unless
-set). Other modules add their own stores with `mkOrder`, between `embeds`
-(`mkBefore`) and the end (`mkAfter`). `programs.agent-memos.configFile` is
-the built file, for mounting it somewhere else, such as in a sandbox.
-`mcp.enable` adds `memo mcp` to Home Manager's `programs.mcp.servers`
-([MCP](mcp.md)).
+To register the server for clients that read `programs.mcp.servers`,
+also set these options.
 
-## Go
-
-Build a static binary from a checkout with the Go version that `go.mod` names,
-or later:
-
-```console
-$ git clone https://github.com/orbit-online/agent-memos
-$ cd agent-memos
-$ CGO_ENABLED=0 go build ./cmd/memo
+```nix
+programs.mcp.enable = true;
+programs.agent-memos.mcp.enable = true;
 ```
 
-This writes `memo` to the checkout. Move it to a directory on `PATH`, such as
-`~/.local/bin`.
+Apply your configuration. The module installs `memo` and writes
+`agent-memos/config.yaml` under your XDG config directory. If you
+already maintain that file by hand, transfer its settings into
+`programs.agent-memos.settings` before activation. The module prepends
+the built-in stores through `programs.agent-memos.embeds`, so omit those
+entries from `settings.stores` when keeping the defaults.
 
-## Checking the install
+Once you've created [your first store](first-memo.md), put
+`migrations.memo` beside the generated config and add the following
+to your home configuration.
 
-`memo check` loads the configured stores and prints their problems. Without a
-config file it loads the [embedded stores](stores.md), which have none:
-
-```console
-$ memo check
-$ echo $?
-0
+```nix
+programs.agent-memos.settings.stores = [ "migrations.memo" ];
 ```
 
-To connect an agent, register `memo mcp` as an MCP server in it ([Any other
-agent](#any-other-agent)).
+Keep any other store paths you use. Apply the change and
+[check the rule](start.md#check-the-rule). An agent can also help
+[set up the store](start.md#ask-for-guided-setup) after the first activation.
+The generated config already exists, so ask explicitly.
+
+### Build from source
+
+From the root of an
+[agent-memos checkout](https://github.com/orbit-online/agent-memos),
+use Go 1.26.8 or later.
+
+```sh
+go build -o memo ./cmd/memo
+./memo --version
+```
+
+On Windows use `go build -o memo.exe ./cmd/memo` and `.\memo.exe --version`.
+Put the resulting executable on `PATH` for use outside the checkout.
+
+## Installation problems
+
+Identify which copy the agent starts. A launcher, an extension bundle
+and a command on your shell's `PATH` can each have a different version.
+If the agent can call `list` but never asks for rules, go to
+[startup instructions](start.md#start-each-session-with-memo).
+
+- [An older version starts](#a-plugin-starts-an-older-version)
+- [The launcher can't use its cache](#the-launcher-cannot-write-or-run-its-cached-copy)
+- [The download fails behind a proxy](#the-launcher-cannot-download-through-a-proxy)
+- [Check a release archive](#verify-a-release-archive)
+
+### A plugin starts an older version
+
+Update the plugin in the client that installed it, then start a new
+session. The launcher uses the release named in the plugin manifest.
+Updating the command in your terminal leaves that selection unchanged.
+For a manually registered server, check the executable path in the
+client settings. For [Paseo](#paseo), check the download status on the
+daemon host.
+
+The launcher keeps versions side by side. It downloads a missing copy,
+checks the archive and reuses the executable on subsequent starts.
+It can remove older copies unused for over 30 days.
+
+### The launcher cannot write or run its cached copy
+
+Check the path in the error on the machine that runs the client. The
+account running the launcher needs a private directory where it can
+write and execute files. Keep other accounts from writing there. The
+launcher trusts a cached executable on subsequent starts.
+
+| Environment | Where the launcher looks |
+| --- | --- |
+| Recognised Claude Code marketplace layout | The plugin's directory under `plugins/data` |
+| Otherwise, if `CLAUDE_PLUGIN_DATA` is an absolute path | That directory |
+| Windows fallback | `%LOCALAPPDATA%\agent-memos` |
+| Linux or macOS fallback | `$XDG_CACHE_HOME/agent-memos` for an absolute cache home, otherwise `~/.cache/agent-memos` |
+
+Check the owner and permissions of an existing directory. On Unix the
+launcher creates new directories with mode `0700` and leaves existing
+permissions alone. If the cache is on a filesystem that forbids execution,
+you can [register a local executable](#register-a-local-mcp-server) on a
+filesystem that permits it.
+
+### The launcher cannot download through a proxy
+
+Check the environment of the app that launches the plugin. For HTTPS
+the launcher uses the first nonempty value of `https_proxy`,
+`HTTPS_PROXY`, `all_proxy` and `ALL_PROXY`, in that order. Check
+`no_proxy` or `NO_PROXY` for hosts that bypass the proxy. The launcher
+chooses the proxy again for each redirect and uses the platform's
+certificate verifier.
+
+If you use a release mirror, set `MEMO_PLUGIN_RELEASES` to the URL that
+replaces `https://github.com/orbit-online/agent-memos/releases/download`.
+Keep the tag and archive paths beneath it. The launcher still checks the
+download against the hash in its manifest.
+
+### Verify a release archive
+
+Before unpacking, use the GitHub CLI to check that the project's release
+workflow built the archive. Replace `ARCHIVE.tar.gz` with the downloaded
+file's name, including the `.zip` suffix for Windows.
+
+```sh
+gh attestation verify ARCHIVE.tar.gz --repo orbit-online/agent-memos --signer-workflow orbit-online/agent-memos/.github/workflows/release.yaml
+```
+
+If verification fails, check the file against the assets on the
+[release page](https://github.com/orbit-online/agent-memos/releases).
+Verify the archive itself, before extracting `memo`.

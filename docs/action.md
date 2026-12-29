@@ -1,12 +1,57 @@
-# GitHub action
+# Check stores in GitHub Actions
 
-The action `memo check` checks memo stores for problems, and lints them,
-with an annotation on the file and line of each finding. It builds `memo`
-from the repository at the ref you use, and runs on Linux, macOS and
-Windows runners, x64 and arm64.
+A change to the migration store can break a review rule for everyone
+who loads it. The `orbit-online/agent-memos` action runs `memo check`
+and, by default, `memo lint`. It annotates findings on the files in
+GitHub and fails the step if either command finds anything.
+
+## Check a team config on pull requests
+
+Put the [team review config](sharing.md#review-a-team-change) at the root
+of the repository as `team-check.yaml`, with `team/migrations.memo` and
+`team/roster.memo` where that config expects them. Save the following as
+`.github/workflows/memos.yaml`. For the example config offline,
+get `doc=sharing/review-a-team-change`.
 
 ```yaml
-- uses: actions/checkout@v7
+name: Check memos
+on: pull_request
+permissions:
+  contents: read
+
+jobs:
+  stores:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: orbit-online/agent-memos@stable
+        with:
+          config: team-check.yaml
+```
+
+The `stable` branch follows releases. For reproducible checks, pin the
+action to the commit you reviewed. The action sets up Go and builds the
+command from the action's own source. It uses Bash, including on Windows.
+Use forward slashes in the patterns you pass to Bash. Store programs
+are off by default. Keep them off on pull requests from untrusted sources.
+
+To see an annotation, try the [broken filter](troubleshooting.md#repair-a-broken-filter)
+on a test branch. With `activity==reviewing` in the migration filter,
+look for a `pragmas` error on that line. Change `==` back to `=`.
+A clean run tells you the stores passed the checks. Keep the
+[paired lookups](rules.md#check-what-changed) for verifying which
+instructions a task actually gets.
+
+## Require files to match a pattern
+
+If a missing directory should fail the job, use `stores`. For example,
+to require at least one store under `team`, put this step after checkout.
+Include every store the files depend on. This example uses the standard
+built-in vocabulary needed by the [team stores](sharing.md).
+
+```yaml
 - uses: orbit-online/agent-memos@main
   with:
     stores: |
@@ -14,38 +59,84 @@ Windows runners, x64 and arm64.
       embed:agent
       embed:session
       embed:facets
-      memos/**/*.memo
+      embed:usage
+      embed:memos
+      embed:conventions
+      embed:docs
+      team/**/*.memo
 ```
 
-## Inputs
+Each nonblank line names a built-in store, a path or a pattern.
+Paths and patterns start at the workspace root.
+Internal spaces are part of the path. Don't put shell quotes around a
+pattern in the block. The action takes lines in order and sorts each
+line's matches in the C locale. `**/` includes zero or more directory
+levels. Recursive descent skips symlinked directories. Avoid overlapping
+patterns that would load the same store twice.
 
-- `stores`: store files or globs (`**` included), one per line,
-  relative to the workspace. A pattern that matches nothing fails. The
-  stores a pattern matches are taken in byte order of their paths, on
-  every runner, whatever its locale; the patterns keep the order of the
-  lines.
-  These are the only stores memo loads, so list the embedded stores
-  yours rely on too.
-- `config`: a memo config file whose stores to check, when `stores` is
-  left out.
-- `lint`: `true` or `false`: also report likely mistakes and fail on them
-  (default `true`).
-- `injectors`: `true` or `false`: run the injector programs of the stores
-  (default `false`).
+| If you give the action | What happens when no file matches |
+| --- | --- |
+| A wildcard pattern in `stores` | The step fails with `No store matches`, even if other lines matched. |
+| A glob inside the file named by `config` | The glob adds no stores. Other entries still load and the check can pass. |
+| A literal path to a missing store | The checker reports a read problem. |
 
-The step fails when [`memo check`](cli.md#memo-check) finds a problem, or,
-with `lint`, when [`memo lint`](cli.md#memo-lint) finds a likely mistake.
+Use `config` for the same store selection and exclusions as a local
+config. Its store paths resolve relative to the config file, and its
+globs don't have the action's recursive `**/` behaviour. If `stores`
+has any nonblank entries it takes precedence over `config`. Leaving
+both out fails the step.
 
-## Injectors
+## Decide whether warnings should fail the job
 
-The injector programs of the stores are code, and on a pull request they
-are code from that pull request. The action runs none of them unless
-`injectors` is `true`. Without them it leaves out the problems that only
-a program shows: one that fails, and a value it gives that is malformed
-or doesn't fit its type.
+The action runs lint even if the check reports a problem. A filter
+with an invalid operator fails the check. A memo with no filter can
+pass the check and still fail lint because it will never match.
 
-With `injectors: true`, run the action in a job of its own on a
-GitHub-hosted runner, with no secrets and
-`permissions: {contents: read}`, and not on `pull_request_target`. The
-programs see the environment and the workspace of the step, and can
-change later steps of the job through `GITHUB_ENV` and `GITHUB_PATH`.
+To skip lint, add `lint: 'false'` alongside `config` or `stores` under
+`with`. This removes the warnings from the run as well as from its
+exit status. Both `lint` and `injectors` accept only `true` or `false`.
+
+## Run injectors in a separate trusted job
+
+Leave `injectors` off for untrusted changes. By default the action uses
+`memo check --no-injectors`. It still checks static values. Lint never
+runs the programs.
+
+Setting `injectors: 'true'` executes code from the stores with the
+job's environment. A pull request could change a script or the command
+a store invokes. That code could read credentials, change the checkout
+or write to `GITHUB_ENV` to affect later steps.
+
+If you need to exercise an injector, use a separate job on a reviewed
+revision, for example after merge to a protected branch. Use a fresh
+runner, keep secrets out of the job and give it only read access to
+the repository. Avoid passing files it produces to a privileged job.
+Keep the pull-request checks separate.
+
+For example, the following job belongs under `jobs` in a workflow
+triggered on trusted pushes. It expects the [Unix detector](customise.md#detect-the-project-in-a-directory)
+in `local-project.memo` at the repository root and that file listed
+last in `team-check.yaml`.
+
+```yaml
+check-injector:
+  runs-on: ubuntu-latest
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: orbit-online/agent-memos@stable
+      with:
+        config: team-check.yaml
+        injectors: 'true'
+```
+
+Choose the runner for the injector you want to exercise. A Unix-only
+program won't run on Windows. The example detector reads `project.txt`
+in the working directory. With no marker there, it can succeed without
+supplying a project. To check the value locally, put a line containing
+`roster` in `project.txt` at the root of your test checkout and run
+`memo show injected --config=team-check.yaml` there once you trust the
+stores. Look for `project=roster`.
