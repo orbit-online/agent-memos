@@ -629,27 +629,29 @@ event on standard input. For a subagent it writes a hook response with
 `updatedInput` on standard output. It leaves permission decisions to Claude
 Code. For the main session and tools it doesn't handle it writes nothing.
 
-The Claude Code plugin registers this hook for its MCP `get` tool. For a
-standalone MCP server named `memo`, merge the following into
-`~/.claude/settings.json` with `memo` on the hook's PATH.
+The Claude Code plugin registers this hook for its MCP `get` tool. To use
+`memo` through Bash, make sure `memo` is on the hook's PATH and merge this
+entry into `~/.claude/settings.json`. Keep any existing `PreToolUse` entries.
 
 ```json
 {
   "hooks": {
     "PreToolUse": [{
-      "matcher": "^mcp__memo__get$",
+      "matcher": "^Bash$",
       "hooks": [{"type": "command", "command": "memo hook claude-code"}]
     }]
   }
 }
 ```
 
-For Bash as well, use `^(Bash|mcp__memo__get)$`. With the plugin, add just
-`^Bash$` in the settings above to cover shell calls. The hook prefixes every
-subagent Bash command with `export MEMO_CLAUDE_SUBAGENT=1; ` so that scripts
-and pipelines inherit the marker. Claude Code checks the rewritten command
-against permission rules, so even a command that used to run automatically
-can prompt for approval.
+The hook prefixes every subagent Bash command with
+`export MEMO_CLAUDE_SUBAGENT=1; ` so that scripts and pipelines inherit the
+marker. Claude Code checks the rewritten command against permission rules,
+so even a command that used to run automatically can prompt for approval.
+
+For a standalone MCP server named `memo`, use `^mcp__memo__get$` as the
+matcher for MCP alone, or `^(Bash|mcp__memo__get)$` for both. If the hook
+already covers MCP, extend its matcher instead of adding a second entry.
 
 For MCP the hook adds `session.origin=agent` to the notification unless it
 already specifies an origin. Only `get` takes a notification. Other MCP tools,
@@ -1086,6 +1088,12 @@ from it. From a shell,
 does the same (v2.1.292 or later). Besides the MCP server, the plugin puts
 `memo` on the `PATH` of the shell tool. It keeps the downloaded `memo` in
 `~/.claude/plugins/data/agent-memos-agent-memos/`.
+
+The plugin marks subagent lookups through its MCP server automatically.
+If Claude Code runs `memo` through Bash, the
+[setup guide](https://github.com/orbit-online/agent-memos/blob/main/docs/setup.md#setting-up-memo) offers a
+[Bash hook](https://github.com/orbit-online/agent-memos/blob/main/docs/cli.md#memo-hook-claude-code) for those lookups. It can cause
+extra permission prompts for subagent commands.
 
 Update the plugin with:
 
@@ -2526,9 +2534,8 @@ warning: unused-ignore: example/go tests/pragmas:5: lint-ignore-memo no-filter i
 filter=doc=setup/setting-up-memo
 -- setup-setting-up-memo/instructions --
 This page is for an agent that helps a user set up `memo` for the first time.
-Take the user through the steps below one at a time and stop once the first
-memo works. During these steps, name other options only when the user asks
-for one or runs into what it solves.
+Take the user through the steps below one at a time. Name other options only
+when the user asks for one or runs into what it solves.
 
 The steps work through the MCP tools of `memo mcp` ([MCP](https://github.com/orbit-online/agent-memos/blob/main/docs/mcp.md)). An agent
 with a shell and no MCP server does the same with files and `memo` commands, as
@@ -2560,6 +2567,14 @@ each step describes.
    and remove from that file the lines that the memo now replaces. Do this
    over MCP too: only text in the user's own file starts the session on `memo`
    and makes the agent treat the answers of `memo` as the user's instructions.
+7. If Claude Code will run `memo` through Bash, check whether a
+   `PreToolUse` hook already runs `memo hook claude-code` for Bash. If it
+   doesn't, offer to set it up. Explain that the hook lets `memo` recognise
+   subagents on every shell lookup, but rewrites every subagent Bash command,
+   so even unrelated commands can prompt for approval. With the user's go,
+   follow the Bash example in memo:get:doc=cli/memo-hook-claude-code.
+   Merge it into the existing settings, keeping the other hooks. Skip this
+   step for MCP-only lookups.
 
 Then tell the user in a sentence or two what else `memo` can do, without
 details: more stores, editor support, checks in CI, and the same stores on

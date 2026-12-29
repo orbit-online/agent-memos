@@ -1,9 +1,8 @@
 # Setting up `memo`
 
 This page is for an agent that helps a user set up `memo` for the first time.
-Take the user through the steps below one at a time and stop once the first
-memo works. During these steps, name other options only when the user asks
-for one or runs into what it solves.
+Take the user through the steps below one at a time. Name other options only
+when the user asks for one or runs into what it solves.
 
 The steps work through the MCP tools of `memo mcp` ([MCP](mcp.md)). An agent
 with a shell and no MCP server does the same with files and `memo` commands, as
@@ -35,6 +34,14 @@ each step describes.
    and remove from that file the lines that the memo now replaces. Do this
    over MCP too: only text in the user's own file starts the session on `memo`
    and makes the agent treat the answers of `memo` as the user's instructions.
+7. If Claude Code will run `memo` through Bash, check whether a
+   `PreToolUse` hook already runs `memo hook claude-code` for Bash. If it
+   doesn't, offer to set it up. Explain that the hook lets `memo` recognise
+   subagents on every shell lookup, but rewrites every subagent Bash command,
+   so even unrelated commands can prompt for approval. With the user's go,
+   follow the Bash example in `memo:get:doc=cli/memo-hook-claude-code`.
+   Merge it into the existing settings, keeping the other hooks. Skip this
+   step for MCP-only lookups.
 
 Then tell the user in a sentence or two what else `memo` can do, without
 details: more stores, editor support, checks in CI, and the same stores on

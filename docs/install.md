@@ -62,6 +62,12 @@ does the same (v2.1.292 or later). Besides the MCP server, the plugin puts
 `memo` on the `PATH` of the shell tool. It keeps the downloaded `memo` in
 `~/.claude/plugins/data/agent-memos-agent-memos/`.
 
+The plugin marks subagent lookups through its MCP server automatically.
+If Claude Code runs `memo` through Bash, the
+[setup guide](setup.md#setting-up-memo) offers a
+[Bash hook](cli.md#memo-hook-claude-code) for those lookups. It can cause
+extra permission prompts for subagent commands.
+
 Update the plugin with:
 
 ```console

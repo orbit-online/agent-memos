@@ -229,27 +229,29 @@ event on standard input. For a subagent it writes a hook response with
 `updatedInput` on standard output. It leaves permission decisions to Claude
 Code. For the main session and tools it doesn't handle it writes nothing.
 
-The Claude Code plugin registers this hook for its MCP `get` tool. For a
-standalone MCP server named `memo`, merge the following into
-`~/.claude/settings.json` with `memo` on the hook's PATH.
+The Claude Code plugin registers this hook for its MCP `get` tool. To use
+`memo` through Bash, make sure `memo` is on the hook's PATH and merge this
+entry into `~/.claude/settings.json`. Keep any existing `PreToolUse` entries.
 
 ```json
 {
   "hooks": {
     "PreToolUse": [{
-      "matcher": "^mcp__memo__get$",
+      "matcher": "^Bash$",
       "hooks": [{"type": "command", "command": "memo hook claude-code"}]
     }]
   }
 }
 ```
 
-For Bash as well, use `^(Bash|mcp__memo__get)$`. With the plugin, add just
-`^Bash$` in the settings above to cover shell calls. The hook prefixes every
-subagent Bash command with `export MEMO_CLAUDE_SUBAGENT=1; ` so that scripts
-and pipelines inherit the marker. Claude Code checks the rewritten command
-against permission rules, so even a command that used to run automatically
-can prompt for approval.
+The hook prefixes every subagent Bash command with
+`export MEMO_CLAUDE_SUBAGENT=1; ` so that scripts and pipelines inherit the
+marker. Claude Code checks the rewritten command against permission rules,
+so even a command that used to run automatically can prompt for approval.
+
+For a standalone MCP server named `memo`, use `^mcp__memo__get$` as the
+matcher for MCP alone, or `^(Bash|mcp__memo__get)$` for both. If the hook
+already covers MCP, extend its matcher instead of adding a second entry.
 
 For MCP the hook adds `session.origin=agent` to the notification unless it
 already specifies an origin. Only `get` takes a notification. Other MCP tools,
