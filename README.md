@@ -1,4 +1,4 @@
-# agent-memos
+# <img src="nix/docs/theme/mark.svg" width="40" height="40" align="absmiddle" alt=""> agent-memos
 
 **Conditional, composable, maintainable agent instructions.**
 
