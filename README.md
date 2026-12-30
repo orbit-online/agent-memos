@@ -63,6 +63,11 @@ mistakes as you type.
 
 ## Measured performance
 
+With a conventional `AGENTS.md`, you can measure how often agents follow
+an instruction. With agent-memos, you can also measure how often they
+retrieve it in time. This makes it possible to evaluate changes to the
+wording and scope of individual instructions separately.
+
 We audited 366 Claude Code sessions on one installation. After
 exclusions, 3,988 checks remained. Agents followed the instruction in
 76.8% of checks where we could confirm they'd looked it up in time
